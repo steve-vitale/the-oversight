@@ -107,7 +107,8 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 12;
     fresh([], []);
     if (o.mine) s.abilities = [{ id: EYES, level: 1, xp: 0 }];
     if (o.lies) s.giftRest = 1;
-    const node = G.npcNode, q = G.sleepQuality, tick = G.tickAction, d0 = s.day;
+    const node = G.npcNode, q = G.sleepQuality, tick = G.tickAction, d0 = s.day, nf = G.nightFreezes;
+    G.nightFreezes = () => !!o.cold; // PREPARED: whether tonight freezes by dawn (lead 2026-12-27: that, not the roll, is a cold night)
     G.npcNode = w => (o.who || []).includes(w === id ? 'id' : w === other ? 'other' : '') ? { nx: 6, ny: 6 } : { nx: 0, ny: 0 };
     G.pendingEncounter = null; G.pendingInTent = false; s.insideTent = null; G.wanderer = null;
     G.map.px = 6; G.map.py = 6; G.sleepQuality = () => o.bed; G.state.weather = o.cold ? 'cold' : 'clear';
@@ -117,7 +118,7 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 12;
     if (o.dead) G.getPerson(o.dead === 'other' ? other : id).dead = true;
     G.tickAction = () => { s.day = d0 + 1; };  // the night passes; only the body's account is under test
     let pre;
-    try { pre = G.sleepPreview(); G.sleep(); } finally { G.npcNode = node; G.sleepQuality = q; G.tickAction = tick; if (o.dead) G.getPerson(o.dead === 'other' ? other : id).dead = false; }
+    try { pre = G.sleepPreview(); G.sleep(); } finally { G.npcNode = node; G.sleepQuality = q; G.tickAction = tick; G.nightFreezes = nf; if (o.dead) G.getPerson(o.dead === 'other' ? other : id).dead = false; }
     return { hp: Math.round(s.health) - 30, energy: s.energy, shown: pre.heal, warned: /eyes in your back/.test(pre.warn || ''), row: !!pre.eyesWarn, told: said.some(l => /the eyes in your back never closed/.test(l)) };
   }
   const beds = ['bunk', 'tent', 'hall', 'fireside', 'coldhall', 'ground'];

@@ -78,6 +78,16 @@
   // Apply one day's metabolic reality. Returns {ok, warnings[]}.
   // Warnings telegraph the spiral BEFORE it arrives (design rule).
   // opts: { weather, dayTicks, damage(amount, cause) } — heat and exertion drink too (Steve 2026-10-08).
+  // THE LAST HIT NAMES THE NIGHT'S DEATH (w9 cold, the lead 2026-12-27): a
+  // death the day already made (the body at 0 tonight, or finished by a
+  // trivial deficit) is named by the bearer's own last hit, when it was this
+  // day or the day before: cold's floor save ('cold'), an illness's last
+  // cramp ('sickness'). A successor never inherits the dead bearer's hit.
+  function lastHurtCause(scholar, opts) {
+    const h = scholar && scholar.lastHurt;
+    if (!h || !h.cause || h.vid == null || h.vid !== (opts && opts.bearer)) return null;
+    return (scholar.day || 0) - (h.day || 0) <= 1 ? h.cause : null;
+  }
   function resolveDay(scholar, village, opts) {
     const warnings = [];
     const need = dailyNeed(scholar);
@@ -97,7 +107,7 @@
       const diseases = scholar.diseases ? Object.keys(scholar.diseases).length : 0;
       if (wounds > 0) killedBy = 'wounds';
       else if (diseases > 0) killedBy = 'sickness';
-      else killedBy = 'the night';
+      else killedBy = lastHurtCause(scholar, opts) || 'the night';
     }
     scholar.kcal -= need;
     scholar.hydration -= hydrationBurn(scholar, opts);
@@ -143,7 +153,7 @@
       // takes credit only for a real deficit (>= STARVATION_THRESHOLD);
       // otherwise the night found a body the day had already claimed.
       if (!killedBy && scholar.health <= 0)
-        killedBy = deficit >= STARVATION_THRESHOLD ? 'starvation' : 'the night';
+        killedBy = deficit >= STARVATION_THRESHOLD ? 'starvation' : (lastHurtCause(scholar, opts) || 'the night');
     } else if (scholar.kcal < STARVATION_THRESHOLD) {
       // Not a starving night (no damage taken) — the spiral's narrative
       // counter breaks here, same as any fed night.

@@ -3360,6 +3360,7 @@
       try { _firstWalk = !!(this.vbrainPlaceVisits && !(nx === hx && ny === hy) && this.vbrainPlaceVisits(rid, nx, ny) === 0); }
       catch (eF) { console.warn('[objectives] first walk', eF); }
       try { if (this.vbrainNotePlace) this.vbrainNotePlace(rid, nx, ny); } catch (e) { console.warn('[objectives] note place', e); }
+      if (_firstWalk && this.newGround) this.newGround(rid); // Wanderlust (party.js)
       // a water run: standing on water is where the containers are filled
       try {
         if (away && away.waterRun) {

@@ -116,3 +116,10 @@ not zero.)
 
 Files: summary.json.gz (per run, all arms, without the daily rows), and
 ssobs.js, the observer.
+
+## Note (w10, 2026-12-27): empty counters
+
+The observer's `counts` field is empty in every run: it read capable's
+counters from a ctx the harness never used. Do not read those as zeros.
+The observer also ran in 10-day chunks, so bot memory kept in ctx reset
+every 10 days (both arms alike). See evidence/2026-12-27/ctx-trap.

@@ -81,6 +81,15 @@ ticket for it. The save itself has not moved.
   reads back the same and is about 1% longer. Some browsers may then hold it at
   one byte a letter; no real iPhone has shown that yet.
 
+The copy fails by itself (the lead, 2026-12-27). Once the save and its index
+are written `save()` is true, whatever becomes of the copy, and the player is not
+told that a save failed when it did not. A `farCopy.js` that is missing or
+throws falls back to the small store. Every failure goes through `GP.warn` and is
+counted in `Scattering.state.copyFailures()` (`failed`: no copy was kept;
+`fellBack`: the small store took it; `faults`: any other call), for this sitting
+only and never in the save. `wipe()` and `wipeAll()` leave their tombstones all
+the same.
+
 Do not read the copy anywhere else, and do not write to it except from `save`.
 Proof: `test-earlier-save.js` and `test-far-copy.js`, a fresh process for each
 reload; the `save-damaged`, `save-lost`, `far-copy` and `far-copy-refused` scenes

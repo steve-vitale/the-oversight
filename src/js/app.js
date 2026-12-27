@@ -13800,7 +13800,12 @@
       if (_conf && !(Game.state.village.challenge || {}).cid) {
         btns += ' <button class="btn sm ghost" data-act="mediate">🕊 Mediate</button>';
       }
-    } catch (e) {}
+      const _q = Game.quarrelSides && !(Game.state.village.challenge || {}).cid ? Game.quarrelSides(villagerId) : null;
+      if (_q) {
+        btns += ` <button class="btn sm ghost" data-act="sidethem">Side with ${esc(Game.displayName(_q.them))}: ${esc(Game.displayName(_q.other))} will hold it against you</button>`;
+        btns += ` <button class="btn sm ghost" data-act="sideother">Side with ${esc(Game.displayName(_q.other))}: ${esc(Game.displayName(_q.them))} will hold it against you</button>`;
+      }
+    } catch (e) { console.warn('[person] quarrel', e); }
     try {
       const _v = Game.state.village;
       const _heatIds = Object.keys(_v.heat || {}).filter(id => (_v.heat[id] || 0) > 0);
@@ -14337,6 +14342,11 @@
     else if (act === 'mediate') {
       const r = Game.mediateConflict(vid);
       view.result = r ? 'You tried to mediate.' : null;
+    }
+    else if (act === 'sidethem' || act === 'sideother') {
+      const q = Game.quarrelSides(vid);
+      const r = q && Game.takeSides(act === 'sidethem' ? q.them : q.other);
+      view.result = r ? `You said ${Game.displayName(r.winner)} was right.` : null;
     }
     else if (act === 'support') {
       const r = Game.askSupport(vid);
