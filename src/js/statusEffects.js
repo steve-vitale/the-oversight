@@ -161,6 +161,12 @@
       var t = (target === 'scholar') ? null : target;
       var self = this;
 
+      // Cleared by a deep Purify: nothing of the kind takes hold before dawn.
+      if (effectId === 'poison' && target === 'scholar' && this.purifyHolds && this.purifyHolds('player')) {
+        if (!opts.silent) this.say('Your veins go hot, then cold. Whatever it was finds nothing in you to hold on to.');
+        return false;
+      }
+
       // Immunity (data-driven, e.g. elderCalm vs stun).
       if (def.immuneIf && t && t[def.immuneIf]) {
         if (!opts.silent) {

@@ -183,7 +183,7 @@ Systems: 187. Reached from the play loop: 88. Classic screens only: 30. Engine o
 | villager-build | `villager-build.js` | play-loop | 1/27 | 0 |
 | villager-goals | `villager-goals.js` | engine | 0/5 | 0 |
 | villager-learning | `villager-learning.js` | engine | 0/26 | 0 |
-| villager-magic | `villager-magic.js` | engine | 0/32 | 0 |
+| villager-magic | `villager-magic.js` | engine | 0/36 | 0 |
 | villager-mapmem | `villager-mapmem.js` | engine | 0/14 | 0 |
 | villager-objectives | `villager-objectives.js` | play-loop | 1/43 | 0 |
 | villager-roster | `villager-roster.js` | play-loop | 1/9 | 4 |
@@ -242,18 +242,18 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | ABILITY LANES | 32477 | play-loop | 2 | 2 | 18 |
 | KNOWLEDGE EFFECTS | 32772 | engine | 0 | 0 | 10 |
 | ABILITY SYNERGIES | 32926 | play-loop | 5 | 4 | 68 |
-| THE FEAST BUNDLE | 35858 | play-loop | 5 | 2 | 36 |
-| TURN-BASED GRID COMBAT | 38542 | play-loop | 6 | 2 | 40 |
-| earned knowledge | 40464 | classic | 0 | 1 | 3 |
-| MONSTER COUNTERS | 40522 | play-loop | 1 | 0 | 10 |
-| SWEEPING BEAM | 40863 | classic | 0 | 5 | 17 |
-| SCORCHED EARTH | 41466 | play-loop | 6 | 17 | 98 |
-| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 46262 | classic | 0 | 3 | 31 |
-| MONSTER BATCH 2: bespoke encounter behavior | 46774 | classic | 0 | 6 | 21 |
-| BATCH 3 | 47692 | classic | 0 | 2 | 13 |
-| MULTI-MOVE ENGINE | 47987 | classic | 0 | 1 | 15 |
-| BATCH 3 (2) | 49293 | play-loop | 3 | 4 | 37 |
-| PHOENIX REWORK | 53182 | play-loop | 8 | 11 | 74 |
+| THE FEAST BUNDLE | 35858 | play-loop | 5 | 2 | 37 |
+| TURN-BASED GRID COMBAT | 38549 | play-loop | 6 | 2 | 40 |
+| earned knowledge | 40471 | classic | 0 | 1 | 3 |
+| MONSTER COUNTERS | 40529 | play-loop | 1 | 0 | 10 |
+| SWEEPING BEAM | 40870 | classic | 0 | 5 | 17 |
+| SCORCHED EARTH | 41473 | play-loop | 6 | 17 | 98 |
+| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 46269 | classic | 0 | 3 | 31 |
+| MONSTER BATCH 2: bespoke encounter behavior | 46781 | classic | 0 | 6 | 21 |
+| BATCH 3 | 47699 | classic | 0 | 2 | 13 |
+| MULTI-MOVE ENGINE | 47994 | classic | 0 | 1 | 15 |
+| BATCH 3 (2) | 49300 | play-loop | 3 | 4 | 37 |
+| PHOENIX REWORK | 53189 | play-loop | 8 | 11 | 74 |
 
 ## Content (src/data)
 
@@ -283,7 +283,7 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | foreignSpeech.json | foreignSpeech | engine | conversation.js, game.js |
 | gardening.json | gardening | engine | game.js, gardenCultivation.js, villager-objectives.js |
 | godpaths.json | godpaths | classic | app.js, buildarounds.js, endingKey.js, foodPower.js, game.js, godpath.js, godverbs.js, tracks.js |
-| haven-work.json | havenWork | engine | game.js, havenWork.js, villager-build.js, villager-learning.js, villager-objectives.js |
+| haven-work.json | havenWork | engine | game.js, havenWork.js, villager-build.js, villager-learning.js, villager-magic.js, villager-objectives.js |
 | intuitions.json | intuitions | play-loop | game.js, intuitions.js |
 | items.json | items | play-loop | abilityActions.js, alienPlayers.js, app.js, betrayal.js, companion-score.js, contestEngine.js, contests.js, corpses.js, debug-scenarios.js, equipment.js, fieldChoices.js, fieldFights.js, fightChoices.js, food.js, foodStore.js, game.js, godpath.js, godverbs.js, havenGrowth.js, havenLife.js, havenWork.js, intuitions.js, killCarry.js, ledger.js, lifeseed.js, party.js, playloop-pack.js, progression.js, sigW3a.js, sigW3b.js, standing.js, storage.js, titans.js, villager-agency.js, villager-brain.js, villager-build.js, villager-goals.js, villager-mapmem.js, villager-objectives.js, villager-roster.js, win-plan.js |
 | justiceVoice.json | justiceVoice | engine | game.js, justice.js |

@@ -43802,6 +43802,162 @@
      "cmd": "scripts/godpath/test-seed-saving.js"
     }
    ]
+  },
+  {
+   "id": "purify-day-unwired",
+   "area": "abilities",
+   "why": "the day never asks it",
+   "file": "src/js/game.js",
+   "find": "if (this.purifyDay) this.purifyDay();",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-cup-unwired",
+   "area": "abilities",
+   "why": "a gift never takes the creek water out of anyone",
+   "file": "src/js/game.js",
+   "find": " && !(this.purifyCup && this.purifyCup(vid))",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-cistern-any-depth",
+   "area": "abilities",
+   "why": "the cistern is reached before the third depth",
+   "file": "src/js/villager-magic.js",
+   "find": "const by = this.purifier(home, 3), n",
+   "replace": "const by = this.purifier(home, 2), n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-cistern-bottomless",
+   "area": "abilities",
+   "why": "one use clears all of it",
+   "file": "src/js/villager-magic.js",
+   "find": "n = Math.min(left, this.purifyLitres())",
+   "replace": "n = left",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-cistern-before-fire",
+   "area": "abilities",
+   "why": "the gift is spent on water the fire would boil",
+   "file": "src/js/villager-magic.js",
+   "find": "const w = v.water || {}, left = Math.floor(w.dirty || 0) - this.hearthCanBoil().litres",
+   "replace": "const w = v.water || {}, left = Math.floor(w.dirty || 0)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-free-for-villagers",
+   "area": "abilities",
+   "why": "a villager pays nothing",
+   "file": "src/js/villager-magic.js",
+   "find": "if (!this.feedUse(id, 'purify')) return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-again-same-day",
+   "area": "abilities",
+   "why": "as often as they like",
+   "file": "src/js/villager-magic.js",
+   "find": "(v.purifyDay || {})[id] !== day && ",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-beside-first-depth",
+   "area": "abilities",
+   "why": "the first depth reaches other people",
+   "file": "src/js/villager-magic.js",
+   "find": "(home.includes(vid) ? this.purifier(home, 2) : null)",
+   "replace": "(home.includes(vid) ? this.purifier(home, 1) : null)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-cup-no-lesson",
+   "area": "abilities",
+   "why": "gut rot prevented teaches nothing",
+   "file": "src/js/villager-magic.js",
+   "find": "      this.giftTaught(by, 'purify', 'water', 'food');\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-chemical-too",
+   "area": "abilities",
+   "why": "works water comes clean",
+   "file": "src/js/villager-magic.js",
+   "find": "b.quality === 'risky' && !b.chemical",
+   "replace": "b.quality === 'risky'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-hold-forgotten",
+   "area": "abilities",
+   "why": "poison takes hold again the same day",
+   "file": "src/js/statusEffects.js",
+   "find": "this.purifyHolds && this.purifyHolds('player')",
+   "replace": "false",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-growth-silent",
+   "area": "abilities",
+   "why": "the depths are not announced",
+   "file": "src/js/villager-magic.js",
+   "find": "    purify: [2, 3], aegis",
+   "replace": "    aegis",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
   }
  ]
 }
