@@ -36554,7 +36554,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const cname = cook ? String(cook.name || 'Someone').split(' ')[0] : 'the cook';
         if (sickened > 0) {
           this.remember(m.cookId, 'blame', 'their cooking sickened ' + first);
-          if (this.playerAtHaven()) this.say(`${first} is sick — and everyone knows ${cname} cooked that meal.`);
+          if (this.playerAtHaven()) {
+            const fold = this._mealFold;
+            if (fold) (fold.cook[cname] = fold.cook[cname] || []).push(first);
+            else this.say(`${first} is sick — and everyone knows ${cname} cooked that meal.`);
+          }
         } else if (kind && m.prefs && kind === m.prefs.likes && Math.random() < 0.3) {
           this.remember(m.cookId, 'cooked', first + ' loved their cooking');
           if (this.playerAtHaven()) this.say(`${first} tells ${cname} that was the best meal in weeks. ${cname} tries not to glow.`);
@@ -36570,6 +36574,28 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // company happens organically when rhythms overlap (see seasonMeal).
     // The honest burn clock (lastEat/lastGive/burnHistory) is kept: the
     // haven screen's "about N days" still runs on measured eating.
+    // sayMealFold(fold): the day's meal sickness, one line per cause. One
+    // person keeps the old line word for word; several are named together.
+    sayMealFold(fold) {
+      if (!fold) return;
+      // At most three names on a phone line; whoever is sick has their own
+      // row in Haven's list (the lead, 2026-12-25).
+      const NUM = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
+      const list = (a) => {
+        if (a.length === 1) return a[0];
+        if (a.length <= 3) return a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+        const rest = a.length - 3;
+        return a.slice(0, 3).join(', ') + ' and ' + (rest === 1 ? 'one other' : (NUM[rest] || String(rest)).toLowerCase() + ' others');
+      };
+      const sp = fold.spoiled || [];
+      if (sp.length === 1) this.say(`🤢 ${sp[0]} ate the spoiled stores. It was that or starve — now it's both.`);
+      else if (sp.length > 1) this.say(`🤢 ${NUM[sp.length] || sp.length} of them ate from the spoiled stores: ${list(sp)}. It was that or starve — now it's both.`);
+      for (const [cname, who] of Object.entries(fold.cook || {})) {
+        if (who.length === 1) this.say(`${who[0]} is sick — and everyone knows ${cname} cooked that meal.`);
+        else if (who.length > 1) this.say(`${list(who)} are sick — and everyone knows ${cname} cooked that meal.`);
+      }
+    },
+
     villageEats() {
       const v = this.state.village;
       if (!v || !v.roster) return;
@@ -36619,6 +36645,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // not starvation.
       const _dayNow = (this.state.scholar || {}).day || 0;
       const rationNow = !!(v.rationing && v.rationing.until >= _dayNow);
+      // The day's sickness from one meal is told once (sayMealFold).
+      const _prevFold = this._mealFold;
+      this._mealFold = { spoiled: [], cook: {} };
+      try {
       for (const id of [...(v.roster || [])]) {
         // PARITY (2026-10-08): the player is never in the collective pot.
         // Your pantry draw is your trust-scaled villageMeal; your
@@ -36647,6 +36677,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // fired hunger-winter crises with full pantries.
         const needBase = (person.kcalPerDay || 2000) * (rationNow ? 0.5 : 1);
         if (!r.fasting && r.ate < needBase * 0.6) anyStarving = true;
+      }
+      } finally {
+        const fold = this._mealFold;
+        this._mealFold = _prevFold;
+        try { this.sayMealFold(fold); } catch (eF) { console.warn('[meals] fold', eF); }
       }
       // PLENTYDEPRI day voice (2026-10-22): the day's eased set is known now
       // that the meal loop has run — one line, rotating speaker, per-speaker
@@ -36986,7 +37021,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const sicken = (name, days, severity, line, memNote) => {
         v.sick = v.sick || {};
         v.sick[vid] = { name, daysLeft: days, severity };
-        this.say(line);
+        if (line) this.say(line);
         try { if (this.remember) this.remember(vid, 'sick', memNote); } catch (e) {}
         return 1;
       };
@@ -37052,9 +37087,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // RISK.rawMeat (0.35 a meal, food.js), raw needs-cooking food 0.25,
       // raw acorn 0.10; the village cook's fire clears those, which is why
       // a village that cooks rarely sickens. Real-world sense, not a count.
-      if (exposure.spoiled && this.exposeBody(vid, 'gut', (exposure.spoiledFlesh || 0) > 0 ? 1.0 : 0.5))
+      if (exposure.spoiled && this.exposeBody(vid, 'gut', (exposure.spoiledFlesh || 0) > 0 ? 1.0 : 0.5)) {
+        // ONE LINE FOR ONE MEAL (w8 2026-12-25): the same spoiled stores
+        // eaten by several people is said once, with their names, after the
+        // day's meals (villageEats). Five lines had buried the rest of the
+        // night (a master's answer at first light).
+        const fold = this._mealFold;
+        if (fold) { fold.spoiled.push(nm); return sicken('spoiled gut', 3 + Math.floor(Math.random() * 3), 2, null, 'ate spoiled food, starving'); }
         return sicken('spoiled gut', 3 + Math.floor(Math.random() * 3), 2,
           `🤢 ${nm} ate the spoiled stores. It was that or starve — now it's both.`, 'ate spoiled food, starving');
+      }
       for (const g of guts) if (g.saved && this.giftTaught) this.giftTaught(vid, g.id, 'meal', 'guard');
       return 0;
     },
