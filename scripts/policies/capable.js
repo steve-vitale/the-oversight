@@ -60,6 +60,7 @@ const { harmScore } = require('./risk-aware');
 const CT = require('./commons-talk');
 const SC = require('./scatter-seek');
 const { answerDepth } = require('./depth-choice');
+const VN = require('./vile-need');
 
 const BASE = leadfeast;
 const ENV = { COMPETENT_DIRECTIONAL_FLEE: '1', FEASTSCALE_R13: '1', COMPETENT_ROUTE_AROUND: '1' };
@@ -2009,6 +2010,7 @@ const capable = Object.assign({}, BASE, {
     answerRelic(Game, ctx);
     wearKeepsakes(Game, ctx);
     ctx.tableOwner = 1; // capable plays the Table itself (tableRoad below)
+    try { VN.press(Game, ctx); } catch (e) { note(ctx, 'vile-need: ' + e.message); } // VILENEED=1 only
     try { heedWarnings(Game, ctx); } catch (e) { note(ctx, 'heed: ' + e.message); }
     // Ammo before the bow (ammo-stock.js): stones from the stash for a
     // sling, arrows or bolts made at the Craft row, before the base's
