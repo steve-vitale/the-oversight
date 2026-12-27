@@ -236,8 +236,10 @@ async function groupD(seed) {
   }
   // D3: calm_beast — scaffolded fight (repo's own test pattern: direct
   // Game.tbfight assignment, as in test-abilities-break-20261010.js).
-  // The precheck only reads tbfight.fighters via tbFighter, so this pins
-  // the button half exactly; the tap half is attempted and reported raw.
+  // Design change (w12 2026-12-27): Calm reaches animals on the hunt and
+  // never a person, and there is nothing to calm in a fight. Beside a
+  // hostile person the button is refused with 'Nothing here to calm', and
+  // the explicit-target tap at that person is refused before any payment.
   {
     const { Game, s, v, partner } = await base(seed, ['animal_ken']);
     const before = snap(Game);
@@ -386,6 +388,8 @@ async function groupE(seed) {
       if (r.ability === 'animal_ken') {
         if (r.btnOk !== false) failures.push(`D seed=${r.seed} calm_beast: null-target button should be disabled, got ${r.btnOk}`);
         if (!(r.btnWhy || '').includes('Nothing here to calm')) failures.push(`D seed=${r.seed} calm_beast: button reason should be 'Nothing here to calm', got: ${(r.btnWhy || '').slice(0, 100)}`);
+        if (r.tapResult !== false || r.tapErr) failures.push(`D seed=${r.seed} calm_beast: a tap at a person in a fight should be refused, got ${r.tapResult} err=${r.tapErr ? 'yes' : 'no'}`);
+        if (r.before && r.after && (r.after.day !== r.before.day || r.after.dayTicks !== r.before.dayTicks || r.after.kcal !== r.before.kcal)) failures.push(`D seed=${r.seed} calm_beast: a refused tap moved state ${JSON.stringify({ before: r.before, after: r.after })}`);
       }
       if (r.ability === 'mediator') {
         if (r.hasDispute === false && r.btnOk !== false) failures.push(`D seed=${r.seed} mediator: no-dispute button should be disabled`);
