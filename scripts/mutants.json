@@ -36640,8 +36640,8 @@
    "area": "gardens",
    "why": "the sow button sends the bearer out to forage while the pantry holds seed they know",
    "file": "src/js/game.js",
-   "find": "          if (held.length)\n            return { ok: false, short: 'seed in the pantry',",
-   "replace": "          if (false)\n            return { ok: false, short: 'seed in the pantry',",
+   "find": "          if (held.length) {\n            const rule = this.pantrySeedRule();",
+   "replace": "          if (false) {\n            const rule = this.pantrySeedRule();",
    "checks": [
     {
      "cmd": "scripts/test-seed-words.js"
@@ -41791,6 +41791,110 @@
    "checks": [
     {
      "cmd": "scripts/test-skill-evolutions.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-pantry-last-food-sown",
+   "area": "gardens",
+   "why": "the bearer sows Haven's last food as seed (a night or less in the pantry)",
+   "file": "src/js/game.js",
+   "find": "return nights > 1 ? { open: true, why: '' } : { open: false, why: 'last food' };",
+   "replace": "return { open: true, why: '' };",
+   "checks": [
+    {
+     "cmd": "scripts/test-seed-words.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-pantry-never-offered",
+   "area": "gardens",
+   "why": "seed of a known plant in a fed pantry is never offered, so the bearer must fetch it back",
+   "file": "src/js/game.js",
+   "find": "        if (this.pantrySeedRule().open) {",
+   "replace": "        if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-seed-words.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-pantry-takes-from-pack",
+   "area": "gardens",
+   "why": "a pantry seed option takes its units from the pack instead of the pantry",
+   "file": "src/js/game.js",
+   "find": "const fromPantry = opt.from === 'pantry';",
+   "replace": "const fromPantry = false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-seed-words.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-pantry-spoiled-taken",
+   "area": "gardens",
+   "why": "sowing from the pantry takes a spoiled row as seed",
+   "file": "src/js/game.js",
+   "find": "        if (fromPantry && this.isSpoiled && this.isSpoiled(inv[i])) continue;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-seed-words.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-pantry-doubles-pack",
+   "area": "gardens",
+   "why": "the pantry adds a second button for a plant whose seed is already in the pack",
+   "file": "src/js/game.js",
+   "find": "if (seen[pid] || held[pid] < 2) continue;",
+   "replace": "if (held[pid] < 2) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/test-seed-words.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-pantry-sown-silently",
+   "area": "gardens",
+   "why": "sowing from the pantry does not say whose store the seed came from",
+   "file": "src/js/game.js",
+   "find": "(2 units sown${fromPantry ? \", from Haven's pantry\" : ''}.)",
+   "replace": "(2 units sown.)",
+   "checks": [
+    {
+     "cmd": "scripts/test-seed-words.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-note-no-store",
+   "area": "gardens",
+   "why": "the seed button does not say whose store the seed comes from",
+   "file": "src/js/game.js",
+   "find": "`2 of ${units} ${o.from === 'pantry' ? \"from Haven's pantry\" : 'from your pack'}`",
+   "replace": "`2 of ${units}`",
+   "checks": [
+    {
+     "cmd": "scripts/test-seed-words.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-pantry-total-stale",
+   "area": "gardens",
+   "why": "sowing from the pantry leaves its kcal total counting the seed that left",
+   "file": "src/js/game.js",
+   "find": "if (fromPantry) this.state.village.pantryKcal = this.pantryKcal();",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-seed-words.js"
     }
    ]
   }
