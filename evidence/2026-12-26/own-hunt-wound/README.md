@@ -1,6 +1,7 @@
-# A hunt of their own can hurt them: terms for the paired 16 (w9 2026-12-26)
+# A hunt of their own can hurt them: the paired 16 (w9 2026-12-26)
 
-Terms only; nothing has run. The 16 waits for the lead to lift the sim hold.
+The terms below were committed before any run (4d676f6b1d, amended by
+d7dd20ca6f and 3629ac3bf8). The results follow them.
 
 The main change, 381b390dd0: a hunt someone chose for themselves now wounds them
 by the same rule as an asked hunt (huntWoundHome: huntDutyWound, then
@@ -51,5 +52,39 @@ the harm side is a harm finding to investigate; intervals that hold zero mean
 the effect is unmeasured at 16. More wins or more resident-days cannot cancel a
 warning elsewhere.
 
-Evidence when run: this README plus summary.json.gz and the runner gz; raw
-per-seed output stays off the repo.
+## Results (run 2026-12-26 23:51 to 2026-12-27 01:02, 64 runs, no failures)
+
+**No effect was seen, and none could be: no hunt wounded anyone in either arm.**
+
+| policy | pairs identical | resident-days base / cand | diff mean (t 95%, boot 95%) | Havens lost base / cand | hunting wounds base / cand | hunt trips base / cand |
+|---|---|---|---|---|---|---|
+| playloop | 16 / 16 | 17313 / 17313 | 0 ([0, 0], [0, 0]) | 16 / 16 | 0 / 0 | 1466 / 1466 |
+| capable | 16 / 16 | 18136 / 18136 | 0 ([0, 0], [0, 0]) | 16 / 16 | 0 / 0 | 1420 / 1420 |
+
+- Havens lost: every run ended other than "survived" in both arms, the same
+  way on the same day (15 "over-other", seed 7102 "village-lost", each
+  policy). Discordant pairs 0 and 0; McNemar p = 1; Newcombe paired 95%
+  [-19.4, +19.4] pp. The end reasons are the base game's and identical.
+- Villager deaths: 755 / 755 (playloop), 997 / 997 (capable).
+
+**Why the wound never fires.** A hunter faces only game they can take
+(foodStore.js takeGameNear picks through canTake/gameInHand, and `faced` holds
+the animal they went after or brought down). The wound rule (huntDutyWound)
+hurts only on an animal that turns on its hunter, or a big one (10,000 kcal or
+more) cornered at the kill, and only when the hunter's guard (competence x
+(1 + weapon) x temperament stance) is under the threat. Every such animal is
+hard, deadly or medium: taken only armed by a practised hand, or (medium)
+armed or practised. Whoever can take it has guard enough, so the rule returns
+0. In 2,886 hunt trips home nobody was hurt by a hunt, asked or chosen, in
+either arm; the seven-seed probe before the change saw no asked-hunt wound
+either. The fix makes a chosen hunt follow the same rule as an asked one; the
+rule itself almost never wounds in play. Whether it should is a design
+question, not this change's (noted for the lead).
+
+The dropped-wound fix and the encounter routing did not move any run either
+(the first needs a hearth keepsake, no health entry and a ceiling over 100;
+the second needs a bearer wearing a Phase Shawl).
+
+Files: `summary.json.gz` (totals, intervals and per-seed rows for both
+policies), `runner.tgz` (run.js, one.sh, an.js, jobs.txt). Raw per-run output
+stays off the repo.
