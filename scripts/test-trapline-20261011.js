@@ -187,9 +187,8 @@ function withRoll(value, fn) {
   {
     hunterGame(Game);
     giveMats(Game, { vine: 4, stick: 4 });
-    // Set the line out of every neighbour's reach (fieldStores theftReach 6):
-    // E4 is about the catch, and the pinned 0.01 would otherwise also empty
-    // the snare for whichever village the setup happened to place nearby.
+    // Set the line well away from every neighbour: E4 is about the catch, not
+    // about somebody on their own line having it first (fieldStores lineThief).
     const far = (x, y) => (Game.state.otherVillages || []).filter(ov => ov && ov.x != null && !ov.destroyed && !ov.dead)
       .every(ov => Math.abs(ov.x - x) + Math.abs(ov.y - y) >= 6);
     let tile = null;

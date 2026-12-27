@@ -8,6 +8,9 @@
 //   - fieldStoreDo(id) -> runs the choice through the game's own call (setTrap, buryCache, digUpCache) or the snare theft; {ok, line}
 //   - havenSnareDaily() -> the other havens' snare lines: set, sprung, emptied by their own people (called with checkTraps at the day's end)
 //   - trapNight(tr, chance, shy) -> true when this night closes the trap; trapTaker(recipe, wildlife) -> the animal id it takes, the most plentiful it can hold
+//   - netNight(net, wildlife, ids, rare) -> [fish ids] a gill net holds this dawn, taken off that water: none until its nights come to one, then 1 to 3 by how thick the water is
+//   - lineWalker(ov, day) -> {id, name, bold, giving}: whose turn it is to walk that haven's line; lineRoute(ov) -> [{x, y, part}] the ground they cross and when
+//   - lineSeenBy(ov, x, y, part) -> 'walker' | 'fire' | null: who of theirs has this ground in sight; lineThief(x, y, walks) -> {ov, who} | null: whose hand is on a catch of yours there
 //   - trapTakes(recipe) -> animal ids this trap can hold: its own list, and what else fits it by recipes.json `takes` (one rule for your traps, the neighbours' and Haven's)
 //   - homeLineRows() -> [{t, tr, x, y}] every wire and pit Haven's own trappers have standing (trap rows with owner 'home', by: who set it)
 //   - homeLineTrip(vid, hx, hy, maxD) -> {tx, ty, dist, parts, fresh, kcal, per} | null: the trip this trapper would make to the line, and what they expect of it a part
@@ -22,10 +25,10 @@
 //   - same_nights_for_everyone: every trap, yours, a neighbour's or Haven's, closes when its nights come to one, no draw: a night adds the setter's chance (hunt.trap_catch base 0.4), less on ground that has learned it; it takes the kind there is most of, off that tile (code: trapNight, trapTaker; checkTraps, havenSnareDaily, homeLineNight)
 //   - haven_line_is_real: a resident trapper's food is what their own standing wires hold when they walk them: each animal is taken off that tile and teaches it shyness, no roll; a night adds the trapper's own chance and a wire closes when that comes to one (code: homeLineNight, homeLineWalk)
 //   - line_weighed_as_food_work: a trip to the line is wanted as much as its expected meat a part of the day is worth beside this person's usual food trip, and not at all when no food is wanted (code: homeLineTrip, homeLineWeight)
-//   - theft_is_an_event: a catch stolen from your snare is said, where and whose tracks, and the food goes to the thief's pantry; one you take from theirs may be seen, and then their trust and the shared ground's tension move (commons.js state, the same fields that stage raids) (code: checkTraps wrapper, fieldStoreDo 'rob')
+//   - theft_is_an_event: a catch stolen from your snare is said, where and whose tracks, and the food goes to the thief's pantry; who takes it is who walks past that ground, how hungry their haven is and who they are, no draw; one you take from theirs is seen by whoever is in sight of it at that part of the day (the place says so first), and then their trust and the shared ground's tension move (commons.js state, the same fields that stage raids) (code: checkTraps wrapper, fieldStoreDo 'rob')
 //   - if_you_dont_know_it_doesnt_show: another haven's snare is marked only once you have stood on its ground since it was set; yours always (code: snaresOnMap, travelTo wrapper)
 //   - one_store_per_keeper: the bearer's food is the pack and the stashes; a villager's own store (foodStore.js) is for villagers, so a successor's comes into the pack whole (kind, keeping, spoil day) and the Haven store closes; nothing kept is counted twice or lost (code: ownStoreToPack, mantleBecome wrapper)
-//   - numbers_from_simulation: the theft and seen rates are fallbacks marked here until a calibration replaces them; the catch odds are the engine's own (code: RATES)
+//   - numbers_from_simulation: how far hunger pushes a hand to your catch, and how many fish fill a net, are agent numbers marked here until a calibration replaces them; the catch odds are the engine's own (code: RATES)
 // consumes:
 //   - mantleBecome (wrapped), ownStoreTake, stacksMatch, stockPantry, setTrap, craft, checkTraps, _trapCatchLine, tileAt (wrapped during checkTraps), travelTo (wrapped), foodCarcass, buryCache, digUpCache, playerCaches, hasItem, materialCount, stashState
 //   - state.otherVillages (x, y, name, pantryKcal, trust, commons), map.tiles[].traps/.wildlife/.trapShy
@@ -34,10 +37,15 @@
   const Game = S.Game;
   if (!Game) return;
 
-  // Fallbacks (marked, not calibrated): a neighbour finds a sprung snare of
-  // yours near their fire about a quarter of the time; you are seen at
-  // theirs about a third of the time. Two lines per haven.
-  const RATES = { theftNear: 0.25, theftReach: 6, seen: 0.35, lines: 2, lineReach: 2, trustLost: 4, tensionGained: 8 };
+  // Agent numbers. Two lines per haven. Theft and being seen are not rates
+  // (w5 2026-12-27, the lead's order): lineThief and lineSeenBy read who is on
+  // that ground. needFamine and needHungry are how far hunger pushes a hand to
+  // somebody else's wire (a haven is hungry under hungryDays of food a head),
+  // against what holds that person back: their giving, their caution, their
+  // haven's trust in yours. theft: 0 turns it off (tests that measure traps).
+  // A gill net (netNight): what a night adds, and how many fish in that water
+  // send one into it (the mean haul stays near the old draw's 1.5 a good night).
+  const RATES = { theft: 1, needFamine: 0.75, needHungry: 0.5, hungryDays: 1, lines: 2, lineReach: 2, trustLost: 4, tensionGained: 8, netNightly: 0.35, netFishPer: 6, netMost: 3 };
   // The data's own copy (early-variety.json "snares") overrides these, so a
   // panel can vary them without touching code.
   const R = () => Object.assign({}, RATES, ((Game.data || {}).earlyVariety || {}).snares || {});
@@ -129,7 +137,7 @@
         }
         const ov = this._villages().find(v => v.id === tr.owner);
         const an = (this.data.animals || []).find(a => a.id === tr.held.id);
-        out.push({ id: 'rob:' + i, label: 'Take the ' + ((an && an.name) || 'catch').toLowerCase() + ' from their snare', sub: (ov && (!this.knowsVillage || this.knowsVillage(ov)) ? ov.name + "'s line" : "Someone else's line") + '. They may see', risky: true });
+        out.push({ id: 'rob:' + i, label: 'Take the ' + ((an && an.name) || 'catch').toLowerCase() + ' from their snare', sub: (ov && (!this.knowsVillage || this.knowsVillage(ov)) ? ov.name + "'s line" : "Someone else's line") + ({ walker: '. Somebody is walking it now', fire: '. Their fire is in sight' }[this.lineSeenBy(ov, this.map.px, this.map.py, this.dayPart || 0)] || '. Nobody in sight'), risky: true });
       });
       for (const c of (this.playerCaches ? this.playerCaches() : [])) {
         const cn = c.node || {};
@@ -228,17 +236,67 @@
       L.stolenByUs++;
       const known = ov && (!this.knowsVillage || this.knowsVillage(ov));
       const whose = known ? ov.name + "'s" : "somebody else's";
-      if (ov && Math.random() < R().seen) {
+      const sees = this.lineSeenBy(ov, this.map.px, this.map.py, this.dayPart || 0);
+      if (sees) {
         ov.trust = Math.max(0, (ov.trust || 0) - R().trustLost);
         ov.commons = ov.commons || { strainUs: 0, strainThem: 0, tension: 0, deal: null, depleteMult: 1, strainTiles: [], rumorStage: 0 };
         ov.commons.tension = Math.min(100, (ov.commons.tension || 0) + R().tensionGained);
         L.seen++;
-        this.say(`You work the ${an.name.toLowerCase()} out of ${whose} snare, and somebody on the ridge sees you do it. They will tell it at their fire tonight. (Trust -${R().trustLost}.)`);
+        this.say(`You work the ${an.name.toLowerCase()} out of ${whose} snare, and ${sees === 'walker' ? 'whoever is walking their line' : 'somebody at their fire'} sees you do it. They will tell it at their fire tonight. (Trust -${R().trustLost}.)`);
       } else {
-        this.say(`You work the ${an.name.toLowerCase()} out of ${whose} snare and reset the wire the way you found it. Nobody saw. You think.`);
+        this.say(`You work the ${an.name.toLowerCase()} out of ${whose} snare and reset the wire the way you found it. Nobody was near.`);
       }
       try { this.tickAction(8); } catch (e) { console.warn('[snares] tick', e && e.message); }
       return { ok: true, item };
+    },
+
+    // ---- who is on that ground ----
+    // The people of a haven take turns at walking its line, a day each, in
+    // the order they are written down. lineWalker(ov) -> {id, name, bold,
+    // giving} | null.
+    lineWalker(ov, d) {
+      const who = ((ov && ov.roster) || []).filter(p => p && p.alive !== false && !p.dead);
+      const p = who.length ? who[(d == null ? day() : d) % who.length] : null;
+      const ch = this.vaCharacter ? this.vaCharacter(p ? { id: ov.id + '|' + p.id, roster: [p] } : ov) : { bold: 0.5, giving: 0.5 };
+      return { id: p ? p.id : null, name: p ? p.name : null, bold: ch.bold, giving: ch.giving };
+    },
+    // Their walk: from the fire round their own snares, nearest next, and
+    // back; the first half at first light, the rest by midday.
+    lineRoute(ov) {
+      const left = [], tiles = (this.map && this.map.tiles) || [];
+      for (let y = 0; y < tiles.length; y++) for (let x = 0; x < tiles[y].length; x++) if ((tiles[y][x].traps || []).some(tr => tr.owner === ov.id)) left.push({ x, y });
+      if (!left.length) return [];
+      const out = [{ x: ov.x, y: ov.y }], step = to => { let p = out[out.length - 1]; while (p.x !== to.x || p.y !== to.y) { p = { x: p.x + Math.sign(to.x - p.x), y: p.y + Math.sign(to.y - p.y) }; out.push(p); } };
+      while (left.length) { const p = out[out.length - 1]; left.sort((a, b) => dist(a, p) - dist(b, p) || a.y - b.y || a.x - b.x); step(left.shift()); }
+      step(ov);
+      return out.map((p, i) => ({ x: p.x, y: p.y, part: i < out.length / 2 ? 0 : 1 }));
+    },
+    // Who of that haven has this ground in sight at this part of the day: the
+    // one walking the line, on it or a tile off; those at the fire, while it
+    // is light. 'walker' | 'fire' | null.
+    lineSeenBy(ov, x, y, part) {
+      const by = p => Math.max(Math.abs(p.x - x), Math.abs(p.y - y)) <= 1;
+      if (!ov || part > 2) return null;
+      if (this.lineRoute(ov).some(p => p.part === part && by(p))) return 'walker';
+      return by(ov) ? 'fire' : null;
+    },
+    // Whose hand is on a catch of yours before you come: somebody walking
+    // their own line that morning, who passes on that ground or a tile off
+    // it, is hungry, and is not one to leave it be. Nobody takes it from
+    // under you: not on the ground you woke on. No draw. -> {ov, who} | null.
+    // walks: [{ov, route}], read before the check lifts the neighbours' wires.
+    lineThief(x, y, walks) {
+      const r = R();
+      if (!(r.theft > 0) || (this.map.px === x && this.map.py === y)) return null;
+      const near = (walks || this._villages().map(ov => ({ ov, route: this.lineRoute(ov) }))).filter(w => w.route.some(p => Math.max(Math.abs(p.x - x), Math.abs(p.y - y)) <= 1)).map(w => w.ov).sort((a, b) => dist(a, { x, y }) - dist(b, { x, y }));
+      for (const ov of near) {
+        if (this.isAllied && this.isAllied('haven', ov.id)) continue;
+        const days = Math.max(0, ov.pantryKcal || 0) / (Math.max(1, ov.population | 0) * 2000);
+        const need = ov.famine ? r.needFamine : days < r.hungryDays ? r.needHungry : 0;
+        const who = this.lineWalker(ov, day() + 1), holds = (who.giving + 1 - who.bold) / 2 + (ov.trust || 0) / 100;
+        if (need > holds) return { ov, who };
+      }
+      return null;
     },
 
     // ---- the other havens' lines ----
@@ -341,6 +399,18 @@
       if (tr.near < 1 - 1e-9) return false;
       tr.near = Math.max(0, tr.near - 1);
       return true;
+    },
+    // A gill net's night, by the same rule: [] until its nights come to one,
+    // then the fish it holds, by how thick the water is with them (one for
+    // each netFishPer, one at least, netMost at most), the most plentiful
+    // kind first and each off that water's stock. rare: what a caller's skill
+    // adds to a night (fishing.rare_chance).
+    netNight(net, wl, ids, rare) {
+      const r = R(), fish = () => ids.filter(id => (wl[id] || 0) > 0).sort((a, b) => (wl[b] - wl[a]) || (a < b ? -1 : 1)), n = fish().reduce((q, id) => q + wl[id], 0), out = [];
+      if (!n || !this.trapNight(net, r.netNightly + (rare || 0), 0)) return out;
+      const haul = Math.max(1, Math.min(r.netMost, Math.round(n / r.netFishPer), net.uses == null ? r.netMost : net.uses));
+      for (let i = 0; i < haul && fish().length; i++) { const id = fish()[0]; wl[id]--; if (wl[id] <= 0) delete wl[id]; out.push(id); }
+      return out;
     },
     // What walks into it: the kind there is most of on this ground, of those it takes.
     trapTaker(recipe, wl) {
@@ -575,7 +645,7 @@
     const _check = Game.checkTraps;
     Game.checkTraps = function () {
       const tiles = (this.map && this.map.tiles) || [];
-      const aside = [];
+      const aside = [], walks = this._villages().map(ov => ({ ov, route: this.lineRoute(ov) }));
       for (let y = 0; y < tiles.length; y++) for (let x = 0; x < tiles[y].length; x++) {
         const t = tiles[y][x];
         if (!t.traps || !t.traps.some(tr => tr.owner)) continue;
@@ -592,10 +662,8 @@
         L.mine++;
         try {
           const spot = at || { x: self.map.px, y: self.map.py };
-          let near = null, nd = Infinity;
-          for (const ov of self._villages()) { const d = dist(ov, spot); if (d < nd) { nd = d; near = ov; } }
-          const p = near ? R().theftNear * Math.max(0, 1 - nd / R().theftReach) : 0;
-          if (near && Math.random() < p) {
+          const thief = self.lineThief(spot.x, spot.y, walks), near = thief && thief.ov;
+          if (near) {
             const inv = self.state.scholar.inventory;
             const last = inv[inv.length - 1];
             if (last && last.name && String(last.name).toLowerCase().indexOf(String(animalName).toLowerCase()) >= 0) inv.pop();

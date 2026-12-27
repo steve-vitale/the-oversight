@@ -43880,6 +43880,162 @@
      "cmd": "scripts/godpath/test-traps-caused.js"
     }
    ]
+  },
+  {
+   "id": "traps-people-net-rolls",
+   "area": "prey",
+   "why": "a gill net is a draw each dawn again; test-traps-people.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "!this.trapNight(net, r.netNightly + (rare || 0), 0)",
+   "replace": "Math.random() >= r.netNightly + (rare || 0)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-traps-people.js"
+    }
+   ]
+  },
+  {
+   "id": "traps-people-net-one-haul",
+   "area": "prey",
+   "why": "a net holds three whatever the water; test-traps-people.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "Math.max(1, Math.min(r.netMost, Math.round(n / r.netFishPer), net.uses == null ? r.netMost : net.uses))",
+   "replace": "Math.min(r.netMost, net.uses == null ? r.netMost : net.uses)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-traps-people.js"
+    }
+   ]
+  },
+  {
+   "id": "traps-people-net-past-its-uses",
+   "area": "prey",
+   "why": "a net on its last use still takes a full haul; test-traps-people.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "Math.round(n / r.netFishPer), net.uses == null ? r.netMost : net.uses)",
+   "replace": "Math.round(n / r.netFishPer))",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-traps-people.js"
+    }
+   ]
+  },
+  {
+   "id": "traps-people-net-scarce-first",
+   "area": "prey",
+   "why": "a net takes the kind there is least of, so the scarce go first; test-traps-people.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "(wl[b] - wl[a]) || (a < b",
+   "replace": "(wl[a] - wl[b]) || (a < b",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-traps-people.js"
+    }
+   ]
+  },
+  {
+   "id": "traps-people-theft-well-fed",
+   "area": "prey",
+   "why": "a haven with food at home steals as a hungry one does; test-traps-people.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "days < r.hungryDays ? r.needHungry : 0",
+   "replace": "r.needHungry",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-traps-people.js"
+    }
+   ]
+  },
+  {
+   "id": "traps-people-theft-anyone",
+   "area": "prey",
+   "why": "a neighbour's character and trust hold nobody back; test-traps-people.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "if (need > holds) return",
+   "replace": "if (need > 0) return",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-traps-people.js"
+    }
+   ]
+  },
+  {
+   "id": "traps-people-theft-from-afar",
+   "area": "prey",
+   "why": "a haven that never passes your ground has your catch; test-traps-people.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "filter(w => w.route.some(p => Math.max(Math.abs(p.x - x), Math.abs(p.y - y)) <= 1))",
+   "replace": "filter(w => w.route.length)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-traps-people.js"
+    }
+   ]
+  },
+  {
+   "id": "traps-people-theft-under-you",
+   "area": "prey",
+   "why": "your catch is taken from the ground you woke on; test-traps-people.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "if (!(r.theft > 0) || (this.map.px === x && this.map.py === y)) return null;",
+   "replace": "if (!(r.theft > 0)) return null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-traps-people.js"
+    }
+   ]
+  },
+  {
+   "id": "traps-people-theft-by-allies",
+   "area": "prey",
+   "why": "an ally empties your snare; test-traps-people.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "if (this.isAllied && this.isAllied('haven', ov.id)) continue;\n        const days",
+   "replace": "const days",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-traps-people.js"
+    }
+   ]
+  },
+  {
+   "id": "traps-people-theft-one-walker",
+   "area": "prey",
+   "why": "the same person walks a haven's line every day; test-traps-people.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "who[(d == null ? day() : d) % who.length]",
+   "replace": "who[0]",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-traps-people.js"
+    }
+   ]
+  },
+  {
+   "id": "traps-people-seen-in-the-dark",
+   "area": "prey",
+   "why": "you are seen at their snare in the dark; test-traps-people.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "if (!ov || part > 2) return null;",
+   "replace": "if (!ov) return null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-traps-people.js"
+    }
+   ]
+  },
+  {
+   "id": "traps-people-seen-all-day",
+   "area": "prey",
+   "why": "whoever walks the line is there at every hour; test-traps-people.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "p.part === part && by(p)",
+   "replace": "by(p)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-traps-people.js"
+    }
+   ]
   }
  ]
 }

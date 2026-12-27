@@ -4209,7 +4209,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // tools need legs. The creek's real stock is still the limit.
       t.nets.push({ mx, my, setDay: this.state.scholar.day, uses: 16 });
       this.consumeItem('gill_net', 1);
-      this.say('You stake the gill net across the current. Check it tomorrow.');
+      this.say('You stake the gill net across the current. Give it a few nights.');
       return this.tickAction(16) || this.status();
     },
     checkNets() {
@@ -4257,19 +4257,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // the 1-3 haul — fishing is a strong supplement (feeds 2-3), not a
           // solo pillar (pinned in scripts/test-depletion-20261010.js). The
           // creek's real stock is still the limit, not the odds.
-          if (Math.random() < 0.35 + fishRare) {
-            // GILL NET HAUL (balance 2026-10-10): a real net doesn't take one
-            // fish a night. A successful night hauls 1-3 fish (60/30/10) —
-            // each from the tile's real stock, each fraying the net one use.
+          // NIGHTS, NOT ODDS (w5 2026-12-27, agent decision, the lead's
+          // order): 0.35 is what one night adds; the net fills when its nights
+          // come to one, and holds 1 to 3 by how thick the water is with fish
+          // (fieldStores.js netNight). It was drawn each dawn, haul and kind too.
+          const _net = this.netNight(net, _wl, fishHere, fishRare);
+          if (_net.length) {
+            // Each fish is from the tile's real stock, each fraying the net one use.
             // Species-honest kcal preserved (hunter playtest 2026-10-09 E7).
-            let _haul = 1; const _hr = Math.random();
-            if (_hr < 0.10) _haul = 3; else if (_hr < 0.40) _haul = 2;
             const _names = [];
-            for (let _h = 0; _h < _haul; _h++) {
-              const _avail = FISH_IDS.filter(id => (_wl[id] || 0) > 0);
-              if (!_avail.length) break;
-              const fid = _avail[Math.floor(Math.random() * _avail.length)];
-              _wl[fid]--; if (_wl[fid] <= 0) delete _wl[fid];
+            for (const fid of _net) {
               // REAL FISH, REAL KCAL (hunter playtest 2026-10-09): the net used
               // to pay a flat 300-600 kcal gross for ANY fish — up to 4x a
               // bluegill's 150-kcal chemical energy — and named it a generic
