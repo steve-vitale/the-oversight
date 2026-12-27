@@ -1,0 +1,46 @@
+# A hunt of their own can hurt them: terms for the paired 16 (w9 2026-12-26)
+
+Terms only; nothing has run. The 16 waits for the lead to lift the sim hold.
+
+The change, 381b390dd0: a hunt someone chose for themselves now wounds them
+by the same rule as an asked hunt (huntWoundHome: huntDutyWound, then
+hurtVillager). Before it, only an asked hunt could. Villagers who were never
+hurt now can be, so it is measured before it is read as safe.
+
+## Arms
+
+- Base 04cd1281fe, candidate 381b390dd0 (the hunt change alone). The encounter
+  change (27e6600afd, 2179b3858a) moves outcomes only for a bearer wearing a
+  Phase Shawl and is not in the arm. A change from fault (2) to a damage path
+  gets its own arm.
+- Each arm runs from a `git archive` copy. The bot files are the same bytes in
+  both: scripts/sim-harness.js and scripts/policies/ are copied from the base
+  tree into both copies.
+
+## Runs
+
+- Seeds 7101-7116: not goal seeds (5001-5016), not confirm seeds
+  (50101-50164), never tuned on.
+- Two policies, each over the 16 seeds in both arms: playloop, and capable
+  (it fights and hunts more, so it meets the wound more often). 64 runs.
+- 120 days a run, so the cost of a hunter lost or laid up has time to reach
+  food and Haven. Landing 'varied'. One process at a time.
+
+## Measures (candidate minus base, paired by seed, each policy apart)
+
+- Resident-days: mean difference, paired t 95% CI, bootstrap 95% CI.
+- Havens lost (end reason other than "survived"): counts, discordant pairs,
+  exact McNemar, Newcombe paired 95% CI.
+- Hunting wounds: hurtVillager calls with cause 'hunting', health lost to them,
+  villager deaths from 'hunting', hunt trips home (for the rate).
+- Pairs that came out identical.
+
+## Reading
+
+The intervals are reported, never a verdict. An interval that excludes zero on
+the harm side is a harm finding to investigate; intervals that hold zero mean
+the effect is unmeasured at 16. More wins or more resident-days cannot cancel a
+warning elsewhere.
+
+Evidence when run: this README plus summary.json.gz and the runner gz; raw
+per-seed output stays off the repo.
