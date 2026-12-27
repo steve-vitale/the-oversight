@@ -3070,3 +3070,14 @@ Sending people to meet a Producer is survival-affecting (deaths, resident-days,
 veterans). An agent decision on the lead's call (a), not Steve's words;
 measured on fresh seeds 77001-77016 against 1241c35459 before merging
 (evidence/2026-12-27/w5seek-first terms). Opt-out W5SEEK_FIRST=0.
+
+## One party per Producer (2026-12-27, w10, agent/w10-seek-one-party)
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| How many go out after one Producer | win-plan.js otherSeekParty (w5seekTick) | every win-plan holder at Haven who qualified took the same wave-5 seek with its own companion (playloop 77006: 16 holders, most of the village at once) | one party per Producer: the first holder and the hands its party lacks; the rest keep their work until that party stands down or its holder dies |
+
+Who goes out to meet a Producer is survival-affecting (trip deaths,
+resident-days). An agent decision on the lead's call, not Steve's words;
+measured on fresh seeds 92201-92216 against 4e33de9051 before merging
+(evidence/2026-12-27/seek-one-party terms). Opt-out SEEKONEPARTY=0.
