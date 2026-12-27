@@ -43347,6 +43347,19 @@
      "cmd": "scripts/godpath/test-table-seat-read.js"
     }
    ]
+  },
+  {
+   "id": "adults-only-relay-simile-child",
+   "area": "table",
+   "why": "Adults only: the relay door's light answer said 'the way you'd show a child to bank a fire'; it now says a newcomer, and the adults-only scan must catch the child coming back",
+   "file": "src/data/table-beats.json",
+   "find": "the way you'd show a newcomer to bank a fire",
+   "replace": "the way you'd show a child to bank a fire",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-pods-adults-only.js"
+    }
+   ]
   }
  ]
 }
