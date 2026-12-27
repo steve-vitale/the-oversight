@@ -503,17 +503,35 @@ const BASELINE = {
   // 84102 gives WATER 71, EAT 23, VISIT 74, FORAGE 9, SEEK 21, HUNT 15 (all
   // within 25% but HUNT); 2 deaths more by day 30 on the branch (an ambush
   // on day 13 and a contest on day 17, not thirst: water came in from day 1).
+  // Re-pinned again 2026-12-27 (agent/w12-water-fixes): the founders' own
+  // water was noted as a visit today, game seen there included, so every
+  // founder 'saw' prey on day 1 and a known-prey hunt duty fired for all
+  // (test-combat-social-duty-dawn caught it). Founders now know their water
+  // as origin ground. Same seed, same rule; measured on the fix: LEAVE 1,
+  // WATER 59, EAT 20, VISIT 50, FORAGE 9, SEEK 19, HUNT 16 (the faulty
+  // pin's 62, 18, 66, 7, 19, 10 above; the base's 71, 23, 74, 9, 21, 15).
   // Tolerance stays 25%; no assertion loosened.
-  // RE-PINNED (w5 2026-12-27, traps that work on every land): the neighbours'
-  // snares can hold the animals of this region now (fieldStores.js trapTakes;
-  // the old list named eastern woodland animals only), and this seed's days
-  // go another way: HUNT 10 -> 16 is the only kind outside the bar. Traced by
-  // switching one part off at a time: with trapTakes giving the old list the
-  // panel is the parent's exactly (354e41e76f: HUNT 11, WATER 59, SEEK 20),
-  // and with the old residents' trap errand put back nothing moves (nobody
-  // here knows the wire). Measured twice, identical: WATER 61, EAT 22, VISIT
-  // 69, FORAGE 6, SEEK 23, LEAVE 1; entries 80, maxTrust 82, trustedOpen 5.
-  kinds: { LEAVE: 1, WATER: 62, EAT: 18, VISIT: 66, FORAGE: 7, SEEK: 19, HUNT: 16 },
+  // Re-pinned 2026-12-27 (w6's feeding, on purpose: a villager eating past
+  // full can deepen a gift). HUNT 16 -> 21 leaves the bar; every other kind
+  // stays inside and keeps its number. Measured twice on the branch joined with
+  // lead/next d85e52bc28, identical; that lead/next alone gives the old 16, and
+  // the two differ in src only by feeding, so feeding is the cause.
+  // It moves the course of a run, not its lean. On an earlier join the same
+  // change took this seed's FORAGE from 7 to 3; here it goes 9 to 10. Nine
+  // seeds then, 84101-84109, 30 days, lead/next ef55b03e75 against feeding:
+  // FORAGE 45 and 35, HUNT 167 and 159, WATER 1291 and 1329, people left 91
+  // and 89. Over 32 paired runs of 130 days the food Haven held did not move
+  // (evidence/2026-12-26/fed-gifts). Tolerance stays 25%; nothing loosened.
+  // Re-pinned 2026-12-27 (w5, traps that work on every land, joined with
+  // lead/next 0a90c60774): HUNT 21 -> 14 and FORAGE 9 -> 4 leave the bar; the
+  // rest stay and keep their numbers. Measured twice, identical. Traced by
+  // switching parts off: with trapTakes giving the old eastern woodland list
+  // the panel is inside the old pins (HUNT 21, FORAGE 11), and with the
+  // neighbours' snare meat back in their stores too it is lead/next's exactly.
+  // Mostly it is the shared draws moving when a neighbour's snare catches:
+  // with that night on a stream of its own, old list against new gives HUNT
+  // 21 and 18, FORAGE 6 and 5. Tolerance stays 25%; nothing loosened.
+  kinds: { LEAVE: 1, WATER: 59, EAT: 20, VISIT: 50, FORAGE: 4, SEEK: 19, HUNT: 14 },
 
 
 };

@@ -17,7 +17,7 @@
 //   - havenHungerLevel() -> 0 fed, 1 low, 2 nearly bare, 3 the scattering night
 //   - hungerShareTick() -> {level, toPantry, toFriends, slipped, givers}: keepers share a hungry Haven by who they are
 //   - ownStoreTake(vid, want) -> [{item, units}]; pantryTakeIn(taken) -> kcal; ownStoreOnLeave(vid, how) -> kcal left to Haven
-//   - workFoodOn(), workFoodCfg(); foodRoleLean(vid) -> {gather, hunt, fish, cook}; havenFoodNeed(pantryKcal) -> 0..1; foodWorkPick(vid, pantryKcal) -> [candidates]
+//   - workFoodOn(), workFoodCfg(); foodRoleLean(vid) -> {gather, hunt, fish, cook}; havenFoodNeed(pantryKcal) -> 0..1; foodWorkPick(vid, pantryKcal, opts{owed}) -> [candidates]
 //   - huntHardness(animal) -> 'easy' | 'medium' | 'hard', turnsOnHunter(animal) -> whether it is one that turns on whoever hunts it; a word neither knows is the worst of them, and is reported once
 //   - foodTripCatch(vid, away, parts, roll) -> {kcal, kind, role, takes, none: the hunt or the water that held nothing to take}; takeGameNear(vid, x, y, role, parts, roll, mult) -> {kcal, takes, ground}; huntRate(animal, tier, wb, find, tracker) -> how much of one a day's hunting brings; huntTrail(vid, animalId) -> 0..1 how close they are to one; huntTrailLine(vid, animalId) -> the words of a hunt that is not finished; huntFit(vid) -> (animal) => can this person bring it down; huntGround(vid, wildlife) -> {game, beasts} as this person sees it; workerBody(vid); fishWaterNear()
 //   - foodTripHaul(vid, away, parts, roll) -> {kcal, got}: any food trip's pay; dutyFood(vid, role) -> {kcal, kind, what, bare, stripped, at} | null: one part of an asked forager's, hunter's or fisher's day; dutyFoodEnd(vid) -> parts left; gameInHand(a, armed, tier): can these hands take that animal; foodGround(vid, role, hx, hy); fishWaters(); firstToday(key) -> true once a day
@@ -658,9 +658,11 @@
       return steps[String(target.level || 1)] || Infinity;
     },
     // feedOptions(who): what this person could deepen tonight. The bearer:
-    // held System abilities and human skills under level 3. A villager: the
-    // track their build needs (their human growth: skills and System sheets
-    // come from its levels; villagers hold abilities without levels).
+    // held System abilities and human skills under level 3. A villager: their
+    // gifts under level 3 at the same prices, and the track their build needs
+    // (their human growth: skills and System sheets come from its levels). In
+    // the order they would want it: the gift they have leaned on most, their
+    // trade, then a gift they have never yet used.
     feedOptions(who) {
       const out = [];
       try {
@@ -686,7 +688,9 @@
             track = (T.tracks || ['field']).filter(k => k !== 'strange').sort((a, b) => (x[b] || 0) - (x[a] || 0))[0] || 'field';
           }
           const t = { kind: 'track', id: track, name: track, level: 0 };
-          t.kcal = this.feedPrice(who, t); out.push(t);
+          t.kcal = this.feedPrice(who, t);
+          const gifts = (this.giftsToFeed ? this.giftsToFeed(who) : []).map(g => Object.assign({ kind: 'ability', kcal: this.feedPrice(who, { kind: 'ability', level: g.level }) }, g));
+          out.push(...gifts.filter(g => g.used > 0), t, ...gifts.filter(g => !(g.used > 0)));
         }
       } catch (e) { warn('feedOptions', e); }
       return out;
@@ -760,7 +764,8 @@
         if (paid < t.kcal * 0.9) return { ok: false, reason: 'not enough to spare', kcal: paid };
         v.fedDay[player ? 'player' : who] = dayOf(this);
         let done = false;
-        if (t.kind === 'ability') {
+        if (t.kind === 'ability' && !player) done = this.feedGift(who, t.id);
+        else if (t.kind === 'ability') {
           const s = this.state.scholar;
           const ab = (s.abilities || []).find(a => a && a.id === t.id);
           if (ab && (ab.level || 1) < 3) {
@@ -810,8 +815,8 @@
           const g = this.feedGate(id);
           if (!g.ok) continue;
           if (g.from === 'pantry' && fromPantry >= perNight) continue;
-          const opt = this.feedOptions(id)[0];
-          if (!opt || opt.kcal > g.room) continue;
+          const opt = this.feedOptions(id).find(o => o.kcal <= g.room);
+          if (!opt) continue;
           const r = this.feedIt(id, opt.id);
           if (r && r.ok) { n++; if (r.from === 'pantry') fromPantry++; }
         }
@@ -1006,10 +1011,12 @@
     // today: {kind:'FORAGE', w, foodRole} out on the land, or
     // {kind:'HAVEN_CHORE', chore:'cook', w} at home, or null when Haven needs
     // nothing brought in. Weight = their lean x Haven's need x leanWeight.
-    foodWorkPick(vid, pantryKcal) {
+    foodWorkPick(vid, pantryKcal, opts) {
       try {
         if (!this.workFoodOn()) return null;
-        const need = this.havenFoodNeed(pantryKcal);
+        // sent home to help with food (opts.owed): they came home because the
+        // pantry needs filling, so they weigh it as the whole need
+        const need = (opts && opts.owed) ? 1 : this.havenFoodNeed(pantryKcal);
         const cfg = this.workFoodCfg();
         const L = this.foodRoleLean(vid);
         const out = [];
@@ -1590,7 +1597,7 @@
         // they know where.
         const F = cfg.fish || {};
         let carry = this.carryRoomKcal(vid);
-        try { const mate = this.objOf && (this.objOf(vid) || {}).companion; if (mate && mate !== this.villagerId) carry += this.carryRoomKcal(mate); } catch (e) { warn('take mate', e); }
+        try { const mate = this.objOf && (this.objOf(vid) || {}).companion; out.mate = (mate && mate !== vid) ? mate : null; if (mate && mate !== this.villagerId) carry += this.carryRoomKcal(mate); } catch (e) { warn('take mate', e); }
         let room = role === 'fish' ? Math.min(parts * (Number(F.landKcalPerPart) || 2500) * skill, carry) : carry;
         const names = {};
         const commonest = only => {

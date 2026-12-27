@@ -482,8 +482,11 @@
   }
   function nightList(word, morning) {
     const gone = morning.gone || [], cast = morning.top.concat(morning.rest), miss = morning.miss || [];
-    const sec = (cls, eyebrow, body) => body ? `<div class="pl-sec ${cls}"><div class="pl-eyebrow">${eyebrow}</div><div class="pl-cast-lines scroll">${body}</div></div>` : '';
-    return `<div class="pl-pad">${sec('pl-gone', 'Gone from Haven', gone.map(t => `<p class="pl-cast-line">${esc(t)}</p>`).join(''))}${sec('pl-cast', 'First light', word.map(w => `<p class="pl-cast-line">${esc(w.text)}</p>${w.go ? `<button type="button" class="pl-choice" data-pl-word="${esc(w.go.kind)}" data-vid="${esc(w.go.vid || '')}"><span>${esc(w.go.label)}</span></button>` : ''}`).join(''))}${sec('pl-cast', 'On the broadcast overnight', cast.map(t => `<p class="pl-cast-line">${esc(castBody(t))}</p>`).join(''))}${sec('pl-missed', 'Said overnight', miss.map(t => `<p class="pl-cast-line">${esc(t)}</p>`).join(''))}</div>`;
+    // One list, scrolled as one inside the screen (pl-dawn-list): each section
+    // scrolled on its own before, and three long ones ran Set out off the
+    // phone (w15's list, w11 2026-12-26).
+    const sec = (cls, eyebrow, body) => body ? `<div class="pl-sec ${cls}"><div class="pl-eyebrow">${eyebrow}</div><div class="pl-cast-lines whole">${body}</div></div>` : '';
+    return `<div class="pl-pad pl-dawn-list">${sec('pl-gone', 'Gone from Haven', gone.map(t => `<p class="pl-cast-line">${esc(t)}</p>`).join(''))}${sec('pl-cast', 'First light', word.map(w => `<p class="pl-cast-line">${esc(w.text)}</p>${w.go ? `<button type="button" class="pl-choice" data-pl-word="${esc(w.go.kind)}" data-vid="${esc(w.go.vid || '')}"><span>${esc(w.go.label)}</span></button>` : ''}`).join(''))}${sec('pl-cast', 'On the broadcast overnight', cast.map(t => `<p class="pl-cast-line">${esc(castBody(t))}</p>`).join(''))}${sec('pl-missed', 'Said overnight', miss.map(t => `<p class="pl-cast-line">${esc(t)}</p>`).join(''))}</div>`;
   }
   function dawnScreen(st) {
     const g = G();
@@ -622,7 +625,7 @@
     const castOpen = !!ui.dawnCastOpen && dawnCount(word, morning) > 0;
     const strip = nightStrip(word, morning, castOpen);
     const castList = castOpen ? nightList(word, morning) : '';
-    return `<div class="pl pl-dawn${strip && !pending ? ' cast' : ''}"${whoPx ? ` style="--who:${whoPx}px"` : ''}>
+    return `<div class="pl pl-dawn${strip && !pending ? ' cast' : ''}${castList && !pending ? ' listopen' : ''}"${whoPx ? ` style="--who:${whoPx}px"` : ''}>
       <header class="pl-head"><div><div class="pl-sub">${head}</div><h1>Day ${esc(st.day)}</h1></div><div class="pl-head-r">${menuBtn()}${meters(st)}</div></header>
       ${pending ? '' : strip}
       ${pending ? `<div class="pl-pad">${pending}</div>` : `${castOpen ? castList : `
