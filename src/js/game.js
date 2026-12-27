@@ -38289,7 +38289,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
       } catch (eWF) { console.warn('[wellFed] player', eWF); }
       const res = S.calories.resolveDay(scholar, this.state.village, {
-        weather: this.state.weather, dayTicks: scholar.dayTicks,
+        weather: this.state.weather, dayTicks: scholar.dayTicks, bearer: this.villagerId,
         damage: (amount, cause) => this.wornDamage(this.villagerId, amount, { scene: cause })
       });
       res.warnings.forEach(w => this.say('⚠ ' + w));
@@ -43393,11 +43393,20 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const s = this.state.scholar;
       const p = this.inCombat() ? this.tbFighter('p') : null;
       if (n < 0) {
+        let floored = false;
         if (Number.isFinite(opts?.minHealth) && opts.minHealth > 0) {
           const hp = p && p.alive ? p.hp : s.health;
+          const want = -n;
           n = -Math.min(-n, Math.max(0, (hp || 0) - opts.minHealth));
+          floored = -n < want;
         }
         n = -this.wornDamage(this.villagerId, -n, { rng: opts?.rng, scene: opts?.scene || (this.inCombat() ? 'tactical' : 'world') });
+        // THE LAST HIT NAMES THE NIGHT'S DEATH (w9 cold, the lead 2026-12-27):
+        // a body the night finds at 0, or that a trivial deficit finishes,
+        // is named by the last hit it took (engine/calories.js). Only cold's
+        // floor save names one here: cold took them to the floor. Any other
+        // hit through this route leaves no name, as before ('the night').
+        if (n < 0 || floored) s.lastHurt = { cause: (floored && opts?.scene === 'cold') ? 'cold' : null, day: s.day || 0, vid: this.villagerId };
       }
       // BUILD-AROUND HEAL HOOKS (2026-10-14): battlefield_grace counts heals
       // per target per fight; feast_engine converts overheal to damage.

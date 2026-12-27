@@ -179,3 +179,52 @@ Cause-based, no dice, no new numbers:
      will hurt you." The bot cannot answer it, so capable B measures a
      bearer who ignores the warning. Giving the bot an answer to cold is a
      policy change and needs its own registered run.
+
+## Correction to the 92415 trace (traced hit by hit, htrace in runner.tgz)
+
+- The bearer's last hit was not cold. Dawn of day 14: cold's floor save
+  took the bearer from 9 to 1 (sleep, addHealth 'cold' minHealth 1). Then
+  the last cramp of gut rot (statusEffects.js tickStatuses, from creek
+  water on day 13) took 1 to 0, writing health directly, and the illness
+  ended. That night calories.js found a body at 0 with no wounds and no
+  illness left and named it 'the night'.
+- So cold did most of the work (100 to 1 over four freezing nights in the
+  open), gut rot took the last HP, and the epitaph named neither.
+
+## Honest naming (the lead's decision, 2026-12-27; built after the merge)
+
+- A death the night finds (a body already at 0, or one a trivial deficit
+  finishes) is named by the bearer's own last hit of this day or the day
+  before: cold's floor save names it 'cold'; an illness's tick names it
+  'sickness' (frostbite 'cold'; any other status its own name). Any other
+  hit through addHealth leaves no name ('the night', as before). A real
+  deficit is still 'starvation'. A successor never inherits the dead
+  bearer's hit. The 1 HP floor stays (Steve's question).
+- On 92415 the death would now be named 'sickness', the last hit.
+- Proof: scripts/test-cold-death-name.js (15/0; fails 5 on the build
+  before it), mutants cold-name-*.
+
+## Merge rule: paired 95% intervals (ci.json.gz)
+
+The repo's deterministic bootstrap (scripts/lib/balance-scorecard.js
+interval, 1000 samples), on B minus A per seed. Shared-window resident-days:
+each seed's resident-days summed only over the days both arms lived (the
+three seeds whose lengths differ, 92405, 92415 and 92416, were rerun with a
+daily series; their totals reproduced exactly).
+
+| | shared-window resident-days, mean A / B | delta | 95% interval | Havens lost A / B | delta | 95% interval |
+|---|---|---|---|---|---|---|
+| capable | 1023.4 / 1019.8 | -3.6 | [-9.8, 0] | 0 / 1 | +0.0625 | [0, 0.1875] |
+| playloop | 1042.6 / 1042.6 | 0 | [0, 0] | 0 / 0 | 0 | [0, 0] |
+
+- Neither interval lies wholly on the bad side, so cold merges (the lead's
+  rule). The capable resident-days interval ends exactly at 0: the closest
+  call, flagged to Steve by the lead.
+
+## Next truth fix (logged, not built)
+
+- The daytime shiver (kcal) and rest() in a cold snap still read the weather
+  word 'cold', not the temperature. Next to move onto tempC, on its own
+  branch.
+- Status ticks write the bearer's health directly and leave a 0-HP bearer
+  walking until night (seen on 92415); the death waits for the night.

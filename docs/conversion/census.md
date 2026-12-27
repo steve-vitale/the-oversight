@@ -249,12 +249,12 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | MONSTER COUNTERS | 40715 | play-loop | 1 | 0 | 10 |
 | SWEEPING BEAM | 41056 | classic | 0 | 5 | 17 |
 | SCORCHED EARTH | 41659 | play-loop | 6 | 17 | 98 |
-| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 46465 | classic | 0 | 3 | 31 |
-| MONSTER BATCH 2: bespoke encounter behavior | 46977 | classic | 0 | 6 | 21 |
-| BATCH 3 | 47895 | classic | 0 | 2 | 13 |
-| MULTI-MOVE ENGINE | 48190 | classic | 0 | 1 | 15 |
-| BATCH 3 (2) | 49496 | play-loop | 3 | 4 | 37 |
-| PHOENIX REWORK | 53385 | play-loop | 8 | 11 | 74 |
+| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 46474 | classic | 0 | 3 | 31 |
+| MONSTER BATCH 2: bespoke encounter behavior | 46986 | classic | 0 | 6 | 21 |
+| BATCH 3 | 47904 | classic | 0 | 2 | 13 |
+| MULTI-MOVE ENGINE | 48199 | classic | 0 | 1 | 15 |
+| BATCH 3 (2) | 49505 | play-loop | 3 | 4 | 37 |
+| PHOENIX REWORK | 53394 | play-loop | 8 | 11 | 74 |
 
 ## Content (src/data)
 

@@ -46832,6 +46832,97 @@
      "cmd": "scripts/test-cold-night.js"
     }
    ]
+  },
+  {
+   "id": "cold-name-floor-unrecorded",
+   "area": "food",
+   "why": "Cold's floor save leaves no mark: a body cold took to 1 HP and a trivial deficit finished is named 'the night' (cold 16, capable 92415).",
+   "file": "src/js/game.js",
+   "find": "        if (n < 0 || floored) s.lastHurt = { cause: (floored && opts?.scene === 'cold') ? 'cold' : null, day: s.day || 0, vid: this.villagerId };\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-cold-death-name.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-name-trivial-deficit-night",
+   "area": "food",
+   "why": "A trivial deficit finishing a cold-floored bearer is named 'the night' again, not by the last hit.",
+   "file": "src/js/engine/calories.js",
+   "find": "        killedBy = deficit >= STARVATION_THRESHOLD ? 'starvation' : (lastHurtCause(scholar, opts) || 'the night');\n",
+   "replace": "        killedBy = deficit >= STARVATION_THRESHOLD ? 'starvation' : 'the night';\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-cold-death-name.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-name-body-at-zero-night",
+   "area": "food",
+   "why": "A body the night finds at 0 after its last named hit is called 'the night' again (92415: gut rot's last cramp after cold's floor save).",
+   "file": "src/js/engine/calories.js",
+   "find": "      else killedBy = lastHurtCause(scholar, opts) || 'the night';\n",
+   "replace": "      else killedBy = 'the night';\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-cold-death-name.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-name-successor-inherits",
+   "area": "food",
+   "why": "A successor inherits the dead bearer's last hit: their own night death would be named by someone else's cold.",
+   "file": "src/js/engine/calories.js",
+   "find": "    if (!h || !h.cause || h.vid == null || h.vid !== (opts && opts.bearer)) return null;\n",
+   "replace": "    if (!h || !h.cause) return null;\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-cold-death-name.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-name-status-unrecorded",
+   "area": "food",
+   "why": "An illness's tick leaves no name: the bearer it kills by night is 'the night', or wears the earlier cold's name.",
+   "file": "src/js/statusEffects.js",
+   "find": "                s.lastHurt = { cause: def.id === 'frostbite' ? 'cold' : (def.bridge && def.bridge.legacy === 'diseases') ? 'sickness' : (def.name || def.id).toLowerCase(), day: s.day || 0, vid: self.villagerId };\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-cold-death-name.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-name-no-age-limit",
+   "area": "food",
+   "why": "An old floor save names a death days later: only this day's or the day before's last hit names it.",
+   "file": "src/js/engine/calories.js",
+   "find": "    return (scholar.day || 0) - (h.day || 0) <= 1 ? h.cause : null;\n",
+   "replace": "    return h.cause;\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-cold-death-name.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-name-bearer-not-passed",
+   "area": "food",
+   "why": "endDay does not tell the night who the bearer is, so no last hit can name the game's own night death.",
+   "file": "src/js/game.js",
+   "find": "        weather: this.state.weather, dayTicks: scholar.dayTicks, bearer: this.villagerId,\n",
+   "replace": "        weather: this.state.weather, dayTicks: scholar.dayTicks,\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-cold-death-name.js"
+    }
+   ]
   }
  ]
 }
