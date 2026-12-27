@@ -1,0 +1,35 @@
+The coming day follows the air: a 16, terms set before any run (w12, 2026-12-27)
+
+Arms
+  A = 04b50a239e (agent/w12-weather-word after the waking cold: "A cold
+      snap." and cold_blooded's 20% refund read the roll's word 'cold')
+  B = a8fed11f31 (the coming day is cold when its dawn freezes,
+      airFreezes(day+1, 0): the snap needs a cold roll and that; the refund
+      is paid on any coming day whose dawn freezes)
+  Roots: git archive of index.html, scripts, src (+ ROOT-COMMIT).
+  Bots: git diff A B -- scripts/policies scripts/goals-probe.js
+  scripts/sim-harness.js is empty.
+
+Runs
+  Seeds 95201-95216 (fresh, never tuned on). 130 days. Policies capable and
+  playloop, read separately. SIM_LANDING=varied, ARM=none, goals-probe.js,
+  which drives each whole run as one runDays call. At most 3 node processes.
+  Read once.
+  Observer: cold-probe2.js, read only. It is the waking-cold observer plus
+  counts of "A cold snap." and the cold-blooded refund line, each with the
+  coming dawn's air and the roll, and whether the bearer held cold_blooded
+  at the end. Neutrality: seed 95201, both arms, both policies, with and
+  without it; the goals-probe JSON must be byte-identical.
+
+Harm rule (per policy)
+  guard 1: the paired 95% t-interval (15 df) of B-A resident-days, summed to
+           the shorter run's end, must not lie wholly below zero.
+  guard 2: stand->fall minus fall->stand must be under 2.
+  Every Haven lost in B and not in A is examined by cause.
+  Wins: read only as far as a 130-day run shows them; counted, not a guard.
+
+What it is read for (not a guard)
+  Cold-snap announcements, and how many came with a coming dawn at or above
+  0 C, A vs B. Cold-blooded refunds paid: on warm dawns, and on clear-roll
+  days. Runs where the bearer held cold_blooded. Human deaths, A vs B.
+  Harm by either guard is a failure to report, not to tune away.
