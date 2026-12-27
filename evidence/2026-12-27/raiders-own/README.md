@@ -49,3 +49,35 @@ stores lost, what each side had in hand and wore, people who joined with their t
 - **c helps Haven** if, against b with both bots together, fewer fights are lost and a smaller share of those who went are
   hurt or dead, with no clear harm. Then it ships with b as one change (the lead's word). If only one of the two moves its way, that is said and the lead decides.
 - No number is tuned here either way.
+
+## The 16, read once (2026-12-27)
+
+All 96 in, none failed. own16-read.txt.gz is what reado.js printed. Before the read, one line was added to reado.js: an
+interval for a Haven that is gone (villageLost, or nobody left), beside the runs over and not won that the terms name.
+
+| paired, a run | capable | playloop |
+|---|---|---|
+| a to b: resident-days, shared window | +44.9 [-13.3, 103.1] | +39.1 [-44.2, 122.5] |
+| b to c: the same | -26.3 [-53.7, 1.2] | -1.7 [-32.2, 28.8] |
+| a to c: the same | -15.4 [-59.0, 28.2] | +13.9 [-35.2, 63.0] |
+| runs lost, a / b / c | 4 / 4 / 2 | 1 / 0 / 0 |
+| Havens gone, a / b / c | 1 / 1 / 0 | 0 / 0 / 0 |
+| wins, a / b / c | 11 / 11 / 14 | 13 / 15 / 15 |
+
+| in the fights, both bots | a | b | c |
+|---|---|---|---|
+| fights, and lost | 83, 0 | 85, 1 | 91, 0 |
+| of those who went, hurt (nobody died in one) | 199 of 669, 30% | 298 of 675, 44% | 310 of 723, 43% |
+| fell back | 62 | 104 | 117 |
+| their dead | 317 of 378 | 260 of 397 | 293 of 432 |
+| their weapon each, and share of a blow stopped | 0, 0 | 9.2, 40% | 9.1, 40% |
+| Haven's people out with bare hands | 113 | 113 | 1 |
+
+- **No clear harm** in any pair. b and c may merge.
+- **b does what it was for.** More of Haven's people come home hurt in 26 of 29 pairs of runs with fights in both, by 15 points [9, 20]. Fewer raiders die.
+  The bearer still ends the middle fight unhurt, no bearer died, and Haven lost one fight in 85.
+- **c meets the rule set before the runs, by very little**: one lost fight to none, and 44.1% hurt to 42.9%. Paired by run (worked out after the reading) that is -1 point
+  [-6, +4], better in 12 and worse in 8, so this 16 cannot tell c's help from chance. What it plainly does is put a weapon in the hand of whoever had one at home
+  or could whittle one: 113 people went out bare-handed in b, 1 in c, for 51 wood in all.
+- **Watch:** capable's resident-days lean down from b to c and the interval only just takes in zero. Playloop shows nothing.
+- Two raids in three here were prepared, far more than a run usually has.
