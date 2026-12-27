@@ -33619,7 +33619,7 @@
    "area": "journeys",
    "why": "Haven hears of a death away only when word comes home.",
    "file": "src/js/corpses.js",
-   "find": "      if (!(v.roster || []).includes(vid)) return true;\r\n",
+   "find": "      if (!this.deathOnRoster(vid)) return true;\r\n",
    "replace": "      return true;\r\n",
    "checks": [
     {
