@@ -84,7 +84,7 @@ const K = require('./lib.js'), F = require('../lib/fight-fixture'), CONTROL = pr
   ok(still.closest >= 20 && still.held >= 20 && still.you >= 10 && still.other >= 10, 'enough blows of both sorts, at you and at others', still);
   ok(why.fell >= 5 && why.ran >= 5 && why.ordered >= 5, 'and enough with a helper falling, running or under an order in between', why);
   ok(!wrong.length, 'no wrong claim', wrong.slice(0, 5).concat(String(wrong.length)));
-  ok(words.every(w => !/closest/.test(w) || /for whoever is closest: .+, just now/.test(w)) && words.some(w => /closest: you, just now/.test(w)) && words.some(w => / for you — /.test(w)), 'the nearest is only ever "just now"; one it is held on is simply named', words.slice(0, 3));
+  ok(words.every(w => !/closest/.test(w) || /for whoever is closest: .+, just now|at where you stand: (you are|.+ is) closest just now/.test(w)) && words.some(w => /closest: you, just now|you are closest just now/.test(w)) && words.some(w => / for you — /.test(w)), 'the nearest is only ever "just now"; one it is held on is simply named', words.slice(0, 3));
   {
     // One blow, looked at four ways. A beast wound up at whoever is nearest: a helper.
     F.meet(G, 'belltoad', { i: 0, known: true, party: 1 });

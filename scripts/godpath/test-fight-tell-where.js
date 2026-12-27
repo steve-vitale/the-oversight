@@ -114,6 +114,9 @@ const F = require('../lib/fight-fixture');
       const hp = p.hp; G.tbMonsterTurn(m); hurt = p.hp < hp;
     }
     ok(here === true && /where you stand/.test(said) && hurt, 'prepared: the nearest is you, so the Lunge is told at where you stand, and lands', { here, said, hurt });
+    // Few enough words that a 736 px phone keeps Back off on the card. The scene
+    // tell-whom is the proof on the screen; this holds the line to the length it passed at.
+    ok(/at where you stand: you are closest just now/.test(said) && said.length <= 96, 'and told in few enough words to leave the choices on the card', [said.length, said]);
     if (G.tbfight === f) G.tbfight = null;
   }
   done();
