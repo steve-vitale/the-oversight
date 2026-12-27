@@ -634,6 +634,10 @@ const SKILL_WHEN = {
   'long_table.share_pot': (s, kind, P) => kind === 'home' && (s.kcal || 0) > 1500 && campHungry(P),
   'molt.shed_skin': (s, kind) => kind === 'home' && (s.health ?? 100) < 30,
   'trophy_room.mark': (s, kind) => kind === 'hunt',
+  // The three vile abilities, by need (vile-need.js; VILENEED=1, off by default).
+  'thief.steal_pantry': (s, kind, P) => VN.want(P.game, 'thief.steal_pantry'),
+  'grave_robber.rob_grave': (s, kind, P) => VN.want(P.game, 'grave_robber.rob_grave'),
+  'scarecrow.stage_injury': (s, kind, P) => VN.want(P.game, 'scarecrow.stage_injury'),
 };
 // Half the camp at 40 hunger or more (the Haven screen shows who is hungry).
 function campHungry(P) {
@@ -641,6 +645,7 @@ function campHungry(P) {
   const camp = (v.roster || []).filter(id => id !== me && !(v.away || {})[id]);
   return camp.length >= 2 && camp.filter(id => ((needs[id] || {}).hunger || 0) >= 40).length * 2 >= camp.length;
 }
+const VN = require('./vile-need');
 function useSkills(P, ctx, kind) {
   const s = P.st().scholar;
   const done = ctx.plSkillHere || (ctx.plSkillHere = {});
@@ -2909,4 +2914,4 @@ function playloopSummary(ctx) {
   return out;
 }
 
-module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut, safeKind, fellThere, groundClosed }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, averse: { averse, averseRun, choiceFight }, staff: { staffHaven, askThroughCard, sendHomeWhenOffered, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, strand: { strandWatch, surface }, held: { handleHeld, scoutReason }, knack: { answerKnack }, links: { linkAnswer, courtAtFire }, sense: { debtComfort, DEBT_NIGHTS, DEBT_DAYS, readyUsable, readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, foodAskPick, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered, spotSeen, spotNothing, workPlace } };
+module.exports = { playloop, playloopSummary, SURFACE, skills: { SKILL_WHEN, useSkills }, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut, safeKind, fellThere, groundClosed }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, averse: { averse, averseRun, choiceFight }, staff: { staffHaven, askThroughCard, sendHomeWhenOffered, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, strand: { strandWatch, surface }, held: { handleHeld, scoutReason }, knack: { answerKnack }, links: { linkAnswer, courtAtFire }, sense: { debtComfort, DEBT_NIGHTS, DEBT_DAYS, readyUsable, readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, foodAskPick, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered, spotSeen, spotNothing, workPlace } };

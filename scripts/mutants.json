@@ -46702,6 +46702,84 @@
      "cmd": "scripts/test-onceaday-scope-b.js"
     }
    ]
+  },
+  {
+   "id": "vile-need-ignores-flag",
+   "area": "instruments",
+   "why": "the vile presses are an arm: off unless VILENEED=1",
+   "file": "scripts/policies/vile-need.js",
+   "find": "const on = () => process.env.VILENEED === '1';",
+   "replace": "const on = () => true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-vile-need.js"
+    }
+   ]
+  },
+  {
+   "id": "vile-thief-ignores-hunger",
+   "area": "instruments",
+   "why": "the thief lifts from need: hungry, not on a full belly",
+   "file": "scripts/policies/vile-need.js",
+   "find": "    return access !== 'none' && food && kcalFrac(G) < 0.4;",
+   "replace": "    return access !== 'none' && food;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-vile-need.js"
+    }
+   ]
+  },
+  {
+   "id": "vile-grave-ignores-gear",
+   "area": "instruments",
+   "why": "the grave robber robs for gear the bearer lacks",
+   "file": "scripts/policies/vile-need.js",
+   "find": "    return bare || !eq.torso;",
+   "replace": "    return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-vile-need.js"
+    }
+   ]
+  },
+  {
+   "id": "vile-scarecrow-counts-others",
+   "area": "instruments",
+   "why": "only the bearer's own snares are made certain by the staged injury",
+   "file": "scripts/policies/vile-need.js",
+   "find": "if (tr && !tr.owner) n++;",
+   "replace": "if (tr) n++;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-vile-need.js"
+    }
+   ]
+  },
+  {
+   "id": "vile-scarecrow-restages",
+   "area": "instruments",
+   "why": "a staged injury waits for its catch; staging again buys nothing",
+   "file": "scripts/policies/vile-need.js",
+   "find": "!((G.state || {}).scholar || {}).stagedInjury && playerSnares(G) > 0",
+   "replace": "playerSnares(G) > 0",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-vile-need.js"
+    }
+   ]
+  },
+  {
+   "id": "vile-playloop-unwired",
+   "area": "instruments",
+   "why": "the play-loop bot presses the thief from the place screen when need says so",
+   "file": "scripts/policies/playloop.js",
+   "find": "  'thief.steal_pantry': (s, kind, P) => VN.want(P.game, 'thief.steal_pantry'),",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-vile-need.js"
+    }
+   ]
   }
  ]
 }
