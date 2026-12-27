@@ -2119,8 +2119,8 @@
    "area": "combat",
    "why": "the card drops the signature's pinned lines (the focus group's ratings, a trial's charge, what the redactor points at), so a choice player cannot see what the grid pins",
    "file": "src/js/fightChoices.js",
-   "find": ", signs: sigSigns(R) };",
-   "replace": ", signs: [] };",
+   "find": ", signs: packSign(R).concat(sigSigns(R)) };",
+   "replace": ", signs: packSign(R) };",
    "checks": [
     {
      "cmd": "scripts/test-fight-choice-rules.js"
