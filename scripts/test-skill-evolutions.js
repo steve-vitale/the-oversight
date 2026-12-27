@@ -167,6 +167,31 @@ const KNOWN_CROSS = ['iron_stomach', 'purify', 'battlefield_grace', 'adrenaline_
     return haven === 0 && G.pantryKcal() - pk === k;
   })());
 
+  T.section('a villager\'s skill turned: seen to have changed');
+  // giftTurnsSeen's skill branch: what the bearer sees in a villager whose
+  // skill turned at its top (evolutions.json felt), told once.
+  const seenLines = (fn) => said(fn).filter(l => /\S/.test(String(l)));
+  const feltOf = (vid) => { const r = Object.values(((v.npcSkillEvo || {})[vid]) || {})[0]; const e = r && G.data.evolutions.evolutions.find(x => x.id === r.evo); return e && e.felt ? e.felt.split('{name}').map(x => x.trim()).filter(Boolean) : null; };
+  const saysFelt = (lines, parts) => !!parts && lines.some(l => parts.every(p => String(l).includes(p)));
+  fresh();
+  const stHome = v.roster.find(i => i !== G.villagerId), stAway = v.roster.find(i => i !== G.villagerId && i !== stHome);
+  const atH = G.playerAtHaven;
+  G.playerAtHaven = () => true;
+  const homeSaid = seenLines(() => G.npcSkillTopsOut(stHome, 'mediate'));
+  const homeFelt = feltOf(stHome);
+  T.ok('a villager whose skill turns with the bearer at Haven is seen to have changed', !!homeFelt && saysFelt(homeSaid, homeFelt), JSON.stringify(homeSaid));
+  G.playerAtHaven = () => false;
+  const awaySaid = seenLines(() => G.npcSkillTopsOut(stAway, 'mediate'));
+  const awayFelt = feltOf(stAway);
+  T.ok('control: away from Haven nobody sees it happen', !!awayFelt && !saysFelt(awaySaid, awayFelt) && Object.values(v.npcSkillEvo[stAway])[0].untold === 1, JSON.stringify(awaySaid));
+  G.playerAtHaven = atH;
+  const laterSaid = seenLines(() => G.giftTurnsSeen(stAway));
+  T.ok('...back with them, the change is seen', saysFelt(laterSaid, awayFelt), JSON.stringify(laterSaid));
+  const againSaid = seenLines(() => G.giftTurnsSeen(stAway));
+  T.ok('...once', !saysFelt(againSaid, awayFelt));
+  const plain = v.roster.find(i => i !== G.villagerId && i !== stHome && i !== stAway);
+  T.ok('control: someone whose skill has not turned shows no change', !plain || !seenLines(() => G.giftTurnsSeen(plain)).length);
+
   T.section('beast calm learns from the herd');
   // Lead 2026-12-26: a day a Beast Calm holder meets a herd counts as use,
   // one lesson a day like every gift's work; the bearer and a villager alike.
