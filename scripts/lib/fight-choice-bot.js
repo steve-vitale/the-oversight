@@ -103,6 +103,18 @@ function pressedFree(st) {
   return /^free:/.test(((st && st.log) || []).slice(-1)[0] || '');
 }
 
+// ASKING ONE OF THE PARTY (2026-12-24): free on the card, and it only offers
+// what would do something, so the bot takes what it reads: somebody hurt to be
+// got clear or drawn off, a blow to be stood, a way round behind it. Each once
+// a turn. FB_NOASK=1 is the A/B arm.
+function askParty(v, st) {
+  if (process.env.FB_NOASK === '1') return null;
+  if (st.askedTurn !== st.turn) { st.askedTurn = st.turn; st.asked = {}; }
+  const c = (v.choices || []).find(x => /^free:order:/.test(x.id) && !x.again && !st.asked[x.id]);
+  if (c) { st.asked[c.id] = 1; st.asks = (st.asks || 0) + 1; }
+  return c || null;
+}
+
 // The card's ability choices scored by the grid player's plan. The plan's
 // view is built from the card alone: foes as the scene draws them (how far,
 // which way, how they look, whether a blow is winding up), allies, your
@@ -157,7 +169,10 @@ function turn(P, st) {
   const v = P.fightChoices();
   if (!v || !v.mine) return false;
   sample(v, st);
-  const C = v.choices;
+  // Somebody running from you is no longer the danger: let them go, and see to
+  // whoever still means it. FB_CHASE=1 is the bot that runs them down.
+  const gone = process.env.FB_CHASE === '1' ? [] : v.scene.foes.filter(x => x.running).map(x => ':' + x.key);
+  const C = v.choices.filter(c => !gone.some(k => /^(act:strike|move:close):/.test(c.id) && c.id.endsWith(k)));
   const by = (id) => C.find(c => c.id === id);
   const pre = (p) => C.filter(c => c.id.startsWith(p));
   const you = v.scene.you;
@@ -241,22 +256,23 @@ function turn(P, st) {
       if (esc) return pressAbility(esc);
     }
     const runs = pre('escape:').filter(c => c.check);
-    const run = runs.filter(c => c.check.clear)
-      .sort((a, b) => (a.check.blows.length - b.check.blows.length) || (a.id === 'escape:haul' ? -1 : 1))[0];
+    const run = waysOut(runs)[0], deadly = runs.some(c => c.check.finishes);
     // Turning your back within its reach gives it a free blow: step out of
     // reach first when the card says that move does it.
-    const back = by('move:back');
-    if (run && run.check.blows.length && back && /out of its reach/.test(back.promise) && !st.backed) { st.backed = true; return press(back); }
+    const back = outOfReach(C);
+    if (((run && run.check.blows.length) || deadly) && back && !st.backed) { st.backed = true; return press(back); }
     if (run && (!run.check.blows.length || hpf > 0.15)) return press(run);
     // Not clear yet, but the card says it tires: run anyway and wear it down
     // (the grid's chase: a faster chaser gives up after its pursuits).
-    const wear = runs.find(c => c.id === 'escape:haul' && /tires after/.test(c.promise));
+    const wear = runs.find(c => c.id === 'escape:haul' && !c.check.finishes && /tires after/.test(c.promise));
     if (wear && (losing || low) && hpf > 0.2) return press(wear);
   }
   // The hand first: a free swap (no step, no action) before the dodge and
   // the blow it makes possible.
   const sw = handSwap(v, st);
   if (sw) return press(sw);
+  const ask = askParty(v, st);
+  if (ask) return press(ask);
   // Playing to the count: a still turn (boring), or a quiet one.
   if (boring && !v.acted && by('end:hold')) return press(by('end:hold'));
   // Dodge first: the card promised it misses you there.
@@ -285,6 +301,9 @@ function turn(P, st) {
     if (e) return press(e);
   }
   if (!v.acted) {
+    // Somebody in reach is bleeding their last, and the card says so: hold it.
+    const hold = C.find(c => c.check && c.check.kind === 'hold' && c.check.ends);
+    if (hold) return press(hold);
     // The monster's own counter, when the card offers one (not every turn
     // the same: a verb pressed last turn waits a turn).
     const sig = pre('act:sig:').filter(c => !c.risky && !(st.used[c.id] >= st.turn - 1))[0];
@@ -347,4 +366,15 @@ function drive(Game, st) {
   return st;
 }
 
-module.exports = { state, turn, drive, seen, LOOK, handSwap, pressedFree };
+// Ways out that get clear, fewest blows first. One the card says would finish
+// you (check.finishes: the free blow, once felt) is no way out.
+function waysOut(choices) {
+  return (choices || []).filter(c => /^escape:/.test(c.id) && c.check && c.check.clear && !c.check.finishes)
+    .sort((a, b) => (a.check.blows.length - b.check.blows.length) || (a.id === 'escape:haul' ? -1 : 1));
+}
+// The step the card says takes you out of its reach, so there is no free blow.
+function outOfReach(choices) {
+  return (choices || []).find(c => c.id === 'move:back' && /out of (its|their) reach/.test(c.promise || '')) || null;
+}
+
+module.exports = { waysOut, outOfReach, state, turn, drive, seen, LOOK, handSwap, pressedFree, askParty };

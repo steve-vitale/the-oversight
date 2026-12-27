@@ -600,7 +600,7 @@
         "note": "fallen fruit baits traps well"
       }
     ],
-    "form": "shoots",
+    "form": "berries",
     "edibility": "safe",
     "taxon": [
       "bush",
@@ -3804,7 +3804,7 @@
       "eu_temperate_forest"
     ],
     "caloriesPerUnit": 0,
-    "codex": "The mushroom every child draws and no forager eats.",
+    "codex": "The mushroom every storybook draws and no forager eats.",
     "confidence": "high",
     "description": "the classic red-and-white-spotted toadstool",
     "edibility": "avoid",
@@ -3861,7 +3861,7 @@
     "idDifficulty": 3,
     "knowledgeLevels": {
       "1": "Deadly nightshade. A tall plant with purple bell flowers and shiny black cherry-like berries.",
-      "2": "POISON. Atropine — a few berries can kill. Sweet-tasting, which is why children die of it.",
+      "2": "POISON. Atropine — a few berries can kill a small or weak body. Sweet-tasting, which is what makes it so easy to eat too many.",
       "3": "Uses: none as food. The berries can look like big bilberries to the careless — check the plant: nightshade is waist-high with purple bells.",
       "4": "Mastery: solitary shiny berries in leaf axils, purple-brown bells. Teach everyone on sight — it tastes sweet, and it kills the careless first."
     },
@@ -4082,7 +4082,8 @@
       "finishTicks": 32,
       "into": "Manioc farinha",
       "keepsDays": 90,
-      "note": "Unprocessed until detoxed (blind study 1, H): peel and grate, ferment the mash 2 days, press out the juice, roast dry. Its preparation text is the source."
+      "dangerShows": "learned",
+      "note": "Unprocessed until detoxed (blind study 1, H): peel and grate, ferment the mash 2 days, press out the juice, roast dry. Its preparation text is the source. dangerShows learned (w11 2026-12-26, the lead's call): it looks exactly like the sweet kind, so the raw danger shows only once learned."
     },
     "idDifficulty": 3,
     "knowledgeLevels": {
@@ -5373,7 +5374,7 @@
     "caloriesPerUnit": 90,
     "codex": "The giant's pantry. The lily's seeds feed you, its stalks feed you — the whole plant is a meal wearing a flower.",
     "confidence": "medium",
-    "description": "enormous round floating leaves with upturned rims, some wide enough to hold a child",
+    "description": "enormous round floating leaves with upturned rims, some wide enough to hold a curled-up person",
     "edibility": "safe",
     "id": "victoria_lily",
     "idDifficulty": 2,
@@ -6727,7 +6728,7 @@
     "knowledgeLevels": {
       "1": "Grewia. Grey-green bush, small pale berries. The ripe berries are food.",
       "2": "Parts: ripe berries (eat fresh; pound with water into a drink), leaves (famine greens).",
-      "3": "Uses: called godeim — the berries make a sweet drink; children live on them in season. Iron-rich.",
+      "3": "Uses: called godeim — the berries make a sweet drink; people live on them in season. Iron-rich.",
       "4": "Mastery: berries ripen white to pinkish — taste for sweetness. Pound, soak, strain; the juice is the prize."
     },
     "lookalikeNote": "Small shrub with rough grey-green leaves and pea-sized pale berries. Ripe berries are sweet — sour or bitter ones aren't ready.",
@@ -7182,6 +7183,14 @@
     "edibility": "cook",
     "form": "tubers",
     "id": "cassava",
+    "detox": {
+      "days": 2,
+      "startTicks": 24,
+      "finishTicks": 32,
+      "into": "Garri",
+      "keepsDays": 90,
+      "note": "Its own preparation (w11 2026-12-26, the lead's call (b)): soak and ferment, then roast into garri; plain cooking does not clear it. Days and ticks as bitter manioc's. The village cook who knows it works it at the nightly meal (food.js villageDetox)."
+    },
     "idDifficulty": 2,
     "knowledgeLevels": {
       "1": "Cassava. Shrub, thick roots. The roots are food ONLY after proper processing.",
@@ -7504,7 +7513,7 @@
       "sahel_savanna"
     ],
     "caloriesPerUnit": 0,
-    "codex": "The living fence with murder in its seeds. One to three seeds hospitalize; children die.",
+    "codex": "The living fence with murder in its seeds. A few seeds lay a grown body low; a small or weak one may not get up.",
     "confidence": "high",
     "description": "a small tree with lobed leaves and black seeds in three-part pods",
     "edibility": "avoid",
@@ -7513,7 +7522,7 @@
     "idDifficulty": 2,
     "knowledgeLevels": {
       "1": "Physic nut. Small tree, often planted as a living fence. The seeds are POISON.",
-      "2": "Parts: none are food. Seeds carry curcin and phorbol esters — 1–3 seeds poison an adult, fewer kill a child.",
+      "2": "Parts: none are food. Seeds carry curcin and phorbol esters — a few seeds poison a grown body, and fewer can kill a small or weak one.",
       "3": "Uses: none for the pot. The oil burns in lamps and runs engines; the seed cake kills rats. That is its job.",
       "4": "Mastery: the living fences around fields are physic nut — teach everyone by name. The black seeds look like small chestnuts; the resemblance is the trap."
     },
@@ -9375,7 +9384,7 @@
       "east_asia_temperate"
     ],
     "caloriesPerUnit": 90,
-    "codex": "A living fossil, planted at temples for a thousand years. The nut is food and a small poison both — the old rule is ten a day, roasted, and never for children.",
+    "codex": "A living fossil, planted at temples for a thousand years. The nut is food and a small poison both — the old rule is a small handful a day, roasted, and less for a small or weak body.",
     "confidence": "high",
     "description": "a fan-leafed tree dropping foul-smelling yellow fruit",
     "edibility": "caution",
@@ -9390,7 +9399,7 @@
     },
     "lookalikeNote": "The fleshy outer coat stinks of rancid butter and blisters skin — wash the nuts with gloves or sticks, then crack and roast the inner kernel. Never eat the flesh.",
     "name": "Ginkgo Nut",
-    "preparation": "Remove the stinking flesh, wash, roast or boil the kernel ~25 minutes. Limit: about 10 nuts a day for adults; children far fewer. Raw or excess nuts cause vomiting and seizures (ginkgotoxin, 4'-O-methylpyridoxine).",
+    "preparation": "Remove the stinking flesh, wash, roast or boil the kernel ~25 minutes. Limit: a small handful a day, and fewer for a small or weak body. Raw or excess nuts cause vomiting and seizures (ginkgotoxin, 4'-O-methylpyridoxine).",
     "regions": [
       "china",
       "beijing",

@@ -142,6 +142,9 @@ async function main() {
     Game.tableTakeSeat = () => { sat++; return { ok: true }; };
     // TABLE JUDGMENT (2026-11-16): the bot sits on a strong price, like a
     // player reading the door (scripts/policies/table-judgment.js).
+    // DESIGN CHANGE ON PURPOSE (2026-12-26): the default sit rule is now
+    // seen (the seat row); these checks are the price rule's, so they name it.
+    const _rule = process.env.TABLE_SIT_RULE; process.env.TABLE_SIT_RULE = 'price';
     const _earned = Game.tableEarnedPaths, _price = Game.tablePrice;
     Game.tableEarnedPaths = () => [{ id: 'feared', earned: true }];
     Game.tablePrice = () => ({ open: -3, terms: [] });
@@ -153,6 +156,7 @@ async function main() {
     Game.tablePreview = () => ({ seat: 'lesser', doors: [], day: 60, ready: false });
     capable.daily(Game, { notes: [] });
     T.ok('Table seat NOT taken while the Table is not ready', sat === 1);
+    if (_rule == null) delete process.env.TABLE_SIT_RULE; else process.env.TABLE_SIT_RULE = _rule;
     Game.tableEarnedPaths = _earned; Game.tablePrice = _price;
     Game.tablePreview = realPrev; Game.tableTakeSeat = realSeat;
     // Table options: the trial is never volunteered; paths priced by strength

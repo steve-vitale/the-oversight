@@ -102,8 +102,13 @@ T.ok('Q1 picker (3) a normal verbal menu still picks dlg:more',
   // (the secret hook never fires in a nonverbal sitting), a fresh convo
   // record per villager (secretShared is per-villager), and a fresh
   // prototype per sitting (the secret text is rigged per test).
-  const _used = new Set();
-  function secretSitting(secretText) {
+  const _used = new Set(), _told = new Set();
+  // A secret already told is blocked by the no-repeat ledger whoever tells it,
+  // and then every villager is used up looking for one who can (w16 2026-12-26:
+  // (7) had the words of (11), and the run ended there).
+  const freshWords = t => { if (_told.has(t)) throw Error('setup: these words were already told, by (11) or an earlier sitting: ' + JSON.stringify(t)); _told.add(t); };
+  function secretSitting(secretText, kind) {
+    freshWords(secretText);
     const v = G.state.village, s = G.state.scholar;
     for (let attempt = 0; attempt < 12; attempt++) {
       const vid = v.roster.find(id => id !== G.villagerId && !_used.has(id) && !G.getPerson(id).dead);
@@ -114,7 +119,7 @@ T.ok('Q1 picker (3) a normal verbal menu still picks dlg:more',
       v.away = {};
       v.trust = v.trust || {}; v.trust[vid] = 50;
       const proto = G.synthPrototype(p);
-      proto.secret = secretText;
+      proto.secret = secretText; if (kind) proto.secretKind = kind; else delete proto.secretKind; // these words, not the drawn secret
       p.prototype = proto;
       // Force the 20% roll: stub Math.random around startConvo only.
       Math.random = () => 0.05;
@@ -152,6 +157,7 @@ T.ok('Q1 picker (3) a normal verbal menu still picks dlg:more',
   const idsOf = (choices) => (choices || []).map(x => x && x.id);
   const trustOf = (vid) => (G.state.village.trust || {})[vid];
   function traderSecretSitting(secretText) {
+    freshWords(secretText);
     // A knowledge trader with trade still undiscovered: the seed's 50%
     // roll is forced by the same 0.05 stub, so pre-fix the seed always
     // overwrites the secret thread.
@@ -166,7 +172,7 @@ T.ok('Q1 picker (3) a normal verbal menu still picks dlg:more',
       v.away = {};
       v.trust = v.trust || {}; v.trust[vid] = 50;
       const proto = G.synthPrototype(p);
-      proto.secret = secretText;
+      proto.secret = secretText; delete proto.secretKind; // these words, not the drawn secret
       p.prototype = proto;
       Math.random = () => 0.05;
       let st = null;
@@ -183,7 +189,7 @@ T.ok('Q1 picker (3) a normal verbal menu still picks dlg:more',
 
   setup(4);
   // (11) TRADER SEED: the confession owns the opening even for a trader.
-  const sit11 = traderSecretSitting('I stole medicine once, from a trader who never missed it.');
+  const sit11 = traderSecretSitting('I let somebody else take the blame for a fire I lit.');
   T.ok('setup (11): trader confession opens the sitting', !!sit11.st, 'startConvo null');
   T.ok('Q1 engine (11a) the trader confession keeps thread secret (no seed hijack)',
     G.convoGet(sit11.vid).thread === 'secret', 'thread=' + G.convoGet(sit11.vid).thread);
@@ -240,6 +246,21 @@ T.ok('Q1 picker (3) a normal verbal menu still picks dlg:more',
   T.ok('Q1 engine (6b) the literacy offer raises trust',
     trustOf(sit6.vid) > 50, 'after=' + trustOf(sit6.vid));
   try { G.endConvo(sit6.vid, 'done'); } catch (e) { /* sitting over */ }
+  // (6k) What the secret is about decides it, not its words (0cb6ac3784): the
+  // same offer, to words that say nothing of reading and to words that do.
+  const sit6k = secretSitting('Every page looks like fence wire to me, and I nod along.', 'cannot_read');
+  T.ok('(6k) somebody who cannot read asks to be taught, whatever their words', /teach me/.test(G.convoTurn(sit6k.vid, 'secret:offer').line));
+  try { G.endConvo(sit6k.vid, 'done'); } catch (e) { /* sitting over */ }
+  const sit6n = secretSitting("There are signs I can't read out loud without crying.", 'cries');
+  const r6n = G.convoTurn(sit6n.vid, 'secret:offer').line;
+  T.ok('(6n) and somebody whose words only sound like it does not', /Just knowing someone knows helps/.test(r6n) && !/teach me/.test(r6n), r6n);
+  try { G.endConvo(sit6n.vid, 'done'); } catch (e) { /* sitting over */ }
+  // (7c) CONTROL: words already told are never told again, so a sitting may not reuse them.
+  { const vid = G.state.village.roster.find(id => id !== G.villagerId && !_used.has(id));
+    const told = w => G.convoWouldBlock(vid, `"Can I tell you something? ${w}"`);
+    T.ok('(7c) control: the words of (11) are used up, words nobody has said are not', told('I let somebody else take the blame for a fire I lit.') && !told('I water the wrong grave on purpose.'));
+    let threw = ''; try { secretSitting('I let somebody else take the blame for a fire I lit.'); } catch (e) { threw = e.message; }
+    T.ok('(7c) and reusing them says so at once', /already told/.test(threw), threw); }
   // (7) OFFER + any other secret: generic reply, no teach plant.
   nextDay(6);
   const sit7 = secretSitting('I stole medicine once, from a trader who never missed it.');

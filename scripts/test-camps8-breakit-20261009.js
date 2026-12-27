@@ -100,23 +100,7 @@ function reseed(s) { rng = mulberry32(s); }
 reseed(parseInt(process.env.SEED || '20261009', 10) || 20261009);
 
 global.window = global;
-const FILES = ['src/js/engine/state.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
-  'src/js/engine/day.js', 'src/js/engine/forage.js', 'src/js/engine/combat.js',
-  'src/js/game.js', 'src/js/encounters.js', 'src/js/conversation.js',
-  'src/js/convo-mood.js', 'src/js/convoTopics.js', 'src/js/convo-wants.js', 'src/js/convo-dialogue.js',
-  'src/js/convo-beats.js', 'src/js/convo-scene.js', 'src/js/examine.js', 'src/js/equipment.js',
-  'src/js/journal.js', 'src/js/party.js', 'src/js/party-formal.js', 'src/js/truth.js',
-  'src/js/contests.js', 'src/js/contestEngine.js', 'src/js/alienPlayers.js', 'src/js/storage.js',
-  'src/js/perceive.js', 'src/js/carexplore.js', 'src/js/justice.js', 'src/js/food.js',
-  'src/js/betrayal.js', 'src/js/corpses.js', 'src/js/lifeseed.js', 'src/js/progression.js',
-  'src/js/ledger.js', 'src/js/abilityActions.js', 'src/js/monsterBehaviors.js', 'src/js/statusEffects.js',
-  'src/js/villager-agency.js', 'src/js/fieldFights.js', 'src/js/villager-objectives.js',
-  'src/js/codex-people.js', 'src/js/membership.js', 'src/js/hierarchy.js',
-  'src/js/debug-scenarios.js', 'src/js/build.js'];
-for (const f of FILES) {
-  try { eval(srcOf(f)); }
-  catch (e) { console.error('EVAL FAIL ' + f + ': ' + e.message); process.exit(2); }
-}
+require('./lib/whole-game')(Object.fromEntries(PRE.map(f => [f, srcOf(f)]))); // every module, in index.html order
 delete global.window;
 const Game = globalThis.Scattering.Game;
 const S = globalThis.Scattering;
@@ -338,7 +322,7 @@ section('D. dead code: every camp/structure helper defined AND called');
   // D-scan reads source as TEXT (no eval): include app.js too — the honest-UI
   // callers live there, and it's excluded from the eval list (DOM-only).
   // 2026-12-15: the cell buttons delegate to journeys.js areaDo, which makes the calls.
-  for (const f of FILES.concat(['src/js/app.js', 'src/js/journeys.js'])) files[f] = srcOf(f);
+  for (const f of require('./lib/whole-game').modules().concat(['src/js/app.js', 'src/js/journeys.js'])) files[f] = srcOf(f);
   const all = Object.values(files).join('\n');
   const campHelpers = [
     'pitchTent', 'setUpCamp', 'breakCamp', 'packTent', 'hasCampfireNearby',

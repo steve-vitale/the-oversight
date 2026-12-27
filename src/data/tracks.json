@@ -111,7 +111,7 @@
     "strange": []
   },
   "feed": {
-    "_doc": "FEED IT (foodStore.js; agent decision on parked Q29, 2026-12-16; Steve 2026-12-15: \"Places that find a great food solution gain quite a bit of power whether they are physical or magic build.\"). At Haven, stored food deepens one held ability or skill a step: the bearer's System ability or human skill a level (abilityStepKcal by current level), a villager's build track by trackStepXp (their skills and System sheets come from its levels). Haven's pantry feeds only from fresh food above plentyDays at what Haven eats a day (the plenty line), never under a hunger stretch, and at most pantryPerNight residents a night (the least grown first); a keeper feeds only from their own store above ownKeepDays of their own meals, and holds all of it with a hard season ahead. One feeding per person per day. Prices and lines are set by simulation on non-goal seeds (evidence/2026-12-16/food/feed-lines): at a 4-day plenty line the pantry fed growth about 77 times a run (73,000 kcal) and Havens ended about 5 days sooner than with Feed it off (96 seeds, within noise but in every arm); at 8 days of fresh food the pantry feeds growth only from real plenty (about 9,000 kcal a run for the bots). Doubling the prices did not help, so the prices stay. The keeper line stays at 2 days: their store is capped (characterGen store.capKcal) and already held whole while Haven goes hungry or a hard season is ahead.",
+    "_doc": "FEED IT (foodStore.js; agent decision on parked Q29, 2026-12-16; Steve 2026-12-15: \"Places that find a great food solution gain quite a bit of power whether they are physical or magic build.\"). At Haven, stored food deepens one held ability or skill a step: the bearer's System ability or human skill a level (abilityStepKcal by current level), a villager's gift a level at the same prices (the one they have used most first), or their build track by trackStepXp (their skills and System sheets come from its levels). Haven's pantry feeds only from fresh food above plentyDays at what Haven eats a day (the plenty line), never under a hunger stretch, and at most pantryPerNight residents a night (the least grown first); a keeper feeds only from their own store above ownKeepDays of their own meals, and holds all of it with a hard season ahead. One feeding per person per day. Prices and lines are set by simulation on non-goal seeds (evidence/2026-12-16/food/feed-lines): at a 4-day plenty line the pantry fed growth about 77 times a run (73,000 kcal) and Havens ended about 5 days sooner than with Feed it off (96 seeds, within noise but in every arm); at 8 days of fresh food the pantry feeds growth only from real plenty (about 9,000 kcal a run for the bots). Doubling the prices did not help, so the prices stay. The keeper line stays at 2 days: their store is capped (characterGen store.capKcal) and already held whole while Haven goes hungry or a hard season is ahead.",
     "abilityStepKcal": { "1": 1500, "2": 3000 },
     "trackStepKcal": 2000,
     "trackStepXp": 5,
@@ -125,6 +125,19 @@
       "_doc": "A TAKE FROM HAVEN'S STORES (foodStore.js pantryTakeJudge; agent decision 2026-12-24, OPEN-QUESTIONS.md). Past the day's allowance (a day's food plus the stores' plenty) someone at Haven who saw it reacts by temperament: the same situation, the same line (the day picks among a temperament's lines). trust is the old silent notice's size, said aloud; nobody near, nobody reacts. words are what a take leaves Haven, in the evening header's whole nights.",
       "allowDays": 2,
       "trust": 2,
+      "lightFingers": {
+        "_doc": "LIGHT FINGERS (the thief gift; agent decision w9 2026-12-25, OPEN-QUESTIONS.md; no dice). Past the day's allowance, a take is seen only by someone in the hall sharp enough for what has been lifted past it that day: cover is how much past the allowance slips by a watcher of sharpness 0 (a watcher of sharpness s lets cover x (1 - s) by). Sharpness is the watcher's temperament, plus hunger (food on their mind) and a grudge against the bearer. Unseen: no one reacts. Seen: caught, trust -caughtTrust, the only reaction to that take. Within the allowance a take is never theft. watch are the words for how watchful someone is, as the bearer knows them.",
+        "cover": 4000,
+        "caughtTrust": 20,
+        "temper": { "cautious": 0.6, "anxious": 0.55, "prickly": 0.5, "intense": 0.5, "sardonic": 0.45, "dry": 0.4, "steady": 0.35, "earnest": 0.3, "bold": 0.25, "warm": 0.2, "cheerful": 0.15, "gentle": 0.15, "withdrawn": 0.1, "default": 0.3 },
+        "hungry": 0.3,
+        "hungerAt": 60,
+        "grudge": 0.3,
+        "grudgeFull": 40,
+        "watch": { "close": "watches everything", "keen": "keeps an eye on the food", "half": "half watching", "dull": "hardly looks up", "unknown": "you don't know them well enough to tell" },
+        "palm": "You palm the food cleanly. No one sees.",
+        "caught": "Caught red-handed! {name} saw you take it. Trust -{n}."
+      },
       "words": {
         "has": "Haven has food for {n}",
         "leaves": "this leaves {n}",
@@ -279,5 +292,23 @@
       "corruptionEases": 0.3,
       "cap": 60
     }
+  },
+  "_deathNews": "DEATH NEWS (w9 2026-12-25, our decision under Steve's 'If you don't know, it doesn't show'; the lead's call, not Steve's): Haven hears of a death away from it only when word comes home. Someone out longer than their errand takes is overdue, then given up. Both are counted from that errand's own length (its parts away), never one number for all: overdue after the errand's length times overdueOver past its due part (at least overdueMinParts), given up after giveUpOver times its length past the due part (at least giveUpMinParts: 16 parts, four days, the lead's call 2026-12-25: two days is too quick to stop hoping for someone you live with, in a world where trips go wrong; longer trips keep twice their length). A death with no errand of its own (out with the bearer, or wandering) counts from the part they died, with the minimums. Parts: four to a day.",
+  "deathNews": {
+    "overdueOver": 0.5,
+    "overdueMinParts": 2,
+    "giveUpOver": 2,
+    "giveUpMinParts": 16
+  },
+  "_burial": "BURIAL (w9 2026-12-26, the lead's call, ours under Steve's 'Design through people'): residents bury their own dead. Who wants to: those close to the dead when they died (pairAffinity at least closeAffinity, the closest maxMourners). They go only when they know where the body lies (they carried the word, or word came home from someone who knew), can reach it (npcMaxDist), and are fit (health at least the range floor, not sick, hunger at most hungerMax). Grief is their closeness over 60. Ground known deadly (the dead were killed by a beast or a person: the cause says so (deadlyCause, or a beast's name from monsters or animals), or a beast or killer is named) is weighed by temper: they go unasked when grief is more than that temper's fear. Asked to wait, they stay when their trust in the bearer (over 100) plus that fear reaches their grief; asking the same person again past waitsFree costs waitTrustCost trust. digParts: parts spent at the body.",
+  "burial": {
+    "closeAffinity": 25,
+    "maxMourners": 2,
+    "hungerMax": 55,
+    "digParts": 1,
+    "waitsFree": 1,
+    "waitTrustCost": 3,
+    "deadlyCause": "combat|raid|ambush|titan|alien|monster|fight|sortie|expedition|muster|patrol|beast|bear|wolf|split",
+    "fear": { "steady": 0.4, "dry": 0.4, "warm": 0.4, "bold": 0.1, "cautious": 0.8, "gentle": 0.6, "prickly": 0.3, "withdrawn": 0.5, "restless": 0.25, "intense": 0.2, "anxious": 0.9 }
   }
 }

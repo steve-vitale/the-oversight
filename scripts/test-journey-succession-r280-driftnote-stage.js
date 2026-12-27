@@ -17,10 +17,8 @@
 //   direct  — poison the run ledger with the villager's own drift-note line,
 //             open a conversation: FIXED the note IS served, no dry line;
 //             UNFIXED the dry line is served instead (RED).
-//   held    — same poisoning, plus a pending invite so the note is held
-//             behind the opener-owned reply: FIXED the continuer serves the
-//             note, never a substitute; UNFIXED the continuer substitutes
-//             a thread beat / unfinished-engage line (RED).
+//   held    — same poisoning, plus a pending invite, whose reply the opener
+//             owns: the note still shows as the talk opens, beside the line.
 //   control — same staging, NO poisoning: the note serves normally and no
 //             dry line appears (guards the fix against breaking the
 //             unblocked path; passes on base too).
@@ -58,7 +56,7 @@ function poisonRunLedger(text) {
   } catch (e) {}
 }
 function transcriptText(c) {
-  return ((c && c.transcript) || []).map(t => (t && t.text) || '').join('\n');
+  return ((c && c.transcript) || []).map(t => t ? [t.aside, t.text].filter(Boolean).join('\n') : '').join('\n');
 }
 async function runCase(name) {
   const { loadGame, setupGame } = require('./sim-harness.js');
@@ -108,15 +106,10 @@ async function runCase(name) {
   ok('conversation opened', !!opened && !!c, String(opened && opened.line ? opened.line.slice(0, 60) : opened));
   if (name === 'held') {
     const held = (c.heldBeats || []).map(h => h.text || '');
-    ok('held: drift note held behind the opener', held.indexOf(note) !== -1, JSON.stringify(held));
-    ok('held: note NOT yet spoken in the opener', transcriptText(c).indexOf(note) === -1, '');
-    // Tap the continuer until the note appears (one beat per tap).
-    let taps = 0;
-    while (transcriptText(c).indexOf(note) === -1 && taps < 5) {
-      try { Game.convoTurn(speaker, 'goon'); } catch (e) { break; }
-      taps++;
-    }
-    ok('held: continuer serves the drift note', transcriptText(c).indexOf(note) !== -1, 'taps=' + taps);
+    // Since 2026-12-26 the look stands beside the opening line, so nothing
+    // can hold it back and no tap is needed.
+    ok('held: the look is not a beat to tap through', held.indexOf(note) === -1, JSON.stringify(held));
+    ok('held: it shows as the talk opens', transcriptText(c).indexOf(note) !== -1, '');
     ok('held: no dry line in transcript', !isDry(transcriptText(c)), '');
   } else {
     // The note is served in the opener OR held behind an opener-owned

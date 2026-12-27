@@ -174,20 +174,46 @@
       });
     },
 
-    // FLANK (party tactics 2026-10-10): each living packmate adjacent to the
-    // target adds +flank damage, capped at flankCap. Party-gated: no flanking
-    // a lone scout. Computed at damage time — never stale.
-    tbFlankBonus: function (m, target) {
+    // FLANK (party tactics 2026-10-10): each living packmate beside the target
+    // and BEHIND it, seen from the one striking, adds +flank damage, capped at
+    // flankCap. Two on the same side of you are not coming from both sides.
+    // Party-gated: no flanking a lone scout. Computed at damage time, never
+    // stale; (x, y) asks it of a square m might stand on instead.
+    tbFlankBonus: function (m, target, x, y) {
       var pt = tacticsOf(m && m.mdef).packTactics;
       if (!pt || !pt.flank) return 0;
       if (this.tbPartySideCount() < 3) return 0;
       if (!target || !target.alive || target.fled) return 0;
-      var n = 0;
-      var mates = this.tbPackmates(m);
-      for (var i = 0; i < mates.length; i++) {
-        if (cheb(mates[i].mx, mates[i].my, target.mx, target.my) <= 1) n++;
-      }
+      var C = _g.Scattering.combat, self = this;
+      var mid = function (o, ox, oy) { var h = (self.fighterSize(o) - 1) / 2; return [ox + h, oy + h]; };
+      var at = mid(m, x == null ? m.mx : x, y == null ? m.my : y);
+      var look = C.facingFrom(target, at[0], at[1]);
+      var n = this.tbPackmates(m).filter(function (o) {
+        var c = mid(o, o.mx, o.my);
+        return self.fighterDistTo(o, target.mx, target.my) <= 1 &&
+          C.sideOfBody(target, c[0], c[1], look.x, look.y) === 'behind';
+      }).length;
       return Math.min(pt.flankCap || 99, n * pt.flank);
+    },
+
+    // CIRCLE: with a packmate already on the target, the next one goes for the
+    // far side of it when its legs reach that far this turn. True when m now
+    // stands where the pack has the target between them.
+    tbPackCircle: function (m, target, reach, blocked, danger) {
+      var pt = tacticsOf(m && m.mdef).packTactics;
+      if (!pt || !pt.flank || !target) return false;
+      var self = this, C = _g.Scattering.combat, foot = Object.assign({}, m);
+      var gap = function (x, y) { foot.mx = x; foot.my = y; return self.fighterDistTo(foot, target.mx, target.my); };
+      for (var want = Math.min(pt.flankCap || 99, this.tbPackmates(m).length * pt.flank); want > 0; want -= pt.flank) {
+        var path = C.pathTo(m.mx, m.my, function (x, y) {
+          var d = gap(x, y);
+          return d >= 1 && d <= reach && self.tbFlankBonus(m, target, x, y) >= want;
+        }, blocked, danger, this.tbGridMax());
+        if (!path || path.length > (m.speed || 0)) continue;
+        if (path.length) { m.mx = path[path.length - 1][0]; m.my = path[path.length - 1][1]; }
+        return true;
+      }
+      return false;
     },
 
     // The straggler: the player-side fighter whose nearest other player-side
@@ -385,7 +411,7 @@
             for (var dx = -r; dx <= r && !placed; dx++) {
               var nx = o.mx + dx, ny = o.my + dy;
               if (nx < 0 || nx > this.tbGridMax() || ny < 0 || ny > this.tbGridMax()) continue;
-              if (this.tbTerrainAt(nx, ny) === 'eviction_wall') continue;
+              if (this.tbShutGround(nx, ny)) continue;
               if (this.tbBlockedFor(o, nx, ny)) continue;
               o.mx = nx; o.my = ny; placed = true;
             }
@@ -482,7 +508,8 @@
       var danger = null;
       try { danger = this.tbDangerCells(); } catch (e) {}
       var moved = 0;
-      for (var i = 0; i < (v.speed || 3); i++) {
+      var steps = v.speed != null ? this.tbStepsOf(v) : 3;
+      for (var i = 0; i < steps; i++) {
         if (cheb(v.mx, v.my, src.mx, src.my) <= 1) break;
         var s = this.tbStepToward(v, src.mx, src.my, blocked, danger);
         if (!s) break;
@@ -532,8 +559,11 @@
       if (pt.focusIsolated && !m.telegraph) {
         var iso = game.tbIsolatedFighter();
         m.packFocusKey = iso ? iso.key : null;
-        if (iso && !m.tactFocusSaid) {
-          m.tactFocusSaid = true;
+        // One warning a round for the pack, not one for each of them.
+        var warned = f.packWarned = f.packWarned || {}, first = iso && !m.tactFocusSaid && warned[m.mdef.id] !== f.round;
+        if (iso) m.tactFocusSaid = true;
+        if (first) {
+          warned[m.mdef.id] = f.round;
           game.say('The pack\'s heads turn as one — toward ' +
             (iso.kind === 'player' ? 'you' : iso.name) +
             '. The straggler. (They run down the isolated — stay together.)');

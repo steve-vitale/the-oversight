@@ -49,6 +49,11 @@ async function main() {
   // Whoever joined during the ten days has no invite left to accept.
   const joined = Game.partyMembers ? Game.partyMembers() : [];
   const roster = (Game.state.village.roster || []).filter(id => id !== Game.villagerId && !joined.includes(id));
+  // A full party rightly offers no invite, so a place is freed the game's own way.
+  if (joined.length && Game.partyFull && Game.partyFull()) {
+    Game.dismissFromParty(joined[0]);
+    console.log(`party was full: ${Game.displayName(joined[0])} sent home; now ${Game.partyMembers().length}/${Game.partyCap()}`);
+  }
   // machinery probe: boost their trust past the effTrust>=20 gate
   // (the gate itself is by design; here we test invite -> acceptance)
   try {

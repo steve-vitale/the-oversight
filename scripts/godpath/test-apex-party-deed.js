@@ -6,8 +6,10 @@ const K=require("./lib"),T=K.reporter("apex-party-deed");
  function prepare({pack=true,health=100,monster='moderator'}={}){
   G.tbfight=null;G.over=false;G.won=false;K.newRun(G);s=G.state.scholar;v=G.state.village;id=v.roster.find(x=>x!==G.villagerId&&G.npcAge(x)>=18);
   s.day=85;s.health=100;s.kcal=6000;s.mx=0;s.my=0;s.abilities=[];G.state.systemArrived=true;
-  v.roster=[G.villagerId,id];v.party=[id];v.followers=[];v.positions={[id]:{mx:8,my:8}};v.health={[id]:health};v.npcAbilities={[id]:pack?['pack_hunt']:[]};G.npcNeeds(id).hunger=0;
-  v.pantry=[{name:'Prepared stores',units:100,kcalEach:500,safe:true,spoilDay:9999}];s.monster={id:monster,mx:3,my:0};G.startCombat(monster);bind();
+  v.roster=[G.villagerId,id];v.party=[id];v.followers=[];v.positions={[id]:{mx:8,my:8}};v.health={[id]:health};v.npcAbilities={[id]:pack?['pack_hunt']:[]};G.npcNeeds(id).hunger=79;
+  // Too hungry to cast until the fight has opened: a companion is in it for the
+  // opening turns (wholeAction.js, 2026-12-24) and could spend the hunt there.
+  v.pantry=[{name:'Prepared stores',units:100,kcalEach:500,safe:true,spoilDay:9999}];s.monster={id:monster,mx:3,my:0};G.startCombat(monster);G.npcNeeds(id).hunger=0;bind();
  }
  function bind(){s=G.state.scholar;v=G.state.village;f=G.tbfight;ally=f?.fighters.find(x=>x.villagerId===id);prey=f?.fighters.find(x=>x.kind==='monster');}
  const book=()=>v.godpathDeeds?.[id]?.apex_hunt;
@@ -28,6 +30,8 @@ const K=require("./lib"),T=K.reporter("apex-party-deed");
  prepare({health:200});v.health[id]=100;cast();kill();T.ok('later world wounds cannot lower the saved opening capacity',!book());
  prepare();cast();ally.hp=0;ally.alive=false;kill();T.ok('a fallen formal caster earns no hunt',!book());
  prepare();cast();ally.fled=true;kill();T.ok('a departed formal caster earns no hunt',!book());
- prepare();G.save();const raw=JSON.parse(saves.get(G.state.runKey));delete raw.run.tbfight.godpathApexHunt.openingCompanions;saves.set(G.state.runKey,JSON.stringify(raw));reload();cast();kill();T.ok('older opening ledgers cannot invent missing formal ownership',!book());
+ // An older save knew nothing of a companion at the opening. They are in the fight
+ // before its first turn now, so the ledger may have written them down already.
+ prepare();G.save();const raw=JSON.parse(saves.get(G.state.runKey)),old=raw.run.tbfight.godpathApexHunt;delete old.openingCompanions;old.actors=old.actors.filter(a=>a.id!==id);old.present=old.present.filter(k=>old.actors.some(a=>a.key===k));saves.set(G.state.runKey,JSON.stringify(raw));reload();cast();kill();T.ok('older opening ledgers cannot invent missing formal ownership',!book());
  T.done();
 })().catch(e=>{console.error(e.stack);process.exitCode=1;});

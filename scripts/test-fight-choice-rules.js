@@ -7,6 +7,7 @@
 //   - the union rep behind its picket line (WALKOUT) is not offered as a
 //     strike (the engine refuses that strike), and the scene says why;
 //   - a foe's health is a number only once its attack is survived;
+//   - the bots do not take a run the card says would finish them;
 //   - which fights the place scene plays (Game.fightInPlace): a wild fight,
 //     a titan with its muster and a titan alone; never a fight at Haven.
 //
@@ -26,9 +27,13 @@ const F = require('./lib/fight-fixture');
   // Counters: known (codex slain) vs unknown.
   F.meet(Game, 'belltoad', { i: 0, known: true, hp: 400 });
   const shout = choices().find(c => c.id === 'act:shout');
-  T.ok('known choir toad: the shout says it is what works on it', !!(shout && shout.counter && /What you know works on it/.test(shout.promise)), JSON.stringify(shout));
+  const works = (c) => !!c.counter || /You know this works|What you know works/.test(`${c.known || ''} ${c.promise || ''}`);
+  // The button says it on a line of its own (c.known), apart from the promise.
+  const trick = (((foeOf('belltoad') || {}).mdef || {}).counter || {}).trick;
+  T.ok('known choir toad: the shout says it is what works on it', !!(trick && shout && shout.counter === trick && shout.known === `You know this works: ${trick}.` && !!shout.promise), JSON.stringify(shout));
+  T.ok('known choir toad: no other choice says so', choices().filter(works).map(c => c.id).join() === 'act:shout', JSON.stringify(choices().filter(works)));
   F.meet(Game, 'belltoad', { i: 0, known: false, hp: 400 });
-  T.ok('unknown choir toad: nothing is named as what works', !choices().some(c => c.counter), JSON.stringify(choices().filter(c => c.counter)));
+  T.ok('unknown choir toad: nothing is named as what works', choices().some(c => c.id === 'act:shout') && !choices().some(works), JSON.stringify(choices().filter(works)));
 
   F.meet(Game, 'union_rep', { i: 1, known: true, hp: 400, kit: { weapon: 'hunting_spear' } });
   let rep = foeOf('union_rep');
@@ -147,6 +152,39 @@ const F = require('./lib/fight-fixture');
   };
   T.ok('a pinned boredom count: the choice player holds still', fake(['RATINGS — LOVE: STRIKE · BORED: 1/3 (three boring rounds and they leave)']) === 'end:hold');
   T.ok('no count pinned: it dodges first', fake([]) === 'move:clear');
+  // A way out the card says would finish you is not one (check.finishes).
+  {
+    const PL = require('./policies/playloop');
+    const card = (finishes, back) => ({ mine: true, round: 3, moveLeft: 3, acted: true, choices: [
+      { id: 'escape:haul', group: 'escape', promise: 'It gets a free blow.', check: { clear: true, blows: ['m_0'], finishes } },
+      { id: 'escape:drop', group: 'escape', promise: 'It gets a free blow.', check: { clear: true, blows: ['m_0'], finishes } },
+      back && { id: 'move:back', group: 'move', promise: '3 steps. 4 squares off, out of its reach: no free blow if you run.' },
+      { id: 'end:done', group: 'end', promise: '' }].filter(Boolean),
+      scene: { foes: [{ key: 'm_0', name: 'Stranger', dist: 1, look: 'unhurt', hp: null }], allies: [], you: { hp: 25, maxHp: 100, kcal: 2000 }, signs: [] } });
+    const by = (who, v) => {
+      const got = [], api = { fightChoices: () => v, fightChoose: (id) => { got.push(id); return { ok: true }; } };
+      const was = process.env.PL_NOSTRANGER; delete process.env.PL_NOSTRANGER;
+      try {
+        if (who === 'choice') B.turn(api, B.state());
+        if (who === 'stranger') PL.sense.strangerRun(api, { plStrangerFeared: true }, v);
+        if (who === 'averse') PL.averse.averseRun(api, { arm: 'fightaverse' }, v);
+      } finally { if (was != null) process.env.PL_NOSTRANGER = was; }
+      return got[0] || '';
+    };
+    for (const who of ['choice', 'stranger', 'averse']) {
+      T.ok(who + ': steps out of reach before a run that would finish it', by(who, card(true, true)) === 'move:back', by(who, card(true, true)));
+      T.ok(who + ': with nowhere to step, it does not run to its death', !/^escape:/.test(by(who, card(true, false))), by(who, card(true, false)));
+      T.ok(who + ': control: a run it would live through is taken', by(who, card(false, false)) === 'escape:haul', by(who, card(false, false)));
+    }
+    // On a real card: beside the Editor, its blow felt.
+    F.meet(Game, 'editor', { i: 15, known: true, hp: 1600 });
+    const ed = foeOf('editor'), me = Game.tbFighter('p');
+    ed.mx = me.mx + 1; ed.my = me.my; ed.telegraph = null; Game.state.scholar.equipped = {};
+    const out = (hp) => { me.hp = Game.state.scholar.health = hp; return { card: choices().filter(c => c.group === 'escape' && c.check.blows.length), ways: B.waysOut(choices()).filter(c => c.check.blows.length) }; };
+    const dying = out(35), whole = out(100);
+    T.ok('the real card: at 35 health beside the Editor no run past it is a way out', dying.card.length > 0 && dying.card.every(c => c.check.finishes) && !dying.ways.length, JSON.stringify(dying.card.map(c => c.promise)));
+    T.ok('control: at 100 health the same runs are', whole.card.length > 0 && whole.ways.length === whole.card.filter(c => c.check.clear).length && whole.ways.length > 0, JSON.stringify(whole.card.map(c => c.promise)));
+  }
   if (Game.tbfight && !Game.tbfight.over) Game.tbEnd('fled');
   Game.say = quiet;
   T.done();

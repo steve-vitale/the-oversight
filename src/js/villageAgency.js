@@ -3,12 +3,15 @@
 // description: Foreign villages as players — inner life (famine, succession, schism), splinter events, petition-to-join beats, rumor-carried internal events.
 // provides:
 //   - villageAgencyDaily()
+//   - fireWaitDays() -> 2: how long someone waits at your fire for an answer; fireWaitWords(n) -> 'two days'; fireWaitSays(openDay) -> the card's line, "They'll wait two days for an answer.", from the same number, so words and rule cannot differ
+//   - fireWaitOver(openDay, day) -> bool: someone waiting at your fire for an answer has waited two days and walks home; the begging speaker's rule, shared by the aid offer and the aid beg (safetynets.js aidCardsWaitOut)
 //   - ensureFaces(v)
 //   - havenRoom()
 //   - openPetition(pet)
 //   - petitionInterview(petitionId, qid)
 //   - conductPetitionMoot(petitionId)
 //   - answerPetition(petitionId, how)
+//   - petitionFoodWords(pet) -> {text, now, withThem, comeIn, n}: what the petition card says about food: the nights Haven's stores last as things stand and with the ones who would come in (beds allowing), each eating a full day's food, by the join card's own count (membership.js havenNightsWithOneMore). Advice only (w10 2026-12-24)
 //   - aidVillage(villageId, kcal)
 //   - answerBeg(how)
 //   - answerRaidDefense(how)
@@ -33,6 +36,7 @@
 //   - _vaAdmitPetitioners(pet)
 //   - _vaTurnAway(pet, why)
 //   - _vaPetitionConsequences(pet, accepted)
+//   - _vaWaitedForVote(pet): after the moot, the petitioners wait fireWaitDays for your vote, then walk as they would before one, at that cost; said once if you are at Haven; an older save's petition closes quietly (agent decision 2026-12-26)
 //   - _vaFamineAct(v)
 //   - _vaStageBeg(v)
 //   - _vaStageRaidDefense(v)
@@ -173,6 +177,27 @@
 
     // villageAgencyDaily: every known village lives its own day. Rides
     // hierarchyDaily (which rides membershipDaily at the day boundary).
+    // fireWaitOver(openDay, day): a person who came to your fire for an
+    // answer waits two days, then walks home. One waiting rule for every
+    // card a neighbour brings in person (the begging speaker here, the aid
+    // offer and the aid beg in safetynets.js). No roll.
+    fireWaitDays() { return 2; },
+    fireWaitWords(n) {
+      return ({ 1: 'a day', 2: 'two days', 3: 'three days', 4: 'four days' })[n] || (n + ' days');
+    },
+    fireWaitOver(openDay, day) {
+      return day - (openDay || 0) >= this.fireWaitDays();
+    },
+    // fireWaitSays(openDay): what the card says while they wait, the days
+    // left by the same count fireWaitOver closes on.
+    fireWaitSays(openDay, who) {
+      var day = 0;
+      try { day = (this.state.scholar || {}).day || 0; } catch (e) { console.warn('[villageAgency] wait day', e); }
+      // not yet heard (hierarchy.js silenceWaitOut): the whole wait is ahead
+      var left = openDay == null ? this.fireWaitDays() : this.fireWaitDays() - (day - openDay);
+      return left > 0 ? (who || 'They') + '\'ll wait ' + this.fireWaitWords(left) + ' for an answer.' : '';
+    },
+
     villageAgencyDaily() {
       var ovs = [];
       try { ovs = this.state.otherVillages || []; } catch (e) {}
@@ -186,15 +211,21 @@
         var pet = this.state.pendingPetition;
         if (pet && !pet.vote && !pet.awaitingPlayerVote && day - (pet.day || 0) >= 3) {
           this._vaTurnAway(pet, 'waited');
+        } else if (pet && pet.awaitingPlayerVote && (!pet.waitsAtFire || this.fireWaitOver(pet.mootDay, day))) {
+          // SILENCE IS AN ANSWER (agent decision 2026-12-26): after the moot
+          // they wait for your vote as long as anyone waits at your fire,
+          // then walk as they would before one, at that cost. A petition from
+          // an older save closes quietly.
+          this._vaWaitedForVote(pet);
         }
       } catch (e) {}
       // an unanswered begging speaker walks after 2 days
       try {
         var pb = this.state.pendingBeg;
-        if (pb && day - (pb.day || 0) >= 2) {
+        if (pb && this.fireWaitOver(pb.day, day)) {
           this.state.pendingBeg = null;
           var bv = this._otherVillage(pb.villageId);
-          this.say(`${pb.speaker} waits two days at your fire, getting thinner. Nobody answers. They walk back to ${(bv && bv.name) || 'their fire'} with nothing. They'll remember the silence.`);
+          this.say(`${pb.speaker} waits ${this.fireWaitWords(this.fireWaitDays())} at your fire, getting thinner. Nobody answers. They walk back to ${(bv && bv.name) || 'their fire'} with nothing. They'll remember the silence.`);
           try { if (this._nudgeOpinion) this._nudgeOpinion(pb.villageId, -4); } catch (e) {}
         }
       } catch (e) {}
@@ -352,12 +383,12 @@
       var day = 0;
       try { day = (this.state.scholar || {}).day || 0; } catch (e) {}
       var faces = this.ensureFaces(v);
-      var claimants = [], tempers = [];
+      var claimants = [], tempers = [], claimantIds = [];
       try {
         var roster = (v.roster || []).filter(function (p) { return p && p.alive !== false && !p.left && (p.age || 20) >= 18; });
         for (var i = 0; i < roster.length && claimants.length < 3; i++) {
           var nm = firstOf(roster[i].name);
-          if (nm !== faces.leader.name && claimants.indexOf(nm) < 0) { claimants.push(nm); tempers.push(roster[i].temperament || 'steady'); }
+          if (nm !== faces.leader.name && claimants.indexOf(nm) < 0) { claimants.push(nm); tempers.push(roster[i].temperament || 'steady'); claimantIds.push(roster[i].id || null); }
         }
       } catch (e) { console.warn('[villageAgency] claimants', e && e.message); }
       var guard = 0;
@@ -370,7 +401,7 @@
       // who they are; the one who wins leads the village's choices, raids
       // on Haven among them (raidSources.js villageLeaderBold).
       // The quarrel lasts while the claimants argue: two days a claimant.
-      inner.crisis = { type: 'succession', since: day, resolveIn: 2 + 2 * claimants.length, claimants: claimants, tempers: tempers, deadLeader: faces.leader.name, cause: cause || null };
+      inner.crisis = { type: 'succession', since: day, resolveIn: 2 + 2 * claimants.length, claimants: claimants, claimantIds: claimantIds, tempers: tempers, deadLeader: faces.leader.name, cause: cause || null };
       inner.tenseDays = 0; inner.leaderHungry = 0; inner.leaderFrom = day;
       inner.tension = Math.min(100, inner.tension + 20);
       inner.runnerSent = false;
@@ -387,6 +418,10 @@
       var faces = this.ensureFaces(v);
       faces.leader = { name: winner };
       faces.leaderTemper = (c.tempers || [])[c.claimants.indexOf(winner)] || null;
+      // Who lost the fire is kept: they feel it (membership.js villageTroubleFor).
+      var wi = c.claimants.indexOf(winner);
+      inner.lastSuccession = { day: (this.state.scholar || {}).day || 0, winner: winner,
+        loserIds: (c.claimantIds || []).filter(function (id, k) { return id && k !== wi; }) };
       inner.crisis = null;
       inner.tension = Math.max(0, inner.tension - 25);
       return winner;
@@ -449,6 +484,7 @@
         if (paid > 0) {
           try {
             var vp = this.state.village || {}; vp.pantry = vp.pantry || [];
+            if (this.tallySource) this.tallySource('tribute', 'extort', paid);
             this.depositPantryPieces(vp, { name: 'Tribute — ' + nm, kcalEach: paid, units: 1, spoilDay: day + 14, safe: true, kgPerKcal: this.bulkFoodKgPerKcal() }, 500); // in pieces, as tribute grain (agent/w10-granary-pieces)
           } catch (e) {}
         }
@@ -549,7 +585,7 @@
         pantryKcal: Math.max(0, kcal || 0),
         knowledge: v.knowledge || 0,
         generated: false, rumored: false,
-        isSplinter: true, splinterCause: cause, parentVillage: v.id,
+        isSplinter: true, splinterCause: cause, parentVillage: v.id, foundedDay: day,
         opinion: cause === 'hardline' ? -10 : 0,
       };
       this.ensureFaces(nv);
@@ -758,6 +794,39 @@
       return true;
     },
 
+    // petitionFoodWords(pet): what the petition card says about food, by
+    // the join card's own count (membership.js havenNightsWithOneMore: the
+    // evening header's draw with the newcomers' need added), so the two
+    // cards and the header agree (the lead 2026-12-24: a whole village asked
+    // at the fire and the card never said what taking them in would cost).
+    // The nights the stores last as things stand, and with everyone who
+    // would come in: all of them for a merging village (it brings its own
+    // roofs), otherwise as many as Haven has beds for (_vaAdmitPetitioners
+    // takes havenRoom() of them), each eating a full day's food. The game
+    // moves no food with petitioners, so the card claims none. Advice only:
+    // it changes no choice and refuses no one. Pure.
+    petitionFoodWords(pet) {
+      var p = pet || {};
+      var n = (p.petitioners || []).length;
+      var room = n;
+      if (!p.mergeVillage) { try { room = Math.max(0, Math.min(n, this.havenRoom() | 0)); } catch (e) { console.warn('[petition] room', e && e.message); room = n; } }
+      var comeIn = room;
+      var pk = 0;
+      try { var v = this.state.village || {}; for (var i = 0; i < (v.pantry || []).length; i++) pk += (v.pantry[i].kcalEach || 0) * (v.pantry[i].units || 1); } catch (e) { console.warn('[petition] stores', e && e.message); }
+      var now = null, withThem = null;
+      try { now = this.havenNightsWithOneMore ? this.havenNightsWithOneMore(0) : null; withThem = this.havenNightsWithOneMore ? this.havenNightsWithOneMore(comeIn) : null; } catch (e) { console.warn('[petition] nights', e && e.message); }
+      var nights = function (k) { return k === 1 ? '1 night' : k + ' nights'; };
+      var who = comeIn === n ? (n === 1 ? 'them' : 'all ' + n + ' of them') : 'those ' + comeIn;
+      var beds = '';
+      if (!p.mergeVillage && comeIn < n) beds = comeIn <= 0 ? 'Every bed in Haven is taken. ' : 'Haven has beds for ' + comeIn + ' of the ' + n + '. ';
+      var text;
+      if (pk <= 0) text = beds + 'Haven has no stores put by' + (comeIn > 0 ? ', and ' + who + ' would eat a full day\'s food each.' : '.');
+      else if (comeIn <= 0) text = beds + (now == null ? 'The stores are not being drawn on.' : 'The stores hold ' + nights(now) + ' as things stand.');
+      else if (now == null && withThem == null) text = beds + 'The stores are not being drawn on, even with ' + who + ' in.';
+      else text = beds + 'The stores hold ' + (now == null ? 'steady' : nights(now)) + ' as things stand, ' + nights(withThem) + ' with ' + who + ' in, each eating a full day\'s food.';
+      return { text: text, now: now, withThem: withThem, comeIn: comeIn, n: n };
+    },
+
     // _vaPantryPerMouth: days of food per mouth — the room's real arithmetic.
     _vaPantryPerMouth() {
       var kcal = 0, mouths = 1;
@@ -892,6 +961,8 @@
       if (playerVoter) {
         this.say(`The moot turns to you. Your vote matters here — and everyone will remember it.`);
         pet.awaitingPlayerVote = true;
+        // they wait at the fire for your vote as for any answer (fireWaitOver)
+        pet.mootDay = (this.state.scholar || {}).day || 0; pet.waitsAtFire = true;
         return { awaitingPlayerVote: true, acceptSoFar: accept, need: need };
       }
       return this._vaFinishPetition(pet, 0);
@@ -1105,6 +1176,17 @@
 
     // _vaTurnAway: they walk. Said aloud — never silent. The origin village
     // hears, and judges.
+    _vaWaitedForVote(pet) {
+      var quiet = !pet.waitsAtFire, here = false;
+      try { here = !!(this.playerAtHaven && this.playerAtHaven()); } catch (e) { console.warn('[villageAgency] vote wait presence', e); }
+      var speaker = firstOf((pet.petitioners[0] || {}).name);
+      var realSay = this.say, realCons = this._vaPetitionConsequences, realDeed = this.applicantDeed;
+      this.say = function () {};
+      if (quiet) { this._vaPetitionConsequences = function () {}; this.applicantDeed = null; }
+      try { this._vaTurnAway(pet, 'waited'); } finally { this.say = realSay; this._vaPetitionConsequences = realCons; this.applicantDeed = realDeed; }
+      if (!quiet && here) this.say(`They waited ${this.fireWaitWords(this.fireWaitDays())} for your vote. Nobody gave it. ${speaker} nods — not angry, just done — and they walk.`);
+    },
+
     _vaTurnAway(pet, why) {
       var speaker = firstOf((pet.petitioners[0] || {}).name);
       if (why === 'waited') {
@@ -1133,6 +1215,8 @@
         }
       } catch (e) {}
       this._vaPetitionConsequences(pet, false);
+      // Hungry people of theirs turned away at Haven's door: their home is told.
+      if (pet.cause === 'famine-flight' && pet.originVillage) { try { if (this.applicantDeed) this.applicantDeed(pet.originVillage, 'turnedAway'); } catch (e) { console.warn('[villageAgency] petition deed', e); } }
       this.state.pendingPetition = null;
       try {
         var q = this.state.petitionQueue || [];
@@ -1376,6 +1460,7 @@
       }
       this.say(`You refuse. ${pb.speaker} nods — once — and walks back into the dark with nothing. The fire feels colder after.`);
       try { if (this._nudgeOpinion) this._nudgeOpinion(pb.villageId, -8); } catch (e) {}
+      try { if (this.applicantDeed) this.applicantDeed(pb.villageId, 'begRefused'); } catch (e) { console.warn('[villageAgency] beg deed', e); }
       // hunger doesn't take no for an answer: 30% they come back with spears.
       // raiddensity r16 2026-10-15: the comeback rides the guarded gate too —
       // inside the doubled-watch window the spears don't come (the beg's own

@@ -683,7 +683,7 @@
         "cost": {
           "time_min": 10
         },
-        "effect": "Steal from the pantry. 50% chance of no trust loss. If caught: -20 trust."
+        "effect": "Steal from the pantry. Within your share it is no theft; past it, only someone in the hall sharp enough for what you have lifted today sees it. If caught: -20 trust."
       }
     ],
     "deepening": {
@@ -2119,7 +2119,7 @@
     "slotRole": "sustain",
     "name": "Purify",
     "pool": "care",
-    "description": "Use magic to remove poison from yourself. Once a day.",
+    "description": "Use magic to clear poison from yourself, or creek water on the day it makes you sick. Once a day.",
     "modifiers": [],
     "unlock": {
       "type": "system_offer"
@@ -2129,8 +2129,8 @@
       "cooldown": "day"
     },
     "deepening": {
-      "2": "Your purifications hold \u2014 treated water stays safe for days.",
-      "3": "MASTER: you purify at scale \u2014 a whole barrel in the time of a cup."
+      "2": "Your hand on someone's brow draws the poison out of them as well, and the creek water you carry goes clear with it.",
+      "3": "You lean over Haven's cistern and the creek water settles, a whole barrel in the time of a cup. What you clear cannot take hold again before dawn."
     },
     "lane": "magic",
     "rarity": "common",
@@ -2468,7 +2468,8 @@
       {
         "target": "fire.heat",
         "op": "add",
-        "value": 1
+        "value": 1,
+        "scale": "level"
       }
     ],
     "triggers": [
@@ -2953,6 +2954,9 @@
   {
     "description": "Animals started going quiet around you this week. Not tame \u2014 listening. Like they\u2019re waiting to see what you\u2019ll do.",
     "id": "beast_calm",
+    "alsoEvolves": [
+      "fieldcraft__herd_dream"
+    ],
     "role": "enabler",
     "slotRole": "wildcard",
     "knackOrigins": [
@@ -3885,6 +3889,7 @@
   },
   {
     "id": "crowd_favorite",
+    "evolutionFamily": "system_social",
     "name": "Crowd Favorite",
     "description": "Your social abilities scale with your audience: effects \u00d7(1 + fans/10). The crowd is a resource. Work it.",
     "flavor": "THEY'RE CHANTING YOUR NAME. WE TAUGHT THEM. YOU'RE WELCOME. NOW USE IT.",
@@ -4634,6 +4639,10 @@
     "lane": "magic",
     "rarity": "rare",
     "id": "the_crowd_moves",
+    "alsoEvolves": [
+      "system_social__puppet",
+      "system_social__beloved"
+    ],
     "name": "The Crowd Moves",
     "path": "socialite",
     "subclass": "demagogue",
@@ -4856,6 +4865,10 @@
     "lane": "magic",
     "rarity": "uncommon",
     "id": "bribe",
+    "alsoEvolves": [
+      "system_social__puppet",
+      "system_social__beloved"
+    ],
     "name": "Bribe",
     "path": "miser",
     "subclass": "dealer",
@@ -4897,6 +4910,10 @@
     "lane": "magic",
     "rarity": "rare",
     "id": "sweetener",
+    "alsoEvolves": [
+      "system_social__puppet",
+      "system_social__beloved"
+    ],
     "name": "Sweetener",
     "path": "miser",
     "subclass": "dealer",

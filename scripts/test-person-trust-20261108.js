@@ -8,7 +8,7 @@
 //      without touching state.village.trust.
 //   3. trustedAnyone / vgoalGate('bonds') opens once a map entry hits 40.
 //   4. bondDriveLive still keys off warmth (15..50), not the person map.
-//   5. Ordinary seeded panel (seed 84101, 30d, competent): maxTrust > 0
+//   5. Ordinary seeded panel (seed 84102 since 2026-12-26, was 84101; 30d, competent): maxTrust > 0
 //      and at least one bonds gate opens; non-aimed errands stay inside
 //      the pre-declared tolerance from evidence/2026-11-08/person-trust-prereg.md.
 //
@@ -112,7 +112,7 @@ function ok(name, cond, detail) {
 // two re-runs. Tolerance stays ±25%; no assertion loosened.
 
 const BASELINE = {
-  seed: 84101,
+  seed: 84102,
   days: 30,
   // Six-lane merged tree (adds contests and events: the bot now plays
   // contests from stakes and answers beats), measured twice, identical.
@@ -452,7 +452,77 @@ const BASELINE = {
   // old fixed bearer share gives the identical panel, so the resident path
   // is unchanged and the bearer's meal alone moves it. Only the failing kind
   // moves; tolerance stays ±25%; no assertion loosened.
-  kinds: { LEAVE: 1, WATER: 61, EAT: 25, VISIT: 44, FORAGE: 10, SEEK: 11, HUNT: 31 },
+  // Re-pinned 2026-12-25 (w15's hunting grounds, design changed on purpose):
+  // game is now what a person could take, and what they saw fades to not
+  // knowing. FORAGE 19 -> 9, HUNT 20 -> 27. Cause shown by switching the two
+  // rules off in this same tree (SIM_MUTANT): FORAGE 16, HUNT 20, inside the
+  // old pin. One seed and one bot: it says the mix moved, not that it is better.
+  // Tolerance stays 25%.
+  // Re-pinned 2026-12-25 (both of the above joined on lead/next; no new design
+  // change): FORAGE 14 -> 9 is the hunting grounds' own figure, unchanged by
+  // the join, and SEEK 11 -> 14 is that branch's too. EAT 25 -> 33 on this
+  // seed comes from neither side alone (25 on each), so it was measured on
+  // seeds 84101-84108: EAT totals 221 before, 226 on the hunting branch, 234
+  // joined, six of eight seeds identical to the hunting branch, and any one
+  // seed runs from 20 to 39 on all three. A single seed's swing, not a
+  // change in how people eat. Only the failing kinds move; tolerance 25%.
+  // Re-pinned 2026-12-26 (w6's roads and empty gifts, joined on lead/next).
+  // FORAGE 9 -> 17 leaves the bar; every other kind stays inside.
+  // WHY: a villager now counts Beast Calm as a gift they can use, so other
+  // people hold other gifts from day 2, and their errands go another way. It is
+  // not hunters turning to foraging: HUNT rises too. Seeds 84101-84108, 30 days:
+  //   FORAGE  lead/next  9  4 18  3  8 23  5 14 =  84
+  //           joined    17 12 18  3  7 16  9 23 = 105
+  //           that mark off  8  4 18  3  8 16  9 22 =  88
+  //           all gift-choice changes off  9  4 18  3  8 16  9 14 =  81
+  //   HUNT    lead/next 29 15 27 28 32 27 25 29 = 212
+  //           joined    34 13 27 28 36 28 28 40 = 234
+  //           that mark off 30 15 27 28 32 28 28 37 = 225
+  //           all gift-choice changes off 26 15 27 28 32 28 28 29 = 213
+  //   EAT     lead/next 33 20 27 31 29 24 37 33 = 234
+  //           joined, that mark off, all off: each 25 20 27 31 29 24 25 33 = 214
+  // NOT KNOWN: why a Beast Calm holder goes out for food more often. By reading
+  // only: nothing weighs an errand by the gift, but a beast they slip past is no
+  // fight, and only a fight marks ground as bad for the next trip.
+  // NOT SHOWN: why EAT falls with the gift choices on or off. By reading only:
+  // a gift that does nothing in a villager's hands no longer burns food, and
+  // what a gift burns is what makes them hungrier. It says the mix
+  // moved, not that it is better. Tolerance stays 25%.
+  // Re-pinned 2026-12-26 on a new seed (agent/w12-water, on purpose: water
+  // runs go only to true water, and Haven's people know where they drink).
+  // Seed 84101's board has no water on the 9x9 at all; under the old rule
+  // its haulers brought creek water from nowhere. Under the new one its 30
+  // days are a long-walk Haven (WATER 243, FORAGE 3, HUNT 3 against 61, 17,
+  // 31), the errand mix of a dry map, not of the trust writers this claim
+  // guards. The seed is picked by a stated rule, not by its result (the
+  // lead's call): the first seed from 84101 up whose board has water within
+  // 2 rings of Haven (fixed landing), 84102 (water 1 ring out, all 11
+  // residents know it at the start). Measured twice on the water branch,
+  // identical: LEAVE 1, WATER 62, EAT 18, VISIT 66, FORAGE 7, SEEK 19,
+  // HUNT 10; maxTrust 66, entries 59, trustedOpen 2. The base 76a0f69ae8 on
+  // 84102 gives WATER 71, EAT 23, VISIT 74, FORAGE 9, SEEK 21, HUNT 15 (all
+  // within 25% but HUNT); 2 deaths more by day 30 on the branch (an ambush
+  // on day 13 and a contest on day 17, not thirst: water came in from day 1).
+  // Re-pinned again 2026-12-27 (agent/w12-water-fixes): the founders' own
+  // water was noted as a visit today, game seen there included, so every
+  // founder 'saw' prey on day 1 and a known-prey hunt duty fired for all
+  // (test-combat-social-duty-dawn caught it). Founders now know their water
+  // as origin ground. Same seed, same rule; measured on the fix: LEAVE 1,
+  // WATER 59, EAT 20, VISIT 50, FORAGE 9, SEEK 19, HUNT 16 (the faulty
+  // pin's 62, 18, 66, 7, 19, 10 above; the base's 71, 23, 74, 9, 21, 15).
+  // Tolerance stays 25%; no assertion loosened.
+  // Re-pinned 2026-12-27 (w6's feeding, on purpose: a villager eating past
+  // full can deepen a gift). HUNT 16 -> 21 leaves the bar; every other kind
+  // stays inside and keeps its number. Measured twice on the branch joined with
+  // lead/next d85e52bc28, identical; that lead/next alone gives the old 16, and
+  // the two differ in src only by feeding, so feeding is the cause.
+  // It moves the course of a run, not its lean. On an earlier join the same
+  // change took this seed's FORAGE from 7 to 3; here it goes 9 to 10. Nine
+  // seeds then, 84101-84109, 30 days, lead/next ef55b03e75 against feeding:
+  // FORAGE 45 and 35, HUNT 167 and 159, WATER 1291 and 1329, people left 91
+  // and 89. Over 32 paired runs of 130 days the food Haven held did not move
+  // (evidence/2026-12-26/fed-gifts). Tolerance stays 25%; nothing loosened.
+  kinds: { LEAVE: 1, WATER: 59, EAT: 20, VISIT: 50, FORAGE: 9, SEEK: 19, HUNT: 21 },
 
 
 };

@@ -1625,7 +1625,13 @@
       "herbal_remedy"
     ],
     "minLevel": 3,
-    "modifiers": [],
+    "modifiers": [
+      {
+        "target": "healing.true_cure",
+        "op": "add",
+        "value": 1
+      }
+    ],
     "flags": [
       "true_cure"
     ],
@@ -2065,7 +2071,11 @@
       {
         "on": "onStatusApplied",
         "if": {
-          "status": "fear",
+          "status": [
+            "fear",
+            "hesitate",
+            "stun"
+          ],
           "targetKind": "foe"
         },
         "do": [
@@ -2075,7 +2085,28 @@
             "tiles": 2
           }
         ],
-        "say": "{name}: frightened and bought off at once, {target} backs two steps out of the fight."
+        "say": "{name}: frightened and bought off at once, {target} {pushed}."
+      },
+      {
+        "on": "onHit",
+        "if": {
+          "role": "ally",
+          "actorFriend": true,
+          "actorEmboldened": true,
+          "targetKind": "foe",
+          "selfHolds": [
+            "rally_aura",
+            "sweetener"
+          ]
+        },
+        "do": [
+          {
+            "op": "push",
+            "to": "target",
+            "tiles": 2
+          }
+        ],
+        "say": "{name}: hit by someone who fights like they're owed, {target} {pushed}."
       }
     ],
     "flags": [
@@ -2519,6 +2550,84 @@
           }
         ],
         "say": "{name}: blind, {target} eats a shove and goes down on one knee for a turn."
+      },
+      {
+        "on": "onStrike",
+        "if": {
+          "targetKind": "foe",
+          "selfBlinked": true,
+          "selfRaging": true,
+          "selfHolds": [
+            "blink",
+            "rage"
+          ]
+        },
+        "do": [
+          {
+            "op": "push",
+            "to": "target",
+            "tiles": 1
+          },
+          {
+            "op": "status",
+            "id": "bound",
+            "to": "target",
+            "turns": 1,
+            "source": "a knee to the back of the leg"
+          }
+        ],
+        "say": "{name}: out of nowhere and furious, {target} eats a shove and goes down on one knee for a turn."
+      },
+      {
+        "on": "onBlocked",
+        "if": {
+          "brace": true,
+          "targetKind": "foe",
+          "selfHolds": [
+            "turncoat",
+            "unbreakable"
+          ]
+        },
+        "do": [
+          {
+            "op": "push",
+            "to": "target",
+            "tiles": 1
+          },
+          {
+            "op": "status",
+            "id": "bound",
+            "to": "target",
+            "turns": 1,
+            "source": "a knee to the back of the leg"
+          }
+        ],
+        "say": "{name}: the blow lands on a brace, and {target} goes down on one knee for a turn."
+      },
+      {
+        "on": "onDodge",
+        "if": {
+          "targetKind": "foe",
+          "selfHolds": [
+            "nowhere_man",
+            "cornered_rat"
+          ]
+        },
+        "do": [
+          {
+            "op": "push",
+            "to": "target",
+            "tiles": 1
+          },
+          {
+            "op": "status",
+            "id": "bound",
+            "to": "target",
+            "turns": 1,
+            "source": "a knee to the back of the leg"
+          }
+        ],
+        "say": "{name}: {target} swings at where you were, eats a shove and goes down on one knee for a turn."
       }
     ],
     "flags": [

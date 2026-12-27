@@ -107,6 +107,7 @@
       const act = p.acts.find(a => a.id === ui.sub);
       if (!act || !act.opts) { ui.open = 'person'; return personCard(); }
       return `<div class="pl-card pl-decision pl-person"><div class="pl-eyebrow">${esc(act.label)} · ${esc(p.name)}</div>
+        ${act.note ? `<div class="pl-body"><p>${esc(act.note)}</p></div>` : ''}
         <div class="pl-choices scroll">${act.opts.map(o => (o.now
           // what they already do: the state, drawn as text, not a button
           ? `<div class="pl-choice pl-now" data-plh-now="${esc(o.id)}"><span>${esc(o.label)}</span><small>${esc(o.sub)}</small></div>`

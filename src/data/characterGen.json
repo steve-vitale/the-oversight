@@ -390,6 +390,8 @@
         ]
       },
       "kcalPerDay": 2000,
+      "domain": "medical",
+      "tell": "wound",
       "name": "ER nurse",
       "plantsKnown": 2,
       "teachTags": [
@@ -430,6 +432,8 @@
         ]
       },
       "kcalPerDay": 2100,
+      "domain": "food",
+      "tell": "kitchen",
       "name": "line cook",
       "plantsKnown": 2,
       "teachTags": [
@@ -479,6 +483,8 @@
       "kcalPerDay": 2200,
       "knowsSnare": true,
       "knowsPit": true,
+      "domain": "outdoors",
+      "tell": "animal",
       "name": "hunting guide",
       "plantsKnown": 2,
       "teachTags": [
@@ -519,6 +525,8 @@
         ]
       },
       "kcalPerDay": 2100,
+      "domain": "mechanical",
+      "tell": "machine",
       "name": "electrician",
       "plantsKnown": 1,
       "teachTags": [],
@@ -556,6 +564,7 @@
         ]
       },
       "kcalPerDay": 1900,
+      "domain": "knowledge",
       "name": "ESL teacher",
       "plantsKnown": 1,
       "polyglot": [
@@ -597,6 +606,7 @@
         ]
       },
       "kcalPerDay": 1900,
+      "domain": "knowledge",
       "name": "interpreter",
       "plantsKnown": 1,
       "polyglot": [
@@ -640,6 +650,8 @@
         ]
       },
       "kcalPerDay": 2100,
+      "domain": "mechanical",
+      "tell": "machine",
       "name": "mechanic",
       "plantsKnown": 1,
       "teachTags": [],
@@ -677,6 +689,8 @@
         ]
       },
       "kcalPerDay": 2100,
+      "domain": "medical",
+      "tell": "wound",
       "name": "paramedic",
       "plantsKnown": 1,
       "teachTags": [
@@ -720,6 +734,8 @@
       },
       "kcalPerDay": 2200,
       "knowsSnare": true,
+      "domain": "outdoors",
+      "tell": "soil",
       "name": "farmer",
       "plantsKnown": 3,
       "teachTags": [
@@ -761,6 +777,8 @@
         ]
       },
       "kcalPerDay": 2100,
+      "domain": "mechanical",
+      "tell": "wood",
       "name": "carpenter",
       "plantsKnown": 2,
       "teachTags": [],
@@ -798,6 +816,7 @@
         ]
       },
       "kcalPerDay": 1900,
+      "domain": "knowledge",
       "name": "librarian",
       "plantsKnown": 2,
       "teachTags": [],
@@ -844,6 +863,7 @@
       "kcalPerDay": 2300,
       "knowsSnare": true,
       "knowsPit": true,
+      "domain": "outdoors",
       "name": "trail crew lead",
       "plantsKnown": 3,
       "teachTags": [
@@ -887,6 +907,8 @@
         ]
       },
       "kcalPerDay": 2200,
+      "domain": "medical",
+      "tell": "wound",
       "name": "army medic",
       "plantsKnown": 1,
       "teachTags": [
@@ -932,6 +954,7 @@
       },
       "kcalPerDay": 2100,
       "knowsSnare": true,
+      "domain": "outdoors",
       "name": "fishing guide",
       "plantsKnown": 2,
       "teachTags": [
@@ -974,6 +997,8 @@
         ]
       },
       "kcalPerDay": 2000,
+      "domain": "outdoors",
+      "tell": "soil",
       "name": "community gardener",
       "plantsKnown": 3,
       "teachTags": [
@@ -994,6 +1019,7 @@
       "trackLean": {"craft": 12, "social": 6},
       "pathLean": ["caregiver"],
       "id": "midwife",
+      "domain": "medical",
       "name": "Midwife",
       "teachTags": [
         "medicinal"
@@ -1038,6 +1064,7 @@
       "trackLean": {"craft": 12},
       "pathLean": ["caregiver", "miser"],
       "id": "dentist",
+      "domain": "medical",
       "name": "Dentist",
       "teachTags": [
         "medicinal"
@@ -1082,6 +1109,7 @@
       "trackLean": {"craft": 12},
       "pathLean": ["caregiver", "survivalist"],
       "id": "pharmacist",
+      "domain": "medical",
       "name": "Pharmacist",
       "teachTags": [
         "medicinal"
@@ -1126,6 +1154,8 @@
       "pathLean": ["hunter", "caregiver"],
       "huntTier": 1.2,
       "id": "veterinarian",
+      "domain": "medical",
+      "tell": "wound",
       "name": "Veterinarian",
       "teachTags": [
         "medicinal"
@@ -1170,6 +1200,7 @@
       "trackLean": {"craft": 12, "social": 6},
       "pathLean": ["caregiver", "brawler"],
       "id": "physical_therapist",
+      "domain": "medical",
       "name": "physical therapy aide",
       "teachTags": [
         "medicinal"
@@ -1213,6 +1244,7 @@
       "trackLean": {"combat": 12, "craft": 6},
       "pathLean": ["survivalist", "shieldbearer"],
       "id": "firefighter",
+      "domain": "uniformed",
       "name": "Firefighter",
       "teachTags": [],
       "abilityWeights": {
@@ -1254,6 +1286,7 @@
       "trackLean": {"combat": 12, "social": 6},
       "pathLean": ["shieldbearer", "socialite"],
       "id": "police_officer",
+      "domain": "uniformed",
       "name": "Police officer",
       "teachTags": [],
       "abilityWeights": {
@@ -1296,6 +1329,7 @@
       "trackLean": {"social": 12},
       "pathLean": ["socialite", "explorer"],
       "id": "dispatcher_911",
+      "domain": "uniformed",
       "name": "emergency dispatcher",
       "teachTags": [],
       "abilityWeights": {
@@ -1337,6 +1371,7 @@
       "trackLean": {"social": 12},
       "pathLean": ["caregiver", "socialite"],
       "id": "social_worker",
+      "domain": "care",
       "name": "Social worker",
       "teachTags": [],
       "abilityWeights": {
@@ -1380,6 +1415,7 @@
       "pathLean": ["caregiver", "survivalist"],
       "huntTier": 1.2,
       "id": "mortician",
+      "domain": null,
       "name": "Mortician",
       "teachTags": [],
       "abilityWeights": {
@@ -1453,6 +1489,7 @@
       "kcalPerDay": 2300,
       "maxAge": 65,
       "minAge": 20,
+      "domain": "mechanical",
       "name": "plumber",
       "plantsKnown": 0,
       "teachTags": [],
@@ -1495,6 +1532,7 @@
       "kcalPerDay": 2100,
       "maxAge": 70,
       "minAge": 19,
+      "domain": "mechanical",
       "name": "locksmith",
       "plantsKnown": 0,
       "teachTags": [],
@@ -1537,6 +1575,7 @@
       "kcalPerDay": 2400,
       "maxAge": 60,
       "minAge": 20,
+      "domain": "mechanical",
       "name": "welder",
       "plantsKnown": 0,
       "teachTags": [],
@@ -1579,6 +1618,7 @@
       "kcalPerDay": 2500,
       "maxAge": 60,
       "minAge": 19,
+      "domain": "mechanical",
       "name": "roofer",
       "plantsKnown": 1,
       "teachTags": [],
@@ -1620,6 +1660,7 @@
       "kcalPerDay": 2500,
       "maxAge": 70,
       "minAge": 21,
+      "domain": "mechanical",
       "name": "mason",
       "plantsKnown": 1,
       "teachTags": [],
@@ -1662,6 +1703,8 @@
       "kcalPerDay": 2300,
       "maxAge": 65,
       "minAge": 19,
+      "domain": "mechanical",
+      "tell": "machine",
       "name": "HVAC tech",
       "plantsKnown": 0,
       "teachTags": [],
@@ -1704,6 +1747,8 @@
       "kcalPerDay": 2100,
       "maxAge": 65,
       "minAge": 18,
+      "domain": "mechanical",
+      "tell": "machine",
       "name": "appliance repair tech",
       "plantsKnown": 1,
       "teachTags": [],
@@ -1746,6 +1791,7 @@
       "kcalPerDay": 2600,
       "maxAge": 70,
       "minAge": 22,
+      "domain": "craft",
       "name": "blacksmith",
       "plantsKnown": 1,
       "teachTags": [],
@@ -1791,6 +1837,7 @@
       "maxAge": 60,
       "minAge": 18,
       "knowsSnare": true,
+      "domain": "service",
       "name": "exterminator",
       "plantsKnown": 2,
       "teachTags": [],
@@ -1833,6 +1880,7 @@
       "kcalPerDay": 2200,
       "maxAge": 65,
       "minAge": 20,
+      "domain": "mechanical",
       "name": "glazier",
       "plantsKnown": 0,
       "teachTags": [],
@@ -1842,6 +1890,7 @@
       "trackLean": {"field": 12},
       "pathLean": ["forager", "hunter"],
       "id": "beekeeper",
+      "domain": "outdoors",
       "name": "Beekeeper",
       "teachTags": [
         "food"
@@ -1887,6 +1936,8 @@
       "pathLean": ["brawler", "forager"],
       "huntTier": 1.2,
       "id": "butcher",
+      "domain": "food",
+      "tell": "kitchen",
       "name": "Butcher",
       "teachTags": [
         "food"
@@ -1931,6 +1982,7 @@
       "trackLean": {"craft": 12},
       "pathLean": ["forager", "survivalist"],
       "id": "baker",
+      "domain": "food",
       "name": "Baker",
       "teachTags": [
         "food"
@@ -1976,6 +2028,7 @@
       "pathLean": ["hunter", "survivalist"],
       "huntTier": 1.2,
       "id": "fisherman",
+      "domain": "outdoors",
       "name": "Fisherman",
       "teachTags": [
         "food"
@@ -2021,6 +2074,7 @@
       "pathLean": ["hunter", "brawler"],
       "huntTier": 1.4,
       "id": "rancher",
+      "domain": "outdoors",
       "name": "Rancher",
       "teachTags": [
         "food"
@@ -2068,6 +2122,8 @@
       "trackLean": {"craft": 12, "social": 6},
       "pathLean": ["forager", "socialite"],
       "id": "chef",
+      "domain": "food",
+      "tell": "kitchen",
       "name": "Chef",
       "teachTags": [
         "food"
@@ -2112,6 +2168,7 @@
       "pathLean": ["forager", "explorer"],
       "huntTier": 1.4,
       "id": "forager",
+      "domain": "outdoors",
       "name": "Wild food forager",
       "teachTags": [
         "food"
@@ -2158,6 +2215,7 @@
       "trackLean": {"craft": 12},
       "pathLean": ["miser", "forager"],
       "id": "vintner",
+      "domain": "food",
       "name": "Vintner",
       "teachTags": [
         "food"
@@ -2201,6 +2259,7 @@
       "trackLean": {"field": 12, "strange": 6},
       "pathLean": ["forager", "explorer"],
       "id": "mushroom_grower",
+      "domain": "outdoors",
       "name": "Mushroom grower",
       "teachTags": [
         "food"
@@ -2245,6 +2304,7 @@
       "trackLean": {"field": 12},
       "pathLean": ["explorer", "survivalist"],
       "id": "sailor",
+      "domain": "outdoors",
       "name": "Sailor",
       "teachTags": [
         "food"
@@ -2323,6 +2383,7 @@
       "kcalPerDay": 1850,
       "maxAge": 65,
       "minAge": 20,
+      "domain": "office",
       "name": "programmer",
       "plantsKnown": 0,
       "teachTags": [],
@@ -2367,6 +2428,7 @@
       "kcalPerDay": 2300,
       "maxAge": 68,
       "minAge": 21,
+      "domain": "service",
       "name": "truck driver",
       "plantsKnown": 0,
       "teachTags": [],
@@ -2408,6 +2470,7 @@
       "kcalPerDay": 2000,
       "maxAge": 60,
       "minAge": 18,
+      "domain": "craft",
       "name": "street artist",
       "plantsKnown": 0,
       "teachTags": [],
@@ -2449,6 +2512,7 @@
       "kcalPerDay": 1950,
       "maxAge": 65,
       "minAge": 18,
+      "domain": null,
       "name": "musician",
       "plantsKnown": 0,
       "teachTags": [],
@@ -2490,6 +2554,7 @@
       "kcalPerDay": 1950,
       "maxAge": 70,
       "minAge": 22,
+      "domain": "knowledge",
       "name": "journalist",
       "plantsKnown": 0,
       "teachTags": [],
@@ -2534,6 +2599,7 @@
       "kcalPerDay": 1900,
       "maxAge": 70,
       "minAge": 26,
+      "domain": "office",
       "name": "lawyer",
       "plantsKnown": 0,
       "teachTags": [],
@@ -2576,6 +2642,7 @@
       "kcalPerDay": 1900,
       "maxAge": 75,
       "minAge": 20,
+      "domain": "craft",
       "name": "tailor",
       "plantsKnown": 1,
       "teachTags": [],
@@ -2621,6 +2688,7 @@
       "maxAge": 45,
       "minAge": 19,
       "knowsSnare": true,
+      "domain": "uniformed",
       "name": "infantry soldier",
       "plantsKnown": 1,
       "teachTags": [],
@@ -2665,6 +2733,7 @@
       "maxAge": 65,
       "minAge": 25,
       "knowsSnare": true,
+      "domain": "outdoors",
       "name": "bush pilot",
       "plantsKnown": 1,
       "teachTags": [],
@@ -2709,6 +2778,7 @@
       "kcalPerDay": 2000,
       "maxAge": 65,
       "minAge": 21,
+      "domain": "service",
       "name": "bartender",
       "plantsKnown": 1,
       "teachTags": [],
@@ -2736,6 +2806,7 @@
       "kcalPerDay": 2000,
       "minAge": 18,
       "maxAge": 75,
+      "domain": "service",
       "name": "barber",
       "plantsKnown": 0,
       "teachTags": [],
@@ -2760,6 +2831,7 @@
       "kcalPerDay": 2400,
       "minAge": 20,
       "maxAge": 65,
+      "domain": "service",
       "name": "dockworker",
       "plantsKnown": 0,
       "teachTags": [],
@@ -2769,7 +2841,7 @@
       "abilityWeights": { "care": 3, "fieldcraft": 1, "system": 1 },
       "backstories": [
         "{first} held the stop sign at Elm and Third for seventeen years. {They} know every kid's name, every parent's car, and every driver who runs the light.",
-        "{first} guarded that crossing for twenty years, rain and snow. The neighborhood kids grew up and brought their own kids to {them}.",
+        "{first} guarded that crossing for twenty years, rain and snow. The ones {first} walked across grew up, and came back to wave at {them} on their way to work.",
         "{first} worked the school crossing for a dozen years. {They} could spot a distracted driver a block away and a scared kindergartner from farther."
       ],
       "backstory": "{first} held the stop sign at Elm and Third for seventeen years. {They} know every kid's name, every parent's car, and every driver who runs the light.",
@@ -2784,6 +2856,7 @@
       "kcalPerDay": 2000,
       "minAge": 30,
       "maxAge": 80,
+      "domain": "service",
       "name": "crossing guard",
       "plantsKnown": 1,
       "teachTags": [],
@@ -2808,6 +2881,7 @@
       "kcalPerDay": 1900,
       "minAge": 25,
       "maxAge": 80,
+      "domain": "craft",
       "name": "piano tuner",
       "plantsKnown": 0,
       "teachTags": [],
@@ -2831,6 +2905,7 @@
       "kcalPerDay": 2000,
       "minAge": 20,
       "maxAge": 70,
+      "domain": "service",
       "name": "florist",
       "plantsKnown": 3,
       "teachTags": [],
@@ -2855,6 +2930,7 @@
       "kcalPerDay": 2300,
       "minAge": 20,
       "maxAge": 70,
+      "domain": "service",
       "name": "postal worker",
       "plantsKnown": 0,
       "teachTags": [],
@@ -2879,6 +2955,7 @@
       "kcalPerDay": 2200,
       "minAge": 22,
       "maxAge": 70,
+      "domain": "service",
       "name": "taxi driver",
       "plantsKnown": 0,
       "teachTags": [],
@@ -2903,6 +2980,7 @@
       "kcalPerDay": 2100,
       "minAge": 22,
       "maxAge": 65,
+      "domain": "uniformed",
       "name": "night security guard",
       "plantsKnown": 0,
       "teachTags": [],
@@ -2927,6 +3005,7 @@
       "kcalPerDay": 2400,
       "minAge": 18,
       "maxAge": 45,
+      "domain": "service",
       "name": "bike messenger",
       "plantsKnown": 0,
       "teachTags": [],
@@ -2950,6 +3029,7 @@
       "kcalPerDay": 2000,
       "minAge": 20,
       "maxAge": 60,
+      "domain": null,
       "name": "radio DJ",
       "plantsKnown": 0,
       "teachTags": [],
@@ -2973,6 +3053,7 @@
       "kcalPerDay": 2300,
       "minAge": 17,
       "maxAge": 50,
+      "domain": "uniformed",
       "name": "lifeguard",
       "plantsKnown": 0,
       "teachTags": [],
@@ -2996,6 +3077,7 @@
       "kcalPerDay": 2300,
       "minAge": 21,
       "maxAge": 65,
+      "domain": "outdoors",
       "name": "zookeeper",
       "plantsKnown": 1,
       "teachTags": [],
@@ -3016,6 +3098,7 @@
       "kcalPerDay": 2000,
       "minAge": 22,
       "maxAge": 75,
+      "domain": "craft",
       "name": "pottery instructor",
       "plantsKnown": 0,
       "teachTags": [],
@@ -3040,6 +3123,7 @@
       "kcalPerDay": 2100,
       "minAge": 20,
       "maxAge": 70,
+      "domain": "service",
       "name": "hotel housekeeper",
       "plantsKnown": 0,
       "teachTags": [],
@@ -3064,6 +3148,7 @@
       "kcalPerDay": 2000,
       "minAge": 18,
       "maxAge": 60,
+      "domain": "service",
       "name": "comic shop owner",
       "plantsKnown": 0,
       "teachTags": [],
@@ -3088,6 +3173,7 @@
       "kcalPerDay": 2300,
       "minAge": 20,
       "maxAge": 75,
+      "domain": "mechanical",
       "name": "chimney sweep",
       "plantsKnown": 0,
       "teachTags": [],
@@ -3111,6 +3197,7 @@
       "kcalPerDay": 2000,
       "minAge": 18,
       "maxAge": 55,
+      "domain": "craft",
       "name": "tattoo artist",
       "plantsKnown": 0,
       "teachTags": [],
@@ -3134,6 +3221,7 @@
       "kcalPerDay": 2100,
       "minAge": 22,
       "maxAge": 70,
+      "domain": "outdoors",
       "name": "aquarium keeper",
       "plantsKnown": 1,
       "teachTags": [],
@@ -3158,6 +3246,7 @@
       "kcalPerDay": 2400,
       "minAge": 20,
       "maxAge": 60,
+      "domain": "outdoors",
       "name": "arborist",
       "plantsKnown": 3,
       "teachTags": [],
@@ -3182,6 +3271,7 @@
       "kcalPerDay": 2200,
       "minAge": 25,
       "maxAge": 70,
+      "domain": "service",
       "name": "bus driver",
       "plantsKnown": 0,
       "teachTags": [],
@@ -3205,6 +3295,7 @@
       "kcalPerDay": 2000,
       "minAge": 25,
       "maxAge": 75,
+      "domain": "service",
       "name": "dry cleaner",
       "plantsKnown": 0,
       "teachTags": [],
@@ -3228,6 +3319,7 @@
       "kcalPerDay": 1900,
       "minAge": 16,
       "maxAge": 70,
+      "domain": "craft",
       "name": "sign painter",
       "plantsKnown": 0,
       "teachTags": [],
@@ -3252,6 +3344,7 @@
       "kcalPerDay": 2300,
       "minAge": 24,
       "maxAge": 70,
+      "domain": "service",
       "name": "rail conductor",
       "plantsKnown": 0,
       "teachTags": [],
@@ -4567,13 +4660,25 @@
     "hungerShare": { "lowDays": 2, "emptyDays": 0.5, "earlyBelowKeep": 0.3, "emptyBelowKeep": 0.6, "reserveDaysPerKeep": 4, "partShareAtLast": 0.5, "bondFirstKeep": 0.5, "bondMin": 20, "friendHungerMin": 40, "slipKeepMin": 0.7, "slipChance": 0.25 }
   },
   "workFood": {
-    "_doc": "Villager food comes from the work they actually did (foodStore.js, game.js villagerMealDay and the forage return; Steve 2026-12-17: \"tie to work, but villagers are pursuing different path with diffferent roles. some gaather wa more, others do moree hunting or looting, others stay home and ook or proess. but it should be tied to reality.\" and \"ver few things in this should be 'dice3 driven\"). There is no flat daily production: a villager who hauled water, kept the fire or walked away brought no food that day. A food trip brings home what the place held for this person: kcalPerPart for each part out working, times the ground (terrain, how picked over it is, its vigor, the plants this person knows there), the season, their body (job, age, health, how settled they are, what they learned at your side) and a small spread (spread, plus or minus) inside those causes. A hunter takes the game actually on the ground they walk, a fisher the fish in the water there, and both deplete it. Who goes is each person's lean: their path (pathLean), job (jobLean), temperament (temperLean) and range (homebodies cook), weighed against how short Haven is of targetDays of food for its people (leanWeight). Home cooks run the smoke racks. waterWork is the pulling-weight credit (kcal-equivalent) of one water run. waterCarryL is what one person carries back on a water run (a 20 L jerrycan), by their competence. walkOnParts is the part of a working day a forager loses walking on from a patch they find picked bare to the next that still holds food. kcalPerPart (1,300) and fish.landKcalPerPart (1,500) are set from real return rates, not by sim: a forager working three parts of a day brings home about 3,000-4,000 kcal on ordinary ground, inside the 3,000-6,000 kcal a day adult foragers produce (Kaplan, Hill, Lancaster and Hurtado 2000; evidence/2026-12-17/work-food). Agent decision 2026-12-17; the numbers are set by simulation on non-goal seeds (evidence/2026-12-17/food).",
+    "_doc": "Villager food comes from the work they actually did (foodStore.js, game.js villagerMealDay and the forage return; Steve 2026-12-17: \"tie to work, but villagers are pursuing different path with diffferent roles. some gaather wa more, others do moree hunting or looting, others stay home and ook or proess. but it should be tied to reality.\" and \"ver few things in this should be 'dice3 driven\"). There is no flat daily production: a villager who hauled water, kept the fire or walked away brought no food that day. A food trip brings home what the place held for this person: kcalPerPart for each part out working, times the ground (terrain, how picked over it is, its vigor, the plants this person knows there), the season, their body (job, age, health, how settled they are, what they learned at your side) and a small spread (spread, plus or minus) inside those causes. A hunter takes the game actually on the ground they walk, a fisher the fish in the water there, and both deplete it. A day's hunting, chosen or asked for, adds hunt.perDay of an animal by its difficulty (more by a hunting trade, a weapon, tracking; never over hunt.most), and what is short of a whole one is kept for the next hunt of that kind of animal (village.huntStalk) and fades to nothing over hunt.trailDays without one. Who goes is each person's lean: their path (pathLean), job (jobLean), temperament (temperLean) and range (homebodies cook), weighed against how short Haven is of targetDays of food for its people (leanWeight). Home cooks run the smoke racks. waterWork is the pulling-weight credit (kcal-equivalent) of one water run. waterCarryL is what one person carries back on a water run (a 20 L jerrycan), by their competence. walkOnParts is the part of a working day a forager loses walking on from a patch they find picked bare to the next that still holds food. kcalPerPart (1,300) and fish.landKcalPerPart (1,500) are set from real return rates, not by sim: a forager working three parts of a day brings home about 3,000-4,000 kcal on ordinary ground, inside the 3,000-6,000 kcal a day adult foragers produce (Kaplan, Hill, Lancaster and Hurtado 2000; evidence/2026-12-17/work-food). Agent decision 2026-12-17; the numbers are set by simulation on non-goal seeds (evidence/2026-12-17/food).",
     "on": true,
+    "askRead": {
+      "_doc": "How the ask card remembers what a day of food work brings (foodStore.js noteFoodDay). A figure is said once Haven's people have done havenDays days of the work, or the person ownDays themselves; before that the card says there are too few. havenNew and ownNew are the least share the newest day has in the average (a plain average until then). mostly: the share of days that brought nothing from which the card says so. Agent decision, w5 2026-12-25.",
+      "havenDays": 5,
+      "ownDays": 3,
+      "havenNew": 0.1,
+      "ownNew": 0.15,
+      "mostly": 0.5
+    },
     "huntWound": {
-      "_doc": "A hunt duty wounds the hunter from what they closed with, never a roll (game.js huntDutyWound; w9 2026-12-17). Threat: a fleeDifficulty 'dangerous' animal (it turns on the hunter, kill or miss) is 'dangerous'; an animal of bigKcal or more cornered at the kill is 'big'; anything else none. Guard: competence x (1 + weapon bonus) x stance by temperament (bold closes in, cautious keeps its distance). Guard short of the threat wounds by how far short: minDmg..maxDmg health, the old duty's 10-30.",
+      "_doc": "A hunt wounds the hunter from what they closed with and the moment they met it, never a roll (game.js huntDutyWoundWhy; w9 2026-12-17, causes 2026-12-27). Threat: the animal's own close defense (animals.json closeDefense, the biting kinds bite) by its weight (defense) times its size: the cube root of its calories over one person's carry load (workFood.carry kg x kcalPerKg), a body length, because size is a cause and difficulty is a catching word (lead 2026-12-27); an animal with none never wounds unless it turns on its hunter (fleeDifficulty 'dangerous': at least 'dangerous'). It rises by threatBy: cornered at the kill, a charger coming at a hunter who walked up and missed, and in its rut (animals.json rutSeason, only where the codex says so). An animal with a way out that is not charging or turning breaks away. Stalking progress (huntTrail) is not a strike and adds nothing (lead 2026-12-27). Guard: competence x (1 + weapon bonus) x stance by temperament, falling by guardBy alone (nobody walked with them), tired (hunger over tiredHunger or energy under tiredEnergy, the brain's own going-home thresholds) and hurt (under hurtShare of their ceiling). Guard short of the threat wounds by how far short: minDmg..maxDmg health. Factors are agent decisions, to be set by simulation on non-goal seeds.",
       "dangerous": 1,
-      "big": 0.5,
-      "bigKcal": 10000,
+      "defense": { "claws": 1.2, "tusks": 1.1, "bite": 1, "horns": 1, "antlers": 0.8, "quills": 0.6, "beak": 0.4, "spurs": 0.3, "pinch": 0.2 },
+      "threatBy": { "cornered": 1.25, "charger": 1, "rut": 1.5 },
+      "guardBy": { "alone": 0.75, "tired": 0.8, "hurt": 0.8 },
+      "tiredHunger": 70,
+      "tiredEnergy": 20,
+      "hurtShare": 0.5,
       "stance": { "bold": 0.8, "steady": 1, "cautious": 1.25 },
       "minDmg": 10,
       "maxDmg": 30
@@ -4582,8 +4687,9 @@
     "spread": 0.1,
     "targetDays": 6,
     "leanWeight": 16,
-    "hunt": { "takesPerPart": 0.5, "meatShare": 0.6 },
-    "fish": { "takesPerPart": 1.5, "landKcalPerPart": 1500, "carryKcal": 12000, "dutyParts": 3, "jobSkill": 1.5, "stockRefKcal": 500 },
+    "carry": { "_doc": "What one person carries home, the bearer's own base (game.js carryCapacity 20 kg) for everyone: a villager's by their health, older age, pack and gifts, less their gear (killCarry.js carryCapacityOf). Raw meat is 1,000 kcal a kilo, as the bearer's own cuts are (food.js). Replaces the flat 12,000 kcal a fisher carried and the hunter's no limit (agent decision under the lead, 2026-12-24).", "kg": 20, "kcalPerKg": 1000, "quietKeep": 0.6 },
+    "hunt": { "perDay": { "easy": 0.7, "medium": 0.4, "hard": 0.15 }, "trade": 0.2, "tracker": 0.3, "most": 0.95, "dayParts": 3, "trailDays": 6, "meatShare": 0.6 },
+    "fish": { "takesPerPart": 1.5, "landKcalPerPart": 1500, "dutyParts": 3, "jobSkill": 1.5, "stockRefKcal": 500 },
     "pathLean": { "forager": { "gather": 0.8 }, "survivalist": { "gather": 0.5, "hunt": 0.4 }, "hunter": { "hunt": 1.0 }, "explorer": { "gather": 0.3 }, "drifter": { "gather": 0.3 }, "brawler": { "hunt": 0.3 }, "caregiver": { "cook": 0.8 }, "socialite": { "cook": 0.4 }, "miser": { "cook": 0.5 } },
     "jobLean": { "fish": ["fisherman", "fishing guide", "sailor", "fishmonger"], "hunt": ["hunting guide", "butcher", "rancher", "trapper", "hunter", "soldier"], "cook": ["chef", "cook", "baker", "butcher"] },
     "temperLean": { "bold": { "gather": 0.2, "hunt": 0.3 }, "warm": { "gather": 0.1, "cook": 0.2 }, "steady": { "gather": 0.1 }, "cautious": { "gather": -0.2, "cook": 0.2 }, "anxious": { "gather": -0.3, "cook": 0.3 }, "fidgety": { "gather": -0.2 } },
@@ -5399,6 +5505,7 @@
             "react": "\"Okay.\" A nod. \"Some things you keep. I get that.\""
           }
         ],
+        "recallAsks": {"a_tell": "yn"},
         "recalls": {
 "a_tell": "You told me you're from {region}. Do you think about it much?"
         },
@@ -5433,6 +5540,7 @@
             "react": "\"Nobody's decided. We're all improvising. Don't let the confident ones fool you.\""
           }
         ],
+        "recallAsks": {"a_survive": "open", "a_find": "yn"},
         "recalls": {
 "a_survive": "\"You said one day at a time. How's that holding — still day by day, or are you thinking further out yet?\"",
 "a_lead": "\"You said your plan was keeping this group alive — all of us. I told you I'd hold you to the good parts of it.\"",
@@ -5464,6 +5572,7 @@
             "react": "\"Nights are the worst. The quiet has teeth.\""
           }
         ],
+        "recallAsks": {"a_yes": "yn"},
         "recalls": {
 "a_yes": "\"You were honest about being scared. Nights haven't gotten any easier, have they?\"",
 "a_no": "\"You said fear's a luxury you can't afford. From what I can see, you're paying for it anyway.\"",
@@ -5499,6 +5608,7 @@
             "react": "\"The smell of it. I can almost get there and then it's gone.\""
           }
         ],
+        "recallAsks": {"a_food": "yn"},
         "recalls": {
 "a_food": "\"You missed a real hot meal. Soup, you said — with a spoon. Any of that turn up?\"",
 "a_people": "\"You said you missed your people. The specific ones. I haven't forgotten that.\"",
@@ -5625,6 +5735,7 @@
         "recall": null,
         "follow": "\"I'll keep my eyes open. Two sets are better than one.\"",
         "deeper": "\"Watch the quiet ones. Not the loud — the loud tell you everything. The quiet are either thinking or planning, and you can't tell which until it matters.\"",
+        "recallAsks": {"a_honest": "yn", "a_name": "yn"},
         "recalls": {
 "a_honest": "\"You said you're still figuring everyone out. Figure anything out yet? Anyone you're watching?\"",
 "a_name": "\"We talked about who to watch. Still figuring people out?\"",
@@ -5688,6 +5799,7 @@
         "recall": null,
         "follow": "\"If you hear it again — wake me. I mean that. Nobody listens alone.\"",
         "deeper": "\"I sleep in shifts now — two hours, up, listen, two more. My body learned it before my head agreed. {origin} never taught me that. The treeline did.\"",
+        "recallAsks": {"a_yes": "yn"},
         "recalls": {
 "a_yes": "\"You heard the sounds past the treeline too, that night. They haven't stopped, have they?\"",
 "a_no": "\"You said you slept fine that night, heard nothing. I still envy that.\"",
@@ -5725,6 +5837,7 @@
           "\"There's a laugh I keep hearing in my head — not anyone here, just from before. Sometimes I borrow it. I'll be hauling water and laugh at nothing, and for a second it's like the old world left the door open a crack.\"",
           "\"I used to laugh easy, before. Now it has to climb over everything to get out. But when it does — when it actually gets out — it's the most honest thing I do all day. Everything else I'm performing a little. Not that.\""
         ],
+        "recallAsks": {"a_dark": "yn"},
         "recalls": {
 "a_story": "\"That thing you told me — the funny one, when I was desperate for it. I still think about it.\"",
 "a_dark": "\"You said the fact that we're alive is pretty funny. Gallows humor. Still holding?\""
@@ -5787,6 +5900,7 @@
         ],
         "follow": "\"The brain keeps what it needs. I wonder what it's keeping from all this.\"",
         "deeper": "\"Mine's {origin}, I think — heat on pavement, someone's hand huge around mine. Or I invented it. First memories are half real and half the story you needed.\"",
+        "recallAsks": {"a_tell": "yn"},
         "recalls": {
 "a_tell": "\"You told me about that kitchen — morning light, three years old. Have any other memories come back since?\"",
 "a_deflect": "\"You asked why I wanted to know, about your first memory. Fair question. I'm still curious, if you ever feel like telling it.\""
@@ -5817,6 +5931,7 @@
         ],
         "follow": "\"Regrets are just love with nowhere to go. That's what I tell myself, anyway.\"",
         "deeper": "\"I regret the ordinary days I rushed through. All those {origin} mornings I spent annoyed at small things. I'd pay anything for one annoyed morning now.\"",
+        "recallAsks": {"a_tell": "yn", "a_deflect": "yn"},
         "recalls": {
 "a_tell": "\"You said there was something you needed to say, to someone, and now you can't. Found another way to say it yet?\"",
 "a_deflect": "\"You said regrets are a luxury now. If you had one to spend — still wouldn't?\""
@@ -5876,6 +5991,7 @@
         ],
         "follow": "\"Belief's personal. But thanks for saying yours out loud. That takes guts.\"",
         "deeper": "\"I believe in breakfast. In people showing up. Small, provable things. The big beliefs all broke — the small ones held.\"",
+        "recallAsks": {"a_tell": "yn", "a_vague": "yn", "a_deflect": "yn"},
         "recalls": {
 "a_tell": "\"You said you believe we get through this — the alternative doesn't work. Still holding the line?\"",
 "a_vague": "\"You said you believe in breakfast. One day at a time. Did you get one today? Breakfast, I mean.\"",
@@ -5906,6 +6022,7 @@
         ],
         "follow": "\"Eyes open, mouth shut. That's the policy. For now.\"",
         "deeper": "\"I don't distrust anyone exactly — I just haven't finished trusting most of them yet. There's a difference. A slow one.\"",
+        "recallAsks": {"a_tell": "yn", "a_vague": "yn"},
         "recalls": {
 "a_tell": "\"You said there's someone you don't trust. You never said who. Do you trust them any more now?\"",
 "a_vague": "\"You said you didn't know anyone well enough to distrust yet. Know us well enough now?\"",
@@ -5936,6 +6053,7 @@
         ],
         "follow": "\"Changed or revealed? I go back and forth. Maybe both.\"",
         "deeper": "\"I used to be {an_occ} who worried about being on time. Now I worry about being alive. Same worry, bigger font. So yes — and also no.\"",
+        "recallAsks": {"a_tell": "yn", "a_vague": "yn", "a_deflect": "open"},
         "recalls": {
 "a_tell": "\"You said you don't recognize the person in your head anymore. Still a stranger to yourself?\"",
 "a_vague": "\"You said you weren't sure this has changed you, whatever everyone says. Decided yet?\"",
@@ -5967,6 +6085,7 @@
         ],
         "follow": "\"The math doesn't add up out here. Be kind to yourself about the remainders.\"",
         "deeper": "\"I don't answer that one myself. Not yet. Maybe when I've decided whether surviving counts as an excuse or just a reason.\"",
+        "recallAsks": {"a_tell": "yn"},
         "recalls": {
 "a_tell": "\"You said there was something you regretted. You didn't want to get into it. I won't ask. Just — are you carrying it any lighter?\"",
 "a_deflect": "\"You told me to define 'worst.' I still can't. The question stands, if you ever want it.\""
@@ -5996,6 +6115,7 @@
         ],
         "follow": "\"Small hopes are the load-bearing kind. Keep collecting them.\"",
         "deeper": "\"A full night's sleep. Not safety, not answers — just eight hours where nothing needs me. That's my whole theology now.\"",
+        "recallAsks": {"a_tell": "yn", "a_deflect": "open"},
         "recalls": {
 "a_tell": "\"You wanted one full night's sleep — no waking up listening. Had it yet?\"",
 "a_vague": "\"You wanted something sweet — couldn't remember the last sweet thing. I'm keeping an eye out. That's a promise I'm saying out loud.\"",
@@ -6026,6 +6146,7 @@
         ],
         "follow": "\"Take your walks. I'll cover for you. Everyone needs somewhere to be alone with it.\"",
         "deeper": "\"I go to the treeline edge and count my breaths. Ten of them. That's my alone. Then I come back — alone is a luxury, and also a little bit a lie.\"",
+        "recallAsks": {"a_tell": "yn", "a_vague": "yn"},
         "recalls": {
 "a_tell": "\"You take those walks that don't need to happen. Still breathing your own air?\"",
 "a_vague": "\"You said the quiet scares you more than the crowd. Still true?\"",
@@ -6057,6 +6178,7 @@
         ],
         "follow": "\"Consider it a project, then. Project: laugh. I'm assigning us both.\"",
         "deeper": "\"Three days ago. Someone dropped a whole basket of tubers and we just stood there laughing. It wasn't even funny. It was the standing there.\"",
+        "recallAsks": {"a_tell": "yn", "a_vague": "yn"},
         "recalls": {
 "a_tell": "\"You told me about the stolen laugh — someone tripping over nothing. Have you stolen any more since?\"",
 "a_vague": "\"You couldn't remember the last time you laughed. Did you ever come up with one?\"",
@@ -6087,6 +6209,7 @@
         ],
         "follow": "\"It's easier to learn alongside someone than listen to an explanation.\"",
         "deeper": "\"I'd like to learn something I can use today. Show me while you work, when you have a moment.\"",
+        "recallAsks": {"a_vague": "yn"},
         "recalls": {
 "a_tell": "\"You offered to show me while we work. I'd still like to learn, when there's time.\"",
 "a_vague": "\"You said we're all guessing out here — you didn't know what you knew that I didn't. Has anything surfaced since?\"",
@@ -6118,6 +6241,7 @@
         ],
         "follow": "\"Staying's a choice you make daily. I'll keep making it if you do.\"",
         "deeper": "\"I stay where I'm useful. Right now that's here. {origin} is a direction, not a plan. Here is a plan, even if it's a hard one.\"",
+        "recallAsks": {"a_tell": "yn", "a_deflect": "yn"},
         "recalls": {
 "a_tell": "\"You said you're staying — you didn't expect to say it, but you said it. Still true?\"",
 "a_deflect": "\"You asked if I'd heard something, when I asked if you're staying. I hadn't. But now I'm asking again — are you staying?\""
@@ -6147,6 +6271,7 @@
         ],
         "follow": "\"Fear's information. Listen to what it's telling you, then decide.\"",
         "deeper": "\"That we're interesting to it. Being watched means being kept. I'd rather be boring to the sky. Boring things get left alone.\"",
+        "recallAsks": {"a_tell": "open", "a_vague": "yn", "a_deflect": "yn"},
         "recalls": {
 "a_tell": "\"You said the scary part is this might be on purpose. That someone's watching. Believing it more or less these days?\"",
 "a_vague": "\"You said you're scared this will start feeling normal. Has it? Be honest.\"",
@@ -6177,6 +6302,7 @@
         ],
         "follow": "\"Kindness compounds. I'm keeping track — mentally. It's a good ledger.\"",
         "deeper": "\"Someone saved me the last of the stew once. Didn't say anything, just put the bowl down and walked off. I think about that bowl more than I think about the monsters.\"",
+        "recallAsks": {"a_tell": "yn", "a_vague": "yn", "a_deflect": "yn"},
         "recalls": {
 "a_tell": "\"You told me about people sharing food they couldn't spare. Quiet. No performance. Seen it again since?\"",
 "a_vague": "\"You said you couldn't pick one kindest thing — probably luckier than you admit. Still lucky?\"",
@@ -6208,6 +6334,7 @@
         ],
         "follow": "\"Nothing's wasted. Not really. It all comes back around.\"",
         "deeper": "\"Being {an_occ} taught me to read people fast — who's lying, who's scared, who needs a job. Turns out that's a survival skill. Who knew.\"",
+        "recallAsks": {"a_tell": "yn", "a_deflect": "yn"},
         "recalls": {
 "a_tell": "\"You said patience was your old-life superpower — really waiting, without fidgeting. Still your answer?\"",
 "a_deflect": "\"You said your old life feels like a TV show you watched once. Any episodes worth rewatching?\""
@@ -6267,6 +6394,7 @@
         ],
         "follow": "\"Someone should sing. Not me. But someone.\"",
         "deeper": "\"Under my breath, when I'm working. Old songs from {origin}. The words are half gone but the tune holds. Tunes outlast everything.\"",
+        "recallAsks": {"a_yes": "yn", "a_no": "yn"},
         "recalls": {
 "a_yes": "\"You've been singing in the creek. Badly, by your own admission. Heard anything worth stealing yet?\"",
 "a_no": "\"You said singing feels wrong, somehow. Does it still? Or has that moved?\"",
@@ -6302,6 +6430,7 @@
           "\"Work. I just worked — fixed things, carried things, dug. If my hands were busy my head couldn't do the math on what we'd lost.\"",
           "\"Honestly? I don't think anything got me through. I just didn't stop. Some mornings that's the whole story — you keep not-stopping until not-stopping feels like a plan.\""
         ],
+        "recallAsks": {"a_shock": "open", "a_person": "yn"},
         "recalls": {
 "a_shock": "\"You said shock got you through the first week. Just kept moving. What's carrying you now?\"",
 "a_person": "\"You said one person kept you going, that first week. Are they still here? Still keeping you going?\""
@@ -6331,6 +6460,7 @@
         ],
         "follow": "\"Feel it, then use it. That's the whole trick. I'm still learning it myself.\"",
         "deeper": "\"Anger's a fire — useful if you cook with it, deadly if you sleep next to it. I cook with mine. Most days.\"",
+        "recallAsks": {"a_yes": "yn", "a_tired": "yn"},
         "recalls": {
 "a_yes": "\"You said you were furious. Most days. Still carrying it?\"",
 "a_tired": "\"You said you were too tired to be angry. Rested any since?\"",
@@ -6361,6 +6491,7 @@
         ],
         "follow": "\"Dreams are the one place they can't touch. Guard them.\"",
         "deeper": "\"{origin}, always. Same dream: I'm walking home and the street keeps getting longer. I wake up tired, like I actually walked it.\"",
+        "recallAsks": {"a_before": "yn", "a_now": "open"},
         "recalls": {
 "a_before": "\"You said you dream about before. Every night — the only place it still exists. Is it still there?\"",
 "a_now": "\"You said the dreams are all this now. Still just here? Or has before come back?\""
@@ -6419,6 +6550,7 @@
         ],
         "follow": "\"Days, weeks — we'll make new names for them if we have to.\"",
         "deeper": "\"I count meals, not days. Three meals since the rain. Two since the alarm. Days are for people with calendars. I have a stomach.\"",
+        "recallAsks": {"a_count": "day", "a_lost": "yn", "a_guess": "yn"},
         "recalls": {
 "a_count": "\"You said you count the days — someone has to. What's the count today? Still keeping it?\"",
 "a_lost": "\"You'd lost track of the days too. Decided yet whether it matters?\"",
@@ -6449,6 +6581,7 @@
         ],
         "follow": "\"We're all students of the same hard school. Share your notes sometime.\"",
         "deeper": "\"{skill}. Sounds small. But small useful things stack — and one day you look up and you're the person everyone asks. That's how it happens.\"",
+        "recallAsks": {"a_hunger": "yn", "a_self": "yn"},
         "recalls": {
 "a_hunger": "\"You said the most useful thing you learned is being hungry and going anyway. Still the lesson?\"",
 "a_self": "\"You said you'd learned you can do more than you thought. Proven it again since?\""
@@ -6479,6 +6612,7 @@
         ],
         "follow": "\"We should do something fun. Deliberately. Like medicine.\"",
         "deeper": "\"I was {an_occ} — fun was whatever I could steal between shifts. Now fun is watching the fire and not being afraid. It's a downgrade and an upgrade.\"",
+        "recallAsks": {"a_people": "yn", "a_hobby": "yn", "a_deflect": "yn"},
         "recalls": {
 "a_people": "\"You said fun was just being around your people. Do we count? Are we trying?\"",
 "a_hobby": "\"You had a whole thing — hobbies, projects. Ever think about starting one here?\"",
@@ -6535,7 +6669,7 @@
         "\"Thanks. I think. I'm going to go process that somewhere quiet.\"",
         "\"...I'm going to go be quiet somewhere else now.\"",
         "\"Okay. Bye. This was — fine. It was fine.\"",
-        "\"A small wave. Already retreating inward.\""
+        "A small wave. Already retreating inward."
       ],
       "cautious": [
         "\"Well. We'll see how it goes.\"",
@@ -6633,7 +6767,7 @@
     "silence": {
       "warm": [
         "\"Hey, quiet's fine too. I'm not going anywhere.\"",
-        "\"Sits with you in the quiet. It's comfortable.\"",
+        "Sits with you in the quiet. It's comfortable.",
         "\"No need to fill it. I'm good right here.\""
       ],
       "gentle": [
@@ -6644,17 +6778,17 @@
       "bold": [
         "\"Strong silent type, huh? I can respect that.\"",
         "\"Say less. I like it.\"",
-        "\"Nods, approving. \"Actions over words.\""
+        "Nods, approving. \"Actions over words.\""
       ],
       "prickly": [
         "\"...Right. Well. This is comfortable.\"",
         "\"Finally, someone who shuts up.\"",
-        "\"Grunt. It's almost friendly.\""
+        "Grunt. It's almost friendly."
       ],
       "withdrawn": [
         "They look relieved, honestly. Quiet people recognize each other.",
         "\"...This is nice. Don't ruin it.\"",
-        "\"Settles deeper into the quiet. Content.\""
+        "Settles deeper into the quiet. Content."
       ],
       "dry": [
         "\"A conversationalist. Truly.\"",
@@ -6664,16 +6798,16 @@
       "intense": [
         "They watch you. Waiting. The silence stretches — they don't break first.",
         "\"Silence. Interesting choice. Tell me more with your face.\"",
-        "\"Leans in. The quiet feels loaded, deliberate.\""
+        "Leans in. The quiet feels loaded, deliberate."
       ],
       "steady": [
         "\"Sometimes there's nothing to say. That's fine.\"",
-        "\"Nods slowly. The quiet holds, easy.\"",
+        "Nods slowly. The quiet holds, easy.",
         "\"Good silence. The useful kind.\""
       ],
       "cautious": [
         "\"You don't trust easy. Noted. Not a criticism.\"",
-        "\"Studies you in the quiet. Filing things away.\"",
+        "Studies you in the quiet. Filing things away.",
         "\"Mm. Quiet people notice everything. I respect that.\""
       ],
       "restless": [
@@ -6686,66 +6820,66 @@
       "warm": [
         "Laughs — real, surprised. \"Okay, I needed that.\"",
         "\"Ha!\" They laugh so hard they snort. \"Don't tell anyone.\"",
-        "\"Doubles over laughing. \"Stop, stop — okay, continue.\""
+        "Doubles over laughing. \"Stop, stop — okay, continue.\""
       ],
       "gentle": [
         "Smiles, soft. \"You're funny. Don't let it go to your head.\"",
-        "\"A quiet giggle. \"That was sweet. Thank you.\"",
-        "\"Covers their mouth, laughing. \"Shh. We're supposed to be serious.\""
+        "A quiet giggle. \"That was sweet. Thank you.\"",
+        "Covers their mouth, laughing. \"Shh. We're supposed to be serious.\""
       ],
       "bold": [
         "Barks a laugh. \"Ha! Alright, alright.\"",
-        "\"Roars laughing, claps you on the shoulder. \"THAT'S what I'm talking about!\"",
+        "Roars laughing, claps you on the shoulder. \"THAT'S what I'm talking about!\"",
         "\"Ha!\" Points at you. \"Keeping that one.\""
       ],
       "dry": [
         "\"Adequate. I've heard worse. From professionals.\"",
-        "\"The smallest smile. \"I'll allow it.\"",
+        "The smallest smile. \"I'll allow it.\"",
         "\"Ha.\" Deadpan. \"I'm laughing internally. It's a whole thing.\""
       ],
       "prickly": [
         "Almost smiles. Catches themself. \"...That was almost funny.\"",
-        "\"Snorts despite themself. \"Don't. I'm trying to be grumpy.\"",
-        "\"A crack in the armor: a real grin. Gone in a second.\""
+        "Snorts despite themself. \"Don't. I'm trying to be grumpy.\"",
+        "A crack in the armor: a real grin. Gone in a second."
       ],
       "grieving": [
         "Doesn't laugh — but something eases, a fraction. \"Thanks for trying.\"",
-        "\"Almost smiles. \"They would've laughed at that.\"",
-        "\"A ghost of a laugh. \"Sorry. It's — thank you.\""
+        "Almost smiles. \"They would've laughed at that.\"",
+        "A ghost of a laugh. \"Sorry. It's — thank you.\""
       ],
       "scared": [
         "A shaky giggle escapes. \"Don't — okay, that helped a little.\"",
-        "\"Laughs, high and nervous, then steadier. \"Okay. Okay.\"",
-        "\"Giggles despite the fear. \"Don't stop. It's helping.\""
+        "Laughs, high and nervous, then steadier. \"Okay. Okay.\"",
+        "Giggles despite the fear. \"Don't stop. It's helping.\""
       ],
       "default": [
         "A short laugh. The tension drops a notch.",
-        "\"Snorts. \"Okay, that was good.\"",
-        "\"Grins. \"I'll give you that one.\""
+        "Snorts. \"Okay, that was good.\"",
+        "Grins. \"I'll give you that one.\""
       ],
       "steady": [
-        "\"A solid chuckle. \"Good one.\"",
-        "\"Laughs, easy. \"Needed that more than I knew.\"",
-        "\"Shakes their head, grinning. \"You're trouble.\""
+        "A solid chuckle. \"Good one.\"",
+        "Laughs, easy. \"Needed that more than I knew.\"",
+        "Shakes their head, grinning. \"You're trouble.\""
       ],
       "cautious": [
-        "\"Laughs — then glances around like humor might be a trap. \"Okay, that was good.\"",
-        "\"A careful smile that turns real. \"Alright. You got me.\"",
-        "\"Chuckles despite the risk assessment. \"Worth it.\""
+        "Laughs — then glances around like humor might be a trap. \"Okay, that was good.\"",
+        "A careful smile that turns real. \"Alright. You got me.\"",
+        "Chuckles despite the risk assessment. \"Worth it.\""
       ],
       "restless": [
-        "\"Explodes laughing. \"YES. Say it again!\"",
-        "\"Laughs while bouncing on their toes. \"Okay okay okay — more.\"",
-        "\"Cackles. \"I needed that like air.\""
+        "Explodes laughing. \"YES. Say it again!\"",
+        "Laughs while bouncing on their toes. \"Okay okay okay — more.\"",
+        "Cackles. \"I needed that like air.\""
       ],
       "intense": [
-        "\"A sharp, startled laugh. \"...Okay. That landed.\"",
-        "\"Laughs — sudden and total, like a dam breaking. \"AGAIN.\"",
+        "A sharp, startled laugh. \"...Okay. That landed.\"",
+        "Laughs — sudden and total, like a dam breaking. \"AGAIN.\"",
         "\"HA!\" They look almost surprised at themselves."
       ],
       "withdrawn": [
-        "\"A small, private smile. Almost a laugh. Counts.\"",
-        "\"Huffs — which, for them, is hysterics.\"",
+        "A small, private smile. Almost a laugh. Counts.",
+        "Huffs — which, for them, is hysterics.",
         "\"Heh.\" They look away, but they're smiling."
       ]
     },
@@ -7305,7 +7439,7 @@
       "withdrawn": [
         "\"...I need to go be quiet for a while.\"",
         "\"Okay. That's — I need a minute. A long minute.\"",
-        "\"They're already drifting away. \"Later.\""
+        "They're already drifting away. \"Later.\""
       ],
       "default": [
         "\"Anyway — I should get going.\"",
@@ -7600,6 +7734,25 @@
       "\"Checking in. No agenda. How's your head?\"",
       "\"I've got tea. Well — hot leaf water. But it's warm and I'm sharing.\"",
       "\"Walk the perimeter with me? Quiet company. No big talk.\""
+    ]
+  },
+  "mysteries": {
+    "monsters": [
+      "The treeline, this morning — something moved out there, big. By the time I looked properly it was gone. But I saw it.",
+      "Something's been moving out past the treeline. I'm not the only one who's seen it.",
+      "I don't know what's moving out there, but something is. Keep your eyes up past the treeline.",
+      "Something's been moving out past the treeline. I can't name it, but I can feel it. Don't go out alone.",
+      "The woods don't feel empty tonight. They haven't for a while. Stay close to the fire.",
+      "You said it was just the wind. Probably. I'm still not sure 'probably' covers it."
+    ],
+    "system": [
+      "The System never answers, but it leaves fingerprints. I collect those.",
+      "The System? It forgot food. I don't trust anything that forgets food."
+    ],
+    "situation": [
+      "You said something's testing us. I've been turning that over ever since.",
+      "You said something took us. Something big. I keep watching the sky since you said it.",
+      "You thought it felt like a test. I'm still turning that over."
     ]
   },
   "theorizeAsks": [

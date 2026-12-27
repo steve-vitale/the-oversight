@@ -324,7 +324,11 @@ function noAlienWord(t) { return !/alien/i.test(t); }
     };
     G.tbFighter = function (k) { return (G.tbfight.fighters || []).filter(f => f.key === k)[0] || null; };
     forceRoll(0.0); // 0.0 < 0.4 sadistic beam chance
-    ok(G.apMaybeBeamAttack(bf, G.tbFighter('v1')) === true, `seed ${seed}: I beam fires`);
+    // Vex keeps it until the prey is hurt (minds.js apBeamKept, 2026-12-24): nothing
+    // comes up at someone whole, and the same turn on someone hurt raises it.
+    ok(G.apMaybeBeamAttack(bf, G.tbFighter('v1')) === false && !bf.telegraph && bf._apKept, `seed ${seed}: I Vex keeps the beam from someone unhurt, and is seen to`);
+    G.tbFighter('p').hp = 60;
+    ok(G.apMaybeBeamAttack(bf, G.tbFighter('v1')) === true, `seed ${seed}: I beam is raised at someone hurt`);
     unforce();
     ok(bf.telegraph && bf.telegraph.kind === 'apBeam' && bf.telegraph.aimKey === 'p' && beamTarget === null, `seed ${seed}: I the beam is raised at the player, nothing hit on the raise (aim ${bf.telegraph && bf.telegraph.aimKey}, hit ${beamTarget})`);
     G.apFireBeam(bf);

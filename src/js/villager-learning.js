@@ -106,6 +106,8 @@
         const rec = L[vid] = L[vid] || {};
         rec[sid] = lvl + 1;
         try { this.tele && this.tele('villager_skill_deepen', { vid, skill: sid, level: lvl + 1 }); } catch (e2) { warn('tele deepen', e2); }
+        // its top opens its family's evolution, as the bearer's does (villager-magic.js)
+        if (lvl + 1 >= 3 && this.npcSkillTopsOut) this.npcSkillTopsOut(vid, sid);
         return true;
       } catch (e) { warn('npcSkillUse', e); return false; }
     },
@@ -208,7 +210,9 @@
     trapCatchChance(vid) {
       try {
         if (this._knowIsPlayer && this._knowIsPlayer(vid)) return Math.min(0.95, this.modTarget('hunt.trap_catch', 0.4));
-        return Math.min(0.95, this.npcLaneTarget(vid, 'hunt.trap_catch', this.knowTarget('hunt.trap_catch', 0.4, vid)));
+        // then their held magic, the bearer's modTarget way (a pair such as The Long Con)
+        const lane = this.npcLaneTarget(vid, 'hunt.trap_catch', this.knowTarget('hunt.trap_catch', 0.4, vid));
+        return Math.min(0.95, this.magicTarget ? this.magicTarget(vid, 'hunt.trap_catch', lane) : lane);
       } catch (e) { warn('trapCatchChance', e); return 0.4; }
     },
     // snareLaneSkills: the bait skills that move a trapper's catch (scarecrow,
@@ -696,7 +700,7 @@
   if (typeof _isSpoiled === 'function') {
     Game.isSpoiled = function (it, bonus) {
       try {
-        if ((bonus === undefined || bonus === null) && it && it.spoilDay != null) {
+        if ((bonus === undefined || bonus === null) && it && it.spoilDay != null && it.spoilDay <= today(this)) { // before its day it is good whoever keeps it (food.js isSpoiled)
           const pan = (this.state && this.state.village && this.state.village.pantry) || null;
           if (pan && pan.indexOf(it) >= 0) {
             const p = this.havenPreserver();

@@ -47,7 +47,7 @@ function setTrust(G, t) { for (const id of G.state.village.roster || []) G.state
 (async () => {
   try {
     T.section('the stash fills from real trips');
-    const trip = async (purpose, re, trust, stock) => {
+    const trip = async (purpose, re, trust, stock, since) => {
       const G = await fresh();
       setTrust(G, trust);
       if (stock) Object.assign(G.stashState().materials, stock);
@@ -55,12 +55,16 @@ function setTrust(G, t) { for (const id of G.state.village.roster || []) G.state
       const vid = npc(G);
       const v = G.state.village;
       v.away = v.away || {};
-      v.away[vid] = { purpose, nx: at.x, ny: at.y, sinceDay: G.state.scholar.day - 2, sincePart: 0, duration: 4 };
+      const rec = v.away[vid] = { purpose, nx: at.x, ny: at.y, sinceDay: G.state.scholar.day - (since == null ? 2 : since), sincePart: 0, duration: 4 };
       const before = Object.assign({}, G.stashState().materials);
       G.npcNodeTravel();
       const after = G.stashState().materials, got = {};
       for (const m of Object.keys(after)) if ((after[m] || 0) > (before[m] || 0)) got[m] = after[m] - (before[m] || 0);
-      return { home: !v.away[vid], got, lvl: G.villageTrustLevel(), keys: Object.keys(got).sort().join('+') };
+      // home: the trip the case gave them is over. Since water runs go to the
+      // water people know (w12 2026-12-26), others set out for it in the same
+      // part and may take them along as a guard at once; that new trip is not
+      // this one, and not what the case measures.
+      return { home: v.away[vid] !== rec, got, lvl: G.villageTrustLevel(), keys: Object.keys(got).sort().join('+') };
     };
     // One armful a trip: what the stash is shortest of, among what that
     // ground offers (ties go bark, branch, wood).
@@ -81,6 +85,8 @@ function setTrust(G, t) { for (const id of G.state.village.roster || []) G.state
     T.ok('a wary village keeps what its trips handle', wary.home && wary.lvl === 'wary' && !Object.keys(wary.got).length, JSON.stringify(wary));
     const hunt = await trip('hunt', /^(forest|bigtree|forest_floor|grove|meadow|field)$/, 60);
     T.ok('a hunt that took its quarry brings the hide', hunt.home && hunt.got.hide === 1, JSON.stringify(hunt));
+    const notYet = await trip('forage', /^grove$/, 60, low, 0);
+    T.ok('control: a trip just begun is not over, and leaves the stash nothing', !notYet.home && !Object.keys(notYet.got).length, JSON.stringify(notYet));
     const G0 = await fresh();
     setTrust(G0, 60);
     const before0 = JSON.stringify(G0.stashState().materials);

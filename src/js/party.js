@@ -3,7 +3,12 @@
 // description: Party system. Companions travel and fight with you.
 // provides:
 //   - inviteToParty(vid)
-//   - dismissFromParty(vid)
+//   - dismissFromParty(vid) -> a member asked to leave: trust falls, and the gossip that follows has a cause (who they are, how they felt), never a roll
+//   - partyNoteMissedDawn(vid), partyMissedTrips(vid) -> n, partyPatientAtHaven(vid) -> vid|null: dawns they were away from Haven with you (objMaybeDepart could start no trip of theirs) in the last 7 days, counted only if they had been making food trips; someone at Haven sick or under 70
+//   - partyWorkUndone(vid) -> ['sickroom'|work words]: the Haven work that really goes undone while they are with you: food trips missed at 2+ dawns away with you; the sickroom when they are the only medic, someone at Haven needs tending and they have been gone with you
+//   - partyCostLine(vid) -> string|null: the plain line naming it, null when there is none; the send-home row shows only with it, as its sub
+//   - sendHomeNeed(vid) -> 'sickroom'|'food'|null, partyStoresDays(vid) -> days|null, sendHomeHoldWhy(vid) -> {holds, need, runsLeft, storesNoBetter, patient}, sendHomeFoodOwed(vid) -> bool, sendHomeHolds(vid) -> bool, sendHomeRefusal(vid) -> words|null, sendHomeTripMade(vid, kind): the hold and the refusal read one object
+//   - sendHome(vid) -> {ok, msg, need}: a follower or member whose work goes undone goes home to help; no trust lost; the words are theirs; owed = the trips missed, at most SEND_HOME_RUNS_MAX (3)
 //   - npcLeavesParty(vid, reason), partyLeaveCheck() -> a member leaves when trust falls below the join line or fear passes 85 (not mid-fight; a would-be betrayer stays)
 //   - partyState()
 //   - partyMembers()
@@ -39,7 +44,12 @@
 //   - villagerNightScent(vid, x, y) -> null | {m, kind}: the same night for someone out on an expedition with raw meat (villager-agency.js expeditionLeg)
 //   - meatTale(vid) -> someone comes home without their meat and tells it; the hall and you know from then on
 //   - nightScent() -> null | {m, kind}: asleep in the open with raw meat, what is near and hunts it comes in (Game.sleep)
+//   - tbPanicRead(h) -> {act: 'broken'|'freeze'|null, why} / tbNerve(h) -> {sum, line} / tbFear(h): whether a villager hostile has had enough (tbBroken: wounds, what they saw, and being frightened, against their nerve) or freezes from a hard blow (no roll)
+//   - tbPanicBearing(h) -> how a villager hostile looks, in words anyone can see ('frightened', 'close to giving up', 'shaken', 'set on this')
 // rules:
+//   - cost_is_said: when someone starts following or the party enrols them, one plain line names the work nobody does while they are with you; only real work, and nothing when there is none (agent decision 2026-12-25) (code: partyWorkUndone, partyCostLine, followerCheck, unlockPartySystem, inviteToParty)
+//   - send_home_is_a_cause: sent home to help, a person does not follow or join again while the hold lasts: for the sickroom while someone they could tend is at Haven; for food until they have made the trips they missed (at most 3) or the stores read better to them than when they were sent, whichever first; their refusal says the same cause, never a timer or a figure (agent decisions 2026-12-25/26) (code: sendHome, sendHomeHoldWhy, sendHomeRefusal, sendHomeTripMade, followerCheck, inviteToParty)
+//   - panic_from_causes: a villager hostile breaks when tbNerve's sum (wounds, what they saw, +0.15 when frightened: fear 50 and up) passes their nerve (bold 0.88, steady 0.7, cautious 0.55), then kneels, runs or is gone by where they stand; freezes once a fight when the blow since their last turn took their shock line of them (cautious 0.15, bold 0.4, else 0.25, lower by fear / 200); one rule with w15's giving up, joined 2026-12-27 (Steve 2026-12-17 "Very few things dice-driven.") (code: party.js)
 //   - meat_smells: raw meat is one more way to be found, by day on the move and by night asleep in the open; smoked or dried meat does not smell, a fire fed to last holds it off, nothing near means nothing comes (the next ground, two for a true nose on a strong smell); no roll (code: meatDraw, meatHunterNear, nightScent)
 //   - meat_smells_for_all: someone out overnight with raw meat is found by the same noses; whoever has learned it, from a night of their own or from the hall, keeps a fire (code: villagerNightScent, meatTale)
 //   - learned_first: the warning before sleep is said only once you know; the first time, the waking teaches it (code: knowsMeatSmell, game.js sleepPreview)
@@ -89,6 +99,11 @@
   // with you before an ordinary plotter asks you somewhere alone. Set by
   // the lab (evidence/2026-12-18/trial-cues-lures).
   const CUE_COMPOSED = 75, LURE_PATIENCE = 3;
+  // NERVE: how much somebody who came at you can take before they give up or
+  // run (tbBroken): the share of their own body lost, plus what they saw of
+  // their side; the one who began it counts for more. The three nerves are the
+  // old health lines (bold 12%, steady 30%, cautious 45%) read as losses.
+  const NERVE = { bold: 0.88, steady: 0.7, cautious: 0.55, seen: { fell: 0.25, knelt: 0.2, ran: 0.15 }, leader: 2 };
   // After this many noes a plotter stops asking you out (lead 2026-12-24).
   const LURE_NOS = 3;
   // Eyes in the Back, a night with nobody near (agent decision, 2026-12-25):
@@ -105,6 +120,14 @@
   // member-status popover. UI-only state — lives here, not in the save.
   let partyPanelOpen = false;
 
+  // The food work someone with you can miss, in the words the cost line uses.
+  const PARTY_FOOD_WORK = { FORAGE: 'foraging', HUNT: 'hunting', TRAPS: 'trap lines', FISH: 'fishing' };
+  const PARTY_NUM = { 2: 'two', 3: 'three' };
+  // SEND_HOME_RUNS_MAX: the most trips a person sent home for food owes
+  // before they will come along again. An agent's choice (w12 2026-12-26),
+  // not a measured number: the 7-day window can show up to 7 missed dawns,
+  // and 3 keeps the hold to about half a week of trips. In OPEN-QUESTIONS.
+  const SEND_HOME_RUNS_MAX = 3;
   const methods = {
     EYES_REST, ITCH,
 
@@ -283,6 +306,7 @@
       if (converted.length) {
         const names = converted.map(id => this.displayName(id)).join(', ');
         this.say(`"We've auto-enrolled your current traveling companions: ${names}! You're welcome! (They can leave anytime. Probably.)"`);
+        for (const id of converted) this.partySayCost(id);
       }
       this.say('"Choose wisely! Or don\'t! Betrayal arcs test VERY well with our demographics!"');
       this.say('A new option appears when you look at people: invite them to your party.');
@@ -331,6 +355,16 @@
         return { ok: false, msg: `Party's full (${this.partyCap()}). The System is very firm about this. Dismiss someone first.` };
       }
       if (!(v.roster || []).includes(vid)) return { ok: false, msg: 'They\'re not here.' }
+      // Sent home to help: not while the hold lasts; the words read the same
+      // cause (sendHomeHoldWhy, via sendHomeRefusal).
+      const shRec = (v.sentHome || {})[vid], shWhy = this.sendHomeHoldWhy(vid);
+      if (this.sendHomeHolds(vid)) {
+        const msg = this.sendHomeRefusal(vid);
+        this.say(`${dname} shakes their head. ${msg}`);
+        return { ok: false, msg };
+      }
+      // the hold ended because others filled the stores first: nothing owed, and they say so
+      if (shRec && shRec.need === 'food' && (shWhy.runsLeft || 0) > 0) this.say(`${dname}: "Others have filled the stores since I came home. I can come."`);
 
       const trust = (v.trust && v.trust[vid]) || 10;
       if (trust < this.partyTrustFloor()) {
@@ -355,6 +389,7 @@
         const line = eager[Math.floor(Math.random() * eager.length)];
         this.say(`🤝 ${dname} joins your party. ${line}`);
         this.sysSay(`${dname.toUpperCase()} HAS JOINED THE PARTY! The audience coos!`);
+        this.partySayCost(vid);
         // The conversation transcript shows the VOICED line — the bare
         // summary only ever reached the main log, so the player never heard
         // the acceptance in the chat (socialite playtest 2026-10-07).
@@ -393,6 +428,7 @@
         const line = yes[Math.floor(Math.random() * yes.length)];
         this.say(`🤝 ${dname} joins your party. ${line}`);
         this.sysSay(`${dname.toUpperCase()} HAS JOINED THE PARTY!`);
+        this.partySayCost(vid);
         // Voiced line goes to the transcript (see backstabber branch above).
         return { ok: true, msg: line };
       }
@@ -451,11 +487,213 @@
           ? `"Oh. ...Okay. I understand." (They don't, quite.)`
           : `"Alright."`;
       this.say(`You ask ${dname} to leave the party. ${line}`);
-      // Dismissal stings. Gossip may follow.
-      if (Math.random() < 0.35) {
-        this.seedGossip('dismissed', { generous: -8, honest: -4 }, [vid]);
+      // Dismissal stings. Whether they talk about it is who they are and
+      // how they took it, not a roll (agent decision 2026-12-25): the
+      // prickly and the bold say it aloud ("They'll remember this"), and
+      // so does anyone already scared or grieving, who takes it as being
+      // cast off. The warm, the gentle and the steady keep it to themselves.
+      let mood = 'steady';
+      try { mood = (this.npcMood && this.npcMood(vid)) || 'steady'; } catch (e) { console.warn('[party] dismiss mood', e && e.message); }
+      const cause = (temp === 'prickly' || temp === 'bold') ? 'took it hard'
+        : (mood === 'scared' || mood === 'grieving') ? 'felt cast off' : null;
+      if (cause) this.seedGossip('dismissed', { generous: -8, honest: -4 }, [vid]);
+      v.dismissals = v.dismissals || [];
+      v.dismissals.push({ vid, day: this.state.scholar.day, cause });
+      if (v.dismissals.length > 20) v.dismissals.shift();
+      try { this.tele('party_dismiss', { vid, cause }); } catch (e) { console.warn('[party] dismiss tele', e && e.message); }
+      return { ok: true, msg: `${dname} left the party.`, cause };
+    },
+
+    // ---------- WHAT IT COSTS, AND SENDING THEM HOME (agent decisions 2026-12-25/26) ----------
+    // Seed 89334: a follower spent twelve days engaged beside the bearer
+    // while Haven starved; nothing said what that cost and nothing could
+    // send him home. The rebuild (w12 2026-12-26, proposal c7713ef000 as
+    // approved): the cost is said, and the button offered, only when the
+    // work really goes undone, read from what happened, never from a job:
+    //  - food: they were away from Haven with you at 2 or more dawns in the
+    //    last 7 (objMaybeDepart could not start a trip of theirs), and they
+    //    had been making food trips before (v.lastWork). A player who starts
+    //    the day at Haven loses none: companions there make their own trips.
+    //  - the sickroom: they are the only medic who could tend, someone at
+    //    Haven is sick or under 70, and they have been away with you at a
+    //    dawn in the last 7 (the person card is Haven's, so "while you are
+    //    away" is read from the dawns they were gone, not from where you
+    //    stand tonight).
+    partyNoteMissedDawn(vid) {
+      try {
+        if ((this.dayPart || 0) !== 0) return;
+        const v = this.state.village || {};
+        const withYou = (v.party || []).includes(vid) || (v.followers || []).includes(vid);
+        if (!withYou) return;
+        const day = (this.state.scholar || {}).day || 0;
+        v.missedDawns = v.missedDawns || {};
+        const ds = v.missedDawns[vid] || (v.missedDawns[vid] = []);
+        if (ds[ds.length - 1] !== day) ds.push(day);
+        while (ds.length && ds[0] < day - 6) ds.shift();
+      } catch (e) { console.warn('[party] missed dawn', e && e.message); }
+    },
+    // partyMissedTrips(vid): the food trips this person could not make in
+    // the last 7 days because they were away with you; 0 unless they had
+    // been making food trips before.
+    partyMissedTrips(vid) {
+      const v = this.state.village || {};
+      const day = (this.state.scholar || {}).day || 0;
+      const w = (v.lastWork || {})[vid];
+      if (!w || !PARTY_FOOD_WORK[w.kind]) return 0;
+      const ds = ((v.missedDawns || {})[vid] || []).filter(d => d >= day - 6);
+      return ds.length;
+    },
+    partyPatientAtHaven(vid) {
+      const v = this.state.village || {};
+      const withYou = this.travelingWith ? this.travelingWith() : [];
+      return (v.roster || []).find(id => id !== vid && !withYou.includes(id) && !(v.away || {})[id] && !((this.getPerson(id) || {}).dead) &&
+        ((v.sick || {})[id] || (id !== this.villagerId && (v.health || {})[id] != null && v.health[id] < 70))) || null;
+    },
+    partyWorkUndone(vid) {
+      const v = this.state.village || {};
+      const out = [];
+      try {
+        const gone = (((v.missedDawns || {})[vid]) || []).some(d => d >= ((this.state.scholar || {}).day || 0) - 6);
+        if (gone && this.isMedicDutyEligible && this.isMedicDutyEligible(vid) && this.partyPatientAtHaven(vid)) {
+          const withYou = this.travelingWith ? this.travelingWith() : [];
+          const other = (v.roster || []).some(id => id !== vid && id !== this.villagerId && !withYou.includes(id) &&
+            !(v.away || {})[id] && !((this.getPerson(id) || {}).dead) && this.isMedicDutyEligible(id));
+          if (!other) out.push('sickroom');
+        }
+      } catch (e) { console.warn('[party] undone medic', e && e.message); }
+      try {
+        if (this.partyMissedTrips(vid) >= 2) out.push(PARTY_FOOD_WORK[(v.lastWork || {})[vid].kind]);
+      } catch (e) { console.warn('[party] undone work', e && e.message); }
+      return out;
+    },
+    partyCostLine(vid) {
+      const undone = this.partyWorkUndone(vid);
+      if (!undone.length) return null;
+      let nm = 'they';
+      try { nm = this.firstRef ? this.firstRef(vid) : String(this.displayName(vid)).split(' ')[0]; } catch (e) { console.warn('[party] cost name', e && e.message); }
+      const parts = undone.map(u => u === 'sickroom' ? 'nobody keeps the sickroom while you are out' : `nobody goes ${u === 'trap lines' ? 'out to the trap lines' : u} in their place`);
+      // "the person in their 40s, with freckles" closes its aside before the verb
+      if (nm.indexOf(',') >= 0) nm += ',';
+      return `While ${nm} is with you, ${parts.join(', and ')}.`;
+    },
+    partySayCost(vid) {
+      let line = null;
+      try { line = this.partyCostLine(vid); } catch (e) { console.warn('[party] cost line', e && e.message); }
+      if (!line) return null;
+      const v = this.state.village;
+      v.partyCostSaid = (v.partyCostSaid || 0) + 1;
+      this.say('🏠 ' + line);
+      return line;
+    },
+    // sendHomeNeed(vid): what Haven needs them home for, from the work that
+    // goes undone: 'sickroom' first, then 'food', or null (no button).
+    sendHomeNeed(vid) {
+      const u = this.partyWorkUndone(vid);
+      if (u.includes('sickroom')) return 'sickroom';
+      return u.length ? 'food' : null;
+    },
+    // partyStoresDays(vid): how many days the stores last to this person, or
+    // null when they cannot read them (objResourceBelief).
+    partyStoresDays(vid) {
+      try {
+        const b = this.objResourceBelief ? this.objResourceBelief(vid) : null;
+        if (b && !b.unknown && b.pantryDays != null) return b.pantryDays;
+      } catch (e) { console.warn('[party] stores belief', e && e.message); }
+      return null;
+    },
+    // sendHomeHoldWhy(vid): THE HOLD FOLLOWS ITS CAUSE AND ENDS WITH IT, and
+    // the refusal reads this same object, so words and hold cannot part.
+    //  - sickroom: while someone they could tend is at Haven, sick or under 70;
+    //  - food: until they have made the trips they missed while with you
+    //    (owed, at most SEND_HOME_RUNS_MAX), or the stores read better to them
+    //    than when they were sent, whichever first. A belief they cannot read
+    //    never holds them; only the trips do then.
+    sendHomeHoldWhy(vid) {
+      const v = this.state.village || {};
+      const rec = (v.sentHome || {})[vid];
+      if (!rec) return { holds: false };
+      if (rec.need === 'sickroom') {
+        const p = this.partyPatientAtHaven(vid);
+        return { holds: !!p, need: 'sickroom', patient: p };
       }
-      return { ok: true, msg: `${dname} left the party.` };
+      const runsLeft = Math.max(0, (rec.owed || 0) - (rec.made || 0));
+      const now = this.partyStoresDays(vid);
+      const storesBetter = now != null && rec.storesDays != null && now > rec.storesDays;
+      const storesNoBetter = now != null && rec.storesDays != null && !storesBetter;
+      return { holds: runsLeft > 0 && !storesBetter, need: 'food', runsLeft, storesNoBetter };
+    },
+    // sendHomeFoodOwed(vid): sent home to help with food, they know why they
+    // came home: while the hold lasts (runs owed, the stores they believe in
+    // no better than when they left) their own pick leans to food work
+    // (villager-objectives.js objPick, as the feed goal does).
+    sendHomeFoodOwed(vid) {
+      const why = this.sendHomeHoldWhy(vid);
+      return !!(why.holds && why.need === 'food');
+    },
+    sendHomeHolds(vid) {
+      const why = this.sendHomeHoldWhy(vid);
+      if (!why.holds) { const v = this.state.village || {}; if (v.sentHome) delete v.sentHome[vid]; }
+      return !!why.holds;
+    },
+    // sendHomeRefusal(vid): what they say when asked along again while the
+    // hold lasts, from sendHomeHoldWhy; null when nothing holds them.
+    sendHomeRefusal(vid) {
+      const why = this.sendHomeHoldWhy(vid);
+      if (!why.holds) return null;
+      if (why.need === 'sickroom') {
+        let nm = 'someone';
+        try { nm = this.firstRef ? this.firstRef(why.patient) : String(this.displayName(why.patient)).split(' ')[0]; } catch (e) { console.warn('[party] refusal name', e && e.message); }
+        return `"Not while ${nm} still needs tending."`;
+      }
+      const n = why.runsLeft;
+      const runs = (n === 1 ? 'one more run' : (PARTY_NUM[n] || String(n)) + ' more runs');
+      return `"Not yet. I've ${runs} to make for the pantry first${why.storesNoBetter ? ', and the stores look no better than when I left' : ''}."`;
+    },
+    // a food trip made from Haven while the hold lasts (villager-objectives.js objDepart)
+    sendHomeTripMade(vid, kind) {
+      try {
+        const rec = ((this.state.village || {}).sentHome || {})[vid];
+        if (rec && rec.need === 'food' && PARTY_FOOD_WORK[kind]) rec.made = (rec.made || 0) + 1;
+      } catch (e) { console.warn('[party] trip made', e && e.message); }
+    },
+    sendHome(vid) {
+      const v = this.partyState();
+      const member = this.inParty(vid);
+      const follower = (v.followers || []).includes(vid);
+      if (!member && !follower) return { ok: false, msg: 'They are not with you.' };
+      const need = this.sendHomeNeed(vid);
+      if (!need) return { ok: false, msg: 'Haven is not missing their work.' };
+      const dname = this.displayName(vid);
+      const owed = need === 'food' ? Math.min(SEND_HOME_RUNS_MAX, this.partyMissedTrips(vid)) : 0;
+      if (member) {
+        v.party = v.party.filter(id => id !== vid);
+        try { if (this.clearRole) this.clearRole(vid); } catch (e) { console.warn('[party] home role', e && e.message); }
+      }
+      v.followers = (v.followers || []).filter(id => id !== vid);
+      if (v.followMind) v.followMind[vid] = 0;
+      v.sentHome = v.sentHome || {};
+      v.sentHome[vid] = { need, owed, made: 0, storesDays: need === 'food' ? this.partyStoresDays(vid) : null, day: this.state.scholar.day };
+      if (v.missedDawns) delete v.missedDawns[vid];
+      // They know why they came home: a trip they had in mind while with you is
+      // weighed again from Haven (a perception, as any news is to the brain).
+      try {
+        const o = this.objOf ? this.objOf(vid) : null;
+        if (o && o.state === 'ready') { o.kind = 'idle'; o.state = 'idle'; }
+        if (this.vbrainMarkPerception) this.vbrainMarkPerception(vid, 'sent_home');
+      } catch (eP) { console.warn('[party] home pick', eP && eP.message); }
+      // Their engagement from walking beside you runs out on its own (a part or two).
+      const temp = this.npcTemper(vid);
+      const what = need === 'sickroom' ? 'someone needs tending' : 'the pantry needs filling';
+      const What = what.charAt(0).toUpperCase() + what.slice(1);
+      const line = temp === 'prickly' || temp === 'bold' ? `"Fine. Somebody has to. ${What}."`
+        : temp === 'warm' || temp === 'gentle' ? `"Of course. ${What}. Be careful out there."`
+          : `"Right. ${What}. I'll see to it."`;
+      let ref = dname;
+      try { if (this.firstRef) ref = this.firstRef(vid); } catch (e) { console.warn('[party] home name', e && e.message); }
+      this.say(`🏠 You send ${ref} home to help. ${line}`);
+      v.sentHomeCount = (v.sentHomeCount || 0) + 1;
+      try { this.tele('send_home', { vid, need, owed, was: member ? 'party' : 'follower' }); } catch (e) { console.warn('[party] home tele', e && e.message); }
+      return { ok: true, msg: line, need };
     },
 
     npcLeavesParty(vid, reason) {
@@ -517,6 +755,8 @@
       for (const rid of (v.roster || [])) {
         if (rid === this.villagerId) continue;
         if (fols.includes(rid) || this.inParty(rid)) continue;
+        // Sent home to help: not while that need lasts.
+        if (this.sendHomeHolds(rid)) continue;
         // FOLLOWER THRESHOLD (longsim trust 2026-10-11): was 65 — unreachable
         // in the 6-day pre-System window through normal play (measured 0
         // volunteers in 8x30d competent sims, max day-6 trust 56), so the
@@ -545,6 +785,7 @@
             `"I want to see what's out there too. Lead on."`,
           ];
           this.say(`🚶 ${dname}: ${lines[Math.floor(Math.random() * lines.length)]}`);
+          this.partySayCost(rid);
         }
       }
       // Followers drift off: trust cratered, or terror.
@@ -973,8 +1214,7 @@
       // the uprising, which froze the sim's day clock).
       this.tbBeginTurn(); // no-op until a turn lands; tbAdvance calls it on arrival
       if (!this.tbIsPlayerTurn()) {
-        if (typeof window !== 'undefined' && typeof setTimeout !== 'undefined') this.tbAdvanceAsync();
-        else this.tbAdvance();
+        this.tbGo();
       }
       return this.tbfight;
     },
@@ -1212,6 +1452,7 @@
         // Pre-System: no formal party. But you can see who's following you.
         if (this.isFollower(vid)) {
           html += ` <span class="small" style="opacity:.8">🚶 following you</span>`;
+          if (this.partyCostLine(vid)) html += ` <button class="btn sm ghost" data-act="sendHome">🏠 Send home to help</button>`;
         }
         return html;
       }
@@ -1219,6 +1460,7 @@
       if (this.inParty(vid)) {
         const word = this.standWord ? this.standWord(vid) : '';
         html += ` <span class="small" style="opacity:.8">👥 in your party${word ? ' · out there: ' + word : ''}</span>`;
+        if (this.partyCostLine(vid)) html += ` <button class="btn sm ghost" data-act="sendHome">🏠 Send home to help</button>`;
         html += ` <button class="btn sm ghost" data-act="dismissParty">🚶 Ask to leave</button>`;
         // NOTE: no Attack button here anymore — attack lives on the person
         // card as a deliberate two-tap action. No duplication.
@@ -1320,26 +1562,182 @@
       return `🛡 ${rows}`;
     },
 
+    // ---------- GIVING UP (w15 2026-12-24) ----------
+    // One person kneeling used to end the fight for everybody, whoever they
+    // were, on a 55% roll: in 915 measured uprisings 2.4 others were still up,
+    // nine in ten of them unhurt. Each decides alone now.
+    // tbLeader: who began it. The one who brought the case against you, when
+    // they are here; otherwise the one the mob formed behind (justice.js sorts
+    // the boldest, then the least trusting, first).
+    tbLeader(f, peek) {
+      if (!f) return null;
+      if (f.leader === undefined) {
+        const theirs = f.uprisingAttackers || (f.betrayer ? [f.betrayer] : []);
+        const cases = (((this.state.village || {}).betrayal || {}).cases || []).filter(c => c && c.accuser && (c.accused || []).includes(this.villagerId));
+        const brought = cases.length ? cases[cases.length - 1].accuser : null;
+        const who = theirs.includes(brought) ? brought : (theirs[0] || null);
+        if (peek) return who; // a look settles nothing
+        f.leader = who;
+      }
+      return f.leader;
+    },
+    // tbSeen: what this person has watched happen to their own side: who fell,
+    // who gave up, who ran. Out of sight is not seen; a body or somebody on
+    // their knees can still be come upon later, one who ran cannot.
+    tbSeen(h, peek) {
+      // peek: what they would make of it now, written nowhere (a read of the
+      // board must change nothing; the memory moves only on their turn).
+      const f = this.tbfight, saw = peek ? Object.assign({}, h._saw || {}) : (h._saw = h._saw || {});
+      for (const o of f.fighters) {
+        if (o === h || !o.villagerId || o.alienPid || (o.kind !== 'hostile' && o.kind !== 'kneeling')) continue;
+        const now = !o.alive ? 'fell' : o.fled ? 'ran' : o.kind === 'kneeling' ? 'knelt' : null;
+        if (!now || saw[o.key] === now || saw[o.key] === 'fell' || saw[o.key] === 'missed') continue;
+        if (this.canSee(h.mx, h.my, o.mx, o.my)) saw[o.key] = now;
+        else if (now === 'ran') saw[o.key] = 'missed';
+      }
+      return saw;
+    },
+    // tbBroken: have they had enough? The share of themselves they have lost,
+    // plus what they saw, against their nerve.
+    tbBroken(h) {
+      const n = this.tbNerve(h);
+      return n.sum > n.line;
+    },
+    // tbTheirFoes: who a person who came at you is up against.
+    tbTheirFoes(h) {
+      return this.tbfight.fighters.filter(o => o.alive && !o.fled && o.key !== h.key && (o.kind === 'player' || o.kind === 'villager'));
+    },
+    // tbGround: the squares they can stand on this turn, with the steps they
+    // have and what is in the way.
+    tbGround(h) {
+      const seen = new Set([h.mx + ',' + h.my]), out = [{ x: h.mx, y: h.my }];
+      let edge = out.slice();
+      for (let i = h._rooted ? 0 : this.seSteps(h); i > 0 && edge.length; i--) {
+        const next = [];
+        for (const q of edge) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const x = q.x + dx, y = q.y + dy, k = x + ',' + y;
+          if (seen.has(k) || !this.tbCanOccupy(h, x, y)) continue;
+          seen.add(k); next.push({ x, y });
+        }
+        out.push(...next); edge = next;
+      }
+      return out;
+    },
+    // tbWhomTheyGoFor: of those they can strike this turn, whoever has hurt
+    // them most (h._hurt, game.js tbDamage). A friend of yours who stands in
+    // the way hitting them is somebody to deal with. Nobody has: whoever is
+    // nearest, and you before anybody as near, since it is you they came for.
+    tbWhomTheyGoFor(h) {
+      const D = globalThis.Scattering.combat.distanceToBody, foes = this.tbTheirFoes(h), hurt = h._hurt || {};
+      const first = (a, b) => (b.kind === 'player') - (a.kind === 'player');
+      if (foes.some(o => hurt[o.key] > 0)) {
+        const ground = this.tbGround(h);
+        const hit = foes.filter(o => hurt[o.key] > 0 && ground.some(q => D(q.x, q.y, o) <= 1));
+        if (hit.length) return hit.sort((a, b) => (hurt[b.key] - hurt[a.key]) || first(a, b))[0];
+      }
+      return foes.sort((a, b) => (D(h.mx, h.my, a) - D(h.mx, h.my, b)) || first(a, b))[0] || null;
+    },
+    // tbWayClear: the ground they can reach this turn with nobody of yours
+    // beside it, the farthest from all of you. null: hemmed in.
+    tbWayClear(h) {
+      const D = globalThis.Scattering.combat.distanceToBody, foes = this.tbTheirFoes(h);
+      let best = null, bestD = 1;
+      for (const q of this.tbGround(h)) {
+        const d = Math.min(...foes.map(o => D(q.x, q.y, o)));
+        if (d > bestD) { bestD = d; best = q; }
+      }
+      return best;
+    },
+    // tbKneel: they are out of it, on the ground where they were. Nobody's
+    // target and nobody's threat; the fight goes on until nobody is in it.
+    tbKneel(h, said) {
+      h._yielded = h.yielded = h.knelt = true;
+      h.kind = 'kneeling';
+      h.telegraph = null;
+      if (said) this.say(said);
+      this.tbEndCheck();
+    },
+    // tbStrikeKneeling: striking somebody who has given up. It lands as any
+    // blow does, they do not rise for it, and it is no defence of yourself:
+    // a crime, known to whoever saw it (justice.js reads x.yielded).
+    tbStrikeKneeling(key) {
+      const f = this.tbfight, t = f && this.tbFighter(key);
+      if (!t || t.kind !== 'kneeling' || !t.alive) return false;
+      const seen = f.fighters.some(x => x !== t && x.kind !== 'player' && x.alive && !x.fled && x.villagerId && !x.alienPid && this.canSee(x.mx, x.my, t.mx, t.my));
+      t.kind = 'hostile';
+      let ok = false;
+      try { ok = this.tbPlayerStrike(key); } finally { if (t.alive && !f.over) t.kind = 'kneeling'; }
+      if (ok !== false && this.recordCrime) this.recordCrime('attack', { victim: t.villagerId, witnessed: seen });
+      return ok;
+    },
+
+    // ---------- PANIC, READ (one rule with GIVING UP) ----------
+    // w13 2026-12-26 and w15 2026-12-24, joined 2026-12-27 (agent decision):
+    // whether a person who came at you has had enough is tbBroken, their
+    // wounds and what they watched happen to their side against their nerve,
+    // with fear counted in. Run, kneel or flee is then where they stand
+    // (tbHostileTurn). Freeze is the one other answer: a hard blow locks them
+    // up, once a fight. No roll anywhere; the same person in the same state
+    // does the same thing, and how they look says it (tbPanicBearing).
+    // tbNerve(h) -> {sum, line}: what they have taken, against their nerve.
+    tbNerve(h, peek) {
+      const f = this.tbfight, temp = this.npcTemper ? this.npcTemper(h.villagerId) : 'steady', lead = f ? this.tbLeader(f, peek) : null;
+      let sum = 1 - Math.max(0, h.hp) / (h.maxHp || 1);
+      if (f) for (const [key, how] of Object.entries(this.tbSeen(h, peek))) {
+        const o = f.fighters.find(x => x.key === key);
+        sum += (NERVE.seen[how] || 0) * (o && o.villagerId === lead ? NERVE.leader : 1);
+      }
+      if (this.tbFear(h) >= 50) sum += 0.15; // the frightened (the bearing's word, fear 50 and up) break sooner
+      return { sum, line: NERVE[temp] || NERVE.steady };
+    },
+    tbFear(h) {
+      let fear = 0;
+      try { fear = (this.npcNeeds && h.villagerId ? (this.npcNeeds(h.villagerId) || {}).fear : 0) || 0; } catch (e) { console.warn('[panic] fear', e); }
+      return fear;
+    },
+    // tbPanicRead(h) -> {act: 'broken'|'freeze'|null, why}
+    tbPanicRead(h) {
+      const hpFrac = h.maxHp ? h.hp / h.maxHp : 1;
+      const temp = this.npcTemper ? this.npcTemper(h.villagerId) : 'steady';
+      const fear = this.tbFear(h);
+      const shock = h.maxHp ? Math.max(0, ((h._hpPrev == null ? h.maxHp : h._hpPrev) - h.hp) / h.maxHp) : 0;
+      const shockAt = (temp === 'cautious' ? 0.15 : temp === 'bold' ? 0.4 : 0.25) - fear / 200;
+      if (!h._yielded && this.tbBroken(h)) return { act: 'broken', why: 'had enough' };
+      if (!h._froze && hpFrac < 0.5 && shock > 0 && shock >= shockAt) return { act: 'freeze', why: 'shock' };
+      return { act: null, why: 'holding', fear, hpFrac };
+    },
+    // tbPanicBearing(h) -> how a villager hostile carries themselves, in words
+    // anyone can see: their face and their fight, never their temper's name.
+    tbPanicBearing(h) {
+      if (!h || h.kind !== 'hostile' || !h.villagerId || h.alienPid) return '';
+      if (h.enraged) return 'past hearing anyone';
+      if (this.tbFear(h) >= 50) return 'frightened';
+      if (h._froze) return 'shaken';
+      let n = null;
+      try { n = this.tbNerve(h, true); } catch (e) { console.warn('[panic] bearing nerve', e); }
+      if (n && n.sum >= n.line - 0.1) return 'close to giving up';
+      return 'set on this';
+    },
+
     // ---------- HOSTILE TURN ----------
     // A betrayer's combat AI: human, not monster. Closes distance, strikes,
     // flees when losing. Never heals you — that's the whole point.
     tbHostileTurn(h) {
       const f = this.tbfight;
-      if (!f || f.over) return;
+      if (!f || f.over || h.knelt) return;
       const S_combat = globalThis.Scattering.combat || {};
-      const blocked = (x, y) => this.tbBlocked(x, y) && !(x === h.mx && y === h.my);
-      // nearest foe: you, or whoever's still loyal
-      let foe = null, bestD = 99;
-      for (const o of f.fighters) {
-        if (!o.alive || o.fled || o.key === h.key) continue;
-        if (o.kind !== 'player' && o.kind !== 'villager') continue;
-        const d = Math.max(Math.abs(o.mx - h.mx), Math.abs(o.my - h.my));
-        if (d < bestD) { bestD = d; foe = o; }
-      }
+      const blocked = (x, y) => !this.tbCanOccupy(h, x, y);
+      const foe = this.tbWhomTheyGoFor(h);
       if (!foe) return;
       const hpFrac = h.hp / h.maxHp;
       const temp = this.npcTemper ? this.npcTemper(h.villagerId) : 'steady';
       const bold = temp === 'bold', cautious = temp === 'cautious';
+      // PANIC, READ (w13 2026-12-26; Steve 2026-12-17: "Very few things
+      // dice-driven."): yield, freeze and flee come from who they are and the
+      // state they are in (tbPanicRead), not a coin. Read before the blow
+      // they just took is forgotten.
+      const panic = this.tbPanicRead(h, foe);
+      h._hpPrev = h.hp;
 
       // BEG: first time they're really hurt, the person comes out.
       // Nobody wants to be here. Not even them.
@@ -1355,34 +1753,29 @@
         if (this.tbEndCheck()) return;
         return;
       }
-      // YIELD: broken, they give up. Most human fights end here, not in death.
-      // (Bold ones almost never yield. Cautious ones yield early.)
-      const yieldAt = bold ? 0.12 : cautious ? 0.45 : 0.3;
-      if (!h._yielded && hpFrac < yieldAt && Math.random() < 0.55) {
-        h._yielded = true;
-        h.yielded = true;
-        const yields = [
-          `${h.name} drops to their knees. "I yield. I YIELD. Please."`,
-          `${h.name} throws their hands up. "Done. I'm done. You win." They're sobbing.`,
-          `"No more." ${h.name} sinks down, done fighting. Done with all of it.`,
-        ];
-        this.say(`🔪 ${yields[Math.floor(Math.random() * yields.length)]}`);
-        this.tbEnd('betrayal_yielded');
-        return;
-      }
-      // FREEZE: panic locks them up. (Cautious freeze more.)
-      const freezeCh = cautious ? 0.25 : bold ? 0.05 : 0.15;
-      if (hpFrac < 0.5 && Math.random() < freezeCh) {
-        const fr = [
-          `${h.name} freezes. Just... stops. Staring at nothing.`,
-          `${h.name} can't move. Panic has them by the throat.`,
-        ];
-        this.say(`🔪 ${fr[Math.floor(Math.random() * fr.length)]}`);
-        if (this.tbEndCheck()) return;
-        return;
-      }
-      // FLEE: losing badly? run. (existing)
-      if (hpFrac < 0.3 && Math.random() < 0.4) {
+      // BROKEN: they have had enough (tbBroken: their own wounds, and what they
+      // have watched happen to their side). Each decides alone, and nothing is
+      // rolled. One with nobody on them is gone. One with somebody beside them
+      // and open ground to reach goes for it, and is gone next turn unless they
+      // are caught. One who is caught, held or hemmed in gives up.
+      if (panic.act === 'broken') {
+        const near = this.tbTheirFoes(h).some(o => S_combat.distanceToBody(h.mx, h.my, o) <= 1);
+        const way = near && !h._running && !h._rooted ? this.tbWayClear(h) : null;
+        if (way) {
+          h._running = true;
+          h.mx = way.x; h.my = way.y;
+          this.say(`🔪 ${h.name} turns and runs for it, both hands out in front of them.`);
+          return;
+        }
+        if (near || h._rooted) {
+          const yields = [
+            `${h.name} drops to their knees. "I yield. I YIELD. Please."`,
+            `${h.name} throws their hands up. "Done. I'm done. You win." They're sobbing.`,
+            `"No more." ${h.name} sinks down, done fighting. Done with all of it.`,
+          ];
+          this.tbKneel(h, `🔪 ${yields[Math.floor(Math.random() * yields.length)]}`);
+          return;
+        }
         h.fled = true;
         this.say(`🔪 ${h.name} breaks and runs — sobbing, stumbling, gone into the trees.`);
         const v = this.state.village;
@@ -1391,15 +1784,28 @@
         if (this.tbEndCheck()) return;
         return;
       }
+      // FREEZE: a blow that lands hard locks them up, once a fight.
+      // (Cautious freeze sooner, the frightened sooner still.)
+      if (panic.act === 'freeze') {
+        h._froze = true;
+        const fr = [
+          `${h.name} freezes. Just... stops. Staring at nothing.`,
+          `${h.name} can't move. Panic has them by the throat.`,
+        ];
+        this.say(`🔪 ${fr[Math.floor(Math.random() * fr.length)]}`);
+        if (this.tbEndCheck()) return;
+        return;
+      }
       // DESPERATE FIGHT: they don't want this. Nobody does. But they're here.
       let moves = 0;
-      while (moves < (h.speed || 3)) {
+      while (moves < (h._rooted ? 0 : this.seSteps(h))) {
         const d = Math.max(Math.abs(foe.mx - h.mx), Math.abs(foe.my - h.my));
         if (d <= 1) break;
-        const nx = h.mx + Math.sign(foe.mx - h.mx);
-        const ny = h.my + Math.sign(foe.my - h.my);
-        if (nx < 0 || nx > this.tbGridMax() || ny < 0 || ny > this.tbGridMax() || blocked(nx, ny)) break;
-        h.mx = nx; h.my = ny; moves++;
+        // Round what is in the way, their own side too, as beasts and your
+        // friends go. A straight line only left half a mob standing in a queue.
+        const to = S_combat.stepToward(h.mx, h.my, foe.mx, foe.my, blocked, null, this.tbGridMax());
+        if (!to) break;
+        h.mx = to.x; h.my = to.y; moves++;
       }
       const d2 = Math.max(Math.abs(foe.mx - h.mx), Math.abs(foe.my - h.my));
       if (d2 <= 1) {
@@ -1579,6 +1985,9 @@
       for (const c of ((this.corpses ? this.corpses() : this.state.corpses) || [])) {
         if (c && c.node && c.node.x === this.map.px && c.node.y === this.map.py) kg += (c.items || []).reduce((n, it) => n + kgOf(it), 0);
       }
+      // and what the people with you carry of a kill (killCarry.js)
+      const mates = (this.state.village || {}).killShares || [];
+      if (mates.length) { const w = this.travelingWith(); kg += mates.reduce((n, q) => n + (w.includes(q.vid) ? kgOf(q.item) : 0), 0); }
       return kg >= 4 ? 2 : kg >= 0.5 ? 1 : 0;
     },
     // What that is worth to this one: a nose takes all of it, a hungry or
@@ -1965,13 +2374,15 @@
   const origTbEndCheck = Game.tbEndCheck;
   Game.tbEndCheck = function () {
     const f = this.tbfight;
-    if (f && f.betrayal && !f.over) {
+    if (f && !f.over && (f.betrayal || f.fighters.some(x => x.knelt && x.alive))) {
       const p = this.tbFighter('p');
-      const hostilesAlive = f.fighters.some(x => x.kind === 'hostile' && x.alive && !x.fled);
+      const hostilesAlive = f.fighters.some(x => (x.kind === 'hostile' || (x.kind === 'monster' && !f.betrayal)) && x.alive && !x.fled && !x.knelt);
       if (!hostilesAlive) {
         // Betrayer dead or fled. Resolve as a win (you survived) or routed.
+        // Nobody is left in it. Any who gave up are alive and here to be answered for.
         const betrayer = f.fighters.find(x => x.kind === 'hostile');
-        this.tbEnd(betrayer && !betrayer.alive ? 'betrayal_won' : 'betrayal_routed');
+        const knelt = f.fighters.some(x => x.knelt && x.alive);
+        this.tbEnd(knelt ? 'betrayal_yielded' : betrayer && !betrayer.alive ? 'betrayal_won' : 'betrayal_routed');
         return true;
       }
       if (p && (!p.alive || p.fled)) {
@@ -2001,6 +2412,9 @@
   Game.tbEnd = function (result) {
     const f = this.tbfight;
     const wasBetrayalFight = !!(f && f.betrayal);
+    // The fight is done: who knelt is one of those who came at you again, to
+    // the wounds, the trust and the case that follow.
+    for (const x of (f && f.fighters) || []) if (x.kind === 'kneeling') x.kind = 'hostile';
     // These endings bypass core tbEnd. Persist real HP before any roster
     // removal/succession, including fled allies and direct HP-changing verbs.
     if (f && !f.over) for (const person of f.fighters || []) this.tbSyncHumanHealth(person);
@@ -2050,12 +2464,14 @@
         this.say(`${yname} is alive. Shaking. They won't look at you. Nobody will, for a while.`);
         this.sysSay('AND THEY YIELD! The audience... doesn\'t know how to feel about this one. The gamblers are refunding bets.');
         // Yielding is witnessed by everyone still standing — terror spreads.
+        const rose = !!(this._lastBetrayal && this._lastBetrayal.uprising);
         try {
           const wit = f.fighters.filter(x => x.kind === 'villager' && x.alive && !x.fled).map(x => x.villagerId);
           this.seedGossip('attack', { honest: -25, generous: -20, brave: 5, competent: 0 }, wit);
           for (const wid of wit) this.bumpTrust(wid, -20);
-          // The yielder fears you now. That's a relationship now.
-          this.bumpTrust(yielder.villagerId, -40);
+          // Whoever yielded fears you now. That's a relationship now.
+          // (A whole uprising has its own price for that, in justice.js uprisingAftermath.)
+          if (!rose) for (const y of f.fighters) if (y.yielded && y.alive && y.villagerId) this.bumpTrust(y.villagerId, -40);
         } catch (e) {}
         try { this.addTrauma(12); } catch (e) {}
         // They stay in the village. That's worse, somehow.
@@ -2063,7 +2479,11 @@
         // The yield aftermath above is complete (terror seeded, trust cratered).
         // Skip the generic betrayalAftermath: it would narrate a killing that
         // didn't happen. Just clean up the betrayal state.
-        try { const bv = this.state.village; if (bv.betray) delete bv.betray[yielder.villagerId]; } catch (e) {}
+        const bv = this.state.village;
+        for (const y of f.fighters) if (bv.betray && y.yielded && y.alive && y.villagerId) delete bv.betray[y.villagerId];
+        // An uprising that gave up has an ending of its own, written and never
+        // reached: this return cleared what it reads before it ran.
+        if (rose) this.uprisingAftermath();
         this._lastBetrayal = null;
         this._betrayAggressor = null;
         return;
@@ -2215,43 +2635,6 @@
       }
     } catch (e) {}
     return r;
-  };
-
-  // tbAdvance routes non-player, non-villager fighters to tbMonsterTurn —
-  // which crashes on hostiles (reads m.mdef.fleeAt of undefined). Route
-  // hostiles to the human betrayer AI instead.
-  const origTbAdvance = Game.tbAdvance;
-  Game.tbAdvance = function () {
-    const f = this.tbfight;
-    if (!f || f.over) return origTbAdvance.call(this);
-    if (!f.fighters.some(x => x.kind === 'hostile' && x.alive && !x.fled)) {
-      return origTbAdvance.call(this);
-    }
-    // Betrayal fight: custom advancement with hostile routing.
-    let guard = 0;
-    while (guard++ < 60) {
-      f.turnIdx++;
-      if (f.turnIdx >= f.order.length) {
-        f.turnIdx = 0; f.round++;
-        // ROUND WRAP (journey-crisis r154, 2026-11-07): the old code
-        // inlined the ROUND announcement here and never called
-        // tbRoundWrap — so in ANY fight with a living hostile human
-        // (betrayal, uprising, justice) the whiff-forever guard, the
-        // order re-sort, the belltoad chorus and the eviction-wall
-        // expiry never ran. A betrayal stall spun 26,001+ rounds with
-        // nobody landing a hit (r150 seed 13402). tbRoundWrap already
-        // says ROUND N! and plays the round sound — call it, exactly
-        // like the sync tbAdvance does, and stop if the guard ended
-        // the fight inside the wrap.
-        this.tbRoundWrap(f);
-        if (!this.tbfight || this.tbfight.over) return;
-      }
-      const c = this.tbFighter(f.order[f.turnIdx]);
-      if (!c || !c.alive || c.fled) continue;
-      if (c.kind === 'player') { this.tbBeginTurn(); return; }
-      this.tbTakeTurn(c);
-      if (this.tbEndCheck()) return;
-    }
   };
 
 })();

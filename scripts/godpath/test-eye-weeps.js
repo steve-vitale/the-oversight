@@ -2,7 +2,8 @@
 // Third Eye weeps when you lie (2026-12-25). The bearer has one lie in the
 // game, told to somebody who has come to throw them out: "The System is
 // watching." With the eye open that person sees it weep, so the lie does
-// nothing, whatever the dice say, and the answer says so before the press.
+// nothing even to somebody frightened enough to believe it, and the answer says
+// so before the press.
 // Usage: node scripts/godpath/test-eye-weeps.js [seed]
 'use strict';
 const K = require('./lib'), T = K.reporter('eye-weeps');
@@ -23,6 +24,7 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 12;
     const v = G.state.village; v.trust = Object.assign({}, v.trust);
     G.justiceState().stage = 4; G.startVillageUprising('test');
     const f = G.tbfight, h = f.fighters.find(x => x.kind === 'hostile');
+    if (h.villagerId) G.npcNeeds(h.villagerId).fear = o.calm ? 0 : 80; // a lie reaches the frightened (tbTalkRead), and no roll is left in it
     f.turnIdx = f.order.indexOf('p'); G.tbFighter('p').acted = false;
     const label = (G.tbTalkTactics().find(t => t.id === 'lie') || {}).label || '';
     const after = G.tbAfterPlayerAction; G.tbAfterPlayerAction = () => {};
@@ -33,6 +35,7 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 12;
   const plain = lie(0.01);
   T.ok('control: without the eye the lie can land', plain.ok && plain.stun === 1 && !plain.wept, JSON.stringify(plain));
   T.ok('control: and its answer says nothing of an eye', !/weep/.test(plain.label));
+  T.ok('control: somebody unafraid is not moved by it, eye or no eye', lie(0.01, { calm: true }).stun === 0);
   const eye = lie(0.01, { eye: true });
   T.ok('with it the same lie is seen through', eye.ok && eye.stun === 0 && eye.wept, JSON.stringify(eye));
   T.ok('it still cost the turn', eye.acted);

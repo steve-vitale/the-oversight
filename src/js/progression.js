@@ -81,7 +81,9 @@
     },
     'first-grave': {
       name: 'THE FIRST GRAVE',
-      line: (ctx) => `${ctx.name || 'Someone'} is dead. The village digs its first grave, and everyone understands at once: this place can kill you. It just did.`,
+      line: (ctx) => ctx.away
+        ? `${ctx.name || 'Someone'} is dead, out where they fell. There is no body to bury yet, and everyone understands at once: this place can kill you. It just did.`
+        : `${ctx.name || 'Someone'} is dead. The village will dig its first grave, and everyone understands at once: this place can kill you. It just did.`,
       sys: 'SYSTEM: "Oh. Oh no. Was that supposed to happen? The audience is crying. I did not know they could do that."',
     },
     'breach': {
@@ -808,8 +810,9 @@
           let detail = {};
           try { detail = (((typeof this.tableSeat === 'function') ? this.tableSeat() : null) || {}).detail || {}; } catch (e) {}
           const miss = [];
-          if ((detail.w1 | 0) < 4) miss.push('wave-1 monsters faced');
-          if ((detail.w2 | 0) < 4) miss.push('wave-2 monsters faced');
+          const firstShort = typeof this.lesserWaveGaps === 'function' ? this.lesserWaveGaps(detail).early : true;
+          if (firstShort && (detail.w1 | 0) < 4) miss.push('wave-1 monsters faced');
+          if (firstShort && (detail.w2 | 0) < 4) miss.push('wave-2 monsters faced');
           if ((detail.w3 | 0) < 3) miss.push('wave-3 monsters faced');
           if ((detail.contestsN | 0) < 2) miss.push('contests survived');
           if ((detail.crisesN | 0) < 2) miss.push('crises weathered');
@@ -857,8 +860,9 @@
           let detail = {};
           try { detail = (((typeof this.tableSeat === 'function') ? this.tableSeat() : null) || {}).detail || {}; } catch (e) {}
           const miss = [];
-          if ((detail.w1 | 0) < 4) miss.push('wave-1 monsters faced');
-          if ((detail.w2 | 0) < 4) miss.push('wave-2 monsters faced');
+          const firstShort = typeof this.lesserWaveGaps === 'function' ? this.lesserWaveGaps(detail).early : true;
+          if (firstShort && (detail.w1 | 0) < 4) miss.push('wave-1 monsters faced');
+          if (firstShort && (detail.w2 | 0) < 4) miss.push('wave-2 monsters faced');
           if ((detail.w3 | 0) < 3) miss.push('wave-3 monsters faced');
           if ((detail.contestsN | 0) < 2) miss.push('contests survived');
           if ((detail.crisesN | 0) < 2) miss.push('crises weathered');
@@ -1497,7 +1501,10 @@
           try {
             const mdef = args[1];
             const o = r && r.outcome;
-            if (o && (o === 'vKill' || o === 'mFlee' || o === 'vFlee') && mdef && mdef.id) self.recordDeedFight(mdef.id);
+            // Another haven's party over held ground (heldPlaces.js) fights here
+            // too, led by an 'aid:' person: that is their story, not ours.
+            const theirs = String(args[0]).startsWith('aid:');
+            if (!theirs && o && (o === 'vKill' || o === 'mFlee' || o === 'vFlee') && mdef && mdef.id) self.recordDeedFight(mdef.id);
           } catch (e) {}
           return r;
         };

@@ -3,6 +3,8 @@
 // description: The galactic table — integrated endgame. Prices the run (never gates on godhood), offers the eight earned paths (feared, indispensable, beloved, witness, defiant, assimilated, relay, storm: the chaos road's door, 2026-11-19), each a played failable challenge with light/dark branches earned from real behavior. Failure resolves the story (lesser frames, tribute, people) — never deletes the run. Grounding (humanity) is the two-way cost of integration. NPC ascension + facilitation credited honestly.
 // provides:
 //   - tableSeat()
+//   - lesserWaveGaps(detail) -> {early, late}: whether the lesser seat's wave bars still stand short; a kind of wave 3 or higher faced beyond its own bar stands in for a missing wave-1 or wave-2 kind (tableSeat, tableMissingBars and tableTalk read it)
+//   - lesserShort(detail) -> the lesser seat's terms still short, by name ([] when met); tableSeat decides the lesser seat by it (win-plan.js w5seekWants reads it)
 //   - tableSeatLine()
 //   - tableWithdrawLine()
 //   - tableMissingBars()
@@ -14,6 +16,10 @@
 //   - tableRegisterPath(def)
 //   - tableScene()
 //   - tableAnnounce(), tablePreview(), tableTakeSeat() — the seat is taken from Haven; relative until then (Steve 2026-10-14)
+//   - tableSeatRead() -> {hold, growing, line}: the seat row's words on whether the best door would carry today and whether waiting still adds to it (no number, no term named)
+//   - tableReadTick() -> daily: the best door's price and the day it last rose (pg.tableReadMark)
+//   - tableSeatBest() -> the best earned door's reach today (tableDoorReach), kept for the day
+//   - tableDoorReach(pathId) -> {have, bar, carries, margin}: the door's best walk if the seat were taken now, by the sitting's own beats, effects and bar, on a copy
 //   - tableSeatTaker()
 //   - tableSeatTakerOptions()
 //   - tableChooseSeatTaker(id)
@@ -57,6 +63,7 @@
 //   - lateWarNote(who, deed, wave, extra) / lateWarAnswer(how, wave, extra) -> record a wave-4/5 deed or a threat answered without loss (called from shelter.js, comms.js, heldPlaces.js and the battle-rescue hook)
 //   - tableLateWarVeterans() -> {ids, by}; tableLateWarAnswered() -> {n, kills, deeds, by}; tableLateWarDeedLine() -> the Table line naming who did which deed
 // rules:
+//   - lesser_standin: Steve 2026-11-16 (STEVE-ANSWERS.md), "Early sitting should probably be harder." The lesser seat's wave-3, wave-4 and wave-5 bars (3, 2, 1) never ease. Only the first waves' bars (4 and 4) may be met by later kinds: each kind of wave 3 or higher faced beyond those bars stands in for one missing kind of wave 1 or 2, never the other way, never for the late war (code: lesserWaveGaps)
 //   - late_war_deeds_count: veterans and lateKills read deeds, not only kills (Steve 2026-12-19, "Yes, deeds count"); weights in table-beats.json price.lateWar (code: tableLateWarVeterans, tableLateWarAnswered)
 //   - priced_never_gated: the price only moves a door's opening meter; no run fact refuses a door (code: tablePrice)
 //   - losable: the chosen door fails if its main meter is under the bar at the close (code: tableClose)
@@ -80,7 +87,6 @@
   // Path registry — filled by table-<path>.js modules.
   const PATHS = {};
   function pathDef(id) { return PATHS[id] || null; }
-
   const methods = {
     // tableRegisterPath: path content modules call this at load.
     tableRegisterPath(def) {
@@ -133,6 +139,40 @@
       try { if (typeof this.ladderCapstoneDelivered === 'function') out.capstone = this.ladderCapstoneDelivered() || null; } catch (e) {}
       return out;
     },
+    // lesserWaveGaps: the lesser seat's wave bars (4/4/3/2/1 kinds faced).
+    // late: a wave-3, -4 or -5 bar short (these never ease). early: the
+    // wave-1 and wave-2 kinds missing outnumber the kinds of wave 3 or
+    // higher faced beyond their own bars.
+    lesserWaveGaps(d) {
+      const w = k => (d && d['w' + k]) | 0;
+      const late = w(3) < 3 || w(4) < 2 || w(5) < 1;
+      const spare = Math.max(0, w(3) - 3) + Math.max(0, w(4) - 2) + Math.max(0, w(5) - 1);
+      const lack = Math.max(0, 4 - w(1)) + Math.max(0, 4 - w(2));
+      return { early: lack > spare, late, lack, spare };
+    },
+    // lesserShort(detail) -> the lesser seat's terms that still stand short,
+    // by name ('waves-early', 'w3', 'w4', 'w5', 'contests', 'crises',
+    // 'scale', 'stage', 'food', 'ladder'); [] when the lesser seat is met.
+    // tableSeat decides the lesser seat by it, so the two never disagree; a
+    // villager who knows the ledger reads it to see when the one thing
+    // missing is a Producer faced (win-plan.js w5seekWants).
+    lesserShort(d) {
+      const out = [];
+      const gaps = this.lesserWaveGaps(d || {});
+      if (gaps.early) out.push('waves-early');
+      const w = k => (d && d['w' + k]) | 0;
+      if (w(3) < 3) out.push('w3');
+      if (w(4) < 2) out.push('w4');
+      if (w(5) < 1) out.push('w5');
+      if (!(((d && d.contestsN) | 0) >= 3)) out.push('contests');
+      if (!(((d && d.crisesN) | 0) >= 2)) out.push('crises');
+      const rank = d && d.rank;
+      if (!(rank === 'regional' || rank === 'national' || rank === 'global')) out.push('scale');
+      if (!(((d && d.stage) | 0) >= 2)) out.push('stage');
+      if (!(d && d.foodDeeds)) out.push('food');
+      if (!(((d && d.ladderPeakStage) | 0) >= 1)) out.push('ladder');
+      return out;
+    },
     tableSeat() {
       try {
         const full = (typeof this.deedGateReady === 'function') ? this.deedGateReady() : { ok: false };
@@ -152,7 +192,6 @@
         const crisesN = Object.keys((pg && pg.crises) || {}).length;
         let rank = 'village';
         try { rank = (typeof this.scaleRank === 'function') ? this.scaleRank() : 'village'; } catch (e) {}
-        const scaleOk = rank === 'regional' || rank === 'national' || rank === 'global';
         let stage = 0;
         try { stage = (typeof this.integrationStage === 'function') ? this.integrationStage() : 0; } catch (e) {}
         // LADDER leg 2: foodDeeds is sentimentTaught alone (progression.js).
@@ -162,8 +201,14 @@
         // through a majority of game content"): the lesser seat now also asks
         // for the late war (2 kinds of wave 4 and 1 of wave 5 faced) and three
         // contests survived. Was waves 1-3 and two contests: earned near day 41.
-        const lesser = w1 >= 4 && w2 >= 4 && w3 >= 3 && w4 >= 2 && w5 >= 1 && contestsN >= 3 && crisesN >= 2 && scaleOk && stage >= 2 && foodDeeds && lad.peak >= 1;
+        // FIRST WAVES BY LATER KINDS (w10 2026-12-26, the lead's): the old
+        // waves stay in the wild at a few percent of what spawns, so a run
+        // that has faced more of the later war than its bars ask could sit
+        // short of one wave-2 kind for 80 days. Later kinds beyond their own
+        // bars stand in for missing first ones; the late bars never ease
+        // (Steve 2026-11-16: "Early sitting should probably be harder").
         const detail = Object.assign({ w1, w2, w3, w4, w5, contestsN, crisesN, rank, stage, foodDeeds }, ladderDetail);
+        const lesser = this.lesserShort(detail).length === 0;
         if (lesser) return { seat: 'lesser', detail };
         return { seat: 'none', detail };
       } catch (e) { return { seat: 'none', detail: {} }; }
@@ -451,7 +496,8 @@
       const missing = [];
       try {
         const w1 = d.w1 | 0, w2 = d.w2 | 0, w3 = d.w3 | 0;
-        if (w1 < 4 || w2 < 4 || w3 < 3)
+        const wg = this.lesserWaveGaps(d);
+        if (wg.early || w3 < 3)
           missing.push(`wave-blood unpaid (${w1}/4, ${w2}/4, ${w3}/3)`);
         if ((d.contestsN | 0) < 2)
           missing.push(`fewer than two contests survived (${d.contestsN | 0})`);
@@ -2031,6 +2077,152 @@
       if (this.havenStoresAccess() === 'none') return 'Return to Haven to take your seat.';
       return '';
     },
+    // THE SEAT READ (the lead's call, 2026-12-26; agent decision, not
+    // Steve's words; evidence/2026-12-26/sit-seen). The door list prints the
+    // price only after the seat is taken, so the seat row gave a player no
+    // way to judge what waiting buys ("If you don't know, it doesn't show").
+    // tableSeatRead() says it in words, no number and no name of a term:
+    //   hold: whether the best earned door would carry if the seat were taken
+    //     today, by the sitting's own resolution (tableDoorReach: the door's
+    //     grants, its price, then every beat's choices and the reads the run
+    //     meets, through the same tableBeatChoices and effects tableChoose
+    //     applies, to the bar tableClose checks). 'over' if the best answers
+    //     carry it, 'short' if no answers do. Nothing inside a sitting is
+    //     drawn, so the sitting is decided by the answers; there is no middle.
+    //   growing: the best door's margin has risen within the last overtime
+    //     tier's span (overtimeInterval, the game's own clock for what waiting
+    //     costs). tableReadTick records it at each day's end while the Table
+    //     is set; with no record yet the run is still growing.
+    // The reach walk runs on a separate copy of the run (serialized and
+    // loaded back, as a save is), never the live run; kept for the day (a
+    // transient cache, not saved).
+    tableDoorReach(pathId) {
+      const def = pathDef(pathId);
+      if (!def || !def.beats) return null;
+      const self = this;
+      const own = {}, rnd = Math.random;
+      const clone = o => JSON.parse(JSON.stringify(o));
+      // The walk never touches the live run. It runs on a separate copy of the
+      // run, serialized and loaded back the way a save is: this.state points at
+      // the copy for the walk, so whatever a beat's answer writes (the Defiant
+      // door's tribute leaves the pantry, its "Name them" takes a villager off
+      // the roster) lands in the copy. tableState points at the walk's own
+      // Table, speech, saving and telemetry are put aside, and the dice are
+      // stubbed. The live run object is put back as it was, untouched.
+      let cur = null;
+      const live = this.state;
+      const T0 = clone(this.tableState() || {});
+      for (const k of ['say', 'sysSay', 'save', 'tele', 'recordMoment']) own[k] = Object.prototype.hasOwnProperty.call(this, k) ? this[k] : undefined;
+      const realTS = this.tableState;
+      try {
+        this.state = JSON.parse(JSON.stringify(live));
+        this.say = function () {}; this.sysSay = function () {}; this.save = function () {}; this.tele = function () {}; this.recordMoment = function () {};
+        this.tableState = function () { return cur || T0; };
+        Math.random = () => 0;
+        const branch = this.tableBranch(pathId) || {};
+        const T = Object.assign(T0, { path: pathId, phase: 'challenge', beat: 0, meters: {}, branch: branch.branch || 'light', abils: [], abilMods: {}, readsUsed: [], failedDoors: [], seat: (this.tableSeat() || {}).seat });
+        if (pathId === 'relay' && branch.band) { T.branch = branch.band; T.band = branch.band; }
+        const ab = def.abilities || {};
+        let branchAbils = ab[T.branch] || ab.light;
+        if (T.path === 'relay' && T.branch === 'grey') {
+          const rl = (typeof this.relayLean === 'function') ? this.relayLean() : 0;
+          branchAbils = rl > 0 ? ab.light : rl < 0 ? ab.dark : [];
+        }
+        for (const a of [].concat(ab.shared || [], branchAbils || [])) {
+          const e = (typeof a.grant === 'function') ? a.grant.call(this, T) : a.grant;
+          for (const k of Object.keys(e || {})) {
+            if (k === 'abilMods') Object.assign(T.abilMods, e.abilMods);
+            else if (k !== 'grounding' && k !== 'sysBond') T.meters[k] = (T.meters[k] | 0) + (e[k] | 0);
+          }
+        }
+        const price = this.tablePrice(pathId);
+        T.opening = { path: pathId, open: price.open, terms: [] };
+        const bar0 = this.tableBar(T);
+        if (!bar0) return null;
+        T.meters[bar0.main] = (T.meters[bar0.main] | 0) + price.open;
+        const apply = (Tx, choice) => {
+          let eff = (typeof choice.effects === 'function' ? choice.effects.call(self, Tx) : choice.effects) || {};
+          eff = Object.assign({}, eff);
+          if (Tx.abilMods) for (const k of Object.keys(eff)) if (eff[k] > 0 && Tx.abilMods[k + 'Mult']) eff[k] = Math.max(0, Math.floor(eff[k] * Tx.abilMods[k + 'Mult']));
+          for (const k of Object.keys(eff)) {
+            if (k === 'grounding' || k === 'sysBond' || typeof eff[k] !== 'number') continue;
+            Tx.meters[k] = (Tx.meters[k] | 0) + (eff[k] | 0);
+          }
+          if (Tx.meterFloors) for (const k of Object.keys(Tx.meterFloors)) if ((Tx.meters[k] | 0) < Tx.meterFloors[k]) Tx.meters[k] = Tx.meterFloors[k];
+          return eff;
+        };
+        let steps = 0;
+        const walk = (Tx) => {
+          if (++steps > 4000) return -Infinity;
+          cur = Tx;
+          const beat = def.beats[Tx.beat | 0];
+          if (!beat) { const b = self.tableBar(Tx); return b ? b.have : -Infinity; }
+          let best = -Infinity;
+          for (const c of self.tableBeatChoices(beat, Tx)) {
+            const Ty = clone(Tx);
+            cur = Ty;
+            const eff = apply(Ty, c);
+            if (eff.fail || eff.trial) continue; // a failed answer ends the door; a trial is a fight, not read here
+            if (c.stay) { best = Math.max(best, walk(Ty)); continue; }
+            Ty.beat = eff.goto != null ? eff.goto : (Ty.beat | 0) + 1;
+            best = Math.max(best, walk(Ty));
+          }
+          return best;
+        };
+        const have = walk(T);
+        return { path: pathId, have, bar: bar0.bar, carries: have >= bar0.bar, margin: have - bar0.bar };
+      } catch (e) { console.warn('tableDoorReach', e); return null; }
+      finally {
+        this.state = live;
+        for (const k of Object.keys(own)) { if (own[k] === undefined) delete this[k]; else this[k] = own[k]; }
+        if (this.tableState !== realTS) this.tableState = realTS;
+        Math.random = rnd;
+      }
+    },
+    tableSeatBest() {
+      let best = null;
+      try {
+        const day = ((this.state || {}).scholar || {}).day || 0;
+        const doors = (this.tableEarnedPaths() || []).filter(p => p && p.earned);
+        const key = day + '|' + doors.map(p => p.id + ':' + this.tablePrice(p.id).open + ':' + this.tableDoorReads(p.id, (this.tableBranch(p.id) || {}).branch).filter(d => d.met).length).join(',');
+        if (this._seatReachCache && this._seatReachCache.key === key) return this._seatReachCache.best;
+        for (const p of doors) {
+          const r = this.tableDoorReach(p.id);
+          if (r && (best == null || r.margin > best.margin)) best = r;
+        }
+        this._seatReachCache = { key, best };
+      } catch (e) { console.warn('tableSeatBest', e); }
+      return best;
+    },
+    tableReadTick() {
+      try {
+        const pg = this.progState();
+        if (!pg.tableWaiting || pg.tableDone) return;
+        if (!this.winDayFloorOk || !this.winDayFloorOk()) return;
+        if ((this.tableSeat() || {}).seat === 'none') return;
+        const best = this.tableSeatBest();
+        if (!best || !isFinite(best.margin)) return;
+        const day = ((this.state || {}).scholar || {}).day || 0;
+        const m = pg.tableReadMark;
+        if (!m || best.margin > (m.best | 0)) pg.tableReadMark = { best: best.margin, day };
+      } catch (e) { console.warn('tableReadTick', e); }
+    },
+    tableSeatRead() {
+      try {
+        const best = this.tableSeatBest();
+        if (!best || !isFinite(best.margin)) return null;
+        const hold = best.carries ? 'over' : 'short';
+        const pg = this.progState();
+        const m = pg.tableReadMark;
+        const day = ((this.state || {}).scholar || {}).day || 0;
+        let span = 7;
+        try { span = this.overtimeInterval ? this.overtimeInterval() : 7; } catch (e) { console.warn('tableSeatRead interval', e); }
+        const growing = !m || best.margin > (m.best | 0) || (day - (m.day | 0)) < span;
+        const holdLine = hold === 'over' ? 'Today the table would hear you out.' : 'Today the table would not be moved.';
+        const growLine = growing ? 'Your case is still growing.' : 'Your case has stopped growing; waiting only costs.';
+        return { hold, growing, line: holdLine + ' ' + growLine };
+      } catch (e) { console.warn('tableSeatRead', e); return null; }
+    },
     // tablePreview(): the run as priced TODAY (recomputed live). null when
     // the table isn't available. ready = the seat can be taken now.
     tablePreview() {
@@ -2071,7 +2263,9 @@
             };
           }
         } catch (e) { ladder = null; }
-        return { seat: seat.seat, doors, day, ready: !why, why, overtime: ot ? ot.tier : 0, standingCost: ot ? ot.penalty : 0, losses: ot ? ot.losses : 0, key: !!pg.networkFallen, fullReady: !!(fullShort && fullShort.ready), fullShortfall: (fullShort && fullShort.line) || '', ladder };
+        let read = null;
+        try { read = this.tableSeatRead(); } catch (e) { console.warn('tablePreview read', e); }
+        return { seat: seat.seat, doors, day, ready: !why, why, read: read ? read.line : '', overtime: ot ? ot.tier : 0, standingCost: ot ? ot.penalty : 0, losses: ot ? ot.losses : 0, key: !!pg.networkFallen, fullReady: !!(fullShort && fullShort.ready), fullShortfall: (fullShort && fullShort.line) || '', ladder };
       } catch (e) { console.warn('tablePreview', e); return null; }
     },
     // ============ THE SEAT-TAKER CHOICE (Steve 2026-10-26, item 495) ============

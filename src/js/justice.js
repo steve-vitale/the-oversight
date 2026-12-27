@@ -10,7 +10,9 @@
 //   - justiceStage()
 //   - startVillageUprising()
 //   - uprisingAftermath()
+//   - tbTalkRead(t, tactic) -> {lands, enrages, why, cue}: whether words reach a villager who turned on you, from what the player can see (how they look, how hurt, trust band, why the fight is happening, hunger); cue is what the card says
 // rules:
+//   - talk_from_causes: no roll in combat words (Steve 2026-12-17: "Very few things dice-driven."): beg reaches someone who likes you or is hurt; reason someone who likes you, or is not hostile to you and here for the vote or because you struck first; the System lie the frightened; a threat sends the frightened or badly hurt (under 0.3) running and angers someone whole and unafraid; a bribe buys off the hungry (or the hurt sent by the vote); a taunt stalls the hurt or frightened and enrages the rest; nothing but a taunt reaches the enraged; each word once a fight; a hostile speaks once, at once when sent by the vote or fond of you, else when first hurt (code: tbTalkRead/tbPlayerTalk/tbHostileTurn wrapper)
 //   - one_ladder: cold shoulder -> confrontation -> moot -> uprising; the moot is the ONE formal track (code: justiceTick)
 //   - confrontation_first: heat 50+ holds the formal track until the ladder demands the moot — refusal, silence-timeout, or heat 70+ (code: considerPlayerAccusation, justiceTick)
 //   - refused_payment_not_taken: a failed restitution offer costs nothing — refused food stays in the pack (code: justiceRespond)
@@ -932,8 +934,7 @@
       // "FIGHT, FLEE, or TALK?" prompt with no turn to take).
       this.tbBeginTurn(); // no-op until a turn lands; tbAdvance calls it on arrival
       if (!this.tbIsPlayerTurn()) {
-        if (typeof window !== 'undefined' && typeof setTimeout !== 'undefined') this.tbAdvanceAsync();
-        else this.tbAdvance();
+        this.tbGo();
       }
       return this.tbfight;
     },
@@ -1042,6 +1043,42 @@
       return t;
     },
 
+    // WORDS, READ (w13 2026-12-26; Steve 2026-12-17: "Very few things
+    // dice-driven."): whether words reach a villager who turned on you comes
+    // from what you can see of them, not a coin. Only what the player could
+    // know decides it ("If you don't know, it doesn't show."): how they look
+    // (tbPanicBearing: frightened, close to giving up, enraged), how hurt
+    // (the look), how they stand with you (trustBand, on their card), why
+    // this fight is happening (the village's vote, your blow, or their own
+    // grievance) and how hungry they look. Each kind of word reaches a person
+    // once a fight; a taunt can be thrown any time.
+    // tbTalkRead(t, tactic) -> {lands, enrages, cue}: cue is what the card says.
+    tbTalkRead(t, tactic) {
+      const f = this.tbfight || {};
+      const vid = t && t.villagerId;
+      const trust = vid ? (((this.state.village.trust || {})[vid]) == null ? 10 : this.state.village.trust[vid]) : 10;
+      const hpFrac = t && t.maxHp ? t.hp / t.maxHp : 1;
+      let fear = 0, hunger = 0;
+      try { const n = vid && this.npcNeeds ? this.npcNeeds(vid) : null; fear = (n && n.fear) || 0; hunger = (n && n.hunger) || 0; } catch (e) { console.warn('[talk] needs', e); }
+      const raging = !!(t && t.enraged);
+      const frightened = fear >= 50;
+      const hurt = hpFrac < 0.5;
+      const likes = trust >= 50;
+      const followsVote = !!f.uprising, yourBlow = f.aggressor === 'player';
+      const hungry = hunger >= 60;
+      const stand = this.trustGapWords ? this.trustGapWords(trust, 999, '').split(':')[0] : '';
+      const look = this.tbPanicBearing ? this.tbPanicBearing(t) : '';
+      let lands = false, enrages = false, why = '';
+      if (raging && tactic !== 'taunt') { why = 'past hearing anyone'; }
+      else if (tactic === 'beg') { lands = !t._heardBeg && (likes || hurt); why = likes ? 'cares for you' : hurt ? 'hurt' : 'whole and unmoved'; }
+      else if (tactic === 'reason') { lands = !t._heardReason && (likes || (trust >= 25 && (followsVote || yourBlow))); why = likes ? 'cares for you' : followsVote ? 'here for the vote' : yourBlow ? 'defending themselves' : 'their own grievance'; }
+      else if (tactic === 'lie') { lands = !t._heardLie && !!this.state.systemArrived && frightened; why = frightened ? 'frightened' : 'not afraid of it'; }
+      else if (tactic === 'intimidate') { lands = frightened || hpFrac < 0.3; enrages = !lands && hpFrac >= 0.7 && !frightened; why = lands ? 'ready to run' : enrages ? 'whole and angry' : 'holding'; }
+      else if (tactic === 'bribe') { lands = hungry || (hurt && followsVote); why = hungry ? 'hungry' : 'not here for food'; }
+      else if (tactic === 'taunt') { lands = frightened || hurt; enrages = !lands; why = lands ? 'unsure' : 'whole'; }
+      const cue = [look ? 'They look ' + look : '', stand].filter(Boolean).join('; ');
+      return { lands, enrages, why, cue };
+    },
     tbPlayerTalk(targetKey, tactic) {
       const f = this.tbfight;
       if (!f || !this.tbIsPlayerTurn()) return false;
@@ -1070,8 +1107,8 @@
           `"Stop! Please!" Your hands are up, empty. "We don't have to do this."`,
         ];
         this.say('💬 ' + lines[Math.floor(R() * lines.length)]);
-        const ch = 0.3 + (hpFrac < 0.5 ? 0.3 : 0) + (temp === 'gentle' || temp === 'warm' ? 0.2 : 0) - (temp === 'bold' ? 0.15 : 0);
-        if (R() < ch) {
+        if (this.tbTalkRead(t, 'beg').lands) {
+          t._heardBeg = true;
           t.talkStun = 1;
           this.say(`💬 ${dname} hesitates — weapon lowering a fraction. Not stopping. But listening.`);
         } else {
@@ -1087,14 +1124,15 @@
         // A stranger answers a threat as they answer a look: by who they are
         // and how hurt (alienPlayers.js apStareRead). No coin.
         const read = t.alienPid && this.apStareRead ? this.apStareRead(t.alienPid, t, this.apMenace()) : null;
-        const ch = read ? (read.turns ? 1 : 0) : 0.25 + (hpFrac < 0.4 ? 0.35 : 0) + (temp === 'cautious' ? 0.15 : 0) - (temp === 'bold' ? 0.2 : 0) + (hasRage ? 0.15 : 0);
-        if (R() < ch) {
+        const lands = read ? read.turns : this.tbTalkRead(t, 'intimidate').lands;
+        if (lands) {
           t.fled = true;
           if (read) t._end = 'stared';
           this.say(`💬 ${dname} breaks. Drops back, then runs — not brave enough for what you promised.`);
         } else {
           this.say(`💬 ${dname} bares their teeth. "Try me." It didn't work.`);
-          if (temp === 'bold') { t.enraged = true; this.say(`💬 Something in ${dname} snaps louder. (enraged: hits harder)`); }
+          // Whole and unafraid, a threat only makes them angrier (tbTalkRead).
+          if (!read && this.tbTalkRead(t, 'intimidate').enrages) { t.enraged = true; this.say(`💬 Something in ${dname} snaps louder. (enraged: hits harder)`); }
         }
       } else if (tactic === 'reason') {
         const lines = [
@@ -1102,8 +1140,8 @@
           `"We were —" You stop. Start again. "You don't have to be the person who does this."`,
         ];
         this.say('💬 ' + lines[Math.floor(R() * lines.length)]);
-        const ch = 0.3 + (temp === 'steady' ? 0.15 : 0) + (trust >= 40 ? 0.2 : 0) + (hpFrac < 0.5 ? 0.15 : 0) - (temp === 'prickly' ? 0.15 : 0);
-        if (R() < ch) {
+        if (this.tbTalkRead(t, 'reason').lands) {
+          t._heardReason = true;
           t.talkStun = 1;
           this.say(`💬 ${dname} falters. The weapon dips. "Don't — don't do that," they whisper. "Don't make me think."`);
         } else {
@@ -1112,11 +1150,11 @@
       } else if (tactic === 'lie') {
         if (!this.state.systemArrived) { this.say('That lie needs the System to be true-ish.'); p.acted = false; return false; }
         this.say('💬 "The System is watching. You know what it does to people who waste good content." You almost believe it yourself.');
-        const ch = 0.35 + (hpFrac < 0.5 ? 0.15 : 0);
         if (this.eyeWeeps()) {
           this.say(`💬 Something warm runs down past your nose. The eye in your forehead is crying. ${dname} watches it fall. "Your own face doesn't believe you," they say, and keep coming.`);
           this.tele('eye_wept', { to: vid });
-        } else if (R() < ch) {
+        } else if (this.tbTalkRead(t, 'lie').lands) {
+          t._heardLie = true;
           t.talkStun = 1;
           this.say(`💬 ${dname} glances up — at the sky, at nothing. "It's always watching," they mutter. They've lost the thread.`);
           this.sysSay('WAIT. Are they using US as a threat?! The audience is DELIGHTED!!!');
@@ -1146,8 +1184,7 @@
         }
         this.state.scholar.inventory = inv.filter(i => (i.units || 0) > 0);
         this.say(`💬 "Take it. All of it." You drop your pack open. ${this.fmtKcal ? this.fmtKcal(giveKcal) : giveKcal + ' kcal'} of food, on the ground between you. "Just let me walk away."`);
-        const ch = 0.5 + (hpFrac < 0.5 ? 0.2 : 0) + (temp === 'cautious' ? 0.1 : 0) - (temp === 'bold' ? 0.15 : 0);
-        if (R() < ch) {
+        if (this.tbTalkRead(t, 'bribe').lands) {
           this.say(`💬 ${dname} stares at the food. At you. Something breaks — or bends. They take it. They leave. Nobody's proud of this.`);
           // everyone hostile takes the deal and goes
           for (const x of f.fighters) if (x.kind === 'hostile' && x.alive) x.fled = true;
@@ -1157,7 +1194,7 @@
         }
       } else if (tactic === 'taunt') {
         this.say('💬 "Is that all?" You smile. It\'s the worst thing you\'ve ever done with your face.');
-        if (R() < 0.5) {
+        if (this.tbTalkRead(t, 'taunt').lands) {
           t.talkStun = 1;
           this.say(`💬 ${dname} freezes mid-step — wrong-footed, furious, suddenly unsure.`);
         } else {
@@ -1242,7 +1279,9 @@
     const r = origVillageEvent.call(this, type, opts);
     try {
       if (type === 'murder' && opts && opts.victim) {
-        const justified = (this.tbfight || {}).aggressor === 'npc';
+        // They came at you, and that is an answer, until they gave up.
+        const gaveUp = ((this.tbfight || {}).fighters || []).some(x => x.villagerId === opts.victim && x.yielded);
+        const justified = (this.tbfight || {}).aggressor === 'npc' && !gaveUp;
         this.recordCrime('murder', { victim: opts.victim, justified, witnessed: opts.witnessed !== false });
       }
     } catch (e) {}
@@ -1288,7 +1327,11 @@
       if (this.tbEndCheck()) return;
       return;
     }
-    if (!h._talked && !h._begged && Math.random() < 0.22) {
+    // They speak once a fight, and not by a coin (tbTalkRead's note): at
+    // once if the village's vote sent them or they like you (trust 40, the
+    // line tbHostileTalk speaks to), else the first turn they are hurt.
+    const _vt = ((this.state.village || {}).trust || {})[h.villagerId];
+    if (!h._talked && !h._begged && ((f && f.uprising) || (_vt == null ? 10 : _vt) >= 40 || (h.maxHp && h.hp / h.maxHp < 0.8))) {
       h._talked = true;
       this.tbHostileTalk(h);
       return;

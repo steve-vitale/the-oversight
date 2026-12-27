@@ -5,7 +5,8 @@
 //   H2. Strike range honesty: the button's promised range matches the engine;
 //       an out-of-range strike is refused WITHOUT spending the act.
 //   H3. doAction('rest') mid-fight is refused (fiction + phantom-heal guard).
-//   H4. No combat data-action is FREE: every combat-context ability action
+//   H4. No combat data-action is FREE (kcal alone is a price only when the
+//       player is told it and pays exactly that): every combat-context ability action
 //       either spends the turn, fails fast unwired (nothing spent), or
 //       refuses for a stated reason — never fires without costing the act.
 const assert = require('assert');
@@ -135,14 +136,23 @@ function lastSay(Game, n) {
       const fight0 = Game.tbfight;
       const round0 = fight0 ? fight0.round : 0;
       let ret;
+      // Priced in food and no turn (Steve's food-powered abilities; the data
+      // says so since 43498d1b93): fair only if the button said no turn is
+      // spent, and the figure told is the figure paid.
+      const act = (data.find(a => a.id === abId).actions || []).find(a => a.id === actId);
+      const kcal0 = Game.state.scholar.kcal, told = [], say = Game.say;
+      Game.say = function (m) { told.push(String(m)); return say.apply(this, arguments); };
       try { ret = Game.useAbility(abId, actId); } catch (e) { ret = 'threw:' + e.message.split('\n')[0]; }
-      const said = lastSay(Game, 4);
+      Game.say = say;
+      const said = lastSay(Game, 4), paid = kcal0 - Game.state.scholar.kcal;
+      const figures = told.join(' ').match(/\u2212\d+ kcal/g) || [];
+      const priced = !(act.cost || {}).turn && /No turn spent/.test(act.effect || '') && paid > 0 && paid === (act.cost || {}).kcal && figures.length === 1 && figures[0] === '\u2212' + paid + ' kcal';
       // SPENT = acted, a completed fight (e.g. a successful Walk In),
       // or the action ended the whole turn (round advanced —
       // e.g. dead_aim plants the feet: moveLeft 0 + acted auto-advances per
       // the no-end-turn-ceremony design. Break-it combat r6 2026-10-09.)
       const spent = p.acted || (Game.tbfight && Game.tbfight.round > round0) || !!(fight0 && fight0.over);
-      if (ret === true && !spent) free.push(abId + '.' + actId);
+      if (ret === true && !spent && !priced) free.push(abId + '.' + actId + ' (paid ' + paid + ', told ' + figures.join('/') + ')');
       // Fail-fast unwired must not spend either (round-1 invariant).
       if (ret === false && /isn't wired up yet/.test(said) && p.acted) free.push(abId + '.' + actId + ' (failfast spent!)');
     }

@@ -9,6 +9,8 @@
 //   - encMethodToolReady(m, animal), encMethodToolName(m), encTrapKnown(animal): what a hunt method needs and whether you have it (a trap: a recipe you learned that works where the animal lives, or one in hand)
 //   - encWouldBolt(a, beh, before, after, bold) (would an animal this wary be gone)
 //   - encCalmTaught(a)       (Beast Calm learns from a strike at an animal that would have gone)
+//   - encReactRead(a, at)    (what a close animal does if pressed, from causes you can see: cornered lash, turtle snap, rattle strike, grab bite and grip, charger; .word is its chip text)
+//   - encStrikeRead() / encStrikeBand(r) / encStrike(dry): a hunt strike read with no side effects, its band (clean / hard / miss / far) and chip word ('a clean shot', 'a hard shot', 'it will hear you first'); huntAnimal is encStrike(false)
 //   - encHuntWeapon()        (the weapon a hunt really uses: a ranged weapon with no ammo is hands, .dry names it)
 //   - encDescribeAnimal(adef)
 //   - encIdentifyAnimal(id)
@@ -17,6 +19,7 @@
 //   - encPickCue(known, rawCue, knownCue)
 //   - encPhase(ent, phase, beats)
 //   - encAudio(name, data)
+//   - encHurt(n) -> health lost to an animal's blow, through addHealth; encHp(n), encDmg(n): the words for what landed
 //   - encKillLine(animal, kcal)
 //   - encButcherHonesty(kcal, animal)
 //   - encReleaseAnimal(a)
@@ -28,6 +31,9 @@
 //   - tbAlienTurn(m)
 // rules:
 //   - knowledge_gated: true (code: encounters.js)
+//   - close_defense_is_its_own: a close animal answers a grab only with the defense its data names (closeDefense: antlers, horns, tusks, beak, pinch, spurs, claws, quills, bite; the biting behaviors bite); with none it has no close strike and shows no teeth; venom only where its data names it (venom), and an animal standing its ground warns in its own tell (Steve 2026-12-17 "Very few things dice-driven."; lead 2026-12-27: a non-biter does not bite) (code: encounters.js, animals.json)
+//   - close_reactions_from_causes: a close animal's lash, snap, strike, bite, lost grip and charge follow encReactRead, never a roll (Steve 2026-12-17 "Very few things dice-driven.") (code: encounters.js)
+//   - hunt_strike_from_causes: a strike at odds of 0.7 or more lands, at 0.1 or less misses, and only the hard middle fills tallyCause('hunt', species); the chip names the band before you strike (Steve 2026-12-17 "Very few things dice-driven.") (code: encounters.js)
 //   - (alien-wiring) alien-player pool rolls SEPARATE from monsters in checkEncounter (guarded); hostile person-fighters take bespoke tbAlienTurn via tbMonsterTurn+tbHostileTurn intercepts, never the monster/betrayal pipelines; tbEndCheck counts alien hostiles (code: encounters.js)
 // consumes:
 //   - state.encounters
@@ -199,6 +205,24 @@
   var ENC_AUDIO_FALLBACK = {
     animalPanic: ['animalBolt', 'animalRustle'],
   };
+  // encHurt(n) -> health you lost: an animal's blow in an encounter, through
+  // addHealth (w9 2026-12-26, the lead's order: encounters wrote health directly,
+  // so a worn Phase Shawl never turned it). The rng is Math.random, the seeded
+  // stream these blows already roll on: an encounter has no private rng. The
+  // shawl draws only when one is worn (wornDamage), so without it the stream
+  // does not move;
+  // the encounter's own clamp at 0 stands (these blows had no nonlethal floor).
+  // encHp(n) / encDmg(n): the words for what landed, never a wound that did not.
+  G.encHurt = function (n) {
+    var s = this.state.scholar;
+    if (!(n > 0)) return 0;
+    if (s.health == null) s.health = 100;
+    var was = s.health;
+    this.addHealth(-n, { rng: Math.random, scene: 'encounter' });
+    return Math.max(0, was - (s.health || 0));
+  };
+  G.encHp = function (n) { return n > 0 ? '(-' + n + ' HP)' : '(it does not reach you)'; };
+  G.encDmg = function (n) { return n > 0 ? n + ' damage' : 'no wound'; };
   G.encAudio = function (name, data) {
     var fn = null;
     try { fn = this.audio && this.audio[name]; } catch (e) {}
@@ -339,6 +363,17 @@
     s = String(s || '');
     return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
   };
+  // encWho(a, label): an animal as the subject of a sentence. Once known it is
+  // its description ("An enormous orange-and-black striped cat", or the label
+  // the caller took before its state changed); unseen for what it is, its
+  // sight line is a glimpse, not a noun, so it is "It" ("Stripes resolving out
+  // of the bamboo is ON you": w11 2026-12-26). If you don't know, it doesn't show.
+  // mid: the subject in the middle of a sentence ("So close — it jinks").
+  G.encWho = function (a, label, mid) {
+    if (!a || !this.encAnimalKnown || !this.encAnimalKnown(a.id)) return mid ? 'it' : 'It';
+    var l = label != null ? label : this.encAnimalLabel(a);
+    return mid ? String(l) : this.encCap(l);
+  };
   // Playing-dead / treed animals read differently on the grid and in popups.
   // Honest perception, not knowledge: anyone can see it's limp or up a tree.
   var _origEncAnimalLabel = G.encAnimalLabel;
@@ -379,6 +414,79 @@
   G.encAnimalDef = function (id) {
     try { return (this.data.animals || []).find(function (x) { return x.id === id; }) || null; } catch (e) { return null; }
   };
+  // What a close blow is, in the words of the animal's own weapon
+  // (animals.json closeDefense). Venom is separate: only data names it.
+  G.encCloseHitLine = function (kind, dmg) {
+    return kind === 'antlers' ? 'An antler catches you — ' + dmg + '. It swings its head hard.'
+      : kind === 'horns' ? 'It hooks you with a horn — ' + dmg + '.'
+      : kind === 'tusks' ? 'A tusk opens your shin — ' + dmg + '.'
+      : kind === 'beak' ? 'The beak clamps down — ' + dmg + '.'
+      : kind === 'pinch' ? 'It pinches — ' + dmg + '. The claws hold on.'
+      : kind === 'spurs' ? 'A spur rakes your wrist — ' + dmg + '.'
+      : kind === 'claws' ? 'The claws rake you — ' + dmg + '.'
+      : kind === 'quills' ? 'Quills drive into your hand — ' + dmg + '. They work inward.'
+      : 'It bites! Teeth in your hand — ' + dmg + '. Wild things have teeth.';
+  };
+  // REACTIONS FROM CAUSES (Steve 2026-12-17: "Very few things
+  // dice-driven."). What a close animal does to you follows from what you
+  // can see before you act, never from a roll. One read answers for the
+  // reaction and for the words on its chip:
+  //   cornered: it lashes out at you when you stand in its one way out (or it
+  //     has none); otherwise it breaks for the edge;
+  //   snapping turtle: it has hissed; stay beside it through its turn and it
+  //     snaps;
+  //   rattlesnake: it has rattled; step closer after the warning and it
+  //     strikes;
+  //   a close grab: biters (aggressive, defensive, constrictor) bite when they
+  //     are watching you; the rest only when they know you are there or are
+  //     cornered. Bitten barehanded, you lose your grip; a weapon holds on;
+  //   charger: within its charge of you and not spent, a miss brings it.
+  // at: the bearer's square (default s.mx/s.my); prev distance is from the
+  // square you stood on at the animal's last turn (a.lastPX/lastPY).
+  G.encReactRead = function (a, at) {
+    var s = this.state.scholar;
+    if (!a || a.mx == null) return null;
+    var px = at ? at.x : (s.mx == null ? 4 : s.mx), py = at ? at.y : (s.my == null ? 4 : s.my);
+    var cheb = function (x, y) { return Math.max(Math.abs(a.mx - x), Math.abs(a.my - y)); };
+    var dist = cheb(px, py), prev = a.lastPX == null ? null : cheb(a.lastPX, a.lastPY);
+    var beh = this.encAnimalBehavior(a.id), aw = a.aware || 0;
+    var r = { dist: dist, prev: prev, word: '', lash: false, snap: false, strike: false, bite: false, charge: false, defense: null };
+    if (a.pstate === 'cornered') {
+      var ex = a.mx <= 4 ? 0 : 8, ey = a.my <= 4 ? 0 : 8;
+      var ddx = Math.sign(ex - a.mx), ddy = Math.sign(ey - a.my), nx = a.mx + ddx, ny = a.my + ddy;
+      var cell = null;
+      try { var det = this.genDetail(this.map.px, this.map.py); cell = det[ny] && det[ny][nx]; } catch (e) { console.warn('[react] ground', e); }
+      var BLOCKS = { wall: 1, water: 1, bigtree: 1, tree: 1, tent: 1, fire: 1 };
+      var noWay = (!ddx && !ddy) || nx < 0 || nx > 8 || ny < 0 || ny > 8 || !!BLOCKS[cell];
+      var inWay = nx === px && ny === py;
+      r.lash = dist <= 1 && (inWay || noWay);
+      r.word = inWay ? 'cornered, and you stand in its way out' : noWay ? 'cornered, with nowhere to run' : 'cornered, eyeing the way out';
+    }
+    if (beh === 'aggressive' && a.hissed) {
+      r.snap = dist <= 1 && prev != null && prev <= 1;
+      r.word = 'hissing: stay beside it and it snaps';
+    }
+    if (beh === 'defensive' && a.rattled) {
+      r.strike = dist <= 1 && prev != null && prev > dist;
+      r.word = 'rattling: step closer and it strikes';
+    }
+    // Its close answer is its own (animals.json closeDefense: bite, antlers,
+    // horns, tusks, beak, pinch, spurs, claws, quills); the biting kinds bite by nature. An
+    // animal with none has no close strike: a deer does not bite, it bolts.
+    var biter = beh === 'aggressive' || beh === 'defensive' || beh === 'constrictor';
+    var def = (this.data.animals || []).find(function (x) { return x.id === a.id; }) || {};
+    r.defense = this.closeDefenseOf ? this.closeDefenseOf(a.id) : (def.closeDefense || (biter ? 'bite' : null)); // game.js: one reading with a villager's hunt
+    r.bite = biter ? aw >= 0.5 : (aw >= 0.9 || a.pstate === 'cornered');
+    var bites = !!r.defense && beh !== 'quilled' && beh !== 'bedding' && !(this.isRegionPredator && this.isRegionPredator(a.id));
+    if (!bites || a.pstate === 'winded') r.bite = false; // spent, sides heaving: past fighting back
+    var SHOWS = { bite: 'teeth bared', antlers: 'antlers lowered', horns: 'horns lowered', tusks: 'tusks out', beak: 'beak open', pinch: 'claws raised', spurs: 'spurs ready', claws: 'claws out', quills: 'quills up' };
+    if (r.bite && dist <= 2 && !r.word) r.word = SHOWS[r.defense] || 'teeth bared';
+    if (beh === 'charger') {
+      r.charge = dist <= 3 && a.pstate !== 'winded';
+      if (r.charge && !r.word) r.word = 'head low: miss and it comes';
+    }
+    return r;
+  };
   G.encAnimalBehavior = function (id) {
     var d = this.encAnimalDef(id);
     return (d && d.behavior) || 'skittish';
@@ -402,7 +510,7 @@
   };
   G.encHideWaterPrey = function (a) {
     a.pstate = 'hiding'; a.hideTurns = 3; a.aware = 0.3;
-    this.feedback(this.encCap(this.encAnimalLabel(a)) + ' slips beneath the water. The ripples settle; wait for it to surface.');
+    this.feedback(this.encWho(a) + ' slips beneath the water. The ripples settle; wait for it to surface.');
     this.audioEvent('animalSplash');
   };
   // NEVER_BOLT (Steve 2026-10-06): these animals answer a miss differently.
@@ -765,7 +873,7 @@
       ]
     };
     var pair = (hold ? HOLD : LINES)[beh];
-    var cap = this.encCap(label);
+    var cap = this.encWho(a, label);
     if (!pair) {
       // Generic fallback for behaviors without specific chase text
       if (hold) return cap + (known ? ' holds at the treeline — deciding whether to risk it.' : ' holds at the treeline, deciding.');
@@ -979,7 +1087,7 @@
     a.pstate = 'playing_dead'; a.aware = 1; a.floppedOnce = true;
     var known = false;
     try { known = this.encAnimalKnown(a.id); } catch (e) {}
-    this.say(this.encCap(label) + ' flops over, tongue lolling — playing dead. It\'s not dead. It\'s waiting for you to leave.' +
+    this.say(this.encWho(a, label) + ' flops over, tongue lolling — playing dead. It\'s not dead. It\'s waiting for you to leave.' +
       (known ? ' You know it\'s faking.' : ''));
     try { this.audioEvent('animalFlop'); } catch (e) {}
   };
@@ -998,7 +1106,7 @@
     // strike is the signal. It pours itself into the brush before the blow
     // lands. The strike is spent; the encounter is over.
     if (b === 'constrictor' && Math.random() < 0.4) {
-      this.say(this.encFleeText(a, this.encCap(this.encAnimalLabel(a)) + ' pours itself off the log and into the brush — gone before your strike lands.'));
+      this.say(this.encFleeText(a, this.encWho(a) + ' pours itself off the log and into the brush — gone before your strike lands.'));
       try { this.audioEvent('animalBolt'); } catch (e) {}
       try { this.state.scholar.animal = null; } catch (e) {}
       return true;
@@ -1033,7 +1141,7 @@
       }
       return false;
     }
-    var cap = this.encCap(this.encAnimalLabel(a));
+    var cap = this.encWho(a);
     if (b === 'arboreal' && nearKind(['tree', 'bigtree'])) {
       this.encReleaseAnimal(a);
       this.say(this.encFleeText(a, cap + ' spirals up the trunk — chattering at you from the branches. Catch it on the ground next time.'));
@@ -1110,8 +1218,8 @@
       // it wakes mid-swing — the trick already failed once, so now it runs
       a.pstate = 'bolt'; a.aware = 1; a.floppedOnce = true; a.boltedOnce = true;
       var dmg = 3 + Math.floor(Math.random() * 4);
-      try { s.health = Math.max(0, (s.health == null ? 100 : s.health) - dmg); } catch (e) {}
-      this.feedback('It SCREECHES awake mid-swing and sinks its teeth into your hand! (-' + dmg + ' HP) It bolts, heart hammering.');
+      dmg = this.encHurt(dmg); // through addHealth: worn gear can turn it
+      this.feedback('It SCREECHES awake mid-swing and sinks its teeth into your hand! ' + this.encHp(dmg) + ' It bolts, heart hammering.');
       try { this.audioEvent('animalBite'); } catch (e) {}
       this.animalTurn();
       this.encScholarDeathGate('the ' + (animal.name || 'hunt'));
@@ -1125,7 +1233,7 @@
     // the animal's real gross — skill is waste reduction at the cleaning
     // (butcherYieldFrac), never gross inflation.
     var kcal = animal.calories;
-    try { s.inventory.push(this.foodCarcass(animal, kcal, s.day, 'hunted')); } catch (e) {}
+    try { this.landKill(this.foodCarcass(animal, kcal, s.day, 'hunted'), animal); } catch (e) {}
     try { if (this.noteDeed) this.noteDeed('hunting'); } catch (eT) { console.warn('[tracks] hunt deed', eT); } // unified tracks: field
     this.encIdentifyAnimal(a.id); // a kill teaches you what it was — before the name is said
     try {
@@ -1197,6 +1305,8 @@
     }
     var cfg = this.encPreyCfg(animal.id);
     s.animal = { id: animal.id, mx: ax, my: ay, aware: 0, stamina: cfg.stamina, pstate: 'graze', edgeTurns: 0, wild: true };
+    // a living herd animal on your own ground: you and whoever walks with you were there
+    try { if (this.noteHerdMet && this.noteHerdMet('p', animal.id)) for (const vid of (this.partyMembers ? this.partyMembers() : [])) this.noteHerdMet(vid, animal.id); } catch (e) { console.warn('[herd] met', e); }
     // the animal left the tile population to wander the detail grid
     if (t.wildlife && t.wildlife[animal.id] > 0) t.wildlife[animal.id]--;
     this.say('Movement — ' + this.encDescribeAnimal(animal) + '.');
@@ -1279,7 +1389,7 @@
         nt.animal = a; // the live handoff the continuity pickup collects
       }
       try { this.state.scholar.animal = null; } catch (e2) {}
-      var label = this.encCap(this.encAnimalLabel(a));
+      var label = this.encWho(a);
       this.say(label + ' bolts ' + dirW + ' into the ' + tname + ' — follow?');
       return true;
     } catch (e) { return false; }
@@ -1337,6 +1447,7 @@
     // hearing; (2) too-loud = unhuntable, too-quiet = free meat — the
     // multipliers below sit between the existing stalk 0.35 and parity;
     // (3-5) feel-verified in scripts/test-encounters-prey-20261006.js.
+    var react = this.encReactRead(a, { x: px, y: py }) || {}; // before lastPX moves: "since its last turn"
     var pSteps = (a.lastPX == null) ? 1 : Math.max(Math.abs(px - a.lastPX), Math.abs(py - a.lastPY));
     a.lastPX = px; a.lastPY = py;
     var ranLoud = pSteps >= 2;
@@ -1364,7 +1475,7 @@
         a.hunger = Math.max(0, a.hunger - 35);
         a.mx = cx; a.my = cy;
         if (dist <= 5 && Math.random() < 0.5) {
-          self.say(self.encCap(label) + ' nibbles ' + (cell === 'plant' ? 'the greens' : 'the bush') + ' bare.');
+          self.say(self.encWho(a, label) + ' nibbles ' + (cell === 'plant' ? 'the greens' : 'the bush') + ' bare.');
         }
         try { self.drama('wild', cx, cy); } catch (e) {}
         return true;
@@ -1427,13 +1538,13 @@
       // SNAPPING TURTLE: does NOT flee. Hisses, lunges. The beak is the hunt.
       if (dist <= 2 && !a.hissed) {
         a.hissed = true; a.aware = 1;
-        this.say(this.encCap(label) + ' hisses and lunges — that beak can take a finger. Keep your distance or commit.');
+        this.say(this.encWho(a, label) + ' hisses and lunges — that beak can take a finger. Keep your distance or commit.');
         try { this.audioEvent('animalHiss'); } catch (e) {}
       }
-      if (dist <= 1 && Math.random() < 0.35) {
+      if (react.snap) {
         var snapDmg = 6 + Math.floor(Math.random() * 8);
-        try { s.health = Math.max(0, (s.health == null ? 100 : s.health) - snapDmg); } catch (e) {}
-        this.say('It snaps! ' + snapDmg + ' damage — that beak means it.');
+        snapDmg = this.encHurt(snapDmg); // through addHealth: worn gear can turn it
+        this.say('It snaps! ' + this.encDmg(snapDmg) + ' — that beak means it.');
         try { this.audioEvent('animalBite'); } catch (e) {}
       }
       return; // never bolts
@@ -1441,23 +1552,32 @@
     if (beh === 'defensive') {
       // TIMBER RATTLESNAKE (Steve 2026-10-06): warns first. The rattle is the
       // whole deal — heed it. Press a warned snake and it strikes: venom.
+      // Its warning is its own (animals.json tell): a badger churrs, a
+      // porcupine's quills rattle; only the rattlesnake's tail rattles.
+      var standDef = this.encAnimalDef(a.id) || {};
       if (dist <= 3 && !a.rattled) {
         a.rattled = true; a.aware = 1;
-        this.say(this.encCap(label) + ' raises its tail — a dry rattle fills the leaf litter. It is not bluffing. Back off, or commit.');
+        this.say(this.encCap(label).replace(/[.!]?$/, '.') + ' It stands its ground — ' + String(standDef.tell || 'it faces you.').replace(/\.?$/, '.') + ' It is not bluffing. Back off, or commit.');
         try { this.audioEvent('animalRattle'); } catch (e) {}
         return;
       }
-      if (a.rattled && dist <= 1 && Math.random() < 0.5) {
+      if (react.strike) {
         var vDmg = 8 + Math.floor(Math.random() * 7);
-        try { s.health = Math.max(0, (s.health == null ? 100 : s.health) - vDmg); } catch (e) {}
+        vDmg = this.encHurt(vDmg); // through addHealth: worn gear can turn it
+        if (!standDef.venom) { // no venom in its data: the blow is its own weapon, nothing more
+          this.say(this.encCloseHitLine(react.defense || 'bite', this.encDmg(vDmg)));
+          try { this.audioEvent('animalBite'); } catch (e) {}
+          if (dist > 4) a.rattled = false;
+          return;
+        }
         // VENOM VIA ENGINE (break-it disease 2026-10-10): the old code pushed
         // straight to the s.poisons legacy mirror, bypassing applyStatus — a
         // phantom poison with no engine entry: no tick damage, never expired,
         // and purify burned its once-per-day use curing nothing (the mirror
         // stayed forever, journal badge stuck). The engine is the single
         // application path: real tick, real expiry, real purify.
-        try { this.applyStatus('scholar', 'poison', { name: 'rattlesnake venom', source: 'the rattlesnake' }); } catch (e) {}
-        this.say('It strikes — ' + vDmg + ' damage, and the venom is in. (poisoned — find an antidote)');
+        try { this.applyStatus('scholar', 'poison', { name: standDef.venom, source: 'the ' + String(standDef.name || a.id).toLowerCase() }); } catch (e) { console.warn('[hunt] venom', e); }
+        this.say('It strikes — ' + this.encDmg(vDmg) + ', and the venom is in. (poisoned — ' + standDef.venom + '. Find an antidote.)');
         try { this.audioEvent('animalBite'); } catch (e) {}
       }
       if (dist > 4) a.rattled = false; // you left: it settles back into the litter
@@ -1470,7 +1590,7 @@
       // with a nose knows where you've been.
       a.sprayed = true; a.aware = 1;
       s.skunkScent = (s.skunkScent || 0) + 5;
-      this.say(this.encCap(label) + " turns its back. Lifts its tail. — Your eyes are on fire. Blinded. And the smell... the smell will follow you for days. Everything with a nose knows where you've been.");
+      this.say(this.encWho(a, label) + " turns its back. Lifts its tail. — Your eyes are on fire. Blinded. And the smell... the smell will follow you for days. Everything with a nose knows where you've been.");
       try { this.audioEvent('animalSpray'); } catch (e) {}
       tryMove(a.mx + Math.sign(a.mx - px), a.my + Math.sign(a.my - py)); // ambles off, unhurried
       return;
@@ -1483,7 +1603,7 @@
       // runs — but the bolt threshold excludes it (NEVER_BOLT).
       if (dist <= 1 && !a.quillWarned) {
         a.quillWarned = true; a.aware = 1;
-        this.say(this.encCap(label) + ' turns its back — quills rising with a dry rattle, like beans in a gourd. That is the whole warning. It will not give another.');
+        this.say(this.encWho(a, label) + ' turns its back — quills rising with a dry rattle, like beans in a gourd. That is the whole warning. It will not give another.');
         try { this.audioEvent('animalQuill'); } catch (e) {}
         return;
       }
@@ -1507,11 +1627,11 @@
       var said2 = false;
       if (Math.random() < 0.3) {
         var rdx = Math.sign(px - a.mx), rdy = Math.sign(py - a.my);
-        if (tryMove(a.mx + rdx, a.my + rdy)) { this.say(this.encCap(label) + ' ambles closer, curious. Clever hands.'); said2 = true; }
+        if (tryMove(a.mx + rdx, a.my + rdy)) { this.say(this.encWho(a, label) + ' ambles closer, curious. Clever hands.'); said2 = true; }
       } else if (Math.random() < 0.3) {
         tryMove(a.mx + rnd3(), a.my + rnd3());
       }
-      if (wasChase2 && !said2) this.say(this.encCap(label) + ' slows — was never really scared of you — and goes back to watching. Clever hands.');
+      if (wasChase2 && !said2) this.say(this.encWho(a, label) + ' slows — was never really scared of you — and goes back to watching. Clever hands.');
       return;
     }
     if (beh === 'curious' && dist <= 1 && Math.random() < 0.15) {
@@ -1527,7 +1647,7 @@
       }
       if (fi >= 0) {
         var stolen = inv.splice(fi, 1)[0];
-        this.say(this.encCap(label) + ' snatches your ' + (stolen.name || 'food') + ' and bolts — clever hands!');
+        this.say(this.encWho(a, label) + ' snatches your ' + (stolen.name || 'food') + ' and bolts — clever hands!');
         try { this.audioEvent('animalBolt'); } catch (e) {}
         var sdx = Math.sign(a.mx - px), sdy = Math.sign(a.my - py);
         tryMove(a.mx + sdx * 2, a.my + sdy * 2) || tryMove(a.mx + sdx, a.my + sdy);
@@ -1546,7 +1666,7 @@
       if (dist >= 5) {
         if (a.pstate === 'advancing') {
           a.pstate = 'graze'; a.aware = Math.max(0, a.aware - 0.5);
-          this.say(this.encCap(label) + ' settles, neck rising. It holds its patch — no grudge, just ground.');
+          this.say(this.encWho(a, label) + ' settles, neck rising. It holds its patch — no grudge, just ground.');
         } else {
           a.pstate = 'graze'; a.aware = Math.max(0, a.aware - 0.25);
         }
@@ -1555,8 +1675,8 @@
       if (dist <= 1) {
         a.pstate = 'advancing'; a.aware = 1;
         var wingDmg = 4 + Math.floor(Math.random() * 6);
-        try { s.health = Math.max(0, (s.health == null ? 100 : s.health) - wingDmg); } catch (e) {}
-        this.say('HONK — ' + this.encCap(label) + ' is on you, wings hammering, beak pinching. (-' + wingDmg + ' HP) It has never lost a fight it started.');
+        wingDmg = this.encHurt(wingDmg); // through addHealth: worn gear can turn it
+        this.say('HONK — ' + this.encWho(a, label) + ' is on you, wings hammering, beak pinching. ' + this.encHp(wingDmg) + ' It has never lost a fight it started.');
         try { this.audioEvent('animalHonk'); } catch (e) {}
         return;
       }
@@ -1566,7 +1686,7 @@
       if (tryMove(a.mx + gdx, a.my + gdy)) {
         if (!a.honked) {
           a.honked = true;
-          this.say(this.encCap(label) + ' honks — neck dropping level — and comes at you. Back off or commit.');
+          this.say(this.encWho(a, label) + ' honks — neck dropping level — and comes at you. Back off or commit.');
           try { this.audioEvent('animalHonk'); } catch (e) {}
         }
       }
@@ -1586,21 +1706,21 @@
         a.satTurns = 0;
         if (!a.chaseTold) {
           a.chaseTold = true;
-          this.say(this.encCap(label) + ' pads after you, unhurried. Running invites the chase.');
+          this.say(this.encWho(a, label) + ' pads after you, unhurried. Running invites the chase.');
           try { this.audioEvent('animalYowl'); } catch (e) {}
         }
       } else if (dist <= 1) {
         a.satTurns = 0; a.aware = 1;
         var clawDmg = 6 + Math.floor(Math.random() * 7);
-        try { s.health = Math.max(0, (s.health == null ? 100 : s.health) - clawDmg); } catch (e) {}
-        this.say(this.encCap(label) + ' slashes — claws raking your arm. (-' + clawDmg + ' HP) Yellow eyes, no hurry.');
+        clawDmg = this.encHurt(clawDmg); // through addHealth: worn gear can turn it
+        this.say(this.encWho(a, label) + ' slashes — claws raking your arm. ' + this.encHp(clawDmg) + ' Yellow eyes, no hurry.');
         try { this.audioEvent('animalBite'); } catch (e) {}
       } else {
         // holding ground or closing: it circles closer, or loses interest
         a.satTurns = (a.satTurns || 0) + 1;
         if (a.satTurns >= 3) {
           this.encReleaseAnimal(a);
-          this.say(this.encCap(label) + ' holds your gaze a long moment — then melts into the brush. You were too expensive.');
+          this.say(this.encWho(a, label) + ' holds your gaze a long moment — then melts into the brush. You were too expensive.');
           try { this.audioEvent('animalYowl'); } catch (e) {}
           return;
         }
@@ -1608,7 +1728,7 @@
         if (dist > 2) tryMove(a.mx + sdx2, a.my + sdy2);
         if (!a.stalkTold) {
           a.stalkTold = true;
-          this.say(this.encCap(label) + ' circles closer, yellow eyes fixed on you. It is not prey. It is deciding whether you are.');
+          this.say(this.encWho(a, label) + ' circles closer, yellow eyes fixed on you. It is not prey. It is deciding whether you are.');
           try { this.audioEvent('animalYowl'); } catch (e) {}
         }
       }
@@ -1624,9 +1744,9 @@
         // mid-charge: it reaches you
         a.mx = px; a.my = py;
         var goreDmg = 10 + Math.floor(Math.random() * 7);
-        try { s.health = Math.max(0, (s.health == null ? 100 : s.health) - goreDmg); } catch (e) {}
+        goreDmg = this.encHurt(goreDmg); // through addHealth: worn gear can turn it
         a.pstate = 'winded'; a.stamina = 0; a.aware = 1;
-        this.say(this.encCap(label) + ' hits you like a door — tusks raking. (-' + goreDmg + ' HP) It overshoots, blowing hard. Overcommitted. Now\'s your chance.');
+        this.say(this.encWho(a, label) + ' hits you like a door — tusks raking. ' + this.encHp(goreDmg) + ' It overshoots, blowing hard. Overcommitted. Now\'s your chance.');
         try { this.audioEvent('animalCharge'); } catch (e) {}
         return;
       }
@@ -1638,13 +1758,13 @@
       }
       if (a.pstate === 'pawing' && dist <= 1) {
         a.pstate = 'charging';
-        this.say(this.encCap(label) + ' drops its head and COMES — 150 pounds, tusks first, straight at you!');
+        this.say(this.encWho(a, label) + ' drops its head and COMES — 150 pounds, tusks first, straight at you!');
         try { this.audioEvent('animalCharge'); } catch (e) {}
         return;
       }
       if (dist > 4 && a.pstate === 'pawing') {
         a.pstate = 'graze'; a.aware = Math.max(0, a.aware - 0.4);
-        this.say(this.encCap(label) + ' snorts and goes back to rooting. Wise choice.');
+        this.say(this.encWho(a, label) + ' snorts and goes back to rooting. Wise choice.');
         return;
       }
       // otherwise the generic graze/wary below runs (it still roots around)
@@ -1663,7 +1783,7 @@
       }
       if (a.pstate === 'hunkered' && dist > 3) {
         a.pstate = 'graze'; a.aware = Math.max(0, a.aware - 0.3);
-        this.say(this.encCap(label) + ' unhunches and goes back to rooting. False alarm.');
+        this.say(this.encWho(a, label) + ' unhunches and goes back to rooting. False alarm.');
         return;
       }
       // otherwise the generic graze/wary below runs (it still notices you —
@@ -1690,7 +1810,7 @@
       // grabbable (huntAnimal allows the strike — reach down and take it).
       if ((a.aware || 0) >= 1 && a.pstate !== 'hiding') {
         a.pstate = 'hiding'; a.hideTurns = 2; a.aware = 0.6;
-        this.say(this.encFleeText(a, this.encCap(label) + ' darts to the middle of its bed and holds — a shadow over the circles. It\'s not leaving. Neither is the bed.'));
+        this.say(this.encFleeText(a, this.encWho(a, label) + ' darts to the middle of its bed and holds — a shadow over the circles. It\'s not leaving. Neither is the bed.'));
         try { this.audioEvent('animalSplash'); } catch (e) {}
         return;
       }
@@ -1721,7 +1841,7 @@
       }
       if (best && bd <= 2) {
         a.mx = best[0]; a.my = best[1]; this.encReleaseAnimal(a);
-        this.say(this.encFleeText(a, this.encCap(label) + ' dives — gone under. The water keeps it.'));
+        this.say(this.encFleeText(a, this.encWho(a, label) + ' dives — gone under. The water keeps it.'));
         try { this.audioEvent('animalSplash'); } catch (e) {}
         return;
       }
@@ -1731,7 +1851,7 @@
       var tc = detail[a.my] && detail[a.my][a.mx];
       if (tc === 'tree' || tc === 'bigtree') {
         this.encReleaseAnimal(a);
-        this.say(this.encCap(label) + ' spirals up the trunk — chattering at you from the branches. Catch it on the ground next time.');
+        this.say(this.encWho(a, label) + ' spirals up the trunk — chattering at you from the branches. Catch it on the ground next time.');
         try { this.audioEvent('animalChatter'); } catch (e) {}
         return;
       }
@@ -1740,10 +1860,10 @@
       // FOX: jukes. Doesn't run straight — cuts sideways. Harder to corner.
       var fdx = Math.sign(a.mx - px), fdy = Math.sign(a.my - py);
       if (tryMove(a.mx - fdy, a.my + fdx) || tryMove(a.mx + fdy, a.my - fdx)) {
-        this.say(this.encCap(label) + ' jukes sideways — leading you in circles.');
+        this.say(this.encWho(a, label) + ' jukes sideways — leading you in circles.');
         try { this.audioEvent('animalBolt'); } catch (e) {}
         a.stamina -= 1;
-        if (a.stamina <= 0) { a.pstate = 'winded'; this.say(this.encCap(label) + ' is winded — sides heaving. Now\'s your chance.'); try { this.audioEvent('animalPant'); } catch (e) {} }
+        if (a.stamina <= 0) { a.pstate = 'winded'; this.say(this.encWho(a, label) + ' is winded — sides heaving. Now\'s your chance.'); try { this.audioEvent('animalPant'); } catch (e) {} }
         return;
       }
     }
@@ -1752,7 +1872,7 @@
       // (cornered/regroup excluded: a trapped or regrouping deer doesn't
       // re-bolt — the panic branch and the regroup rhythm own those turns.)
       a.pstate = 'bolt'; a.aware = 1; a.boltedOnce = true;
-      this.say(this.encCap(label) + ' — white tail up — explodes into motion!');
+      this.say(this.encWho(a, label) + ' — white tail up — explodes into motion!');
       try { this.audioEvent('animalSnort'); } catch (e) {}
       try { this.audioEvent('animalBolt'); } catch (e) {}
     }
@@ -1770,7 +1890,7 @@
         // NO-SILENT-TURNS (Steve 2026-10-07): the toying turn narrates too —
         // the fox is performing, and the player reads the performance.
         // (The label already carries "— watching you, just out of reach".)
-        this.say(this.encCap(label) + ' trots in place — still toying with you.');
+        this.say(this.encWho(a, label) + ' trots in place — still toying with you.');
         return;
       }
     }
@@ -1779,7 +1899,7 @@
     // every animal on the water hears it (woods-on-edge for the day).
     if (beh === 'sentinel' && a.aware >= 0.7 && a.pstate !== 'bolt' && a.pstate !== 'winded') {
       this.encReleaseAnimal(a);
-      this.say('CRACK — ' + this.encCap(label) + ' slaps the water with its flat tail and dives. Just spreading rings. Every animal on the creek heard that. (the woods are on edge)');
+      this.say('CRACK — ' + this.encWho(a, label) + ' slaps the water with its flat tail and dives. Just spreading rings. Every animal on the creek heard that. (the woods are on edge)');
       try { this.audioEvent('animalTailSlap'); } catch (e) {}
       try { s.whAlert = { day: s.day }; } catch (e) {}
       return;
@@ -1804,7 +1924,7 @@
       }
       if (mwNear) {
         this.encReleaseAnimal(a);
-        this.say(this.encFleeText(a, this.encCap(label) + ' vanishes — under the bank before you can move. The water keeps it.'));
+        this.say(this.encFleeText(a, this.encWho(a, label) + ' vanishes — under the bank before you can move. The water keeps it.'));
         try { this.audioEvent('animalSplash'); } catch (e) {}
         return;
       }
@@ -1824,7 +1944,7 @@
       noticeRange = 1;
       if (dist <= 1 && (a.aware || 0) >= 0.75 && a.pstate !== 'bolt' && a.pstate !== 'winded') {
         a.pstate = 'bolt'; a.aware = 1; a.boltedOnce = true;
-        this.say(this.encFleeText(a, this.encCap(label) + ' EXPLODES from under your boots — a whir of wings, twisting away!'));
+        this.say(this.encFleeText(a, this.encWho(a, label) + ' EXPLODES from under your boots — a whir of wings, twisting away!'));
         try { this.audioEvent('animalFlush'); } catch (e) {}
         return; // the explosion IS this turn; it bolts next turn
       }
@@ -1841,7 +1961,7 @@
       a.aware = Math.max(0, a.aware - 0.25);
       a.edgeTurns = 0;
       if (wasChase) {
-        this.say(this.encCap(label) + " slows — decides you're not following — and goes back to grazing.");
+        this.say(this.encWho(a, label) + " slows — decides you're not following — and goes back to grazing.");
         try { this.audioEvent('animalRustle'); } catch (e) {}
       }
       // ANIMAL HUNGER: grazing is for real now. Hungry animals eat the tile
@@ -1915,7 +2035,7 @@
       a.pstate = 'bolt'; a.boltedOnce = true;
       // Flee narration is knowledge-gated (encFleeText): the vivid huntText
       // is earned; the ignorant get the generic version.
-      this.say(this.encFleeText(a, this.encCap(label) + " decides you're trouble and bolts!"));
+      this.say(this.encFleeText(a, this.encWho(a, label) + " decides you're trouble and bolts!"));
       // DEER (Steve 2026-10-06): a deer snorts when it bolts — same beat as
       // the white-tail branch above, which only wins the race for stalkers
       // (aware jumps 0.5→1.0 in one turn for the normal player).
@@ -1930,7 +2050,7 @@
       if (ng2 && ng2.d <= 3 && ng2.d > 0) {
         if (tryMove(a.mx + Math.sign(ng2.cx - a.mx), a.my + Math.sign(ng2.cy - a.my))) {
           if (dist <= 5 && Math.random() < 0.4) {
-            this.say(this.encCap(label) + ' is too hungry to fear you — it creeps toward the greens.');
+            this.say(this.encWho(a, label) + ' is too hungry to fear you — it creeps toward the greens.');
           }
         }
       }
@@ -1946,9 +2066,9 @@
       // spamy. Catchable-but-doomed, not stuck.
       a._windedBeats = (a._windedBeats || 0) + 1;
       var _wb = [
-        this.encCap(label) + ' stands spent — sides heaving, head low. It\'s not running any more. Your move.',
-        this.encCap(label) + ' sways where it stopped, head drooping — too blown to run. Yours to take, whenever.',
-        this.encCap(label) + ' drags in one more ragged breath, flanks shuddering. The chase is over. Your move.'
+        this.encWho(a, label) + ' stands spent — sides heaving, head low. It\'s not running any more. Your move.',
+        this.encWho(a, label) + ' sways where it stopped, head drooping — too blown to run. Yours to take, whenever.',
+        this.encWho(a, label) + ' drags in one more ragged breath, flanks shuddering. The chase is over. Your move.'
       ];
       this.say(_wb[(a._windedBeats - 1) % _wb.length]);
       return; // spent. your move.
@@ -1963,7 +2083,7 @@
       // suffix, which this line says itself.
       var rdef = null;
       try { rdef = this.encAnimalDef(a.id); } catch (e) {}
-      this.say(this.encCap(rdef ? this.encDescribeAnimal(rdef) : label) + ' gathers itself — wings half-folded, breast heaving. The window holds.');
+      this.say(this.encWho(a, rdef ? this.encDescribeAnimal(rdef) : label) + ' gathers itself — wings half-folded, breast heaving. The window holds.');
       a.pstate = 'bolt'; a.aware = Math.max(0.4, (a.aware || 0) - 0.3); a.boltedOnce = true;
       return;
     }
@@ -1976,15 +2096,15 @@
       // perception — ungated — and it has its own audio hook (animalPanic,
       // resolved via encAudio — a real synth wins, otherwise bolt+rustle;
       // never silent).
-      if (dist <= 1 && Math.random() < 0.5) {
+      if (react.lash) {
         var panicDmg = { wary: [4, 8], flock: [2, 5], skittish: [1, 3] }[beh] || [2, 4];
         var pd = panicDmg[0] + Math.floor(Math.random() * (panicDmg[1] - panicDmg[0] + 1));
-        try { s.health = Math.max(0, (s.health == null ? 100 : s.health) - pd); } catch (e) {}
+        pd = this.encHurt(pd); // through addHealth: worn gear can turn it
         var panicVerb = beh === 'wary' ? 'lashes out — hooves flashing, a kick that could break ribs'
           : beh === 'flock' ? 'spurs wildly — wings hammering your face, claws raking'
           : beh === 'skittish' ? 'THRASHES — a scream like a stepped-on toy, claws everywhere'
           : 'explodes — teeth and claws and panic';
-        this.say(this.encCap(label) + ' ' + panicVerb + '! (-' + pd + ' HP) Cornered things don\'t surrender. They detonate.');
+        this.say(this.encWho(a, label) + ' ' + panicVerb + '! ' + this.encHp(pd) + ' Cornered things don\'t surrender. They detonate.');
         try { this.encAudio('animalPanic'); } catch (e) {}
         try { this.audioEvent('animalBite'); } catch (e) {}
         return;
@@ -2003,7 +2123,7 @@
         if (!BLOCKS[cell2] || shoveThru) {
           if (shoveThru && !a.shovedOnce) {
             a.shovedOnce = true;
-            this.say(this.encCap(label) + ' shoves PAST you — a blur of panic, hooves and claws raking as it goes.');
+            this.say(this.encWho(a, label) + ' shoves PAST you — a blur of panic, hooves and claws raking as it goes.');
             try { this.encAudio('animalPanic'); } catch (e) {}
           }
           a.mx = nx2; a.my = ny2; dashed++;
@@ -2014,7 +2134,7 @@
         // the next tile, live, not gone. World edge keeps the old vanish.
         if (!this.encAnimalCrossNode(a, ddx, ddy)) {
           this.encReleaseAnimal(a);
-          this.say(this.encCap(label) + ' breaks past everything and is GONE — just torn grass and your hammering heart.');
+          this.say(this.encWho(a, label) + ' breaks past everything and is GONE — just torn grass and your hammering heart.');
         }
         try { this.audioEvent('animalBolt'); } catch (e) {}
         return;
@@ -2027,12 +2147,12 @@
         // turn's story — the chase is back on. (Skipped when the shove line
         // already told it.)
         if (!shovedSaid) {
-          this.say(this.encCap(label) + ' breaks through and runs — the chase is back on!');
+          this.say(this.encWho(a, label) + ' breaks through and runs — the chase is back on!');
           try { this.audioEvent('animalBolt'); } catch (e) {}
         }
       } else {
         // still trapped, still narrated — no silent turns (Steve's rule).
-        this.say(this.encCap(label) + ' wheels, snorting — looking for a way out. There isn\'t one.');
+        this.say(this.encWho(a, label) + ' wheels, snorting — looking for a way out. There isn\'t one.');
         try { this.encAudio('animalPanic'); } catch (e) {}
       }
       return;
@@ -2046,7 +2166,7 @@
         // gather themselves. The regroup turn is your window: still, close,
         // hittable. Distinct from the deer's line and the rabbit's zigzag.
         a.flutterHops = 0; a.pstate = 'regroup';
-        this.say(this.encCap(label) + ' lands hard — wings half-folded, breast heaving. Gathering itself. Your window.');
+        this.say(this.encWho(a, label) + ' lands hard — wings half-folded, breast heaving. Gathering itself. Your window.');
         try { this.audioEvent('animalRustle'); } catch (e) {}
         return;
       }
@@ -2093,7 +2213,7 @@
       a.stamina -= stepCost;
       if (a.stamina <= 0) {
         a.pstate = 'winded';
-        this.say(this.encCap(label) + " is winded — sides heaving, head low. Now's your chance.");
+        this.say(this.encWho(a, label) + " is winded — sides heaving, head low. Now's your chance.");
         try { this.audioEvent('animalPant'); } catch (e) {}
         return;
       }
@@ -2111,7 +2231,7 @@
       var pressedAtEdge = atEdge && distNow <= 1;
       if ((noExit && distNow <= 3) || pressedAtEdge) {
         a.pstate = 'cornered'; a.aware = 1;
-        this.say(this.encCap(label) + ' is TRAPPED — nowhere left to run. It wheels on you, eyes wild. (cornered: it may lash out — or break through)');
+        this.say(this.encWho(a, label) + ' is TRAPPED — nowhere left to run. It wheels on you, eyes wild. (cornered: it may lash out — or break through)');
         try { this.encAudio('animalPanic'); } catch (e) {}
         return;
       }
@@ -2123,11 +2243,11 @@
           if (beh === 'alarmed') {
             // burrow: a legitimate vanish, untouched
             this.encReleaseAnimal(a);
-            this.say(this.encCap(label) + ' pours itself down its burrow — a dark hole in the bank. Gone. The whistle echoes a little longer than the groundhog does.');
+            this.say(this.encWho(a, label) + ' pours itself down its burrow — a dark hole in the bank. Gone. The whistle echoes a little longer than the groundhog does.');
           } else if (!this.encAnimalCrossNode(a)) {
             // world edge: nowhere to cross to — the old melt stands
             this.encReleaseAnimal(a);
-            this.say(this.encCap(label) + ' melts into the treeline. Gone.');
+            this.say(this.encWho(a, label) + ' melts into the treeline. Gone.');
           }
           return;
         }
@@ -2147,7 +2267,7 @@
       } else if (atEdge) {
         this.say(this.encChaseText(a, true));
       } else {
-        this.say(this.encCap(label) + ' wheels, looking for a gap — there isn\'t one.');
+        this.say(this.encWho(a, label) + ' wheels, looking for a gap — there isn\'t one.');
       }
       try { this.audioEvent('animalBolt'); } catch (e) {}
     }
@@ -2186,7 +2306,7 @@
     try { if (this.isNight && this.isNight() && this.nightHuntPractice) this.nightHuntPractice(); } catch (e) {}
     this.animalTurn(); // one quiet reaction
     if (!s.animal) {
-      this.feedback('You take a quiet step — but ' + label + ' was already gone.');
+      this.feedback('You take a quiet step — but ' + this.encWho(a, label, true) + ' was already gone.');
       return true;
     }
     // PRACTICE DEEDS (longsim abilities r5 2026-10-12): stalk — a quiet step
@@ -2215,9 +2335,9 @@
       signNote = ' Disturbed earth underfoot. Something passed here — you can\'t read the rest.';
     }
     if ((s.animal.aware || 0) >= 0.5) {
-      this.feedback("You take a quiet step, low and slow. " + this.encCap(now) + " is watching you now. Careful." + signNote);
+      this.feedback("You take a quiet step, low and slow. " + this.encWho(a, now) + " is watching you now. Careful." + signNote);
     } else {
-      this.feedback("You take a quiet step, low and slow. " + this.encCap(now) + " hasn't noticed." + signNote);
+      this.feedback("You take a quiet step, low and slow. " + this.encWho(a, now) + " hasn't noticed." + signNote);
     }
     return true;
   };
@@ -2226,7 +2346,9 @@
   // The boar charges, the goose retaliates, the bobcat slashes and melts
   // away; the porcupine, skunk, and snake just... stay. Returns true when
   // the encounter ended (caller skips animalTurn).
-  G.encMissReact = function (a, animal) {
+  // answered: the animal has already had its answer to this swing (the close
+  // maul in huntAnimal); it comes on, and does not wound you a second time.
+  G.encMissReact = function (a, animal, answered) {
     var s = this.state.scholar;
     var b = (animal && animal.behavior) || '';
     if (animal && this.encWaterPrey(animal.id)) { this.encHideWaterPrey(a); return false; }
@@ -2241,7 +2363,7 @@
     // out and it comes back up. The crayfish stays grabbable under its rock
     // (strike still allowed); the chub and the frog are unhittable down there.
     if (b === 'aquatic' || b === 'aquatic_ambush' || b === 'aquatic_defensive') {
-      var capH = this.encCap(this.encAnimalLabel(a));
+      var capH = this.encWho(a);
       var hideText = b === 'aquatic'
         ? capH + ' shoots under the rock — gone from sight. The creek is small, though. It\'s still in there.'
         : b === 'aquatic_ambush'
@@ -2255,33 +2377,38 @@
     // BEAR (Steve 2026-10-09): a missed strike doesn't rout a bear — it
     // answers. The fight continues on the bear's terms: mauling damage, and
     // it stays. This is the non-monster monster fight.
+    if (answered && animal && this.isRegionPredator(animal.id)) {
+      a.pstate = 'advancing'; a.aware = 1;
+      this.feedback(this.encWho(a) + ' does not run. It stays on you. This is a fight now.');
+      return false;
+    }
     if (animal && this.isRegionPredator(animal.id)) { // REGIONS: fauna.predators
       var bDmg = 6 + Math.floor(Math.random() * 8);
-      try { s.health = Math.max(0, (s.health == null ? 100 : s.health) - bDmg); } catch (e) {}
+      bDmg = this.encHurt(bDmg); // through addHealth: worn gear can turn it
       a.pstate = 'advancing'; a.aware = 1;
-      this.feedback(this.encCap(this.encAnimalLabel(a)) + ' does not run. It ROARS — the sound goes through your ribs — and comes at you. (-' + bDmg + ' HP) This is a fight now.');
+      this.feedback(this.encWho(a) + ' does not run. It ROARS — the sound goes through your ribs — and comes at you. ' + this.encHp(bDmg) + ' This is a fight now.');
       try { this.audioEvent('animalBite'); } catch (e) {}
       return false; // stays — animalTurn runs, and the bear is still here
     }
-    if (b === 'charger' && Math.random() < 0.6) {
+    if (b === 'charger' && (this.encReactRead(a) || {}).charge) {
       a.pstate = 'charging'; a.aware = 1;
-      this.feedback(this.encCap(this.encAnimalLabel(a)) + ' drops its head and COMES — your miss was the invitation.');
+      this.feedback(this.encWho(a) + ' drops its head and COMES — your miss was the invitation.');
       try { this.audioEvent('animalCharge'); } catch (e) {}
       return false;
     }
     if (b === 'territorial') {
       a.pstate = 'advancing'; a.aware = 1;
       var wd = 4 + Math.floor(Math.random() * 6);
-      try { s.health = Math.max(0, (s.health == null ? 100 : s.health) - wd); } catch (e) {}
-      this.feedback('HONK — your miss enrages it. Wings hammering, beak pinching. (-' + wd + ' HP) It is not leaving.');
+      wd = this.encHurt(wd); // through addHealth: worn gear can turn it
+      this.feedback('HONK — your miss enrages it. Wings hammering, beak pinching. ' + this.encHp(wd) + ' It is not leaving.');
       try { this.audioEvent('animalHonk'); } catch (e) {}
       return false;
     }
     if (b === 'stalker') {
       var cd = 6 + Math.floor(Math.random() * 6);
-      try { s.health = Math.max(0, (s.health == null ? 100 : s.health) - cd); } catch (e) {}
+      cd = this.encHurt(cd); // through addHealth: worn gear can turn it
       this.encReleaseAnimal(a);
-      this.feedback(this.encCap(this.encAnimalLabel(a)) + ' twists aside — claws raking as it goes (-' + cd + ' HP) — and melts into the brush. It hates a fair fight.');
+      this.feedback(this.encWho(a) + ' twists aside — claws raking as it goes ' + this.encHp(cd) + ' — and melts into the brush. It hates a fair fight.');
       try { this.audioEvent('animalYowl'); } catch (e) {}
       return true;
     }
@@ -2317,10 +2444,15 @@
   // meaningless; too-slow = the audit's complaint returns. 5 strikes to
   // cap is one good afternoon. (5) respects the fiction: practice, not
   // pedigree.
-  G.encHuntXPBonus = function (villager) {
+  G.encHuntXPBonus = function (villager, dry) {
     var s = null;
     try { s = this.state.scholar; } catch (e) {}
     if (!s) return 0;
+    if (s.huntXPSeeded == null && dry) { // the read: what the seed would give, changing nothing
+      var hb = false;
+      try { hb = ((villager && (villager.formerOccupation || '')) + '').toLowerCase().indexOf('hunter') !== -1; } catch (e) {}
+      return hb ? Math.min(0.2, 0.04 * 3) : 0;
+    }
     if (s.huntXPSeeded == null) {
       // one-time seed per life: background sets the start, never the ceiling.
       var hunterBack = false;
@@ -2350,22 +2482,50 @@
     var s = this.state.scholar;
     if (!s || s.health > 0 || this.over) return false;
     try { if (this.maybeCheatDeath && this.maybeCheatDeath(undefined, { blow: true })) return true; } catch (e) {}
-    try { this.playerDeath(cause || 'the hunt'); }
-    catch (e2) { try { this.over = true; } catch (e3) {} }
+    this.bearerDies(cause || 'the hunt');
     return true;
   };
 
   // HUNT: the strike. Range-gated, awareness-penalized, three outcomes:
   // kill (it teaches you what it was), near-miss (bolts, heart hammering),
   // clean miss (bolts). No silent failures — every outcome is narrated.
-  G.huntAnimal = function () {
+  // THE STRIKE FROM CAUSES (w13 2026-12-26; Steve 2026-12-17: "Very few
+  // things dice-driven."). encStrike(dry) is the one strike: dry, it changes
+  // nothing and returns what the strike would meet (the odds and why), so the
+  // chip can say it before you act (encStrikeRead, encStrikeBand). Live, the
+  // band decides: a clean shot lands, a sure miss misses, and only a hard
+  // shot (the causes balanced) fills a per-species tally.
+  G.huntAnimal = function () { return this.encStrike(false); };
+  G.encStrikeRead = function () {
+    try { return this.encStrike(true); } catch (e) { console.warn('[hunt] strike read', e); return null; }
+  };
+  // Bands (lead's decision 2026-12-26): odds at or above CLEAN always land,
+  // at or below SURE_MISS never do; between them is a hard shot.
+  var STRIKE_CLEAN = 0.7, STRIKE_SURE_MISS = 0.1;
+  G.encStrikeBand = function (r) {
+    if (!r) return null;
+    if (r.far) return { kind: 'far', word: '' };
+    if (r.bolts) return { kind: 'miss', word: 'it will bolt at your move', why: 'alert' };
+    if (r.cant) return { kind: 'miss', word: 'too big for bare hands', why: 'tool' };
+    if (r.chance == null) return null;
+    if (r.lostGrip) return { kind: 'miss', word: 'it will bite and wrench free', why: 'grip' };
+    if (r.chance >= STRIKE_CLEAN) return { kind: 'clean', word: 'a clean shot' };
+    if (r.chance <= STRIKE_SURE_MISS) {
+      var why = (r.aware || 0) >= 0.5 ? 'alert' : (r.wrongTool || r.unprepared) ? 'tool' : 'skill';
+      return { kind: 'miss', why: why, word: why === 'alert' ? 'it will hear you first' : why === 'tool' ? 'the wrong tool for it' : 'beyond you yet' };
+    }
+    return { kind: 'hard', word: 'a hard shot' };
+  };
+  G.encStrike = function (dry) {
     var s = this.state.scholar;
     var a = s.animal;
     if (!a) return null;
-    if (s.week1) s.week1.hunt++;
-    // night strikes teach the dark too — practice toward night_hunting.
-    try { if (this.isNight && this.isNight() && this.nightHuntPractice) this.nightHuntPractice(); } catch (e) {}
-    try { if (this.gainAbilityXP) this.gainAbilityXP('tracker', 1); } catch (e) {}
+    if (!dry) {
+      if (s.week1) s.week1.hunt++;
+      // night strikes teach the dark too — practice toward night_hunting.
+      try { if (this.isNight && this.isNight() && this.nightHuntPractice) this.nightHuntPractice(); } catch (e) {}
+      try { if (this.gainAbilityXP) this.gainAbilityXP('tracker', 1); } catch (e) {}
+    }
     var px = (s.mx == null ? 4 : s.mx), py = (s.my == null ? 4 : s.my);
     var dist = Math.max(Math.abs(a.mx - px), Math.abs(a.my - py));
     var w = null;
@@ -2377,10 +2537,12 @@
     var wname = (w && w.name) || 'hands';
     wname = String(wname).replace(/^your\s+/i, '');
     if (dist > range && w && w.dry && dist <= (w.dry.range || 1)) {
+      if (dry) return { far: true, dist: dist, range: range };
       this.feedback('No ' + w.dry.ammo + ' for your ' + String(w.dry.name || 'weapon').toLowerCase() + '.');
       return null;
     }
     if (dist > range) {
+      if (dry) return { far: true, dist: dist, range: range };
       this.feedback('Too far. Get closer' + (range > 1 ? ' (your ' + wname + ' reaches ' + range + ')' : '') + '.');
       return null;
     }
@@ -2389,11 +2551,12 @@
     if (!animal) return null;
     var label = this.encAnimalLabel(a);
     // the "dead" opossum: striking it resolves the trick, not the generic loop
-    if (a.pstate === 'playing_dead') return this.encStrikeDeadPossum(a, animal);
+    if (a.pstate === 'playing_dead') return dry ? { possum: true } : this.encStrikeDeadPossum(a, animal);
     // hiding: the chub and the frog are under the water — you can't hit what
     // you can't see. The crayfish is under a rock, still grabbable: reach in.
     var hb0 = (animal.behavior || '');
     if (a.pstate === 'hiding' && (hb0 === 'aquatic' || hb0 === 'aquatic_ambush' || (this.encWaterPrey(a.id) && hb0 !== 'bedding'))) {
+      if (dry) return { hidden: true };
       this.feedback("It's under the water — you can't hit what you can't see. Wait it out, or move on.");
       return true;
     }
@@ -2401,8 +2564,15 @@
     // reaction (food.js preyReaction), then behavior post-bolt. One fiction.
     // A swing is a swing — practice accrues even when it bolts or flops.
     var calmed = a.calm ? Object.assign({}, a) : null; // as it stood before the strike startled it
-    if (this.encStrikeReact(a)) { this.encHuntPracticed('strike'); return true; } // it bolted (or flopped)
-    if (calmed) this.encCalmTaught(calmed);
+    if (dry) {
+      // Would it bolt at the strike? The flinch's own line (food.js preyReaction), on a copy.
+      var flinch = false;
+      try { flinch = !!(this.preyReaction && this.preyReaction(Object.assign({}, a), true)); } catch (e) { console.warn('[hunt] flinch read', e); }
+      if (flinch) return { bolts: true, aware: a.aware || 0, dist: dist };
+    } else {
+      if (this.encStrikeReact(a)) { this.encHuntPracticed('strike'); return true; } // it bolted (or flopped)
+      if (calmed) this.encCalmTaught(calmed);
+    }
     var base = animal.difficulty === 'easy' ? 0.7 : animal.difficulty === 'medium' ? 0.4 : 0.15;
     var plainBase = base;
     try { base = this.modTarget('hunt.find_chance', base); } catch (e) {}
@@ -2413,7 +2583,7 @@
     // a permanent backstory buff — practice-independent, forever. It's
     // gone. Background sets the start, lived experience moves the number
     // (see G.encHuntXPBonus / G.encHuntPracticed above).
-    var practiceBonus = this.encHuntXPBonus(villager);
+    var practiceBonus = this.encHuntXPBonus(villager, dry);
     var wbonus = 0;
     try { wbonus = (w && w.dry) ? 0 : this.weaponBonus() / 100; } catch (e) { console.warn('[encounters] weaponBonus', e); }
     var trackLvl = 0;
@@ -2453,23 +2623,27 @@
     // bonus, consumed here, once. A lined-up shot that lands is narrated
     // clean at the kill below.
     var cleanShotLined = false;
-    try { if (s.cleanShotReady) { cleanShotLined = true; s.cleanShotReady = false; } } catch (e) {}
+    try { if (s.cleanShotReady) { cleanShotLined = true; if (!dry) s.cleanShotReady = false; } } catch (e) {}
     var huntRest = practiceBonus + wbonus + trackBonus + relicHunt + nightHuntBonus + (cleanShotLined ? 0.25 : 0);
     var aimed = function (b, l) { return Math.min(0.95, (b + huntRest) * l * awarePen); };
     var chance = aimed(base, luck), chance0 = chance, faced = null; // faced: it saw you coming, the one cut that is not a share
-    try { if (this.noteToolUse) this.noteToolUse(); } catch (e) {}
-    s.kcal = Math.max(0, s.kcal - 100);
+    if (!dry) {
+      try { if (this.noteToolUse) this.noteToolUse(); } catch (e) {}
+      s.kcal = Math.max(0, s.kcal - 100);
+    }
     // HANDS VS BIG GAME (Steve 2026-10-05): one-shot at range with appropriate
     // damage. Bare hands can't take a deer — the method field says how.
     var unarmedHunt = !w || (w && w.unarmed) || /^hands$/i.test(String(wname));
     if (unarmedHunt) {
       if ((animal.calories || 0) >= 10000) {
+        if (dry) return { cant: true };
         // KNOWLEDGE GATE: never the true name pre-knowledge — the descriptor.
         this.feedback('You can\'t take ' + label + ' with your hands. Bring a bow, a spear — or a trap.');
         return true;
       }
       if ((animal.method || []).indexOf('hands') === -1) {
         chance *= 0.5; // wrong tool for the job
+        var wrongTool = true;
       }
     }
     // METHOD (Steve 2026-10-05): the animal's method field says how it's
@@ -2485,7 +2659,8 @@
         (methods.indexOf('chase') !== -1 && a.pstate === 'winded');
       if (!methodOK) {
         chance *= 0.65;
-        if (!a._methodTold) {
+        wrongTool = true;
+        if (!dry && !a._methodTold) {
           a._methodTold = true;
           var betterWords = [];
           for (var mi = 0; mi < methods.length; mi++) betterWords.push(this.encMethodWords(methods[mi]));
@@ -2506,7 +2681,8 @@
       var anyReady = hmethods.some(function (m) { return self2.encMethodToolReady(m, animal); });
       if (!anyReady && hmethods.length) {
         chance *= 0.4;
-        if (!a._unprepTold) {
+        var unprepared = true;
+        if (!dry && !a._unprepTold) {
           a._unprepTold = true;
           var missing = [];
           for (var ui = 0; ui < hmethods.length; ui++) {
@@ -2524,7 +2700,7 @@
     // from the animal, not a scholar flag).
     if (s.animal && s.animal.sprayed) {
       chance *= 0.35;
-      if (!a._blindTold) {
+      if (!dry && !a._blindTold) {
         a._blindTold = true;
         this.feedback('Your eyes are streaming — you swing at a blur. (sprayed: blinded)');
       }
@@ -2533,20 +2709,22 @@
     // strike itself, not just the approach. Each hook is encounter-scoped
     // (read from the animal, cleared when the encounter ends).
     var hBeh = animal.behavior || '';
-    if (hBeh === 'quilled' && dist <= 1 && range <= 1 && !a.quilledYou) {
+    var dryQuill = dry && hBeh === 'quilled' && dist <= 1 && range <= 1 && !a.quilledYou;
+    if (!dry && hBeh === 'quilled' && dist <= 1 && range <= 1 && !a.quilledYou) {
       // PORCUPINE: grabbing it barehanded = quills, barbed and deep. Ranged
       // strikes are clean — the quills only punish the grab.
       a.quilledYou = true;
       var qDmg = 4 + Math.floor(Math.random() * 5);
-      try { s.health = Math.max(0, (s.health == null ? 100 : s.health) - qDmg); } catch (e) {}
-      this.feedback('Quills — in your hand, barbed and deep. (-' + qDmg + ' HP) Pull them straight out, slow. Every strike this encounter is compromised.');
+      qDmg = this.encHurt(qDmg); // through addHealth: worn gear can turn it
+      this.feedback('Quills — in your hand, barbed and deep. ' + this.encHp(qDmg) + ' Pull them straight out, slow. Every strike this encounter is compromised.');
       try { this.audioEvent('animalQuill'); } catch (e) {}
     }
-    if (a.quilledYou) chance *= 0.5; // quills in your swinging hand
+    if (a.quilledYou || dryQuill) chance *= 0.5; // quills in your swinging hand
     if (hBeh === 'armored' && a.pstate === 'hunkered') chance *= 0.6; // the armor turns the blow — aim under
     if (hBeh === 'territorial' && a.pstate === 'advancing') { faced = [chance]; chance = Math.max(0.05, chance - 0.25); faced.push(chance); } // it sees you coming
     if (hBeh === 'stalker') chance *= 0.6; // it dodges — ambush hunters hate fair fights
     if (hBeh === 'charger' && a.pstate === 'pawing') {
+      if (dry) return { charge: true };
       // BOAR: striking a pawing boar triggers the charge, not a normal
       // strike. It resolves RIGHT NOW (animalTurn) — no free second strike
       // while it's mid-charge. The charge commits and winds it.
@@ -2564,33 +2742,41 @@
     // bite double-dipped: a dist-1 strike could bite (3-8, "Teeth in your
     // hand" — weak fiction for a bear) AND maul AND draw the roar-answer,
     // three damage events on one swing. The maul is the full answer.
+    var lostGrip = false;
     if (dist <= 1 && !this.isRegionPredator(a.id) && hBeh !== 'quilled' && hBeh !== 'bedding') {
       var bBeh = animal.behavior || '';
-      var biteP = bBeh === 'aggressive' ? 0.6 : bBeh === 'defensive' ? 0.6 : bBeh === 'constrictor' ? 0.5 : bBeh === 'plays_dead' ? 0.3 : 0.2;
-      if (Math.random() < biteP) {
+      var grabRead = this.encReactRead(a, { x: px, y: py }) || {};
+      if (dry) lostGrip = !!grabRead.bite && !!unarmedHunt;
+      else if (grabRead.bite) {
         var biteDmg = bBeh === 'aggressive' ? 8 + Math.floor(Math.random() * 8)
           : bBeh === 'defensive' ? 8 + Math.floor(Math.random() * 7)
           : bBeh === 'charger' ? 6 + Math.floor(Math.random() * 7)
           : 3 + Math.floor(Math.random() * 6);
-        try { s.health = Math.max(0, (s.health == null ? 100 : s.health) - biteDmg); } catch (e) {}
-        this.feedback(bBeh === 'defensive'
-          ? 'It strikes! Fangs — ' + biteDmg + ' damage. The head bites after death — cut wide, bury the head.'
+        biteDmg = this.encHurt(biteDmg); // through addHealth: worn gear can turn it
+        // Its own weapon first (animals.json closeDefense), venom only where
+        // its data names one (venom): a porcupine's quills, a javelina's
+        // teeth, never a rattlesnake's fangs.
+        var bDef = this.encAnimalDef(a.id) || {};
+        var bKind = bDef.closeDefense || grabRead.defense || 'bite';
+        this.feedback(bDef.venom && !bDef.closeDefense
+          ? 'It strikes! Fangs — ' + this.encDmg(biteDmg) + '. The venom is in the head — cut wide, bury the head.'
+          : bDef.closeDefense ? this.encCloseHitLine(bKind, this.encDmg(biteDmg))
           : bBeh === 'charger'
-          ? 'It catches you with a tusk — ' + biteDmg + ' damage. Boars don\'t bite, they slash.'
+          ? 'It catches you with a tusk — ' + this.encDmg(biteDmg) + '. Boars don\'t bite, they slash.'
           : bBeh === 'constrictor'
-          ? 'It whips around and bites — ' + biteDmg + ' damage. Teeth, no venom. The insult is worse than the wound.'
-          : 'It bites! Teeth in your hand — ' + biteDmg + ' damage. Wild things have teeth.');
-        if (bBeh === 'defensive') {
+          ? 'It whips around and bites — ' + this.encDmg(biteDmg) + '. Teeth, no venom. The insult is worse than the wound.'
+          : this.encCloseHitLine(bKind, this.encDmg(biteDmg)));
+        if (bDef.venom) {
           // RATTLESNAKE: fangs, not teeth. The venom is in.
           // VENOM VIA ENGINE (break-it disease 2026-10-10): was a direct
           // s.poisons mirror push — phantom poison, no tick, never expired,
           // purify cured nothing. Routed through applyStatus like every
           // other status application.
-          try { this.applyStatus('scholar', 'poison', { name: 'rattlesnake venom', source: 'the rattlesnake' }); } catch (e) {}
-          this.feedback('(poisoned — rattlesnake venom. Find an antidote.)');
+          try { this.applyStatus('scholar', 'poison', { name: bDef.venom, source: 'the ' + String(bDef.name || a.id).toLowerCase() }); } catch (e) { console.warn('[hunt] venom', e); }
+          this.feedback('(poisoned — ' + bDef.venom + '. Find an antidote.)');
         }
         try { this.audioEvent('animalBite'); } catch (e) {}
-        if (Math.random() < 0.3) {
+        if (unarmedHunt) { // bitten barehanded, the hand lets go; a weapon holds on
           this.feedback('You fumble — it wriggles free!');
           // TURN HYGIENE (Steve 2026-10-08): one animalTurn per miss, like
           // every other miss path (near-miss, clean miss). The old code ran
@@ -2613,34 +2799,44 @@
     // 8-17 maul per encounter, then free close-range knife strikes at FULL
     // kill chance (the x0.4 penalty lived inside the same one-shot block).
     // Canon (docs/BEAR.md) is present-tense: "at range <= 2 the bear mauls".
+    var mauled = false; // the maul is the answer to this swing: a miss is not answered twice
     if (this.isRegionPredator(a.id) && dist <= 2) { // REGIONS: the land's apex predator mauls
+      mauled = true;
       var maulMethod = 'hands';
       try { maulMethod = this.encWeaponMethod(); } catch (e) {}
       var maulDmg = 8 + Math.floor(Math.random() * 10);
       if (maulMethod === 'spear') maulDmg = Math.ceil(maulDmg / 2);
-      try { s.health = Math.max(0, (s.health == null ? 100 : s.health) - maulDmg); } catch (e) {}
+      if (!dry) maulDmg = this.encHurt(maulDmg); // through addHealth: worn gear can turn it; a dry read hurts no one
       // REGIONS (lane D 2026-11-15): the maul names the land's own predator.
       // It said "The bear" everywhere, tiger and jaguar included.
       var maulWho = 'It';
-      try { maulWho = this.encCap(this.encAnimalLabel(a)); } catch (e) { console.warn('[maul] label', e); }
+      try { maulWho = this.encWho(a); } catch (e) { console.warn('[maul] label', e); }
       var maulMass = /bear/.test(String(a.id || '')) ? 'four hundred pounds' : 'all that weight';
-      this.feedback(maulMethod === 'bow'
-        ? 'It closes the distance before your shot lands — claws rake across your arm as you loose. (-' + maulDmg + ' HP) Too close for a bow.'
+      if (!dry) this.feedback(maulMethod === 'bow'
+        ? 'It closes the distance before your shot lands — claws rake across your arm as you loose. ' + this.encHp(maulDmg) + ' Too close for a bow.'
         : maulMethod === 'spear'
-        ? maulWho + ' is ON you — you set the spear and it takes the point, but ' + maulMass + ' does not stop politely. Claws find you anyway. (-' + maulDmg + ' HP)'
-        : maulWho + ' is ON you — no reach, no plan, just claws and teeth and ' + maulMass + ' of NO. (-' + maulDmg + ' HP)');
-      try { this.audioEvent('animalBite'); } catch (e) {}
+        ? maulWho + ' is ON you — you set the spear and it takes the point, but ' + maulMass + ' does not stop politely. Claws find you anyway. ' + this.encHp(maulDmg) + ''
+        : maulWho + ' is ON you — no reach, no plan, just claws and teeth and ' + maulMass + ' of NO. ' + this.encHp(maulDmg) + '');
+      if (!dry) try { this.audioEvent('animalBite'); } catch (e) {}
       chance *= (maulMethod === 'bow' ? 0.85 : maulMethod === 'spear' ? 0.6 : 0.4);
     }
-    var roll = Math.random();
-    // LUCK INSTRUMENTATION (rogue P0-6): record the honest hunt roll. The
-    // near-miss band below reuses this same roll — one roll, one record.
-    try { this.luckRoll('hunt', chance, roll < chance); } catch (e) {}
-    if (roll < chance) {
-      // The same throw, the same animal, without what was given them: was it still theirs?
+    var strikeOut = { chance: chance, aware: a.aware || 0, dist: dist, wrongTool: !!wrongTool, unprepared: !!unprepared, lostGrip: lostGrip, unarmed: !!unarmedHunt };
+    if (dry) return strikeOut;
+    // The band decides (encStrikeBand): a clean shot lands, a sure miss
+    // misses; only a hard shot fills the per-species tally.
+    var band = this.encStrikeBand(strikeOut);
+    var T0 = ((this.state.causeTally || {}).hunt || {})[a.id];
+    var tallyBefore = T0 == null ? 0.5 : T0;
+    var landed = band.kind === 'clean' ? true : band.kind === 'miss' ? false : this.tallyCause('hunt', a.id, chance);
+    // A strike at these odds, with the tally as it stood: would it have landed?
+    var decide = function (c) { return c >= STRIKE_CLEAN ? true : c <= STRIKE_SURE_MISS ? false : tallyBefore + c >= 1 - 1e-9; };
+    // LUCK INSTRUMENTATION (rogue P0-6): the strike's odds and whether it landed.
+    try { this.luckRoll('hunt', chance, landed); } catch (e) {}
+    if (landed) {
+      // The same strike, the same animal, without what was given them: was it still theirs?
       var had = function (b, l) {
         var c = aimed(b, l);
-        return roll < (faced ? Math.max(0.05, c * faced[0] / chance0 - 0.25) * chance / faced[1] : c * chance / chance0);
+        return decide(faced ? Math.max(0.05, c * faced[0] / chance0 - 0.25) * chance / faced[1] : c * chance / chance0);
       };
       if (nightEyes && this.giftTaught && !had(base - nightEyes, luck)) this.giftTaught('player', 'night_eyes', 'hunt', 'food');
       if (this.giftWorked) this.giftWorked('player', 'hunt', [['hunt.find_chance', plainBase, function (x) { return had(x, luck); }], ['luck.global', 1, function (x) { return had(base, x); }]]);
@@ -2674,10 +2870,10 @@
       try { if (this.noteDeed) this.noteDeed('hunting'); } catch (eT) { console.warn('[tracks] hunt deed', eT); }
       if (charsMeat) {
         var charredKcal = Math.round(kcal * 0.1);
-        try { s.inventory.push(this.foodCarcass(animal, charredKcal, s.day, 'charred')); } catch (e) {}
+        try { this.landKill(this.foodCarcass(animal, charredKcal, s.day, 'charred'), animal); } catch (e) {}
         this.feedback('The beam takes it apart. Charred remains — about ' + charredKcal + ' kcal of edible bits. Energy weapons don\'t hunt, they unmake.');
       } else {
-        try { s.inventory.push(this.foodCarcass(animal, kcal, s.day, 'hunted')); } catch (e) {}
+        try { this.landKill(this.foodCarcass(animal, kcal, s.day, 'hunted'), animal); } catch (e) {}
         this.feedback('Got it — ' + animal.name + '! ' + this.encKillLine(animal, kcal));
         // CLEAN SHOT (hunter wiring 2026-10-07): the lined-up shot landed —
         // say so. No suffering was the promise; the kill line above already
@@ -2689,8 +2885,8 @@
       // CRAYFISH: the tiny boxer gets a pinch in on the way into the bag.
       if ((animal.behavior || '') === 'aquatic_defensive' && !charsMeat && Math.random() < 0.3) {
         var pinchDmg = 2 + Math.floor(Math.random() * 3);
-        try { s.health = Math.max(0, (s.health == null ? 100 : s.health) - pinchDmg); } catch (e) {}
-        this.feedback('Got it — but the tiny boxer gets a pinch in first. (-' + pinchDmg + ' HP) Grab it right behind the claws next time.');
+        pinchDmg = this.encHurt(pinchDmg); // through addHealth: worn gear can turn it
+        this.feedback('Got it — but the tiny boxer gets a pinch in first. ' + this.encHp(pinchDmg) + ' Grab it right behind the claws next time.');
         try { this.audioEvent('animalPinch'); } catch (e) {}
       }
       try {
@@ -2705,12 +2901,12 @@
       // It stays where it is, a little warier, and you get one more shot.
       a._silentShotUsed = true;
       a.aware = Math.min(1, (a.aware || 0) + 0.2);
-      this.feedback('Missed. The ' + wname + ' made no sound: ' + label + ' lifts its head, finds nothing, and stays. One more shot before it works out where you are. (-100 kcal)');
+      this.feedback('Missed. The ' + wname + ' made no sound: ' + this.encWho(a, label, true) + ' lifts its head, finds nothing, and stays. One more shot before it works out where you are. (-100 kcal)');
       this.encHuntPracticed('strike');
       this.encScholarDeathGate('the ' + (animal.name || 'hunt'));
       return true;
     }
-    if (roll < chance + 0.15) {
+    if (band.kind === 'hard' && tallyBefore + chance >= 0.85) {
       // near-miss: drama, not failure. It bolts — heart hammering. (Unless
       // it's one of the animals that doesn't bolt — encMissReact owns that.)
       // (Verb agreement: "your hands hiss" vs "your bow hisses" can't both
@@ -2718,12 +2914,12 @@
       // SLOW (Steve 2026-10-07): a turtle doesn't "jink" — it was never
       // moving. The shame is the drama.
       var nmText = (animal.behavior === 'slow')
-        ? 'Not even close — ' + label + ' doesn\'t jink. It doesn\'t move at all. You miss with your ' + wname + ' anyway. A stationary turtle. Feel the shame.'
-        : 'So close — ' + label + ' jinks at the last breath. You miss with your ' + wname + '.';
+        ? 'Not even close — ' + this.encWho(a, label, true) + ' doesn\'t jink. It doesn\'t move at all. You miss with your ' + wname + ' anyway. A stationary turtle. Feel the shame.'
+        : 'So close — ' + this.encWho(a, label, true) + ' jinks at the last breath. You miss with your ' + wname + '.';
       this.feedback(nmText);
       try { this.audioEvent('animalBolt'); } catch (e) {}
       this.encHuntPracticed('strike'); // a near-miss still teaches
-      var nmEnded = this.encMissReact(a, animal);
+      var nmEnded = this.encMissReact(a, animal, mauled);
       if (!nmEnded) this.animalTurn();
       this.encScholarDeathGate('the ' + (animal.name || 'hunt'));
       return true;
@@ -2733,16 +2929,17 @@
     // animals vanish under the water (they hide, they don't bolt — encMissReact).
     // SLOW (Steve 2026-10-07): the old text said "bolts" — the huntText says
     // it doesn't flee. encSlowMissVerb owns the per-animal truth.
-    var missVerb = this.encNeverBolt(mBeh) ? ' doesn\'t even flinch. (-100 kcal)'
+    var missVerb = this.isRegionPredator(a.id) ? ' is still there. (-100 kcal)'
+      : this.encNeverBolt(mBeh) ? ' doesn\'t even flinch. (-100 kcal)'
       : (mBeh === 'aquatic' || mBeh === 'aquatic_ambush' || mBeh === 'aquatic_defensive')
       ? ' vanishes under the water — still in there, not gone. (-100 kcal)'
       : (mBeh === 'slow')
       ? this.encSlowMissVerb(a)
       : ' bolts. (-100 kcal)';
-    this.feedback('Missed! ' + this.encCap(label) + missVerb);
+    this.feedback('Missed! ' + this.encWho(a, label) + missVerb);
     try { this.audioEvent('animalBolt'); } catch (e) {}
     this.encHuntPracticed('strike'); // a clean miss still teaches
-    var mEnded = this.encMissReact(a, animal);
+    var mEnded = this.encMissReact(a, animal, mauled);
     if (!mEnded) this.animalTurn();
     this.encScholarDeathGate('the ' + (animal.name || 'hunt'));
     return true;
@@ -2767,7 +2964,7 @@
   //    engine already treats 'hostile' as an enemy (targeting, damage).
   // 3. tbAlienTurn(m) — the hostile fighter's bespoke turn: intercepted in
   //    tbMonsterTurn (browser async path) and lazily in tbHostileTurn inside
-  //    startAlienCombat (node/sync path via party.js's tbAdvance, which
+  //    startAlienCombat (through tbTakeTurn, which
   //    would otherwise run the betrayal AI on an alien). Chain-safe. The
   //    monster pipeline (needs m.mdef) and the betrayal pipeline
   //    (begging/yielding villagers) never see a person. Windup → heavy
@@ -2945,7 +3142,7 @@
     // turns until the player's turn lands (no "Not your turn" soft-lock).
     this.tbfight.turnIdx = -1;
     try { this.tbBeginTurn(); } catch (e) {}
-    try { if (!this.tbIsPlayerTurn()) this.tbAdvance(); } catch (e) {}
+    if (!this.tbIsPlayerTurn()) this.tbGo();
     return this.tbfight;
   };
 
@@ -2966,8 +3163,7 @@
     // tick at the turn's start. This turn used to read none of it: a stun
     // never cost a stranger anything and never wore off (seed 9641 stood a
     // stranger "stunned" for 200 rounds while it walked and fired).
-    if ((m.stunned || 0) > 0) {
-      m.stunned -= 1;
+    if (this.seSpend(m, 'stunned')) {
       if (!f._stunAnnounced || !f._stunAnnounced[m.key]) {
         this.say(mName + ' reels, stunned, and loses the turn.');
         (f._stunAnnounced = f._stunAnnounced || {})[m.key] = true;
@@ -2978,10 +3174,12 @@
     try { if (typeof this.seTickFighter === 'function' && this.seTickFighter(m)) return; } catch (eSt) { console.warn('[alien] status tick', eSt); }
     if (!m.alive || f.over || (m.hp || 0) <= 0) { endTurn(); return; }
 
+    // The shot they opened with was this turn (alienPlayers.js strangerFight).
+    if (m.openingSpent) { delete m.openingSpent; endTurn(); return; }
+
     // 0. CAUGHT UNAWARE (strangerFight from cover or unseen): they spend
     // their first turn finding you.
-    if (m.hesitate > 0) {
-      m.hesitate -= 1;
+    if (this.seSpend(m, 'hesitate')) {
       // A look held them (alienPlayers.js apStareDown), or they never saw you come.
       if (m._stareWait) { this.say(mName + ' does not take their eyes off ' + m._stareWait + '.'); m._stareWait = null; }
       else this.say(mName + ' turns, looking for where you came from.');
@@ -3002,11 +3200,17 @@
       }
     } catch (e) {}
 
+    // 1b. WHAT THEIR GEAR SHOWED LAST TURN lands now (minds.js apGearLands):
+    // the net, the cuffs, the closed square. It costs them nothing.
+    try { if (typeof this.apGearLands === 'function') this.apGearLands(m); }
+    catch (eG) { console.warn('[alien] gear lands', eG); m.telegraph = null; }
+
     // 2. PENDING HEAVY resolves: burst radius 1 around the declared tile.
     // The grid highlight was the warning; being elsewhere was the answer.
     if (m.telegraph && m.telegraph.kind === 'apHeavy') {
       var tg = m.telegraph;
       m.telegraph = null;
+      var scream = typeof this.apHasGear === 'function' && this.apHasGear(m, 'scream_amp');
       var cx = (tg.aim && tg.aim.x != null) ? tg.aim.x : m.mx;
       var cy = (tg.aim && tg.aim.y != null) ? tg.aim.y : m.my;
       var hit = [];
@@ -3019,15 +3223,23 @@
         if (Math.max(Math.abs(o.mx - cx), Math.abs(o.my - cy)) <= 1) hit.push(o);
       }
       if (!hit.length) {
-        this.say(mName + "'s heavy strike lands on empty ground — dirt fountains where you stood.");
+        this.say(scream ? mName + ' SCREAMS, and there is nobody in it. Leaves come off the trees.'
+          : mName + "'s heavy strike lands on empty ground — dirt fountains where you stood.");
       } else {
-        this.say(mName + ' brings the heavy strike DOWN — the ground erupts.');
+        this.say(scream ? mName + ' SCREAMS. The air breaks where you stand.' : mName + ' brings the heavy strike DOWN — the ground erupts.');
       }
       var dmg = tg.dmg || 18;
       for (var h = 0; h < hit.length; h++) {
+        // Nearly down by the time it falls: they turn it aside (minds.js apSpares).
+        var spared = typeof this.apSpares === 'function' ? this.apSpares(m, hit[h]) : '';
+        if (spared) { this.say(spared); continue; }
         // PIERCE (brawler break-it 2026-10-10): pass the attacker's key so
         // the armor-pierce hook in tbDamage can read mdef.pierce.
-        this.tbDamage(hit[h].key, dmg, mName + "'s heavy strike", m.key);
+        this.tbDamage(hit[h].key, dmg, mName + (scream ? "'s scream" : "'s heavy strike"), m.key);
+        // THE SCREAM AMPLIFIER (minds.js apThrowBack): whoever it finds goes back a square.
+        if (scream && !f.over && this.apThrowBack(m, hit[h])) {
+          this.say((hit[h].kind === 'player' ? 'It throws you' : 'It throws ' + hit[h].name) + ' back a step.');
+        }
       }
       try { this.drama('alienHeavyHit', cx, cy); } catch (e) {}
       m.apSpent = 1; // recovery: the strike took it out of them
@@ -3102,20 +3314,45 @@
     // 6. HEAVY STRIKE declare (every 3rd turn, in range): windup 1, burst 1.
     // The grid IS the telegraph — highlighted cells, audio cue, legible.
     m.apTurns = (m.apTurns || 0) + 1;
-    if (m.apTurns % 3 === 0 && dist <= 3 && !(m.apSpent > 0)) {
+    // Their gear may show something in the place of a wind-up (minds.js
+    // apGearShows); the plain blow is still theirs this turn.
+    var gear = false;
+    try { gear = typeof this.apGearShows === 'function' && this.apGearShows(m, t); if (gear) this.tbRefreshTelegraphUI(); }
+    catch (eG2) { console.warn('[alien] gear shows', eG2); }
+    // Nobody whose feet they hold is also aimed at in the same breath.
+    if (m._apHeld && m._apHeld[t.key]) gear = true;
+    // One they would spare is not wound up at (minds.js apSpares): the plain
+    // blow below checks itself, and says so.
+    var spares = typeof this.apSpares === 'function' && !!this.apSpares(m, t);
+    if (!gear && !spares && m.apTurns % 3 === 0 && dist <= 3 && !(m.apSpent > 0)) {
       var cells = [];
+      // THE SCANNER reads the way they walk (minds.js apStrideOf): marked
+      // where the next step goes, not where they stand.
+      var at = (typeof this.apStrideOf === 'function' && this.apStrideOf(m, t)) || null;
+      var hx = at ? at.x : t.mx, hy = at ? at.y : t.my;
+      var amp = typeof this.apHasGear === 'function' && this.apHasGear(m, 'scream_amp');
       for (var dx = -1; dx <= 1; dx++) for (var dy = -1; dy <= 1; dy++) {
-        var gx = t.mx + dx, gy = t.my + dy;
+        var gx = hx + dx, gy = hy + dy;
         if (gx >= 0 && gx <= this.tbGridMax() && gy >= 0 && gy <= this.tbGridMax()) cells.push({ cx: gx, cy: gy });
       }
       var heavy = Math.round((m.heavyDmg || 18) * (m._enraged ? 1.5 : 1));
-      m.telegraph = { kind: 'apHeavy', cells: cells, dmg: heavy, aim: { x: t.mx, y: t.my }, attackName: 'heavy strike', turnsLeft: 1 };
-      this.say('⚠ ' + mName + ' plants their feet — HEAVY STRIKE winding up. The marked ground is about to erupt. MOVE.');
+      if (typeof this.apHeldBack === 'function') heavy = this.apHeldBack(m, heavy);
+      m.telegraph = { kind: 'apHeavy', cells: cells, dmg: heavy, aim: { x: hx, y: hy }, attackName: amp ? 'the scream' : 'heavy strike', turnsLeft: 1 };
+      if (amp || at) { // what is different about it can be seen
+        m.telegraph.seen = true; m.telegraph.aimKey = t.key;
+        var whose = t.kind === 'player' ? 'you' : t.name;
+        m.telegraph.tell = amp ? 'One long breath in. The scream goes where ' + (t.kind === 'player' ? 'you stand' : t.name + ' stands') + ', and throws whoever it finds.'
+          : 'Feet planted, aimed one step ahead of ' + whose + '. Back the way you came is clear of it.';
+      }
+      if (amp) this.say('⚠ ' + mName + ' draws a breath that goes on too long. The marked ground is where the SCREAM goes, and it throws whoever it finds. MOVE.');
+      else if (at) this.say('⚠ ' + mName + ' has been counting ' + (t.kind === 'player' ? 'your' : t.name + "'s") + ' steps, and plants their feet. HEAVY STRIKE, marked where the next step goes. Back the way you came is clear of it.');
+      else this.say('⚠ ' + mName + ' plants their feet — HEAVY STRIKE winding up. The marked ground is about to erupt. MOVE.');
       try {
         this.warnCells(cells, 1);
         this.audioEvent('telegraph', { urgency: 1, pattern: 'burst' });
         this.tbRefreshTelegraphUI();
       } catch (e) {}
+      this.apGearNotes && this.apGearNotes(m);
       endTurn();
       return;
     }
@@ -3129,7 +3366,7 @@
     // opening turn either: the old post-player-action beam could never fire
     // before the player's first move, and a 90-110% max-HP beam with zero
     // counterplay on turn zero is not a fight, it's an execution.
-    if (!(m.apSpent > 0) && (m.apTurns || 0) > 1) {
+    if (!gear && !(m.apSpent > 0) && (m.apTurns || 0) > 1) {
       try {
         if (typeof this.apMaybeBeamAttack === 'function' && this.apMaybeBeamAttack(m, t)) {
           try { this.tbRefreshTelegraphUI(); } catch (e6b) {}
@@ -3142,7 +3379,7 @@
     // carries are used — free steps, then at most one scored move that
     // takes the turn, by the persona's own preferences. Not while
     // recovering from a heavy strike.
-    if (!(m.apSpent > 0)) {
+    if (!gear && !(m.apSpent > 0)) {
       try {
         var _kit = (typeof this.apKitTurn === 'function') ? this.apKitTurn(m, t) : null;
         if (_kit && _kit.consumed) { try { this.tbRefreshTelegraphUI(); } catch (e6c) { console.warn('[minds] refresh', e6c); } endTurn(); return; }
@@ -3203,7 +3440,7 @@
         try {
           var _dreadSrc = "the stranger's dread projector";
           if (this.apKnowsAlien && this.apKnowsAlien('countess_sable')) _dreadSrc = "Sable's dread projector";
-          this.applyStatus(t, 'fear', { chance: 1, source: _dreadSrc });
+          this.applyStatus(t, 'fear', { chance: 1, source: _dreadSrc, by: m.key });
         } catch (e4t) {}
       }
       try { this.audioEvent('meleeHit'); } catch (e) {}
@@ -3211,15 +3448,14 @@
       this.say(mName + ' closes in, patient and unhurried.');
     }
     if (m.apSpent > 0) m.apSpent -= 1; // recovery spent at end of the turn
+    try { if (typeof this.apGearNotes === 'function') this.apGearNotes(m); } catch (eG3) { console.warn('[alien] gear notes', eG3); }
     endTurn();
   };
 
   // Intercept: hostile person-fighters take the bespoke turn.
-  // tbMonsterTurn covers the browser's stepped tbAdvanceAsync, which calls it
-  // directly for every non-player fighter. (The monster pipeline needs
-  // m.mdef — a person has none, so it must never reach the generic turn.)
-  // The node/sync path (party.js's tbAdvance) routes kind:'hostile' to
-  // tbHostileTurn instead — that intercept is installed LAZILY inside
+  // Every loop asks tbTakeTurn, which sends a stranger here. (The monster
+  // pipeline needs m.mdef — a person has none, so it must never reach the
+  // generic turn.) tbHostileTurn is intercepted too, LAZILY, inside
   // startAlienCombat below, because party.js Object.assigns tbHostileTurn
   // AFTER encounters.js loads and would silently replace a load-time wrap.
   var _tbMonsterTurn = G.tbMonsterTurn;
@@ -3244,6 +3480,7 @@
         var hostiles = (f.fighters || []).filter(function (x) { return x.kind === 'hostile' && x.alienPid; });
         if (hostiles.length) {
           var alive = hostiles.filter(function (x) { return x.alive && !x.fled; });
+          if (typeof this.apUnfile === 'function') this.apUnfile();
           var p = this.tbFighter ? this.tbFighter('p') : null;
           // The bearer down is one rule for every fight (game.js): their own
           // refusals, then a friend's Lifeline, and the dead have lost even if

@@ -72,6 +72,28 @@ One save of a day-120 run (1.93M characters), four in a row, in milliseconds:
 The machine was busy, so these are rough. The save after a press waits twenty
 times what the last one cost.
 
+## A fight closed and continued
+
+The enemy's turns were already sound: closed at every timer step of the enemy
+phase in 13 kinds of fight, no turn was lost or taken twice and no blow
+differed. The fight itself was not. The save named which of its fields to keep,
+and the rest came back fresh. On the code before: a titan you ran from after
+Continue was gone from the world, Ember Heart saved you twice in one fight, a
+duel to the yield lost its terms, and asking whether you stand in the
+Moderator's ground threw an error.
+
+Everything the fight holds is kept now, except a short list. Size, on the
+day-120 run with a prepared titan fight of 40 people after 16 rounds: 1,966,277
+characters before, 1,967,962 after.
+
+A fight saved by the older game opens and goes on. Rally, the war cry, the Iron
+Warden's step in, Scar Tissue, Ember Heart and the keepsake actions are taken
+as used in it. A titan in it still leaves the world if you run, and a duel in it
+has no terms: that was never written down.
+
+`test-continue-enemy-turn.js`; the `left-on-enemy-turn-*` scenes close a real
+page on an enemy's turn, by its own leaving save, and press Continue by touch.
+
 ## Proof
 
 - `scripts/godpath/test-earlier-save.js` (quick): corrupt, cut and empty saves; a
@@ -87,3 +109,19 @@ times what the last one cost.
   standing on top.
 
 Not checked: a real phone, and a run past day 124.
+
+## The copy in the larger store
+
+The copy now goes to IndexedDB, after the save is written; the save has not
+moved. The rules are in `docs/TIME-SETTLEMENT.md`, "The save before this one".
+
+- `test-far-copy.js`, a fresh process for each reload: the store works, is
+  missing, refuses, is full, or never answers; the app is closed before the copy
+  finishes, the first time and later; the run ends before, during and after; a
+  new run begins beside a damaged one.
+- In Chromium (`far-copy`, `far-copy-refused`): the page was reloaded in the same
+  moment as two saves, at ten different days. Each time the save and a whole copy
+  were there. After the run's end the store held nothing.
+
+Not checked: an iPhone. Whether Safari keeps this store as long as the save, and
+how much it allows, needs a real one.

@@ -319,6 +319,10 @@
   // its honest answer buttons. (parity 2026-10-10: these beats were
   // engine-only — the narration staged them but the player had no buttons.
   // Everything built must be reachable.)
+  // how long a neighbour waits at the fire, by the rule that closes the card (villageAgency.js fireWaitSays)
+  function fireWaits(openDay, who) {
+    try { const s = Game.fireWaitSays ? Game.fireWaitSays(openDay, who) : ''; return s ? ' ' + esc(s) : ''; } catch (e) { console.warn('[beats] wait words', e); return ''; }
+  }
   function beatsRowHTML() {
     const out = [];
     try {
@@ -358,7 +362,7 @@
       if (pb) {
         let vnm = 'their fire';
         try { const v = Game._otherVillage ? Game._otherVillage(pb.villageId) : null; if (v && v.name) vnm = v.name; } catch (e) {}
-        out.push(`<div class="statrow beat-open">🥣 <b>${esc(pb.speaker || 'A speaker')}</b> of ${esc(vnm)} begs food (~${(pb.amount || 1500).toLocaleString()} kcal). <button class="btn sm" data-beat="beg:give">Give it</button> <button class="btn sm ghost" data-beat="beg:refuse">Refuse</button>${challengeBeatBtns('beg', 'beg')}</div>`);
+        out.push(`<div class="statrow beat-open">🥣 <b>${esc(pb.speaker || 'A speaker')}</b> of ${esc(vnm)} begs food (~${(pb.amount || 1500).toLocaleString()} kcal).${fireWaits(pb.day)} <button class="btn sm" data-beat="beg:give">Give it</button> <button class="btn sm ghost" data-beat="beg:refuse">Refuse</button>${challengeBeatBtns('beg', 'beg')}</div>`);
       }
       // THE LONG WAY HOME (2026-10-15): a foreign village on the road holds
       // its mood-gated actions open as a beat — trade / rest / fight / walk
@@ -394,7 +398,9 @@
         const mootBtn = (!pp.vote && !pp.awaitingPlayerVote) ? `<button class="btn sm" data-beat="pet:moot:${pp.id}">Call a moot</button>` : '';
         const voteBtns = pp.awaitingPlayerVote ? `<button class="btn sm" data-beat="pet:vote:accept:${pp.id}">Vote: take them in</button> <button class="btn sm ghost" data-beat="pet:vote:reject:${pp.id}">Vote: turn away</button>${challengeBeatBtns('petition', 'pet:vote', ':' + pp.id)}` : '';
         const doorBtn = (!pp.vote && !pp.awaitingPlayerVote) ? `<button class="btn sm ghost" data-beat="pet:vote:reject:${pp.id}">Turn them away at the fire</button>` : '';
-        out.push(`<div class="statrow beat-open">🌒 <b>Petitioners at your fire:</b> ${esc(names)}${pp.cause ? ` (${esc(pp.cause)})` : ''}.<br>${qbtns} ${mootBtn} ${voteBtns} ${doorBtn}</div>`);
+        let food = '';
+        try { food = Game.petitionFoodWords ? ' ' + Game.petitionFoodWords(pp).text : ''; } catch (e) { console.warn('[app] petition food', e && e.message); }
+        out.push(`<div class="statrow beat-open">🌒 <b>Petitioners at your fire:</b> ${esc(names)}${pp.cause ? ` (${esc(pp.cause)})` : ''}.${esc(food)}<br>${qbtns} ${mootBtn} ${voteBtns} ${doorBtn}</div>`);
       }
       let ac = null;
       try { ac = Game.aidCrisis ? Game.aidCrisis() : null; } catch (e) {}
@@ -480,17 +486,17 @@
       if (pao) {
         let vnm = 'their fire';
         try { const v = Game._otherVillage ? Game._otherVillage(pao.villageId) : null; if (v && v.name) vnm = v.name; } catch (e) {}
-        out.push(`<div class="statrow beat-open">🎁 <b>${esc(pao.face || 'Someone')}</b> of ${esc(vnm)} offers ${esc(pao.kind)} (~${(pao.amount || 0).toLocaleString()} kcal, no tribute). <button class="btn sm" data-beat="aidoffer:accept">Accept</button> <button class="btn sm ghost" data-beat="aidoffer:refuse">Refuse (pride)</button></div>`);
+        out.push(`<div class="statrow beat-open">🎁 <b>${esc(pao.face || 'Someone')}</b> of ${esc(vnm)} offers ${esc(pao.kind)} (~${(pao.amount || 0).toLocaleString()} kcal, no tribute).${fireWaits(pao.offerDay)} <button class="btn sm" data-beat="aidoffer:accept">Accept</button> <button class="btn sm ghost" data-beat="aidoffer:refuse">Refuse (pride)</button></div>`);
       }
       const pab = st.pendingAidBeg;
       if (pab) {
         let vnm = 'their fire';
         try { const v = Game._otherVillage ? Game._otherVillage(pab.villageId) : null; if (v && v.name) vnm = v.name; } catch (e) {}
-        out.push(`<div class="statrow beat-open">🥣 <b>${esc(pab.face || 'Someone')}</b> of ${esc(vnm)} begs food (~${(pab.amount || 0).toLocaleString()} kcal). <button class="btn sm" data-beat="aidbeg:give">Give it</button> <button class="btn sm ghost" data-beat="aidbeg:refuse">Refuse</button></div>`);
+        out.push(`<div class="statrow beat-open">🥣 <b>${esc(pab.face || 'Someone')}</b> of ${esc(vnm)} begs food (~${(pab.amount || 0).toLocaleString()} kcal).${fireWaits(pab.begDay)} <button class="btn sm" data-beat="aidbeg:give">Give it</button> <button class="btn sm ghost" data-beat="aidbeg:refuse">Refuse</button></div>`);
       }
       const psf = st.pendingSystemFavor;
       if (psf) {
-        out.push(`<div class="statrow beat-open">🔔 <b>The System collects its favor:</b> ${(psf.demandKcal || 1500).toLocaleString()} kcal of tribute. <button class="btn sm" data-beat="fav:pay">Pay it</button> <button class="btn sm ghost" data-beat="fav:refuse">Refuse</button></div>`);
+        out.push(`<div class="statrow beat-open">🔔 <b>The System collects its favor:</b> ${(psf.demandKcal || 1500).toLocaleString()} kcal of tribute.${psf.waitsForAnswer ? fireWaits(psf.heard == null ? null : psf.heard, 'It') : ''} <button class="btn sm" data-beat="fav:pay">Pay it</button> <button class="btn sm ghost" data-beat="fav:refuse">Refuse</button></div>`);
       }
       const aidOut = (st.aidOut || []).concat(st.aidInbound || []);
       if (aidOut.length) {
@@ -841,7 +847,14 @@
       <div id="build-notes" style="display:none;max-width:340px;margin:0 auto"></div>`;
     // UI taps are covered by the global Game.uiBlip() capture listener (boot).
     document.getElementById('b-new').onclick = () => obColdOpen();
-    renderSaves(document.getElementById('saves')); // always: a damaged save must be said even when none is left
+    // Always: a damaged save must be said even when none is left. Its earlier
+    // copy may lie in the phone's larger store, which has to be asked first.
+    const saves = document.getElementById('saves'), list = () => { if (saves.isConnected) renderSaves(saves); };
+    if (!Game.copiesWaiting()) list();
+    else {
+      saves.innerHTML = '<p class="small" style="margin:18px 0 6px;opacity:.8">Looking for your saved expedition\u2026</p>';
+      Game.recallCopies().then(list);
+    }
     document.getElementById('b-codex0').onclick = () => { toast('The Codex is empty. For now.'); };
     // META PROGRESSION (prog-meta 2026-10-10): cross-run achievement codex.
     const br = document.getElementById('b-records');
@@ -13348,9 +13361,16 @@
       const waits = Game.havenDecisionsWaiting ? Game.havenDecisionsWaiting() : [];
       if (waits.length) {
         const p = document.createElement('p'); p.className = 'small haven-waits';
-        p.innerHTML = ((Game.nodeDetail && Game.nodeDetail().isHaven) || (Game.playerAtHaven && Game.playerAtHaven()))
-          ? `⌂ <b>Waiting at Haven:</b> ${waits.map(w => esc(w.label)).join(' · ')}. ${decisions.children.length ? 'Choices are above.' : 'Enter the hall to answer visitors and use the stores.'}`
-          : `⌂ <b>Waiting at Haven:</b> ${waits.map(w => esc(w.label)).join(' · ')}. Walk home and open Place to answer.`;
+        // A step off Haven (w12 2026-12-27): playerAtHaven() is true within a
+        // step, but Enter is refused off the haven tile; say the step, not Enter.
+        const onHaven = !!(Game.nodeDetail && Game.nodeDetail().isHaven);
+        const stepOff = !onHaven && !!(Game.playerAtHaven && Game.playerAtHaven());
+        const what = waits.map(w => esc(w.label)).join(' · ');
+        p.innerHTML = onHaven
+          ? `⌂ <b>Waiting at Haven:</b> ${what}. ${decisions.children.length ? 'Choices are above.' : 'Enter the hall to answer visitors and use the stores.'}`
+          : stepOff
+            ? `⌂ <b>Waiting at Haven:</b> ${what}. Haven is a step away: step onto it, then enter the hall to answer.`
+            : `⌂ <b>Waiting at Haven:</b> ${what}. Walk home and open Place to answer.`;
         contents.place.appendChild(p);
       }
     } catch (e) { console.warn('[app] haven waits', e); }
@@ -14008,7 +14028,7 @@
       body = `<div class="dlg-line">…</div>`;
     } else {
       const e = transcript[mi];
-      const clean = Game.cleanDialogue ? Game.cleanDialogue(e.text) : String(e.text || '');
+      const line = (e.aside ? e.aside + ' ' : '') + (e.shown || e.text || ''), clean = Game.cleanDialogue ? Game.cleanDialogue(line) : line;
       const isSpeech = /^\s*"/.test(clean);
       const who = e.who === 'you' ? 'You' : titleName;
       const ftag = e.foreign
@@ -14033,7 +14053,7 @@
     let histBody = '';
     if (cv.history && transcript.length) {
       const renderEntry = (e) => {
-        const clean = Game.cleanDialogue ? Game.cleanDialogue(e.text) : String(e.text || '');
+        const line = (e.aside ? e.aside + ' ' : '') + (e.shown || e.text || ''), clean = Game.cleanDialogue ? Game.cleanDialogue(line) : line;
         const isSpeech = /^\s*"/.test(clean);
         const who = e.who === 'you' ? 'You' : titleName;
         const ftag = e.foreign
@@ -14104,8 +14124,13 @@
   // A food bill ('(−156 kcal — food becomes fear aura.)', foodPower.js) is
   // said after the action it paid for. Alone it took the whole box and hid
   // what the action did: the beat before it is shown with the bill attached.
+  // The round's call ('ROUND 2!', game.js tbRoundWrap) is said after the last
+  // blow of the round before, and hid it the same way: that beat keeps the box,
+  // and the round has its own place at the end of the foe line. A round in
+  // which nothing was said shows the call.
   function latestBeat(stream) {
     const bill = /^\([−-]\d+ kcal — food becomes [^)]*\.\)$/;
+    const round = /^📺 SYSTEM: "ROUND \d+!"$/, opening = /ROUND \d+( — FIGHT)?!"$/;
     const beats = [];
     for (let i = (stream || []).length - 1; i >= 0 && beats.length < 2; i--) {
       const e = stream[i];
@@ -14115,6 +14140,12 @@
       if (!beats.length) {
         // foodPower tags a bill with the action's own first line (billFor).
         if (bill.test(String(t).trim()) && e && e.billFor) return e.billFor + ' ' + t;
+        if (round.test(String(t).trim())) {
+          // A call or the fight's opening just before it: nothing was said.
+          const said = stream.slice(0, i).filter(x => { const sf = (x && typeof x === 'object') ? (x.surface || 'narration') : 'narration'; return sf === 'narration' || sf === 'feedback'; });
+          const prev = said[said.length - 1], was = String((prev && typeof prev === 'object' ? prev.text : prev) || '').trim();
+          return was && !opening.test(was) ? latestBeat(said) : t;
+        }
         beats.push(t); if (!bill.test(String(t).trim())) break;
       }
       else if (!bill.test(String(t).trim())) beats.push(t);
@@ -14343,6 +14374,10 @@
     }
     else if (act === 'dismissParty') {
       const r = Game.dismissFromParty(vid);
+      view.result = r ? r.msg : null;
+    }
+    else if (act === 'sendHome') {
+      const r = Game.sendHome(vid);
       view.result = r ? r.msg : null;
     }
     else if (act === 'stealFrom') {
@@ -15149,6 +15184,7 @@
   function unsavedLine(n) {
     if (n.why === 'stale') return 'Not saving: another tab has a newer save.';
     if (n.why === 'tombstoned') return 'Not saving: this run ended in another tab.';
+    if (n.why === 'blocked') return 'This browser won\u2019t let the game save. ' + (n.savedBefore ? 'New play isn\u2019t kept.' : 'Nothing is saved yet.');
     const kept = n.saved == null ? 'Nothing is saved yet.' : `Last save: day ${n.saved}.`;
     return n.why === 'settlement_failed' ? `Not saving: reload the page. ${kept}` : `Can\u2019t save: storage may be full. ${kept}`;
   }
@@ -15161,7 +15197,7 @@
   let askedToKeep = false;
   Game.onSave = (n, saved) => {
     if (saved === 'deferred') return; // time is still settling; its own save follows
-    showUnsaved(n);
+    showUnsaved(n); Game.unsavedWhy = n && n.why;
     // LASTING STORAGE: ask the browser not to clear this run when the phone is
     // short of space. A no, or a browser that can't, changes nothing.
     if (askedToKeep) return;
@@ -15746,7 +15782,7 @@
     if(Game.state===state&&!Game.over&&(ate||gifted||acted)){
       const saved=Game.save();
       const action=gifted?'transfer':ate?'meal':'action';
-      if(saved===false)saveNote=`The ${action} finished, but could not be saved. Storage may be full.`;
+      if(saved===false)saveNote=`The ${action} finished, but could not be saved. ${Game.unsavedWhy==='blocked'?'This browser won\u2019t let the game save.':'Storage may be full.'}`;
       else if(saved==='stale')saveNote=`Another tab has a newer save. This ${action} was not saved over it.`;
       else if(saved==='tombstoned')saveNote=`This expedition’s save ended elsewhere. This ${action} was not saved.`;
       else if(saved==='settlement_failed')saveNote='Time could not finish safely. Reload and Continue from the last saved checkpoint.';
@@ -16509,7 +16545,8 @@
 
   function evolutionOffer() {
     const scholar=Game.state?.scholar;if(!scholar)return null;
-    const ability=(scholar.abilities||[]).concat(scholar.backgroundAbilities||[])
+    // a skill at its top waits here too (Game.skillTopsOut), before a gift of the same root
+    const ability=(scholar.skillEvolutions||[]).concat(scholar.abilities||[],scholar.backgroundAbilities||[])
       .find(a=>a.id===scholar.pendingEvolution&&a.level>=3&&!a.evolution);
     const choices=scholar.evolutionChoices;
     const others=Game.evolutionsWaiting?Game.evolutionsWaiting().filter(a=>a!==ability).map(a=>a.name||a.id):[];
@@ -16519,11 +16556,12 @@
 
   function renderEvolutionOffer() {
     const offer=evolutionOffer();if(!offer)return '';
-    return `<section class="evolution-offer"><h3>🌀 Evolve ${esc(offer.ability.name||offer.ability.id)}</h3>
-      <p class="small">Choose what this power becomes. The choice replaces its current form.</p>
+    const felt=!!offer.ability.laneFamily; // a skill's turning: felt, not named
+    return `<section class="evolution-offer"><h3>${felt?'💭':'🌀 Evolve'} ${esc(offer.ability.name||offer.ability.id)}</h3>
+      <p class="small">${felt?'This has settled into you. It could go one of two ways.':'Choose what this power becomes. The choice replaces its current form.'}</p>
       ${offer.behind?`<p class="small">${esc(offer.behind)}</p>`:''}
       ${offer.choices.map(c=>`<section style="margin:10px 0"><b>${esc(c.name)}</b>
-        <p class="small">${esc(c.verb||c.choiceText||'')}</p>
+        <p class="small">${esc(felt?(c.choiceText||c.verb||''):(c.verb||c.choiceText||''))}</p>
         ${c.choiceText?`<details><summary class="small">More about this choice</summary><p class="small">${esc(c.choiceText)}</p>${c.flavor?`<p class="small">${esc(c.flavor)}</p>`:''}</details>`:''}
         <button class="btn" data-evolution-choice="${esc(c.id)}">Choose ${esc(c.name)}</button></section>`).join('')}
       <button class="btn ghost" data-evolution-choice="defer">Not yet</button></section>`;
@@ -16539,16 +16577,18 @@
     if (!offer || sheetQueued('offer-evolution')) return;
     const s = Game.state.scholar, root = s.pendingEvolution, signature = JSON.stringify(offer.choices);
     const still = () => { const cur = evolutionOffer(); return !!(cur && cur.ability === offer.ability && s.pendingEvolution === root && JSON.stringify(cur.choices) === signature && Game.state.scholar === s); };
-    const cards = offer.choices.map((c, i) => `<button class="lu-card" data-sheetpick="${i}"><span class="lu-icon" aria-hidden="true">\u{1F300}</span>` +
+    const felt = !!offer.ability.laneFamily; // a skill's turning: felt, not named
+    const cards = offer.choices.map((c, i) => `<button class="lu-card" data-sheetpick="${i}"><span class="lu-icon" aria-hidden="true">${felt ? '\u{1F4AD}' : '\u{1F300}'}</span>` +
       `<span class="lu-name">${esc(c.name)}</span><span></span>` +
+      (felt ? `<span class="lu-desc">${esc(c.choiceText || c.verb || '')}</span>` :
       `<span class="lu-desc">${esc(c.verb || c.choiceText || '')}</span>` +
-      (c.verb && c.choiceText ? `<span class="lu-desc">${esc(c.choiceText)}</span>` : '') +
+      (c.verb && c.choiceText ? `<span class="lu-desc">${esc(c.choiceText)}</span>` : '')) +
       (c.flavor ? `<span class="lu-flavor">${esc(Game.quoteWrap ? Game.quoteWrap(c.flavor) : c.flavor)}</span>` : '') + `</button>`).join('');
     openSheet({
       id: 'offer-evolution',
-      title: `\u{1F300} Evolve ${esc(offer.ability.name || offer.ability.id)}`,
+      title: felt ? `\u{1F4AD} ${esc(offer.ability.name || offer.ability.id)}` : `\u{1F300} Evolve ${esc(offer.ability.name || offer.ability.id)}`,
       cls: 'sheet-levelup sheet-evolve',
-      html: `<div class="lu-wrap"><p class="lu-intro">Choose what this power becomes. The choice replaces its current form.${offer.behind ? ' ' + esc(offer.behind) : ''}</p><div class="lu-cards">${cards}</div></div>`,
+      html: `<div class="lu-wrap"><p class="lu-intro">${felt ? 'This has settled into you. It could go one of two ways.' : 'Choose what this power becomes. The choice replaces its current form.'}${offer.behind ? ' ' + esc(offer.behind) : ''}</p><div class="lu-cards">${cards}</div></div>`,
       buttons: offer.choices.map(c => ({
         label: '<b>' + esc(c.name) + '</b>', primary: true, hidden: true,
         onClick: () => { if (still()) Game.chooseEvolution(c.id); refresh(); },
@@ -17901,6 +17941,16 @@
       ${view.result ? `<p class="inline-result pack-feedback">${esc(view.result)}</p>` : ''}
       <div class="inline-body">${bodyHtml}</div>
       <p class="small pantry-leaves" id="ps-leaves" style="margin:6px 10px 0" hidden></p>
+      ${(() => {
+        // LIGHT FINGERS (foodStore.js lightFingersWatch, w9 2026-12-25): with the
+        // gift, who is in the hall and how watchful each is, in words, as far
+        // as the bearer knows them, before anything is packed. No numbers.
+        let w = null;
+        try { w = Game.lightFingersWatch ? Game.lightFingersWatch() : null; } catch (e) { console.warn('[pantry] watch', e); }
+        if (!w) return '';
+        const txt = w.length ? 'In the hall: ' + w.map(e => e.name + ', ' + e.words).join('; ') + '.' : 'Nobody in the hall to see.';
+        return `<p class="small pantry-watch" id="ps-watch" style="margin:4px 10px 0;opacity:.85">${esc(txt)}</p>`;
+      })()}
       <div class="inline-btns"><button class="btn sm" data-act="pack" id="pack-btn" disabled>Pack it</button></div>
     </div>`;
     wireInlineX(slot);
@@ -18267,7 +18317,7 @@
           const away = Game.awayMembers().length;
           const apps = (m.applications || []).map(a => {
             const j = Game.judgeApplication(a);
-            return `<p class="small">📨 <b>${a.name}</b>${a.fromVillageName ? ' <span style="opacity:.8">of ' + a.fromVillageName + '</span>' : ''} — ${a.formerOccupation || 'drifter'} · "${a.reason}"<br><span style="opacity:.8">${j.reasons.join(' ')}</span><br><button class="btn sm" data-mship-accept="${a.id}">Accept</button> <button class="btn sm ghost" data-mship-refuse="${a.id}">Turn away</button></p>`;
+            return `<p class="small">📨 <b>${a.name}</b>${a.fromVillageName ? ' <span style="opacity:.8">of ' + a.fromVillageName + '</span>' : ''} — ${a.formerOccupation || 'drifter'} · "${a.reason}"<br><span style="opacity:.8">${j.reasons.join(' ')}${Game.fireWaitSays ? ' ' + esc(Game.fireWaitSays(a.heard == null ? null : a.heard, 'They')) : ''}</span><br><button class="btn sm" data-mship-accept="${a.id}">Accept</button> <button class="btn sm ghost" data-mship-refuse="${a.id}">Turn away</button></p>`;
           }).join('');
           const ben = Game.memberBenefits ? Game.memberBenefits().map(b => String(b.label).split(' — ')[0]).join(' · ') : '';
           return `<p class="small" style="margin-top:6px"><b>🏠 Membership:</b> ${gs.used}/${gs.housing} housed${away ? ' · ' + away + ' away (still ours — no check-ins)' : ''}${gs.room <= 0 ? ' · ⚠ FULL' : ''}${ben ? `<br><span style="opacity:.8">Membership means: ${esc(ben)}</span>` : ''}</p>
@@ -18363,7 +18413,7 @@
                   if (tp.overtime) otLine += `<br>⏱ <b>OVERTIME ×${tp.overtime}</b> — reruns hit harder, raids come sooner. Standing −${tp.standingCost}${tp.losses ? ` (${tp.losses} lost)` : ''}.`;
                   try { const ns = Game.networkStatus ? Game.networkStatus() : null; if (ns) otLine += `<br>${esc(ns)}`; } catch (e) { console.warn('network status html', e); }
                   if (tp.key) otLine += `<br>🍽️ <b>The key is yours:</b> every door now ends with THE HOSTS.`;
-                  html += `<div style="margin-top:4px"><p class="small">◈ <b>The Table is set.</b> As your run stands today: a <b>${esc(tp.seat)}</b> seat; open doors: ${doors}. Nothing is final until you sit.${otLine}${tp.fullShortfall ? `<br>${esc(tp.fullShortfall)}` : ''}<br>` +
+                  html += `<div style="margin-top:4px"><p class="small">◈ <b>The Table is set.</b> As your run stands today: a <b>${esc(tp.seat)}</b> seat; open doors: ${doors}. Nothing is final until you sit.${tp.read ? `<br>${esc(tp.read)}` : ''}${otLine}${tp.fullShortfall ? `<br>${esc(tp.fullShortfall)}` : ''}<br>` +
                     `<button class="btn sm" data-table-seat${tp.ready ? '' : ' disabled'}>◈ Take your seat</button>${tp.why ? `<br>${esc(tp.why)}` : ''}` +
                     `</p></div>`;
                   // BACK SOMEONE (2026-11-18, docs/TABLE.md facilitation):
@@ -18757,7 +18807,7 @@
     // life-and-death info — the phoenix beats need you to SEE who's hurt.
     // Rendered only when allies are actually in the fight.
     const _allyStrip = (Game.allyStripHTML ? Game.allyStripHTML() : '') || '';
-    return `<div class="combat-enemies" style="font-size:12px;opacity:.85;margin:0 6px 4px">${enemyLine}</div><div class="combat-turn-status" role="status">Your turn · ${p.moveLeft || 0} move · ${p.acted ? 0 : 1} action</div>` +
+    return `<div class="combat-enemies" style="font-size:12px;opacity:.85;margin:0 6px 4px">${enemyLine}<span class="fight-round">Round ${tf.round || 1}</span></div><div class="combat-turn-status" role="status">Your turn · ${p.moveLeft || 0} move · ${p.acted ? 0 : 1} action</div>` +
     (_allyStrip ? `<div class="combat-allies" style="font-size:12px;opacity:.9;margin:0 6px 4px">${_allyStrip}</div>` : '') +
     `<div class="selfbar">
       <button class="self-btn" id="c-strike" title="${esc(wname)} — range ${wrange}" ${(!adj.length || p.acted) ? 'disabled' : ''}>⚔ ${noAmmo ? `No ${esc(/s$/.test(ew.ammo) ? ew.ammo : ew.ammo + 's')}` : 'Strike'}${adj.length > 1 ? '…' : ''}</button>
@@ -19534,8 +19584,15 @@
             for (let _mfi = 0; _mfi < tbf.fighters.length; _mfi++) {
               if (drawn) break;
               const mf = tbf.fighters[_mfi];
-              if (mf.kind !== 'monster' && mf.kind !== 'hostile') continue;
+              if (mf.kind !== 'monster' && mf.kind !== 'hostile' && mf.kind !== 'kneeling') continue;
               if (!mf.alive || mf.fled) continue;
+              // Somebody who has given up is still there, on the ground (party.js tbKneel).
+              if (mf.kind === 'kneeling') {
+                if (mf.mx !== cx || mf.my !== cy) continue;
+                const _kn = Game.state.systemArrived || Game.nameKnown(mf.villagerId) ? String(mf.name || '').split(' ')[0] : '';
+                g = `<span class="vent" data-ent="kneel:${esc(mf.key)}" role="img" aria-label="${esc(_kn || 'someone')}, on their knees"><span class="vtoken">🧎</span>${_kn ? `<span class="vname">${esc(_kn)}</span>` : ''}</span>`;
+                cls += ' villager'; drawn = true; break;
+              }
               // MULTI-TILE (Steve 2026-10-06): check all occupied tiles.
               const _msz = Game.fighterSize(mf);
               let _onTile = false;
@@ -19591,12 +19648,12 @@
               if (mf.villagerId) {
                 const _pp = Game.getPerson(mf.villagerId), _pk = Game.state.systemArrived || Game.nameKnown(mf.villagerId);
                 const _pf = Game.displayName(mf.villagerId);
-                g = `<span class="vent" data-ent="creature:${esc(_hkey)}" role="img" aria-label="${esc(_pf)}, against you, ${esc(heldWords(mf))}"><span class="vtoken">${villagerSpriteHtml(_pp) || '🧍'}</span>${heldInFight(mf.key)}${_pk ? `<span class="vname">${esc(String(_pf).split(' ')[0])}</span>` : ''}</span>`;
+                g = `<span class="vent" data-ent="creature:${esc(_hkey)}" role="img" aria-label="${esc(_pf)}, against you, ${esc(heldWords(mf))}"><span class="vtoken">${villagerSpriteHtml(_pp) || '🧍'}</span>${heldInFight(mf.key)}${_pk ? `<span class="vname">${esc(String(_pf).split(' ')[0])}</span>` : ''}${mf._running ? '<span class="preybadge" style="display:block;font-size:12px;line-height:1;margin-top:-3px">💨</span>' : ''}</span>`;
                 cls += ' villager creature';
                 if (tbf.actingKey === mf.key) cls += ' acting';
                 drawn = true; break;
               }
-              g = `<span data-ent="creature:${esc(_hkey)}"${_bufDim}${_msz > 1 ? ' class="ent-multi"' : ''}>${_sprInner}</span>`;
+              g = `<span data-ent="creature:${esc(_hkey)}"${_bufDim}${_msz > 1 ? ' class="ent-multi"' : ''}>${_sprInner}${mf._running ? '<span class="preybadge" style="display:block;font-size:12px;line-height:1;margin-top:-3px">💨</span>' : ''}</span>`;
               cls += ' creature';
               if (tbf.actingKey === mf.key) cls += ' acting';
               // TITAN FIGHT (Steve 2026-10-11): mark titan cells for ant-vs-titan scaling
@@ -20535,7 +20592,7 @@
             el.ineligible.map(e => `<p class="small" style="opacity:.8">🚫 <b>${esc(e.name)}</b> — <i>${esc(e.reason || 'not castable')}</i></p>`).join('')
           : '');
     }
-    return head + `<p class="small">${esc(el.reason || "The show isn't casting yet.")}</p>`;
+    return head.replace('<h1 ', '<h1 data-bare ') + `<p class="small">${esc(el.reason || "The show isn't casting yet.")}</p>`;
   }
 
   // VILLAGE MAP (Steve 2026-10-06): the codex keeps the VILLAGE's
@@ -20598,6 +20655,23 @@
       }).join('');
   }
 
+  // JUMP ROW (the lead 2026-12-25): the sections of the page, in its own order,
+  // so plants aren't several screens under everybody's file. Read from the
+  // headings that are there. A section with nothing of the player's in it yet
+  // (data-bare) is left out: its name alone would tell of something unmet.
+  function codexJumps() {
+    const nav = screen.querySelector('.journal-reader-jump'), body = screen.querySelector('.journal-reader-body');
+    const heads = [...body.querySelectorAll('h1.title:not([data-bare])')];
+    if (heads.length < 2) return;
+    for (const h of heads) {
+      const b = document.createElement('button'), t = h.textContent.replace(/[^A-Za-z ]/g, '').trim();
+      b.className = 'btn ghost'; b.textContent = t[0] + t.slice(1).toLowerCase();
+      b.onclick = () => { body.scrollTop += h.getBoundingClientRect().top - body.getBoundingClientRect().top; };
+      nav.appendChild(b);
+    }
+    nav.hidden = false;
+  }
+
   function codexScreen() {
     const entries = Game.codexEntries();
     const inprog = Game.codexInProgress();
@@ -20615,12 +20689,13 @@
       <section class="journal-reader">
       <header class="journal-reader-head"><h1 class="title">${esc(Game.journalName())}</h1>
         <button class="btn ghost" id="b-back">Back</button></header>
+      <nav class="journal-reader-jump" aria-label="Jump to" hidden></nav>
       <div class="journal-reader-body" tabindex="0" aria-label="Journal entries">
       <p class="small">${Game.journalName() === 'Codex' ? '<i>the village keeps what you write. the System is watching.</i>' : '<span class="journal-hand">field journal — your handwriting. what you learned, so far just yours.</span>'}</p>
       ${peopleSection()}
       ${(() => { try { const jo = Game.journalOpening ? Game.journalOpening() : null; return jo && jo.line ? `<p class="hand note">${esc(jo.line)}</p>` : ''; } catch (e) { console.warn('[codex] journalOpening', e && e.message); return ''; } })()}
       ${villageMapSection()}
-      ${entries.length ? entries.map(e => `
+      ${entries.length ? '<h1 class="title" style="font-size:18px">PLANTS</h1>' + entries.map(e => `
         <div class="card codex"><h3>${e.wrongAs ? esc(e.wrongAs) + ' <span class="small" style="opacity:.8">(as taught)</span>' : e.name} <span class="small">· ${e.kcalKnown ? `${e.kcal} kcal/${e.unit}` : `<i>kcal unknown — learn preparation</i>`}</span> <span class="small" style="opacity:.8">[${LVL[e.level] || LVL[1]}]</span></h3>
         ${e.contested ? `<p class="small" style="color:#e8a13c"><b>⚠ Disputed:</b> ${esc(e.contested.byName)} insists this is <b>${esc(e.contested.claim)}</b> — you know it's ${esc(e.name)}.${e.contested.deliberate ? ' (You think they knew better.)' : ''}</p>` : ''}
         ${e.wrongAs ? `<p class="small" style="color:#e8a13c"><b>⚠ Taught wrong:</b> ${esc(e.taughtByName || 'someone')} taught you this as <b>${esc(e.wrongAs)}</b>. You haven't verified it yourself.</p>` : ''}
@@ -20641,7 +20716,7 @@
       ${Game.codexDeeds && Game.codexDeeds().length ? '<h1 class="title" style="font-size:18px">DEEDS</h1><p class="small"><i>the village remembers who did what. synced to the book.</i></p>' + Game.codexDeeds().slice(0, 12).map(d => `
         <div class="card codex"><h3>${esc(Game.displayName ? Game.displayName(d.vid) : 'Someone')} <span class="small" style="opacity:.8">· day ${d.day}</span></h3><p class="small">${esc(d.text)}</p></div>`).join('') : ''}
       ${(() => { try { return Game.fallenMemorialHTML ? Game.fallenMemorialHTML() : ''; } catch (e) { console.warn('[codex] fallen memorial', e && e.message); return ''; } })()}
-      ${Game.villagerBoard ? '<h1 class="title" style="font-size:18px">CONTEST</h1><p class="small"><i>the leaderboard. the show is watching.</i></p>' + Game.villagerBoard().slice(0, 6).map((r, i) => `
+      ${Game.villagerBoard ? '<h1 class="title"' + (Game.villagerBoard().some(r => r.score) ? '' : ' data-bare') + ' style="font-size:18px">CONTEST</h1><p class="small"><i>the leaderboard. the show is watching.</i></p>' + Game.villagerBoard().slice(0, 6).map((r, i) => `
         <p class="small">${i + 1}. <b>${esc(r.name)}</b> — ${r.score}${r.you ? ' (you)' : ''}${r.trend ? ' ' + r.trend : ''}</p>`).join('') : ''}
       ${oversightPanel()}
       ${inprog.length ? '<h1 class="title" style="font-size:18px">UNIDENTIFIED</h1><p class="small"><i>seen, not named. keep looking.</i></p>' + inprog.map(u => `
@@ -20698,6 +20773,7 @@
       }).join('') : ''}
       ${codexAliensSection(Game.state.codex.aliens || {})}
       </div></section>`;
+    codexJumps();
     // THE FALLEN (rogue P0-3 2026-10-22): tapping a name with a journal
     // epitaph toggles their last line.
     screen.querySelectorAll('[data-fallen-epitaph]').forEach(btn => {

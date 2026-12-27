@@ -64,8 +64,13 @@ function fakeGame(o) {
   // that followed have an untraced cause. One run: not a trend, not a cost of
   // the fix. BOT GAP (not a game fault): greedyWaits has no pantry rule, so it
   // can keep the seat waiting while Haven starves. Unchanged here.
+  // SEED MOVED 1 -> 2 by the rule above (51cf67f200). Foes now go round
+  // behind people in every fight (4e0320e1a9), so seed 1 plays differently:
+  // its plain bot's run ends on day 97 without sitting, so seed 1 no longer
+  // qualifies. Seed 2's plain bot sits on day 121. Seed 2 was fixed before any
+  // greedy run on it was looked at; no assertion changed.
   process.env.CAPABLE_GREEDY = '1';
-  const { Game, manifest } = await H.quietLog(() => H.loadGame({ seed: 1, mode: 'test-greedy' }));
+  const { Game, manifest } = await H.quietLog(() => H.loadGame({ seed: 2, mode: 'test-greedy' }));
   // MULTI-REGION WORLD (region-wave1 2026-10-14): more than one region is
   // playable now, so pickLandingRegion draws randomly. This is a behavioral
   // regression test with a fixed seed — pin the landing to the woodlands.

@@ -433,6 +433,11 @@
         try { if (d.pantry > 0) this.stockPantry(d.pantry, 'Gathered in the crisis'); } catch (e) { warn('pantry: ' + e.message); }
         log.push(sign(d.pantry) + ' kcal pantry');
       }
+      // The seed is eaten: whichever seed vault you hold has none left to sow.
+      if (d.emptySeeds) {
+        const H = (((this.data || {}).gardening || {}).sowing || {}).held || {};
+        for (const id of Object.keys(H)) if (!H[id].crop && this.challengeMeets({ item: id }).ok) { const all = s.heldSeed || (s.heldSeed = {}); (all[id] || (all[id] = {})).eaten = true; }
+      }
       if (d.trauma) { s.trauma = Math.max(0, Math.min(100, (s.trauma || 0) + d.trauma)); log.push(sign(d.trauma) + ' trauma'); }
       if (d.trust) {
         try {
@@ -519,7 +524,14 @@
       // the Stores row does, read when it opens (w11 2026-12-24, lead: a
       // careful player can say no to the trial the bot always takes).
       const food = def.foodNote ? this.beatFoodNote() : '';
-      const text = (def.title ? def.title + '\n\n' : '') + (def.text || '') + (food ? ' ' + food : '');
+      // The breach's card is read when it opens, from where the thing is
+      // (breachStillOut): "gone" only when it is gone.
+      let body = def.text || '';
+      if (def.kind === 'crisis' && def.id === 'breach') {
+        const out = ((data().crises || {}).breach || {}).outside;
+        try { if (out && out.text && this.breachStillOut && this.breachStillOut()) body = out.text; } catch (e) { warn('breach words: ' + e.message); }
+      }
+      const text = (def.title ? def.title + '\n\n' : '') + body + (food ? ' ' + food : '');
       st.activeContest = {
         kind: 'beat', beatKind: ctx.kind, beatId: def.id, title: def.title || '◈ A DECISION',
         contestId: 'beat:' + def.id, participant: 'player', participants: ['player'], others: [],
@@ -587,7 +599,11 @@
       if (!def) return null;
       // An exiled bearer has no fire to decide at.
       if (kind === 'schism' && ctx && ctx.name === 'You') return null;
-      return this.challengeBeat({ kind: 'crisis', id: kind, title: def.title, text: def.text, choices: def.choices }, { defer: true });
+      // A death far from Haven (corpses.js: ctx.away): the card's away words,
+      // where they exist, so it never says a grave was dug or filled for a
+      // body still lying where it fell (w9 2026-12-25, the lead).
+      const v = ctx && ctx.away && def.away ? def.away : def;
+      return this.challengeBeat({ kind: 'crisis', id: kind, title: def.title, text: v.text || def.text, choices: v.choices || def.choices }, { defer: true });
     },
 
     // events.json: every event with a `beat` names this handler.
@@ -749,7 +765,7 @@
         } else if (e.readLie) {
           const f = live[0], l = lies[f];
           const what = f === 'occupation' ? 'what they used to do' : f === 'origin' ? 'where they come from' : 'what they want';
-          try { if (this.addDoubt) this.addDoubt(vid, 'observation', `${this.displayName(vid)} is lying about ${what}.`, [`seen through: "${l.told}" did not sit right (day ${(this.state.scholar || {}).day || 0})`], { field: f }); } catch (er) { warn('doubt: ' + er.message); }
+          try { if (this.addDoubt) this.addDoubt(vid, 'observation', `${this.displayName(vid)} is lying about ${what}.`, [{ text: `seen through: "${l.told}" did not sit right (day ${(this.state.scholar || {}).day || 0})`, kind: 'claimed', field: f, value: l.told }], { field: f }); } catch (er) { warn('doubt: ' + er.message); }
           lines.push(`${first} says it again: "${l.told}." You see it plainly now: that one is a lie. (A doubt is noted. You can press it.)`);
         } else {
           const f = live[0], l = lies[f];

@@ -72,8 +72,10 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
   };
 
   // ---- the raise, then the fire ----
+  // Howl here, not Vex: since 2026-12-24 Vex keeps the beam until the prey is
+  // hurt (minds.js apBeamKept, test-stranger-gear.js), and Howl raises it at anyone.
   {
-    const { pF, aF } = fight('vex_marlowe', [col.x, col.y + 3], [col.x, col.y]);
+    const { pF, aF } = fight('howl', [col.x, col.y + 3], [col.x, col.y]);
     const raised = hush(() => G.apMaybeBeamAttack(aF));
     ok('the cruel raise the beam at you when there is a line', raised === true && aF.telegraph && aF.telegraph.kind === 'apBeam' && aF.telegraph.aimKey === 'p', JSON.stringify(aF.telegraph));
     ok('the raise alone hurts no one', pF.hp === 100);
@@ -81,7 +83,7 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
     ok('still in its lane on the next turn, the beam finds you', pF.hp < 100, String(pF.hp));
   }
   {
-    const { pF, aF } = fight('vex_marlowe', [col.x, col.y + 3], [col.x, col.y]);
+    const { pF, aF } = fight('howl', [col.x, col.y + 3], [col.x, col.y]);
     hush(() => G.apMaybeBeamAttack(aF));
     pF.mx = col.x + 1; pF.my = col.y + 2; // one step out of the lane
     const r = hush(() => G.apFireBeam(aF));
@@ -89,7 +91,7 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
   }
   {
     // Out of its sight before it fires: canSee breaks the lane.
-    const { pF, aF } = fight('vex_marlowe', [col.x, col.y + 3], [col.x, col.y]);
+    const { pF, aF } = fight('howl', [col.x, col.y + 3], [col.x, col.y]);
     hush(() => G.apMaybeBeamAttack(aF));
     const rs = G.canSee;
     G.canSee = function (ax, ay, bx, by) { return !(by >= col.y + 2) && rs.apply(this, arguments); };
@@ -123,7 +125,7 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
 
   // ---- from full, alive ----
   {
-    const { pF, aF } = fight('vex_marlowe', [col.x, col.y + 1], [col.x, col.y]);
+    const { pF, aF } = fight('howl', [col.x, col.y + 1], [col.x, col.y]);
     hush(() => G.apMaybeBeamAttack(aF));
     const r0 = Math.random; Math.random = () => 0.99; // the heaviest beam: 109% of max
     hush(() => G.apFireBeam(aF));
@@ -143,10 +145,10 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
 
   // ---- the choice screen offers a way out of the raised beam ----
   {
-    const { aF } = fight('vex_marlowe', [col.x, col.y + 3], [col.x, col.y]);
+    const { aF } = fight('howl', [col.x, col.y + 3], [col.x, col.y]);
     G.tbfight = null;
     // A real fight, then the raise on its alien.
-    hush(() => G.apStartEncounter('vex_marlowe', { at: { mx: col.x, my: col.y }, met: true }));
+    hush(() => G.apStartEncounter('howl', { at: { mx: col.x, my: col.y }, met: true }));
     const real = G.tbfight && G.tbfight.fighters.find(f => f.alienPid);
     const p = G.tbFighter('p');
     if (real && p) {
@@ -214,8 +216,10 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
     ok('a strike from cover moves first: they spend a turn finding you', sd.aware === 'lost' && r.first && !!a && G.inCombat(), JSON.stringify({ aware: sd.aware, first: r.first }));
   }
   // ---- pulling away from a hunter who carries a beam (lead 2026-12-17:
-  // "a cruel stranger who is set on you shouldn't just let you walk off") ----
+  // "a cruel stranger who is set on you shouldn't just let you walk off"; superseded for one who keeps the beam, lead 2026-12-26) ----
   {
+    // Howl, who keeps nothing back. Vex keeps hers for someone already hurt
+    // (minds.js apBeamKept, on the place too since 2026-12-26: test-fight-faults).
     // A lane off the place's edge: stranger at (x, y), you three below.
     let mid = null;
     for (let x = 1; x <= 7 && !mid; x++) for (let y = 1; y <= 4 && !mid; y++) {
@@ -231,7 +235,7 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
       return n;
     };
     // You gained a pace on them (2 then 3): they stop and raise it.
-    let n = setUp('vex_marlowe', 2);
+    let n = setUp('howl', 2);
     hush(() => G.monsterTurn());
     ok('pulling away in their sight, a hunter with a beam stops and raises it (no step, no fight)', n.raised === true && n.mx === mid.x && n.my === mid.y && !G.inCombat(), JSON.stringify({ raised: n.raised, at: [n.mx, n.my] }));
     const lv = G.standoffLeave();
@@ -239,11 +243,11 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
     const rd = G.standoffRead();
     ok('the place names the raised weapon as the state you are in (not "coming")', rd && rd.label === 'Weapon raised at you', JSON.stringify(rd && { aware: rd.aware, label: rd.label }));
     hush(() => G.monsterTurn());
-    const a = G.tbfight && G.tbfight.fighters.find(f => f.alienPid === 'vex_marlowe');
+    const a = G.tbfight && G.tbfight.fighters.find(f => f.alienPid === 'howl');
     ok('still in their line on their next turn: it fires and the fight is on', G.inCombat() && !!a, JSON.stringify({ fight: G.inCombat() }));
     ok('the shot from full strength leaves you standing', s.health > 0 && s.health < 100, String(s.health));
     // Answered: out of their line before their next turn.
-    n = setUp('vex_marlowe', 2);
+    n = setUp('howl', 2);
     hush(() => G.monsterTurn());
     const rs = G.canSee; G.canSee = () => false;
     hush(() => G.monsterTurn());
@@ -251,7 +255,7 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
     G.canSee = rs;
     ok('out of their line, they lower it: no shot, no fight, and you can go', n.raised === false && !G.inCombat() && lv2.ok === true, JSON.stringify({ raised: n.raised, lv2 }));
     // Not pulling away (the gap held at 3, off the edge): they come on.
-    n = setUp('vex_marlowe', 3);
+    n = setUp('howl', 3);
     hush(() => G.monsterTurn());
     ok('standing your ground, they close instead of raising', !n.raised && (n.mx !== mid.x || n.my !== mid.y), JSON.stringify({ raised: n.raised, at: [n.mx, n.my] }));
     // A hunter with no beam has nothing to raise.
@@ -262,7 +266,7 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
     delete s.flags.trackedBy;
     // Turning to go in an armed hunter's sight is when they raise it: no
     // slipping off before their turn.
-    n = setUp('vex_marlowe', 3);
+    n = setUp('howl', 3);
     const lv3 = G.standoffLeave();
     ok('leaving in an armed hunter\'s sight says they will raise it as you turn', lv3.ok === false && lv3.kind === 'raise' && /raise/.test(lv3.why), JSON.stringify(lv3));
     const tl = hush(() => G.standoffTryLeave());
@@ -279,8 +283,9 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
     const roll = G.apRollEncounter;
     G.apRollEncounter = () => 'sarge';
     const an = s.animal; s.animal = null;
+    const rnd = Math.random; Math.random = () => 0.99; // no beast turns up in their place
     hush(() => G.checkEncounter());
-    G.apRollEncounter = roll; s.animal = an;
+    Math.random = rnd; G.apRollEncounter = roll; s.animal = an;
     ok('checkEncounter meets a stranger on the place (no fight yet)', !!G.state.strangerNear && G.state.strangerNear.pid === 'sarge' && !G.inCombat(), JSON.stringify({ near: G.state.strangerNear, fight: G.inCombat(), mon: !!G.playerMonster() }));
   }
 

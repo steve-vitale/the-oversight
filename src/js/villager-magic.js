@@ -15,22 +15,30 @@
 //   - giftTaught(who, id, work, kind) -> the day's one lesson from one kind of work, for a gift the caller saw change the result (Cornucopia, Iron Stomach, Harvest Table)
 //   - withoutGift(who, id, target, base, ctx) -> what their gifts come to with that one left out; pure
 //   - practiceGift(who, id, amount) -> a villager used a gift: it deepens on the bearer's thresholds (game.js advanceAbilityPractice), and is felt, never named
+//   - giftsToFeed(who) -> the gifts food could still deepen for a villager, most used first; feedGift(who, id) -> one deepened a step by food
 //   - giftUseKind(who, id) -> strike, guard, food or table: what a use was for, read off the moment
+//   - noteGiftHow(ab, kind) -> the bearer's gift keeps what it was used for (ab.how), as a villager's record does (rec.how)
 //   - giftTurns(who, id, rec) -> the bearer's third-level choice, made by the villager who holds it: what they used it for, their trade, their temperament (evolutions.json leans, leanWeights); no draw
 //   - giftEvolution(who, id) -> the evolution a villager's gift has taken, or null; villagerTurned(flag) in a fight -> the villagers up and fighting whose evolution carries that flag
-//   - giftTurnsSeen(who) -> the change in them, felt when the bearer is there to see it
+//   - giftTurnsSeen(who) -> the change in them, felt when the bearer is there to see it (a gift's turning or a skill's)
+//   - leanPick(who, choices, how) -> {e, score}: the evolution a villager takes from a choice, by leans; no draw
+//   - npcSkillTopsOut(vid, sid) -> a villager's human skill at its top by use opens its family's evolution, one per family, theirs by leanPick (state.village.npcSkillEvo)
 //   - giftPractice(who, day) -> {rec, n}: the gift they used most that day, for a full plate to grow (foodStore.js wellFedPractice)
 //   - giftOn(id, who) -> they hold it and it is awake today (for gifts whose work is always on; a power pressed by choice asks hasAbility)
 //   - magicWork(who, role) -> {mult, gift}: what magic does to a day of gathering, hunting or fishing
 //   - magicWorkDone(who, role, kcal, magic) -> what it added, on record and now and then felt
 //   - magicLean(who, role) -> how far a gift tips someone toward a kind of food work
 //   - magicWater() -> {rain, cleaned}: rain caught and water cleaned at Haven's cistern this morning
+//   - purifyCreek() -> true when creek water made the bearer sick today and it can still be taken out of them; purifyBeside() -> {vid, name, creek}|null: someone beside the bearer who is poisoned, or fell sick last night from creek water; purifyReach() -> what one press of the bearer's Purify could clear now {self, creek, beside, bottles, cistern}; purifyUse() -> does it, one use for all of it
+//   - purifyDay() -> villagers with Purify, once a day each: poison in them or (second depth) beside them, the bearer's risky bottles on the road, and (third) the creek water Haven would drink that its fire cannot boil
+//   - purifyCup(vid) -> true when a gift took the creek water out of them before it made them sick; the lesson is the gut rot it prevented
+//   - purifyHolds(who) -> cleared at the third depth: nothing of the kind takes hold in them until dawn
 //   - magicBody(who, need, away) -> what a villager must eat today after their magic and its price
 //   - (magicWork reads travel.cost_mult; magicLoad reads carry.weight_mult)
 //   - magicHeal(who, hp, {hands}) -> healing after their gifts; with hands (laid on another's wound) the use burns food, and too hungry leaves hp as it was
 //   - giftUsePrice(who, target) -> kcal one use of their unpriced gifts for that work burns; giftCanUse(who, target) -> have they the food for it
 //   - magicLoad(who, load) -> how much a person brings home in one trip
-//   - magicHearthTold() -> the hearth's saving, on record and now and then felt
+//   - magicHearthTold(h, logs) -> the hearth's saving on a night it burned: on record, a lesson for whoever tended it, now and then felt; fireTaught(burn) -> the same lesson from the bearer's own fires
 //   - magicHearth() -> {vid, mult}: the best fire-tender at Haven, and the part of the wood the hearth then burns
 // consumes:
 //   - Game.data.abilities, Game.data.synergies, Game.data.plants
@@ -76,7 +84,14 @@
     const rest = g.magicResting(vid);
     return ((v.npcAbilities || {})[vid] || []).map(id => C[id]).filter(c => c && !(rest && rests(c) && !empty(g, c)))
       .flatMap(c => { const e = turned(g, vid, c.id); return e ? [c, { id: c.id, modifiers: e.modifiers }] : [c]; })
+      .concat(skillTurned(g, vid).map(e => ({ id: e.id, modifiers: e.modifiers || [] })))
       .concat(((v.npcSynergies || {})[vid] || []).map(id => C['syn:' + id])).filter(Boolean);
+  }
+  // What a villager's skills at their top turned into (npcSkillTopsOut).
+  function skillTurned(g, vid) {
+    const mine = ((((g.state || {}).village || {}).npcSkillEvo || {})[vid]) || {};
+    const all = ((g.data || {}).evolutions || {}).evolutions || [];
+    return Object.keys(mine).map(f => all.find(e => e.id === (mine[f] || {}).evo)).filter(Boolean);
   }
   // The evolution on a villager's own record of the gift, whoever asks.
   function turned(g, vid, id) {
@@ -85,7 +100,8 @@
   }
   // what they turned into treats others for nothing, bearer or villager
   const treatsFree = (g, who) => isPlayer(g, who) ? !!(g.hasEvoFlag && g.hasEvoFlag('treat_free'))
-    : (((g.state.village || {}).npcAbilities || {})[who] || []).some(e => ((g.giftEvolution(who, (e && e.id) || e) || {}).flags || []).includes('treat_free'));
+    : ((((g.state.village || {}).npcAbilities || {})[who] || []).some(e => ((g.giftEvolution(who, (e && e.id) || e) || {}).flags || []).includes('treat_free'))
+      || skillTurned(g, who).some(e => (e.flags || []).includes('treat_free')));
   const priceOf = c => Number((c.metabolic || {}).daily) || 0;
   // In a villager's hands a gift that does nothing eats nothing.
   const empty = (g, c) => !!(g.villagerGiftEmpty && g.villagerGiftEmpty(c.id));
@@ -126,7 +142,7 @@
     return l === id || (kind === 'tech' ? !!(cx.techniques || {})[k] : kind === 'skill' ? !!(cx.skills || {})[k] : kind ? false : g.synergyLegLevel(l) > 0 || (g.state.scholar.synergies || []).includes(l));
   })));
   const GROWS = {
-    aegis: [2], wall: [2, 3], pull: [2, 3], push: [2, 3], pack: [2, 3], heal: [2, 3], blink: [2, 3], swap: [2], foresee: [2],
+    purify: [2, 3], aegis: [2], wall: [2, 3], pull: [2, 3], push: [2, 3], pack: [2, 3], heal: [2, 3], blink: [2, 3], swap: [2], foresee: [2],
     broadcast: [2, 3], command: [2, 3], empower: [2, 3], guard: [2, 3], bribe: [3], feed_camp: [3],
     battlefield_grace: [2, 3], lifeline: [2, 3], last_rites: [2, 3], misdirection: [2], prophecy: [2], ember_heart: [2, 3],
     cheese_wheel: [2, 3], turncoat: [2, 3], freeze_tag: [2, 3], retribution: [2, 3], trophy_room: [2, 3], nowhere_man: [2, 3],
@@ -255,14 +271,33 @@
         return (((v.npcGifts || {})[who] || {})[id] || {}).level || 1;
       } catch (e) { warn('npcAbilityLevel', e); return 1; }
     },
+    giftRecord(who, held) {
+      if (typeof held === 'object') return held;
+      const v = this.state.village, all = v.npcGifts = v.npcGifts || {}, mine = all[who] = all[who] || {};
+      return mine[held] = mine[held] || { level: 1, xp: 0 };
+    },
+    // giftsToFeed(who): the gifts of theirs food could still deepen, the most
+    // used first. Pure read. feedGift(who, id): a whole step at once, for the
+    // food Feed it has already taken (foodStore.js), as the bearer's is.
+    giftsToFeed(who) {
+      const v = this.state.village || {}, mine = (v.npcGifts || {})[who] || {};
+      return ((v.npcAbilities || {})[who] || []).filter(e => e && !(this.isSkillLane && this.isSkillLane(e.id || e))).map(e => {
+        const id = e.evolvedFrom || e.id || e, rec = typeof e === 'object' ? e : mine[e] || {};
+        const c = (this.data.abilities || []).find(a => a.id === id);
+        return { id, name: (c && c.name) || id, level: rec.level || 1, used: Object.values(rec.how || {}).reduce((n, x) => n + x, 0) };
+      }).filter(g => g.level < 3).sort((a, b) => (b.used - a.used) || (a.id < b.id ? -1 : 1));
+    },
+    feedGift(who, id) {
+      const held = (((this.state.village || {}).npcAbilities || {})[who] || []).find(e => e === id || (e && typeof e === 'object' && (e.id === id || e.evolvedFrom === id)));
+      return !!held && this.giftGrows(who, id, this.giftRecord(who, held), Infinity);
+    },
     practiceGift(who, id, amount, kind) {
       try {
         const v = this.state.village || {}, own = ((v.npcAbilities || {})[who] || []);
         if (!who || isPlayer(this, who)) return false;
         const held = own.find(e => e === id || (e && typeof e === 'object' && (e.id === id || e.evolvedFrom === id)));
         if (!held || (this.isSkillLane && this.isSkillLane(id))) return false; // a skill deepens as a skill (villager-learning.js)
-        const all = v.npcGifts = v.npcGifts || {}, mine = all[who] = all[who] || {};
-        const rec = typeof held === 'object' ? held : (mine[id] = mine[id] || { level: 1, xp: 0 });
+        const rec = this.giftRecord(who, held);
         const day = (this.state.scholar || {}).day || 0;
         if (rec.day !== day) { rec.day = day; rec.uses = 0; }
         rec.uses++;
@@ -329,7 +364,8 @@
       const own = me ? (s.abilities || []).concat(s.backgroundAbilities || []).find(a => a && (a.id === id || a.evolvedFrom === id)) : null;
       if (me && !own) return false;
       this.tele('gift_worked', { who: me ? 'player' : who, ability: id, work });
-      return me ? this.bearerGiftGrows(own) : this.practiceGift(who, id, 1, kind);
+      if (me) { this.noteGiftHow(own, kind || this.giftUseKind('player', id)); return this.bearerGiftGrows(own); }
+      return this.practiceGift(who, id, 1, kind);
     },
     // The bearer feels it settle. Nothing is counted or named to them; what a
     // gift becomes at its bottom is theirs to choose, as it always was.
@@ -381,8 +417,17 @@
       if (sees(this, who) && this.giftDepthGives(id, rec.level, who)) this.say(lines[name.length % lines.length](name));
       return true;
     },
+    // noteGiftHow(ab, kind): what the bearer used a gift for, kept on the
+    // gift as a villager's record keeps it (practiceGift's rec.how): the
+    // same tally, read by the same leans when it turns. Villagers and
+    // players are treated the same (lead 2026-12-26).
+    noteGiftHow(ab, kind) {
+      if (!ab || typeof ab !== 'object' || !kind) return;
+      const how = ab.how = ab.how || {};
+      how[kind] = (how[kind] || 0) + 1;
+    },
     giftUseKind(who, id) {
-      const f = this.tbfight, me = f && (f.fighters || []).find(x => x.villagerId === who);
+      const f = this.tbfight, me = f && (f.fighters || []).find(x => x.villagerId === who || (isPlayer(this, who) && x.kind === 'player'));
       if (!me) return 'strike';
       const low = x => x && x.alive && !x.fled && (x.hp || 0) <= (x.maxHp || 100) / 2;
       return f.fighters.some(x => (x.kind === 'player' || x.kind === 'villager' || x.kind === 'ally') && low(x)) ? 'guard' : 'strike';
@@ -390,18 +435,7 @@
     giftTurns(who, id, rec) {
       try {
         if (rec.evo || rec.evolution || !(rec.level >= 3)) return false;
-        const D = this.data.evolutions || {}, W = D.leanWeights || {}, p = this.vpOf ? this.vpOf(who) : null;
-        const how = rec.how || {}, trade = (this.occupationLean && this.occupationLean(p && p.occupationId)) || {};
-        const temper = this.npcTemper ? this.npcTemper(who) : ((p || {}).personality || {}).temperament;
-        const share = (o, keys) => { const all = Object.values(o).reduce((n, x) => n + x, 0); return all > 0 ? (keys || []).reduce((n, k) => n + (o[k] || 0), 0) / all : 0; };
-        let best = null;
-        for (const e of this.evolutionChoicesFor(id)) {
-          const L = e.leans; if (!L) continue;
-          const use = share(how, L.use), nature = (L.nature || []).includes(temper) ? 1 : 0;
-          const score = (W.use || 0) * use + (W.trade || 0) * share(trade, L.trade) + (W.nature || 0) * nature;
-          // Even: what they did with it decides, then who they are.
-          if (!best || score > best.score || (score === best.score && (use > best.use || (use === best.use && nature > best.nature)))) best = { e, score, use, nature };
-        }
+        const best = this.leanPick(who, this.evolutionChoicesFor(id), rec.how || {});
         if (!best) return false;
         // An old save's record in the kit is the bearer's shape: keep it so.
         const mine = this.state.village.npcGifts[who] = this.state.village.npcGifts[who] || {}, own = mine[id] = mine[id] || rec;
@@ -413,11 +447,59 @@
         return true;
       } catch (e) { warn('giftTurns', e); return false; }
     },
+    // leanPick(who, choices, how): the choice a villager makes, from what
+    // they did with it (how), their trade and their temperament
+    // (evolutions.json leans, leanWeights); no draw. {e, score, use, nature}.
+    leanPick(who, choices, how) {
+      const D = this.data.evolutions || {}, W = D.leanWeights || {}, p = this.vpOf ? this.vpOf(who) : null;
+      const trade = (this.occupationLean && this.occupationLean(p && p.occupationId)) || {};
+      const temper = this.npcTemper ? this.npcTemper(who) : ((p || {}).personality || {}).temperament;
+      const share = (o, keys) => { const all = Object.values(o).reduce((n, x) => n + x, 0); return all > 0 ? (keys || []).reduce((n, k) => n + (o[k] || 0), 0) / all : 0; };
+      let best = null;
+      for (const e of choices || []) {
+        const L = e.leans; if (!L) continue;
+        const use = share(how || {}, L.use), nature = (L.nature || []).includes(temper) ? 1 : 0;
+        const score = (W.use || 0) * use + (W.trade || 0) * share(trade, L.trade) + (W.nature || 0) * nature;
+        // Even: what they did with it decides, then who they are.
+        if (!best || score > best.score || (score === best.score && (use > best.use || (use === best.use && nature > best.nature)))) best = { e, score, use, nature };
+      }
+      return best;
+    },
+    // npcSkillTopsOut(vid, sid): a villager's human skill reached its top by
+    // use (villager-learning.js npcSkillUse). Its family's evolution, one per
+    // family, theirs by leanPick (one left: that one). Same rule as the
+    // bearer's skillTopsOut; felt when the bearer is there to see it.
+    npcSkillTopsOut(vid, sid) {
+      try {
+        const v = this.state.village; if (!v || !vid || isPlayer(this, vid)) return false;
+        const all = ((this.data.evolutions || {}).evolutions) || [];
+        const mine = (v.npcSkillEvo = v.npcSkillEvo || {})[vid] = (v.npcSkillEvo[vid] || {});
+        const held = new Set(skillTurned(this, vid).map(e => e.id));
+        const gifts = (v.npcGifts || {})[vid] || {};
+        for (const id of Object.keys(gifts)) if (gifts[id] && gifts[id].evo) held.add(gifts[id].evo);
+        let any = false;
+        for (const { family, root } of (this.skillEvoFamilies ? this.skillEvoFamilies(sid) : [])) {
+          if (mine[family]) continue;
+          const choices = all.filter(e => e.family === family && !held.has(e.id));
+          if (!choices.length) continue;
+          const best = choices.length === 1 ? { e: choices[0] } : this.leanPick(vid, choices, {});
+          if (!best) continue;
+          mine[family] = { evo: best.e.id, from: sid, root, untold: 1, day: ((this.state.scholar || {}).day) || 0 };
+          held.add(best.e.id);
+          this.tele('ability_evolved', { from: root, to: best.e.id, who: vid, route: 'skill', skill: sid });
+          if (this.remember && best.e.said) this.remember(vid, 'not_as_before', best.e.said, { sticky: true });
+          any = true;
+        }
+        if (any && sees(this, vid)) this.giftTurnsSeen(vid);
+        return any;
+      } catch (e) { warn('npcSkillTopsOut', e); return false; }
+    },
     giftEvolution(who, id) { return isPlayer(this, who) || !this.giftOn(id, who) ? null : turned(this, who, id); },
     villagerTurned(flag) {
       const gifts = (this.state.village || {}).npcGifts || {};
       return ((this.tbfight || {}).fighters || []).filter(f => f.kind === 'villager' && f.alive && !f.fled && gifts[f.villagerId] &&
-        Object.keys(gifts[f.villagerId]).some(id => gifts[f.villagerId][id].evo && ((this.giftEvolution(f.villagerId, id) || {}).flags || []).includes(flag)));
+        Object.keys(gifts[f.villagerId]).some(id => gifts[f.villagerId][id].evo && ((this.giftEvolution(f.villagerId, id) || {}).flags || []).includes(flag))
+        || skillTurned(this, f.villagerId).some(e => (e.flags || []).includes(flag)));
     },
     giftTurnsSeen(who) {
       const mine = ((this.state.village || {}).npcGifts || {})[who] || {};
@@ -425,6 +507,13 @@
         if (!mine[id].untold) continue;
         delete mine[id].untold;
         const e = turned(this, who, id);
+        if (e && e.felt) this.say(e.felt.split('{name}').join(nameOf(this, who)));
+      }
+      const sk = ((this.state.village || {}).npcSkillEvo || {})[who] || {};
+      for (const f of Object.keys(sk)) {
+        if (!sk[f] || !sk[f].untold) continue;
+        delete sk[f].untold;
+        const e = (((this.data.evolutions || {}).evolutions) || []).find(x => x.id === sk[f].evo);
         if (e && e.felt) this.say(e.felt.split('{name}').join(nameOf(this, who)));
       }
     },
@@ -501,6 +590,120 @@
       } catch (e) { warn('magicWater', e); }
       return out;
     },
+    // ---------- PURIFY ----------
+    // (w6 2026-12-27, the lead's calls; agent decisions, docs/OPEN-QUESTIONS.md)
+    // One use a day clears everything in its reach, for one price of a use, the
+    // bearer's and a villager's alike. First depth: themselves. Second: someone
+    // beside them too, and risky water carried. Third: the creek water in
+    // Haven's cistern, a cartload at a time, and what they clear cannot take
+    // hold again before dawn. The hearth boils first: a villager reaches into
+    // the cistern only for water people would drink that the fire cannot do.
+    // Creek water that sickened them today can still be taken back out. The
+    // bearer's first depth does for them what a villager's does for itself.
+    purifyCreek() {
+      const s = this.state.scholar, c = s.creekSick;
+      return !!c && c.day === (s.day || 0) && this.hasStatus('scholar', 'gutrot');
+    },
+    purifyLitres() { return Number(((((this.data.havenWork || {}).kit || {}).cart || {}).carry || [])[1]) || 0; },
+    purifyBeside() {
+      const v = this.state.village || {}, home = this.playerAtHaven && this.playerAtHaven() ? atHome(this) : [];
+      const sick = (v.party || []).concat(home).filter(id => { const r = (v.sick || {})[id] || {}; return (/^poisoned/.test(r.name || '') || r.creekDay >= (this.state.scholar.day || 0) - 1) && !(this.vpOf(id) || {}).dead; });
+      const worst = sick.sort((a, b) => v.sick[b].daysLeft - v.sick[a].daysLeft)[0];
+      return worst ? { vid: worst, name: nameOf(this, worst), creek: !/^poisoned/.test(v.sick[worst].name) } : null;
+    },
+    purifyBottles() { return (((this.state || {}).scholar || {}).water || []).filter(b => b && b.quality === 'risky' && !b.chemical); },
+    purifyReach() {
+      const s = this.state.scholar, w = (this.state.village || {}).water || {}, lv = this.abilityLevel('purify');
+      return { self: (s.poisons || []).length > 0, creek: this.purifyCreek(), beside: lv >= 2 ? this.purifyBeside() : null, bottles: lv >= 2 ? this.purifyBottles().length : 0,
+        cistern: lv >= 3 && this.pantryInReach() && !s.joinedVillage ? Math.min(Math.floor(w.dirty || 0), this.purifyLitres()) : 0 };
+    },
+    purifyUse() {
+      const s = this.state.scholar, r = this.purifyReach();
+      if (!Object.values(r).some(Boolean)) return false;
+      s.purifyDay = s.day;
+      if (r.self) this.cureStatus('scholar', 'poison', 'purify');
+      if (r.creek) {
+        this.cureStatus('scholar', 'gutrot', 'purify');
+        this.addHealth(s.creekSick.hp || 0); delete s.creekSick;
+        this.tele('purified', { who: 'player', what: 'cup', vid: 'player' });
+        this.say('Cold goes down through your belly, and the creek water is out of you.');
+      }
+      if (r.beside) this.purifyPerson('player', r.beside.vid, r.beside.creek ? `You put a hand flat on ${r.beside.name}'s belly and leave it there until the cramps let go.` : `You lay your hand on ${r.beside.name}'s brow, and the poison comes away into it like cold out of a stone. You shake it off your fingers.`);
+      if (r.bottles) { this.purifyCarried('player'); this.say('The creek water you carry goes clear, from the bottom of the bottle up.'); }
+      if (r.cistern) { this.purifyCistern('player', r.cistern); this.say('You put both arms into the cistern to the elbow. The creek water goes still, then clear. You can count the stones at the bottom.'); }
+      if (this.abilityLevel('purify') >= 3) this.purifyKeep('player');
+      return true;
+    },
+    purifyKeep(who) { const v = this.state.village; (v.purified = v.purified || {})[isPlayer(this, who) ? 'player' : who] = this.state.scholar.day || 0; },
+    purifyHolds(who) { return ((this.state.village || {}).purified || {})[isPlayer(this, who) ? 'player' : who] === (this.state.scholar.day || 0); },
+    purifyPerson(by, vid, line) {
+      delete this.state.village.sick[vid];
+      const lv = isPlayer(this, by) ? this.abilityLevel('purify') : this.npcAbilityLevel(by, 'purify');
+      if (lv >= 3) this.purifyKeep(vid);
+      this.tele('purified', { who: isPlayer(this, by) ? 'player' : by, what: 'person', vid });
+      if (line) this.say(line);
+    },
+    purifyCarried(by) {
+      const got = this.purifyBottles();
+      for (const b of got) b.quality = 'clean';
+      this.tele('purified', { who: isPlayer(this, by) ? 'player' : by, what: 'bottles', litres: got.length });
+    },
+    purifyCistern(by, litres) {
+      const w = this.state.village.water;
+      w.dirty -= litres; w.clean = (w.clean || 0) + litres;
+      this.tele('purified', { who: isPlayer(this, by) ? 'player' : by, what: 'cistern', litres });
+    },
+    // Whoever can use it now, among these, at that depth or past it.
+    purifier(ids, depth) {
+      const v = this.state.village, day = this.state.scholar.day || 0;
+      return (ids || []).find(id => this.giftOn('purify', id) && this.npcAbilityLevel(id, 'purify') >= depth && (v.purifyDay || {})[id] !== day && this.canFeedUse(id, 'purify')) || null;
+    },
+    purifySpend(id, did) {
+      const v = this.state.village;
+      if (!this.feedUse(id, 'purify')) return false;
+      (v.purifyDay = v.purifyDay || {})[id] = this.state.scholar.day || 0;
+      this.villagerAbilityEffect(id, 'purify', did);
+      return true;
+    },
+    purifyDay() {
+      try {
+        const v = this.state.village || {}, sick = v.sick || {}, home = atHome(this), road = (v.party || []).filter(id => !(this.vpOf(id) || {}).dead);
+        const poisoned = id => /^poisoned/.test((sick[id] || {}).name || '');
+        for (const place of [home, road]) for (const id of place.filter(poisoned)) {
+          const by = this.purifier([id], 1) || this.purifier(place, 2);
+          if (!by || !this.purifySpend(by, { person: id })) continue;
+          this.purifyPerson(by, id);
+          this.giftTaught(by, 'purify', 'poison', 'food');
+          this.skillFelt('purify_person', by === id ? `${nameOf(this, id)} was grey at noon with something they ate. By dark they have sweated it out, and they are asking what there is.`
+            : `${nameOf(this, by)} sat with a hand on ${nameOf(this, id)}'s brow until the grey went out of it. "Cold," they say, and shake the hand as if it were wet.`);
+        }
+        // on the road: nothing clean left to drink, and water that is not
+        if (this.purifyBottles().length && !(this.state.scholar.water || []).some(b => b && b.quality === 'clean')) {
+          const by = this.purifier(road, 2);
+          if (by && this.purifySpend(by, { bottles: true })) { this.purifyCarried(by); this.say(`${nameOf(this, by)} holds each of your bottles up to the light a while before handing it back. The creek water in them has gone clear.`); }
+        }
+        // at home: what people would drink tonight past the clean and past what the fire can boil
+        const w = v.water || {}, left = Math.floor(w.dirty || 0) - this.hearthCanBoil().litres, drink = 2 * home.length;
+        if (left > 0 && Math.floor(w.clean || 0) + this.hearthCanBoil().litres < drink) {
+          const by = this.purifier(home, 3), n = Math.min(left, this.purifyLitres());
+          if (by && n > 0 && this.purifySpend(by, { litres: n })) {
+            this.purifyCistern(by, n);
+            this.skillFelt('purify_cistern', `No fire for the water, so ${nameOf(this, by)} knelt at the cistern and put both arms in. When they stood up you could count the stones at the bottom.`);
+          }
+        }
+      } catch (e) { warn('purifyDay', e); }
+    },
+    // The cup that would have been the one too many. Whoever drank it clears it
+    // themselves; a deeper gift clears it from someone beside them.
+    purifyCup(vid) {
+      const home = atHome(this), by = this.purifier([vid], 1) || (home.includes(vid) ? this.purifier(home, 2) : null);
+      if (!by || !this.purifySpend(by, { cup: vid })) return false;
+      this.tele('purified', { who: by, what: 'cup', vid });
+      this.giftTaught(by, 'purify', 'water', 'food');
+      this.skillFelt('purify_cup', by === vid ? `${nameOf(this, vid)} went pale over the creek water, bent double, then stood up straight. "It's out of me," they say.`
+        : `${nameOf(this, by)} put a hand flat on ${nameOf(this, vid)}'s belly after the creek water and left it there. The cramps never came.`);
+      return true;
+    },
     // ---------- the body ----------
     magicBody(who, need, away) {
       try {
@@ -575,12 +778,17 @@
     // ---------- the road ----------
     magicLoad(who, load) { return load / Math.max(0.1, this.magicTarget(who, 'carry.weight_mult', 1)); },
     // ---------- the hearth ----------
-    magicHearthTold() {
-      const h = this.magicHearth();
-      if (!h.vid) return;
+    // Told once the night's fire has burned: logs is what it took. A cold
+    // hearth saved nobody any wood, and teaches nothing.
+    magicHearthTold(h, logs) {
+      if (!h || !h.vid || !(logs > 0)) return;
       this.magicDid(h.vid, 'fire.heat', { wood: Math.round(100 * (1 - h.mult)) });
+      this.giftWorked(h.vid, 'fire', [['fire.heat', 0]]);
       this.skillFelt('magic_fire', `${nameOf(this, h.vid)} banked the hearth last night with their bare hands. It is still going this morning, and the woodpile has hardly moved.`);
     },
+    // fireTaught(burn): the bearer's own fire, lit or fed, and how long its
+    // fuel would have lasted anybody else. A day's fires are one lesson.
+    fireTaught(burn) { this.giftWorked('player', 'fire', [['fire.heat', 0, x => Math.round(burn * (1 + 0.25 * x))]]); },
     // fire.heat: each point is a quarter more burn from the same wood
     // (game.js, the player's own fires).
     magicHearth() {

@@ -13,6 +13,7 @@
 //   - apBodyMax(pid) -> full health of the body they wear
 //   - apMissing(pid) -> health they are still missing today (mends each day)
 //   - apPurse(pid) -> bodies they can still buy; never shown
+//   - apMeansOf(pid) -> written wealth, or 'broke' for the rich with nothing left to buy with
 //   - apFit(pid) -> whether they would come out today, hurt as they are
 //   - apBuyBody(pid) -> true when they leave this body for a new one
 //   - apBoughtGear(pid) -> whether a rich one has paid for the better gear
@@ -36,6 +37,7 @@
 //   - strangerHere() -> {m, mdef} | null: the stranger on this place in the standoff's shape
 //   - strangerTurn() -> their turn after each of yours (wraps monsterTurn)
 //   - apPlaygroundPrey(pid, roster) -> the resident a stranger can take off-screen, or null
+//   - strangerKeeps() -> '' or the line that shows they keep the beam at their side as you leave (minds.js apBeamKept)
 //   - strangerRaise() -> the hunter raises their beam at you, seen (fires on their next turn if they still see you)
 //   - strangerFight(opts) -> starts the fight from where they and you stand; a raised beam still on you fires as it opens
 //   - strangerTalk() -> {ok, turned}: talk turns away anyone not cruel you have never beaten
@@ -204,8 +206,6 @@
   // Health a hurt stranger gets back in a day, and how whole each kind waits
   // to be before they come out again.
   var MEND_A_DAY = 3, HUNTS_HURT = 0.6;
-  // A stranger's whole body on the scale villagers' field fights use.
-  var FIELD_BODY = 20;
   // Turns a watching stranger watches you before they make up their mind.
   var STRANGER_WATCH = 6;
 
@@ -624,6 +624,13 @@
       var rec = this.apState().met[pid] || {};
       return rec.purse != null ? rec.purse : (PURSE[this.apWealthOf(pid)] || 0);
     },
+    // What they can afford to lose now. The rich fight as if a body were
+    // nothing because they can buy the next one; with the purse empty this is
+    // the only one they have, and they fight like anyone else who has one.
+    apMeansOf: function (pid) {
+      var wealth = this.apWealthOf(pid);
+      return wealth === 'rich' && this.apPurse(pid) < 1 ? 'broke' : wealth;
+    },
     // Will they come out today? The cruel don't wait to be whole. The raging
     // don't wait at all, short of the state they would run from. Everyone
     // else has the sense to mend first.
@@ -711,7 +718,9 @@
       var fighter = this.apBuildFighter(pid, mx, my);
       if (!fighter) return false;
       // From cover or unseen: you move first and they lose a turn finding you.
-      if (opts.unaware) fighter.hesitate = 1;
+      // Not one with the trophy scope: it had you before you moved.
+      var scoped = !!(this.apHasGear && this.apHasGear(fighter, 'trophy_scope'));
+      if (opts.unaware && !scoped) fighter.hesitate = 1;
 
       // Start combat with this fighter as the opponent
       // We use a synthetic "monster" wrapper for combat compatibility,
@@ -934,7 +943,8 @@
     // ============ WEALTH-BASED SELF-PRESERVATION (Steve 2026-10-07) ============
     // Broke: can't afford another body — fights cautiously, retreats when losing.
     // Comfortable: fights hard but won't throw life away — tactical retreats.
-    // Rich: death is an inconvenience — never retreats, gets MORE aggressive hurt.
+    // Rich: death is an inconvenience — never retreats, gets MORE aggressive hurt,
+    // for as long as they can buy the next body (apMeansOf).
 
     apWealthOf: function (pid) {
       var p = this.apPersona(pid);
@@ -966,12 +976,12 @@
     // 'retreating' (broke at critical HP — WILL flee),
     // 'enraged' (rich at low HP — MORE dangerous, not less)
     apWealthStance: function (pid, fighter) {
-      var wealth = this.apWealthOf(pid);
+      var wealth = this.apMeansOf(pid);
       if (!fighter || !fighter.maxHp) return 'normal';
       var ratio = fighter.hp / fighter.maxHp;
 
       if (wealth === 'rich') {
-        // The rich don't retreat. They escalate.
+        // The rich don't retreat. They escalate, while another body can be had.
         if (ratio < 0.5) return 'enraged';
         return 'normal';
       }
@@ -1062,7 +1072,7 @@
       var disp = per.disposition || 'neutral';
       if (disp === 'raging' || disp === 'dutiful') return { turns: false, why: disp };
       if (per.mind && per.mind.shy > 0) return { turns: true, why: 'shy' };
-      var wealth = this.apWealthOf(pid);
+      var wealth = this.apMeansOf(pid);
       if (wealth === 'rich') return { turns: false, why: disp };
       var ratio = fighter && fighter.maxHp ? fighter.hp / fighter.maxHp : 1;
       var line = Math.min(0.95, (wealth === 'broke' ? CAUTIOUS_BROKE : CAUTIOUS_COMFORTABLE) + Math.max(0, menace || 0));
@@ -1125,7 +1135,7 @@
       if (plan.does === 'waits') {
         m._stareHeld = true; m._stareWait = on;
         this.applyControl(m, 'hesitate', 1, { mode: 'max', by: who.key });
-        this.say(them + ' has eyes for nothing else. They lose their next move.');
+        this.say(them + ' has eyes for nothing else. They lose their next move.' + this.windupNote(m));
       } else if (plan.does === 'draws') {
         m._drawnBy = who.key; m._drawnTurns = 2; m._cbTarget = who.key;
         this.say(them + ' forgets who they were after. It is ' + on + ' they want now.');
@@ -3359,17 +3369,19 @@
         try {
           if (this.fieldFight) {
             // Convert alien fighter to mdef format for fieldFight
-            var bodyHp = Math.max(1, Math.round(FIELD_BODY * fighter.hp / fighter.maxHp));
             var mdef = {
               id: 'alien_' + pid,
               name: aname,
               alienPid: pid, // a look in this fight reads them too (apStareRead)
               attack: { name: 'alien strike', damage: [10, 16] },
-              hp: [bodyHp, bodyHp], // a field fight's own scale, less what they are missing
+              // The body they wear, with what it is missing. Field fights
+              // use every beast's own health; until 2026-12-26 a stranger
+              // stood in them with 20, and one villager killed any of them.
+              hp: [fighter.hp, fighter.maxHp],
               speed: 4,
               wave: 2,
             };
-            rec = this.fieldFight(leader, mdef, { name: aname }, { allies: allies, allyVids: brave.slice(1) });
+            rec = this.fieldFight(leader, mdef, { name: aname, hp: fighter.hp, maxHp: fighter.maxHp }, { allies: allies, allyVids: brave.slice(1) });
           }
         } catch (e2) {}
 
@@ -3377,7 +3389,7 @@
           // Felled in the field they get away with what they have left, or
           // leave that body and buy the next (backup bodies per canon).
           var drove = rec.outcome === 'vKill' || rec.outcome === 'mFlee';
-          this.apLeave(pid, drove ? 'driven_off' : 'fought_off', leader, rec.outcome === 'vKill' ? 0.1 : (rec.mHpLeft || 0) / FIELD_BODY);
+          this.apLeave(pid, drove ? 'driven_off' : 'fought_off', leader, rec.outcome === 'vKill' ? 0.1 : (rec.mHpLeft || 0) / fighter.maxHp);
           if (rec.outcome === 'vKill' || rec.outcome === 'mFlee') {
             this.say('🎉 They drove ' + aname + ' off! The village cheers — they fought back and won.');
             // Alien retreats, doesn't die (backup bodies per canon)
@@ -3541,6 +3553,7 @@
       var holder = player ? s : (!t._echoed && t.villagerId ? this.getPerson(t.villagerId) : t);
       var pieces = this.apBeamResistPieces(holder);
       var n = pieces.length;
+      // (The most it can do is apBeamMost, below.)
       // Base beam damage: devastating. This is the "oh shit" weapon.
       var base = Math.round(maxHp * (0.9 + Math.random() * 0.2));
       // Each resistant piece multiplies by 0.7
@@ -3666,7 +3679,9 @@
       var spent = this.apSpentLine(pid);
       if (spent) { back = '"' + spent + '"'; this.apSpeak(pid, spent); }
       // One line, since the phone shows the last one said.
-      this.say((back ? back + ' ' : '') + (intent === 'hunt' ? 'They have seen you, and they are coming.' : 'They have seen you. They stand and watch.'));
+      var scope = this.apHasGear && this.apHasGear({ alienTech: this.apAlienTech(pid) }, 'trophy_scope');
+      this.say((back ? back + ' ' : '') + (intent === 'hunt' ? 'They have seen you, and they are coming.' : 'They have seen you. They stand and watch.')
+        + (scope ? ' Glass glints at one eye. Cover will not get you the first blow.' : ''));
       try { this.apState().lastHuntDay[pid] = s.day || 1; } catch (e) { console.warn('[stranger] hunt day', e); }
       return true;
     },
@@ -3681,7 +3696,7 @@
       // A hunter who carries a beam: turning to go in their sight is when
       // they raise it (standoff.js leaveOf).
       var armed = false;
-      try { armed = n.intent === 'hunt' && !!this.apHasBeam(n.pid); } catch (eB) { console.warn('[stranger] armed', eB); }
+      try { armed = n.intent === 'hunt' && !!this.apHasBeam(n.pid) && !this.strangerKeeps(); } catch (eB) { console.warn('[stranger] armed', eB); }
       var m = { id: 'stranger', stranger: true, pid: n.pid, mx: n.mx, my: n.my,
         stance: n.intent === 'hunt' ? 'hunting' : 'curious', noticed: true, raised: !!n.raised, armed: armed };
       var mdef = { id: 'stranger', follows: n.intent === 'hunt', speed: 4, stance: m.stance, person: per.disposition || 'neutral' };
@@ -3694,6 +3709,17 @@
       var known = false;
       try { known = !!this.apKnowsAlien(n.pid); } catch (e) { console.warn('[stranger] knows', e); }
       return known ? ((this.apPersona(n.pid) || {}).name || 'a stranger') : 'a stranger';
+    },
+
+    // The beam is kept for its moment on the place as in the fight (minds.js
+    // apBeamKept): '' when they would raise it at you as you are now, else
+    // the line that shows they are not.
+    strangerKeeps: function () {
+      var n = this.state.strangerNear, s = this.state.scholar || {};
+      if (!n || !this.apBeamKept) return '';
+      var who = this.strangerName().replace(/^a /, 'The ');
+      return this.apBeamKept({ alienPid: n.pid, name: who, abilities: this.apAbilityKit(n.pid) },
+        { kind: 'player', key: 'p', hp: s.health, maxHp: this.maxHealth(), statuses: s.statuses || [] });
     },
 
     // Their turn, after each of yours (monsterTurn's wrap below): step by
@@ -3749,9 +3775,14 @@
         var beam = false;
         try { beam = !!this.apHasBeam(n.pid); } catch (eB) { console.warn('[stranger] beam', eB); }
         if (d > 1 && beam && (away || edge)) {
-          n.lastD = d;
-          this.strangerRaise();
-          return;
+          var kept = this.strangerKeeps();
+          if (!kept) {
+            n.lastD = d;
+            this.strangerRaise();
+            return;
+          }
+          // Seen once, and they come on.
+          if (n.kept !== kept) { n.kept = kept; this.say(kept); }
         }
         if (d > 1) step(px, py, false);
         d = Math.max(Math.abs(px - n.mx), Math.abs(py - n.my));
@@ -3805,6 +3836,9 @@
             al.telegraph = { kind: 'apBeam', pid: n.pid, beamName: this.apBeamName(n.pid), aim: { x: me.mx, y: me.my }, aimKey: 'p',
               cells: this.tbBeamCells(al.mx, al.my, me.mx, me.my).cells, attackName: this.apBeamName(n.pid), turnsLeft: 0, seen: true };
             f._beamCooldown = 3;
+            // It goes off as the fight opens, so it is their opening: not a blow
+            // more before you have had a turn (the others act after this call).
+            if (f.order.indexOf(al.key) < f.order.indexOf('p')) al.openingSpent = true;
             this.apFireBeam(al);
           }
         } catch (e) { console.warn('[stranger] fire', e); }
@@ -3913,6 +3947,14 @@
         // person raises it now, from their nature and the fight.
         var why = this.apBeamWhy(fighter, t);
         if (!why) return false;
+        // WHAT THEY WANT IT FOR (lead 2026-12-24): each of the cruel ones
+        // keeps it for their own moment (minds.js apBeamKept), and shows it.
+        var kept = this.apBeamKept ? this.apBeamKept(fighter, t) : '';
+        if (kept) {
+          fighter._apKept = fighter._apKept || {};
+          if (!fighter._apKept[kept]) { fighter._apKept[kept] = true; this.say(kept); }
+          return false;
+        }
         if (f) f._beamCooldown = 3;
         var beamName = this.apBeamName(pid);
         var lane = this.tbBeamCells(fighter.mx, fighter.my, t.mx, t.my).cells;
@@ -3957,6 +3999,14 @@
         if (fallen) return 'fallen';
         return '';
       } catch (e) { console.warn('[alien] beam why', e); return ''; }
+    },
+
+    // The most a beam can do to them as they stand (apBeamHit's own sum).
+    apBeamMost: function (t) {
+      if (!t) return 0;
+      var player = t.kind === 'player';
+      var holder = player ? this.state.scholar : (!t._echoed && t.villagerId ? this.getPerson(t.villagerId) : t);
+      return Math.round((t.maxHp || 100) * 1.1 * Math.pow(0.7, this.apBeamResistPieces(holder).length));
     },
 
     // The beam's name, as far as you know who holds it.
@@ -4013,6 +4063,9 @@
         this.say('🔆 ' + mName + ' fires — the beam scorches a line through ' + aimed + ' and finds no one.');
         return { hit: null, dmg: 0 };
       }
+      // Nearly down since it was raised: one who spares them lowers it (minds.js apSpares).
+      var spared = this.apSpares ? this.apSpares(fighter, hit) : '';
+      if (spared) { this.say(spared); return { hit: null, dmg: 0, spared: hit.key }; }
       var dmg = this.apBeamHit(hit.key === 'p' ? 'player' : hit.key, 0, tg.beamName || 'a beam weapon', { damageType: 'alien_beam', pid: tg.pid, by: fighter.key });
       return { hit: hit.key, dmg: dmg };
     },

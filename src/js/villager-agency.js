@@ -1450,7 +1450,7 @@
       // outcome now pays the fight's real price through the hurt pipeline.)
       a.know[vid].monsters++;
       if (rec.outcome === 'vKill') {
-        try { this.hurtVillager(vid, rec.vTaken, 'monster', rec); } catch (e) {}
+        try { this.hurtVillager(vid, rec.vTaken, 'monster', rec); } catch (e) { console.warn('[agency] expedition kill wound', e); }
         // WAVE GATE (break-it 2026-10-09): village-wide kill minimums —
         // see resolveWildMonsterEncounter. The expedition's kill counts too.
         try { this.recordWaveKill(m.id, vid, 'agency', this.trickSummary ? this.trickSummary(rec) : null); } catch (e) {}
@@ -1501,7 +1501,7 @@
         return;
       }
       if (rec.outcome === 'mFlee') {
-        try { this.hurtVillager(vid, rec.vTaken, 'monster', rec); } catch (e) {}
+        try { this.hurtVillager(vid, rec.vTaken, 'monster', rec); } catch (e) { console.warn('[agency] expedition drive-off wound', e); }
         a.xp[vid].bravery += 1;
         // stood it down = real contact = teachable (gap-breadth 2026-10-10).
         // Evades are just sightings — they stay flavor, never knowledge.
@@ -1512,7 +1512,7 @@
       }
       if (rec.outcome === 'vDie') return this.expedDeath(vid, mName, nm, playerAtHaven, m.id);
       // vFlee: real wounds from the real fight, then the hurt pipeline
-      try { this.hurtVillager(vid, rec.vTaken, 'monster', rec); } catch (e) {}
+      try { this.hurtVillager(vid, rec.vTaken, 'monster', rec); } catch (e) { console.warn('[agency] expedition flee wound', e); }
       // POST-FLEE REST: fled at or below 25% of max — flag the day's rest and
       // log it in the expedition encounters list, never a silent save.
       var _pfRest = false;
@@ -1566,7 +1566,10 @@
       // TRIGGER REGISTRY (rogue P0-5): death reactions (gossip + moment +
       // grief voice) live in the npc-triggers.js registry row 'death' —
       // same handlers, same order, same conditions.
-      try { if (this.npcTrigger) this.npcTrigger(vid, 'death', { mName: mName, nm: nm, playerAtHaven: playerAtHaven }); } catch (e) {}
+      // DEATH NEWS (w9 2026-12-25): the row speaks when Haven hears, not before.
+      var _dn = this.deathNewsOf ? this.deathNewsOf(vid) : null;
+      if (_dn && !_dn.heard) _dn.trigger = { mName: mName, nm: nm };
+      else { try { if (this.npcTrigger) this.npcTrigger(vid, 'death', { mName: mName, nm: nm, playerAtHaven: playerAtHaven }); } catch (e) { console.warn('[agency] death row', e); } }
     },
     expeditionCache(vid, dist) {
       var st = this.agencyState();
@@ -2119,7 +2122,7 @@
             try { if (!this.convoWouldBlock(vid, closers[ci])) { closerLine = closers[ci]; break; } } catch (e) { closerLine = closers[ci]; break; }
           }
           if (closerLine) {
-            try { if (this.sayLine(vid, closerLine)) { spokenText = closerLine; closedOut = true; } } catch (e) {}
+            try { if (this.sayLine(vid, closerLine, { aside: true })) { spokenText = closerLine; closedOut = true; } } catch (e) {}
           }
         }
         if (!spokenText) {

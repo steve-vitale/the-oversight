@@ -583,6 +583,7 @@
         m.tsHi = null; m.tsBump = false; m.tsN = 1;
         p.tsNative = null; // you owned the venue, not the schedule
         f.tsVenue = nv.id; f.tsDmgMult = nv.dmgMult || 1;
+        if (nv.benign) m.telegraph = null; // what it was winding up belongs to the other slot
         try { game.audioEvent('tsReschedule', { venue: nv.id }); } catch (err) {}
         game.say('📅 RESCHEDULED — welcome to ' + nv.name + '. ' + nv.desc + '. (Hold onto something. The guide already eyes the next slot.)');
         try { game.tbRefreshTelegraphUI(); } catch (err) {}
@@ -596,9 +597,11 @@
         game.say('📅 The TV guide flips. HIGHLIGHTED: ' + nn2.name + ' — ' + nn2.desc + '. One round. (Own this venue, or get bumped.)');
         try { game.audioEvent('tsHighlight', { venue: nn2.id }); } catch (err) {}
       }
+      // THE DAYTIME SLOT: nothing happens here. It aims nothing and nothing lands.
+      if (V.benign) m.telegraph = null;
       try { game.tbRefreshTelegraphUI(); } catch (err) {}
       if (game.tbEndCheck()) return true;
-      return false;
+      return !!V.benign;
     },
 
     // NIELSEN (Steve 2026-10-10): ratings, embodied. It doesn't attack — it
@@ -1359,32 +1362,32 @@
       const btn = (fn, label, title, arg) =>
         '<button class="self-btn" data-sigw5="' + fn + '"' + (arg ? ' data-arg="' + arg + '"' : '') + ' ' + dis + ' title="' + title + '">' + label + '</button>';
       if (w5monster(this, 'cancellation') && ((w5monster(this, 'cancellation').cxDescend || 0) > 0)) {
-        out.push(btn('tbCxOffScript', '🎭 Off-script', 'Do something unscripted — the stamp can\'t cancel what\'s not in the script'));
+        out.push(btn('tbCxOffScript', '🎭 Off-script', 'The stamp can\'t cancel what\'s not in the script.'));
         out.push(btn('tbCxSpendFavor', '📢 Spend favor', 'The audience overrules the cancellation (−15 favor, needs 10)'));
       }
       const ed = w5monster(this, 'editor');
       if (ed) {
-        if ((f.edFloorItems || []).length) out.push(btn('tbEdRetrieve', '🎬 Retrieve', 'Take back everything on the cutting-room floor (stand by the marked tile)'));
+        if ((f.edFloorItems || []).length) out.push(btn('tbEdRetrieve', '🎬 Retrieve', 'All of the cutting-room floor. Stand by the marked tile.'));
         out.push(btn('tbEdContradict', '🌀 Contradict', 'Do two contradictory things at once — jam the next cut'));
       }
       const rr = w5monster(this, 'rerun');
       if (rr) {
         const has = k => (f.rrMessages || []).some(g => g.kind === k);
         // In play words (lead 2026-12-25): "Rigging", "Left" and "Big hit" said nothing of what they do.
-        const lasts = ' Costs your action. The note outlasts every reset.';
-        if (!has('rigging')) out.push(btn('tbRrLeaveMessage', '📝 Note: hit it after the reset', 'After each reset, every blow on it lands double until its next turn, not half again.' + lasts, 'rigging'));
-        if (!has('left')) out.push(btn('tbRrLeaveMessage', '📝 Note: how it swings', 'Your blows on it land 15% harder for the rest of the fight.' + lasts, 'left'));
-        if (!has('big')) out.push(btn('tbRrLeaveMessage', '📝 Note: save the big hit', 'Your next blow on it lands double, and so does your first after each reset.' + lasts, 'big'));
+        const lasts = ' Costs your action.';
+        if (!has('rigging')) out.push(btn('tbRrLeaveMessage', '📝 Note: hit it after the reset', 'After each reset, blows on it are doubled.' + lasts, 'rigging'));
+        if (!has('left')) out.push(btn('tbRrLeaveMessage', '📝 Note: how it swings', 'Your blows land 15% harder, resets or no.' + lasts, 'left'));
+        if (!has('big')) out.push(btn('tbRrLeaveMessage', '📝 Note: save the big hit', 'Doubles your next blow, and one after each reset.' + lasts, 'big'));
         if ((f.rrMessages || []).length) out.push(btn('tbRrReadMessages', '📖 Read your notes', 'What you wrote in the margins (free)'));
       }
       const sp = w5monster(this, 'spoiler');
       if (sp) {
         out.push(btn('tbSpAsk', '❓ Binding Q', 'Ask the question it must answer true — it binds IT too'));
         if (sp.spProp && !sp.spProp.fulfilled && sp.spProp.kind !== 'blink') {
-          out.push(btn('tbSpCheapFulfill', '🤏 Fulfill cheap', 'Fulfill the prophecy on your terms — a sated voiceover announces less'));
+          out.push(btn('tbSpCheapFulfill', '🤏 Fulfill cheap', 'On your terms: a sated voiceover announces less.'));
         }
       }
-      if (w5monster(this, 'timeslot')) out.push(btn('tbTsOwnVenue', '🏟️ Own venue', 'Declare this venue yours — its hazards skip you until reschedule'));
+      if (w5monster(this, 'timeslot')) out.push(btn('tbTsOwnVenue', '🏟️ Own venue', 'Yours: its hazards skip you until the reschedule.'));
       // Hidden counters as pinned signs once its attack has been survived
       // ("If you don't know, it doesn't show"; after you know, it shows).
       const knownTo = (m) => { try { return !!(this.encTelegraphKnown && this.encTelegraphKnown(m)); } catch (e) { console.warn('[sigW5] known', e); return false; } };
@@ -1405,7 +1408,7 @@
       }
       const cx = w5monster(this, 'cancellation');
       if (cx && (cx.cxDescend || 0) > 0 && knownTo(cx)) out.push(strip('❌ STAMP: ' + cx.cxDescend + '/3' + (cx.cxDescend >= 3 ? ' — it falls next' : '')));
-      if (w5monster(this, 'nielsen')) out.push(btn('tbNiPlayToCamera', '📸 Camera', 'Mug for the camera — +15 viewers, but the next gaze is just watching'));
+      if (w5monster(this, 'nielsen')) out.push(btn('tbNiPlayToCamera', '📸 Camera', '+15 viewers, but the next gaze is just watching.'));
       const fi = fiMonster(this);
       if (fi && (fi.fiCountdown || 0) > 0) {
         // It said the number out loud; the number stays up until it lands or it is fed.

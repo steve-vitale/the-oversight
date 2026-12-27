@@ -401,8 +401,12 @@ function monsterP(sd, o) {
       tableEarnedPaths: () => [{ id: 'beloved', earned: true }], tablePrice: () => ({ open }) });
     const TJ = require(path.join(ROOT, 'scripts', 'policies', 'table-judgment.js'));
     const late = fakeTable(130, 2), strong = fakeTable(40, 12);
+    // These read the price rule itself (the bots' default is now the seat
+    // row, the lead 2026-12-26): TABLE_SIT_RULE=price for these two checks.
+    const wasRule = process.env.TABLE_SIT_RULE; process.env.TABLE_SIT_RULE = 'price';
     ok('the Table: no sit on day 130 at a weak price (the late sit is the shared judgment\'s, not the play loop\'s)', TJ.priceReady(late) === true && PL.field.surface(late).tableJudge() === false);
     ok('the Table: a door at its price is taken on day 40', PL.field.surface(strong).tableJudge() === true);
+    if (wasRule == null) delete process.env.TABLE_SIT_RULE; else process.env.TABLE_SIT_RULE = wasRule;
   }
 
   // (w13 2026-12-17) The counter by what the village needs: a put-away the

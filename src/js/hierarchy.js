@@ -10,6 +10,8 @@
 //   - judgeLink(a, b)
 //   - proposeLink(a, b)
 //   - answerCounter(how)
+//   - silenceWaitOut(day) -> silence is an answer, an agent decision of 2026-12-26: the System's favour, a link's demand, defence call, trade call and covenant challenge, and a counter-offer wait fireWaitDays from the evening the player could first have seen them at Haven (heard), then silence is taken as the refusal, at exactly what refusing costs (the answer's own path, its words replaced by one silence line, said only if the player is at Haven); a card from an older save closes quietly
+//   - silenceCards() -> [{card, kind, refuse, line}]: the cards that wait for an answer and how silence answers each
 //   - proposeCovenant(vid)
 //   - proposeTrade(vid)
 //   - raidVillage(vid)
@@ -27,7 +29,7 @@
 //   - callInArrears(linkId)
 //   - forgiveArrears(linkId)
 //   - tendLink(linkId)
-//   - primaryDemand(linkId)
+//   - primaryDemand(linkId, why)
 //   - proveWorth(linkId, vid, mag)
 //   - successionCrisis(linkId)
 //   - answerRenegotiation(linkId, how)
@@ -171,6 +173,71 @@
   var methods = {
 
     // ---------- STATE ----------
+
+    // ---------- SILENCE IS AN ANSWER (agent decision 2026-12-26) ----------
+    // An ask that is free to ignore but costly to refuse is no decision: the
+    // best play would be never to answer. These wait the one waiting rule
+    // (villageAgency.js fireWaitDays), counted from the evening the player
+    // could first have seen them, at Haven (heard): they can only be
+    // answered from Haven's evening. Then silence is the refusal: the
+    // answer's own path runs, so the cost is exactly what refusing costs,
+    // and one silence line replaces refusing's words (said only if the
+    // player is at Haven to know it).
+    silenceCards() {
+      var self = this, out = [];
+      var st = this.state;
+      var tw = function (n) { try { return self.trustWord ? self.trustWord(n) : String(n); } catch (e) { return String(n); } };
+      if (st.pendingSystemFavor) out.push({ card: st.pendingSystemFavor, kind: 'favor', clear: function () { st.pendingSystemFavor = null; },
+        refuse: function () { return self.answerSystemFavor('refuse'); },
+        line: function (w) { return 'The System waited ' + w + ' for its favor and heard nothing. It takes the silence as a refusal and goes very quiet — the cold kind. Integration slips.'; } });
+      var links = [];
+      try { links = this.hierarchyState() || []; } catch (e) { console.warn('[hierarchy] silence links', e); }
+      links.forEach(function (link) {
+        if (link.pendingDemand) out.push({ card: link.pendingDemand, kind: 'demand', clear: function () { link.pendingDemand = null; },
+          refuse: function () { return self.answerDemand(link.id, false); },
+          line: function (w) { return self._ovName(link.primary) + ' waited ' + w + ' for Haven to answer its call. Silence is a refusal: trust runs ' + tw(link.trust) + '. Refusals are remembered longer than payments.'; } });
+        if (link.pendingDefense) out.push({ card: link.pendingDefense, kind: 'defense', clear: function () { link.pendingDefense = null; },
+          refuse: function () { return self.answerDefenseCall(link.id, 'refuse'); },
+          line: function (w) { return self._ovName(self._linkOther(link, HOME)) + ' waited ' + w + ' for Haven to answer the covenant. Nobody came, and the war-pact counts silence as a refusal. (Trust -10 across the league.)'; } });
+        if (link.pendingTradeCall) out.push({ card: link.pendingTradeCall, kind: 'tradecall', clear: function () { link.pendingTradeCall = null; },
+          refuse: function () { return self.answerTradeCall(link.id, 'refuse'); },
+          line: function (w) { return self._ovName(self._linkOther(link, HOME)) + ' waited ' + w + ' for an answer and takes the silence as a refusal. (Trust -4.)'; } });
+        if (link.pendingCovenantCrisis) out.push({ card: link.pendingCovenantCrisis, kind: 'crisis', clear: function () { link.pendingCovenantCrisis = null; },
+          // no word is holding the line: nothing conceded, nobody released
+          refuse: function () { return self.answerCovenantCrisis(link.id, 'hold'); },
+          line: function (w, r) { var onm = self._ovName(self._linkOther(link, HOME)); var kn = link.kind === 'covenant' ? 'covenant' : 'charter'; return onm + ' waited ' + w + ' for Haven\'s word on the ' + kn + '. Silence holds the line' + (r === 'seceded' ? ' — and ' + onm + ' walks.' : '. (Trust -10.)'); } });
+      });
+      var cc = st.pendingCounter;
+      if (cc) out.push({ card: cc, kind: 'counter', clear: function () { if (st.pendingCounter === cc) st.pendingCounter = null; },
+        refuse: function () { return self.answerCounter('walk'); },
+        line: function (w) { var ov = self._otherVillage(cc.targetId); return 'Nobody went back to ' + ((ov && ov.name) || 'their') + ' table in ' + w + '. Silence walks away: they\'ll remember you came, and what you wouldn\'t pay.'; } });
+      return out;
+    },
+    silenceWaitOut(day) {
+      var here = false;
+      try { here = !!(this.playerAtHaven && this.playerAtHaven()); } catch (e) { console.warn('[hierarchy] silence presence', e); }
+      var cards = this.silenceCards();
+      for (var i = 0; i < cards.length; i++) {
+        var c = cards[i], card = c.card;
+        try {
+          if (!card.waitsForAnswer) { c.clear(); continue; } // an older save's card: closes quietly
+          if (card.heard == null) {
+            // the first evening at Haven with it open; never before it opened
+            if (here) card.heard = Math.max(card.day != null ? card.day : day - 1, day - 1);
+            continue;
+          }
+          if (!this.fireWaitOver(card.heard, day)) continue;
+          var said = [], realSay = this.say, r = null;
+          this.say = function (m) { said.push(m); };
+          try { r = c.refuse(); } finally { this.say = realSay; }
+          c.clear();
+          if (here) {
+            this.say(c.line(this.fireWaitWords(this.fireWaitDays()), r));
+          }
+          try { this.tele('silence_answer', { kind: c.kind, here: here }); } catch (e) { console.warn('[hierarchy] silence tele', e); }
+        } catch (e) { console.warn('[hierarchy] silence ' + c.kind, e); }
+      }
+    },
 
     hierarchyState() {
       var m = null;
@@ -753,7 +820,9 @@
       // offer from a stranger is suspicious; from a village that's sat
       // with you (opinion 5+, i.e. courtship started), it's generous.
       if (opts.asSubordinate && trib >= 3000 && opinion >= 5) { score += 8; reasons.push('The tribute offered is generous.'); }
-      score += R() * 20 - 10;
+      // opts.noRoll (w10 2026-12-25): the settled judgement without the
+      // day's mood, for a villager weighing it aloud. Draws nothing.
+      if (!opts.noRoll) score += R() * 20 - 10;
       return { score: Math.round(score), reasons: reasons, rep: rep };
     },
 
@@ -825,7 +894,7 @@
         targetId: targetId, opts: opts,
         asSubordinate: true,
         tributeKcalPerWeek: opts.asSubordinate ? Math.max(offered, 6000) : 5000,
-        day: (this.state.scholar || {}).day || 0,
+        day: (this.state.scholar || {}).day || 0, waitsForAnswer: true,
       };
       c.terms = opts.asSubordinate
         ? `They'll take Haven — but the tribute is ${c.tributeKcalPerWeek.toLocaleString()} kcal/week, not ${offered.toLocaleString()}. Take it or leave it.`
@@ -1271,27 +1340,56 @@
       // current or it isn't; the bonus fires once, when the week becomes
       // current. The UI hides the button when paid, but the engine holds
       // the line too.
-      if (link.tributePaidWeek === week) {
+      // ARREARS STAY UNTIL PAID (w8 2026-12-25, the lead): a payment
+      // covers the current week first and anything over that goes to the
+      // old debt. Paying a week in full used to set arrears to 0, so every
+      // earlier shortfall (and the time a master gave) was wiped by the
+      // next full week. Forgiving a debt is a choice (forgiveArrears), never
+      // a side effect.
+      var owed = link.tributeKcalPerWeek;
+      var debt = Math.max(0, link.arrears || 0);
+      var soFar = (link.tributeWeek === week) ? (link.tributePaidKcal || 0) : 0;
+      var weekRoom = (link.tributePaidWeek === week) ? 0 : Math.max(0, owed - soFar);
+      // With no amount named a payment is the week's (the old callers); the
+      // old debt is paid only by naming more than the week.
+      if (weekRoom <= 0 && (debt <= 0 || kcal == null)) {
         this.say('Tribute is already current this week — the pantry keeps its food.');
         return 0;
       }
-      var owed = link.tributeKcalPerWeek;
-      var paid = this._removePantryKcal(kcal == null ? owed : kcal);
+      var want = Math.min(kcal == null ? weekRoom : Math.max(0, kcal), weekRoom + debt);
+      var paid = this._removePantryKcal(want);
+      // It reaches the master's own stores (tributeWeek.js tributeToMaster).
+      try { if (this.tributeToMaster) this.tributeToMaster(link, paid); } catch (eTM) { console.warn('[tribute] to master', eTM); }
+      var toWeek = Math.min(paid, weekRoom), toDebt = Math.max(0, paid - toWeek);
       // PARTIALS DON'T DOUBLE-COUNT (break-it regional 2026-10-09): the
       // week's payments accumulate in tributePaidKcal; linkTick charges the
       // true shortfall ONCE. The old code added (owed - paid) here AND the
       // full owed in linkTick — paying half was worse than paying nothing.
       if (link.tributeWeek !== week) { link.tributeWeek = week; link.tributePaidKcal = 0; }
-      link.tributePaidKcal = (link.tributePaidKcal || 0) + paid;
-      if (link.tributePaidKcal >= owed) {
-        link.tributePaidWeek = week; link.arrears = 0;
+      link.tributePaidKcal = (link.tributePaidKcal || 0) + toWeek;
+      // PAID BY WEEK (w8 2026-12-25): the week's end is settled on the first
+      // night of the next week, after that day's payment for the new week
+      // has reset tributeWeek/tributePaidKcal and moved tributePaidWeek on.
+      // The settle reads what was paid for the week it settles from here.
+      link.paidByWeek = link.paidByWeek || {};
+      link.paidByWeek[week] = (link.paidByWeek[week] || 0) + toWeek;
+      for (var pw in link.paidByWeek) if (+pw < week - 4) delete link.paidByWeek[pw];
+      if (toWeek > 0 && link.tributePaidKcal >= owed) {
+        link.tributePaidWeek = week;
         this._trustGain(link, 3);
         try { this.stirRegion('trade', 'tribute:' + link.primary); } catch (e) {}
         this._linkNote(link, 'tribute', 'Paid ' + link.tributePaidKcal.toLocaleString() + ' kcal. Current.');
         this.say(`Tribute paid: ${link.tributePaidKcal.toLocaleString()} kcal walks out of the pantry toward ${this._ovName(link.primary)}. The relationship holds.`);
-      } else {
+      } else if (toWeek > 0) {
         this._linkNote(link, 'tribute', 'Short: ' + link.tributePaidKcal.toLocaleString() + '/' + owed.toLocaleString() + ' kcal this week. Arrears settle at the week\'s end.');
         this.say(`Tribute short — ${link.tributePaidKcal.toLocaleString()} of ${owed.toLocaleString()} kcal so far this week. They'll count it. Arrears grow teeth.`);
+      }
+      if (toDebt > 0) {
+        link.arrears = Math.max(0, debt - toDebt);
+        this._linkNote(link, 'arrears', 'Paid ' + toDebt.toLocaleString() + ' kcal against the old debt. Still owed ' + link.arrears.toLocaleString() + ' kcal.');
+        this.say(link.arrears > 0
+          ? `${toDebt.toLocaleString()} kcal more goes to ${this._ovName(link.primary)} against the old debt. Haven still owes ${link.arrears.toLocaleString()} kcal.`
+          : `${toDebt.toLocaleString()} kcal more goes to ${this._ovName(link.primary)}, and the old debt is paid.`);
       }
       return paid;
     },
@@ -1479,20 +1577,30 @@
                 // Links formed mid-week get grace for the partial week: no
                 // full week's tribute for days the link didn't exist.
                 var settledWeek = week - 1;
-                var settled = (link.tributePaidWeek || -1) >= settledWeek;
+                // What was paid FOR the settled week (paidByWeek, w8
+                // 2026-12-25). The old test (tributePaidWeek >= settledWeek)
+                // forgave a whole unpaid week whenever the new week was paid
+                // on its first day, before this tick: the tick runs on that
+                // first night. A save from before the record reads the old
+                // fields for that week only.
                 var existedAllWeek = (link.day || 0) <= settledWeek * 7;
-                var paidK = (!settled && existedAllWeek && link.tributeWeek === settledWeek) ? (link.tributePaidKcal || 0) : 0;
+                var byWeekPaid = link.paidByWeek ? (link.paidByWeek[settledWeek] || 0) : ((link.tributeWeek === settledWeek) ? (link.tributePaidKcal || 0) : 0);
+                var settled = byWeekPaid >= link.tributeKcalPerWeek || link.tributePaidWeek === settledWeek;
+                var paidK = (!settled && existedAllWeek) ? byWeekPaid : 0;
                 var short = (settled || !existedAllWeek) ? 0 : Math.max(0, link.tributeKcalPerWeek - paidK);
-                if (short > 0) {
-                  link.arrears += short;
-                  link.trust = Math.max(0, link.trust - 6);
-                  self._linkNote(link, 'arrears', 'Tribute short ' + paidK.toLocaleString() + '/' + link.tributeKcalPerWeek.toLocaleString() + ' kcal. Arrears ' + link.arrears.toLocaleString() + ' kcal. (trust -6)');
-                  if (R() < 0.4) self.say(`⚠️ ${self._ovName(link.primary)} notices the missing tribute. Arrears: ${link.arrears.toLocaleString()} kcal. The air changes. (Trust -6.)`);
-                } else {
-                  self._trustGain(link, 1);
-                }
-                // the primary calls, sometimes
-                if (R() < 0.2) self.primaryDemand(link.id);
+                // THE MASTER ANSWERS BY WHO IT IS (tributeWeek.js, w8
+                // 2026-12-25): its wagons come and see Haven's shelves; what
+                // it takes, waits for or sends back is its leader, its regard
+                // for Haven and its own stores. It used to charge a starving
+                // Haven as a fed one, say so on a 0.4 roll and call on the
+                // obligation on a 0.2 roll.
+                if (self.tributeWeekSettle) self.tributeWeekSettle(link, settledWeek, short);
+                else if (short > 0) { link.arrears += short; link.trust = Math.max(0, link.trust - 6); }
+                else self._trustGain(link, 1);
+                // the primary calls when it has a reason (tributeDemandWhy)
+                var _why = null;
+                try { _why = self.tributeDemandWhy ? self.tributeDemandWhy(link) : null; } catch (eW) { console.warn('[hierarchy] demand why', eW && eW.message); }
+                if (_why) self.primaryDemand(link.id, _why);
               } else if (link.primary === HOME) {
                 // our subordinate pays us — abstracted, trust-weighted
                 // CONQUEST IS BLOOD (2026-10-10): tribute under duress is a
@@ -1604,14 +1712,25 @@
                     // which the meal logic then ate whole). Same class as
                     // the 2026-10-16 haul/donation leak closure.
                     try {
+                      if (self.tallySource) self.tallySource('tribute', 'yoke', _amt);
                       self.depositPantryPieces(_v, { name: 'Tribute grain from ' + self._ovName(link.subordinate), kcalEach: _amt, units: 1, spoilDay: _day + 21, safe: true, kgPerKcal: self.bulkFoodKgPerKcal() }, 500);
-                    } catch (_e2) { /* tribute lost on the road — the outer catch narrates the week, no slab */ }
+                    } catch (_e2) {
+                      // Not lost on the road: what could not be laid in goes
+                      // back to their stores (tribute is conserved, w8 2026-12-25).
+                      console.warn('[tribute] vassal deposit', _e2);
+                      if (_sov) _sov.pantryKcal = (_sov.pantryKcal || 0) + _give;
+                      _give = 0; _amt = 0;
+                    }
                   }
                   if (_give >= _want) {
                     self._trustGain(link, 1);
-                    self._linkNote(link, 'tribute', self._ovName(link.subordinate) + ' paid. The pantry grows.');
+                    // THE ONE ALLOWED GAIN, NAMED (w8 2026-12-25, the lead):
+                    // on the national stage the System's roads add a quarter
+                    // on the way; the note says what was sent and what came.
+                    var _gain = (_amt > _give) ? ` They sent ${_give.toLocaleString()} kcal; the System's roads brought ${_amt.toLocaleString()} (a quarter more on the way).` : '';
+                    self._linkNote(link, 'tribute', self._ovName(link.subordinate) + ' paid. The pantry grows.' + _gain);
                     var _said = (typeof _amt === 'number' && isFinite(_amt)) ? _amt : _want;
-                    if (R() < 0.35) self.say(`🌾 Tribute from ${self._ovName(link.subordinate)} arrives — ${_said.toLocaleString()} kcal of grain into the pantry. Their fields, our fire.`);
+                    if (R() < 0.35) self.say(`🌾 Tribute from ${self._ovName(link.subordinate)} arrives — ${_said.toLocaleString()} kcal of grain into the pantry. Their fields, our fire.${_gain}`);
                   } else if (_give > 0) {
                     var _short = _want - _give;
                     link.arrears = (link.arrears || 0) + _short;
@@ -1648,8 +1767,13 @@
                     var _aamt = Math.round(_agive * _mult);
                     if (_aamt > 0) {
                       try {
+                        if (self.tallySource) self.tallySource('tribute', 'yoke-back-paid', _aamt);
                         self.depositPantryPieces(_v, { name: 'Back-paid tribute from ' + self._ovName(link.subordinate), kcalEach: _aamt, units: 1, spoilDay: _day + 21, safe: true, kgPerKcal: self.bulkFoodKgPerKcal() }, 500);
-                      } catch (_e3) { /* back-payment lost on the road — the ledger below still counts what they sent */ }
+                      } catch (_e3) {
+                        console.warn('[tribute] vassal back-pay deposit', _e3);
+                        if (_sov) _sov.pantryKcal = (_sov.pantryKcal || 0) + _agive;
+                        _agive = 0;
+                      }
                     }
                     if (_agive > 0) {
                       link.arrears -= _agive;
@@ -1728,12 +1852,15 @@
     // ---------- DEMANDS & OBLIGATIONS ----------
 
     // primaryDemand: "send your best when they call." The primary calls.
-    primaryDemand(linkId) {
+    primaryDemand(linkId, why) {
       var link = null;
       var links = this.hierarchyState();
       for (var i = 0; i < links.length; i++) if (links[i].id === linkId) { link = links[i]; break; }
       if (!link || link.status !== 'active' || link.subordinate !== HOME || link.pendingDemand) return null;
-      var kind = pick(['tribute', 'tribute', 'aid', 'counsel']);
+      // The kind is the master's reason (tributeWeek.js tributeDemandWhy);
+      // a call without one keeps the old mix.
+      var kind = (why === 'tribute' || why === 'aid' || why === 'counsel') ? why : pick(['tribute', 'tribute', 'aid', 'counsel']);
+      link.lastDemandWeek = this._week();
       var d = { kind: kind };
       if (kind === 'tribute') {
         d.costKcal = Math.round(link.tributeKcalPerWeek * 0.5);
@@ -1743,6 +1870,7 @@
       } else {
         d.detail = `Counsel. "${this._ovName(link.primary)} wants Haven's read on the season."`;
       }
+      d.day = (this.state.scholar || {}).day || 0; d.waitsForAnswer = true;
       link.pendingDemand = d;
       this._linkNote(link, 'demand', 'The primary called: ' + kind + '.');
       this.say(`📯 ${this._ovName(link.primary)} calls on the obligation: ${d.detail} Honor it, or refuse — both are remembered.`);
@@ -1773,6 +1901,7 @@
           // empty-handed gesture. Now the trust follows the food.
           var want = d.costKcal || 0;
           var paid = this._removePantryKcal(want);
+          try { if (this.tributeToMaster) this.tributeToMaster(link, paid); } catch (eTM) { console.warn('[tribute] call to master', eTM); }
           var frac = want > 0 ? Math.min(1, paid / want) : 1;
           tGain = Math.round(8 * frac);
           if (frac >= 1) {
@@ -3719,7 +3848,7 @@
       var nm = (ov && ov.name) || 'them';
       var c = {
         targetId: targetId, opts: opts, kind: opts.kind,
-        day: (this.state.scholar || {}).day || 0,
+        day: (this.state.scholar || {}).day || 0, waitsForAnswer: true,
       };
       c.terms = opts.kind === 'covenant'
         ? `They'll swear the covenant — but every fire pours 2,500 kcal a week into the shared pool, not 2,000. Take it or leave it.`
@@ -3756,6 +3885,8 @@
       }
       this.hierarchyState().push(link);
       this._designateSpeaker(link);
+      // A trade charter sworn at their fire (applicantDeed).
+      if (kind === 'trade') { try { if (this.applicantDeed) this.applicantDeed(targetId, 'trade'); } catch (eD) { console.warn('[hierarchy] trade deed', eD && eD.message); } }
       // KNOWER LEDGER (2026-10-29): a sworn bond is public knowledge —
       // both fires know each other from the bond itself (see _formLink).
       try {
@@ -3910,7 +4041,7 @@
           this._trustGain(link, 1);
         }
         if (link.warOath && !link.pendingDefense && R() < 0.15) {
-          link.pendingDefense = { day: day };
+          link.pendingDefense = { day: day, waitsForAnswer: true };
           this._linkNote(link, 'call', onm + ' calls the covenant: their treeline is hot.');
           this.say(`🔥 ${onm}'s treeline is burning — they call the covenant. The war-pact is not a suggestion: send two villagers for three days, or refuse aloud and let the whole league hear it.`);
           try { if (this.ledgerAdd) this.ledgerAdd('hierarchy', 'defense-call:' + this._linkOther(link, HOME)); } catch (e) {}
@@ -3945,7 +4076,7 @@
         try { this.stirRegion('trade', onm + ' route'); } catch (e) {}
         if (R() < 0.3) this.say(`📜 The ${onm} route pays: ${rate.toLocaleString()} kcal of tariff into the pantry, ${upkeep.toLocaleString()} out in upkeep. The charter earns its ink.`);
         if (!link.pendingTradeCall && R() < 0.12) {
-          link.pendingTradeCall = { day: day };
+          link.pendingTradeCall = { day: day, waitsForAnswer: true };
           this._linkNote(link, 'call', onm + ' asks for help — hands, not tariff.');
           this.say(`📯 ${onm} asks Haven for help — hands, not tariff. The charter has no swords: Haven may refuse aloud (the charter allows it), or send help as a priced favor.`);
           try { if (this.ledgerAdd) this.ledgerAdd('hierarchy', 'trade-call:' + other); } catch (e) {}
@@ -4086,6 +4217,7 @@
           return 'empty';
         }
         this._sendAwayParty(sent, 3, other, 'defense');
+        try { if (this.applicantDeed) this.applicantDeed(other, 'defended'); } catch (eD) { console.warn('[hierarchy] defense deed', eD && eD.message); }
         var _df = this._trustGain(link, 8);
         this._linkNote(link, 'defense', 'Answered the call: ' + sent.length + ' villagers, 3 days.');
         try { this.stirRegion('aid', 'defense:' + other); } catch (e) {}
@@ -4131,6 +4263,7 @@
         // after". The party walks out for real now; the repayment arrives
         // with them, on return, via the away-parties return tick.
         this._sendAwayParty(sent, 3, other, 'trade', { repayKcal: 1500 });
+        try { if (this.applicantDeed) this.applicantDeed(other, 'helped'); } catch (eD) { console.warn('[hierarchy] favor deed', eD && eD.message); }
         var _fv = this._trustGain(link, 6);
         try { this.stirRegion('aid', 'favor:' + other); } catch (e) {}
         this._linkNote(link, 'favor', 'Sent help as a priced favor (+1,500 kcal repaid).');
@@ -4155,7 +4288,7 @@
       if (!link || link.status !== 'active') return null;
       if (link.kind !== 'covenant' && link.kind !== 'trade') return this.successionCrisis(linkId);
       if (link.pendingCovenantCrisis) return 'pending';
-      link.pendingCovenantCrisis = { why: why || 'strain', day: (this.state.scholar || {}).day || 0 };
+      link.pendingCovenantCrisis = { why: why || 'strain', day: (this.state.scholar || {}).day || 0, waitsForAnswer: true };
       var other = this._linkOther(link, HOME);
       var onm = this._ovName(other);
       var kindName = link.kind === 'covenant' ? 'covenant' : 'charter';
@@ -4310,12 +4443,13 @@
       for (var di = 0; di < dead.length; di++) {
         var dnm = 'Someone';
         try { dnm = String(this.displayName(dead[di])); } catch (e) {}
-        try { this.registerDeath({ kind: 'person', villagerId: dead[di], name: dnm, cause: 'raid' }); } catch (e) {}
+        try { this.registerDeath({ kind: 'person', villagerId: dead[di], name: dnm, cause: 'raid', node: (ov && ov.x != null) ? { x: ov.x, y: ov.y } : undefined }); } catch (e) { console.warn('[hierarchy] raid death', e && e.message); }
       }
       try { var rov = (this.state.otherVillages || []).find(function (o) { return o && o.id === pr.target; }); if (rov) rov.raidedDay = day; } catch (e) { console.warn('[hierarchy] raided mark', e && e.message); }
       var slink = this._formLink(pr.target, { asSubordinate: false, tributeKcalPerWeek: 7000 }, null);
       slink.conquered = true; slink.trust = 15;
       try { this._nudgeOpinion(pr.target, -40, 'raid'); } catch (e) {}
+      try { if (this.applicantDeed) this.applicantDeed(pr.target, 'raid'); } catch (e) { console.warn('[hierarchy] raid deed', e && e.message); }
       this._linkNote(slink, 'conquered', 'Taken by force. Tribute 7,000 kcal/week under duress.');
       // TAKEN BY FORCE (Steve 2026-11-17: moving is "not necessarily
       // cooperative"): the strike carries some of their people home.
@@ -4324,6 +4458,7 @@
       if (ov && loot > 0) ov.pantryKcal = Math.max(0, (ov.pantryKcal || 0) - loot);
       try {
         var v = this.state.village || {}; v.pantry = v.pantry || [];
+        if (loot > 0 && this.tallySource) this.tallySource('tribute', 'raid-spoils', loot);
         if (loot > 0) this.depositPantryPieces(v, { name: 'Raid spoils — ' + nm, kcalEach: loot, units: 1, spoilDay: day + 14, safe: true, kgPerKcal: this.bulkFoodKgPerKcal() }, 500); // in pieces, as tribute grain
       } catch (e) { console.warn('[hierarchy] strike spoils', e && e.message); }
       var wnames = [];

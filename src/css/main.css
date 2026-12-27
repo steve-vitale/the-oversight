@@ -120,6 +120,9 @@ body:has(.journal-reader) { height:100dvh; min-height:0; overflow:hidden; }
 .journal-reader-head { display:flex; flex:none; align-items:center; justify-content:space-between; gap:12px; padding-bottom:8px; }
 .journal-reader-head .title { font-size:20px; margin:0; }
 .journal-reader-head .btn { width:auto; min-height:44px; padding:8px 12px; margin:0; }
+.journal-reader-jump { display:flex; flex:none; gap:6px; overflow-x:auto; touch-action:pan-x; scrollbar-width:none; padding-bottom:8px; }
+.journal-reader-jump[hidden] { display:none; }
+.journal-reader-jump .btn { flex:none; width:auto; min-height:44px; padding:8px 12px; margin:0; font-size:14px; }
 .journal-reader-body { flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; touch-action:pan-y; }
 .hidden { display: none !important; }
 
@@ -799,6 +802,10 @@ body.reduce-motion .cell.dozeLane, body.reduce-motion .cell.pepBurst, body.reduc
 .cell.terr-paper::after { content: '▤'; color: #e8e8e0; }
 .cell.terr-crater::after { content: '○'; color: #777; }
 .cell.terr-scorch::after { content: '▲'; color: #e05545; }
+.cell.terr-filed_mark { box-shadow: inset 0 0 0 2px rgba(180, 60, 60, .7); }
+.cell.terr-filed_mark::after { content: '?'; color: #c05050; }
+.cell.terr-filed_wall { background-color: rgba(60, 40, 60, .6); }
+.cell.terr-filed_wall::after { content: '⊠'; color: #c05050; }
 .cell.terr-claimed { background-color: rgba(120, 90, 20, .35); }
 .cell.terr-claimed::after { content: '⚖'; color: #d4a017; }
 /* THE MODERATOR (Steve 2026-10-06): suppression field — bruised purple, the
@@ -1535,6 +1542,8 @@ body.is-night .cell.c-tent { box-shadow: 0 0 10px 3px rgba(255,190,90,.25); }
   body.in-combat .combat-enemies .msprite,
   body.in-combat .combat-enemies .csprite { width: 24px; height: 24px; flex-shrink: 0; }
   body.in-combat .combat-enemy-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  /* the round keeps its place at the end of the line; long names give way */
+  body.in-combat .combat-enemies .fight-round { flex: none; margin-left: auto; padding-left: 8px; }
   .combat-turn-status { font-size: 12px; line-height: 1.4; margin: 4px 0; color: var(--gold); }
   /* COMPACT STATUS: 2x2 mini-bars instead of 4 full rows */
   .ord-status { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
@@ -1792,7 +1801,8 @@ body.titan-fight .detail .cell .plantsprite { width:100%; height:100%; }
    its anchor cell so a 200%/300% sprite sizes against the cell. The wrapper
    is a will-change:transform containing block (FLIP glide); left inline at
    0 width it collapsed every multi-tile body to 0x0. */
-.detail .cell [data-ent].ent-multi { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+.detail .cell [data-ent].ent-multi { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block;
+  z-index: 2; } /* over the squares beside its anchor, which are painted after it and hid all but one square of the body */
 .cell .multitile svg.sprite { max-width: none; max-height: none; }
 
 /* TITAN BAR: the marquee over the arena. Face, title, one long bar in three
@@ -2073,6 +2083,8 @@ body.stage-1 .ss-here, body.stage-2 .ss-here, body.stage-3 .ss-here, body.stage-
   .field-layout .ord-actions .combat-enemies { height:16px; flex:0 0 16px; overflow:hidden; }
   .field-layout .ord-actions .combat-enemies .msprite,
   .field-layout .ord-actions .combat-enemies .csprite { width:14px; height:14px; }
+  /* the drawing inside keeps to that box: the wider rule for a fight made it 24px, over the name beside it */
+  .field-layout .ord-actions .combat-enemies svg { width:14px !important; height:14px !important; }
   .field-layout .combat-turn-status { flex:0 0 16px; white-space:nowrap; overflow:hidden; }
   .phone-ally-summary { flex:0 0 12px; line-height:12px; font-size:12px; white-space:nowrap; overflow:hidden; }
   .field-layout .phone-primary-actions { flex-shrink:0; }
