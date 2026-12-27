@@ -49,12 +49,19 @@ const K = require('./lib'), T = K.reporter('wording faults');
     const foe = (G.fightScene() || { foes: [] }).foes.find(f => f.key === 'h_' + them);
     T.ok('(prepared: one of your own turned on you, on the card)', !!foe, JSON.stringify((G.fightScene() || {}).foes));
     const said = foe ? line(Object.assign({}, foe, { seesYou: true, stunned: false }), false) : '';
-    T.ok('the card says "They watch you."', said === 'They watch you.', said);
+    // A turned villager's bearing shows when they have one (w13, tbPanicBearing):
+    // "They watch you, set on this." With none to read, the plain person line.
+    T.ok('the card says "They watch you", with their bearing if any', said === (foe && foe.bearing ? 'They watch you, ' + foe.bearing + '.' : 'They watch you.'), said);
+    const plain = foe ? line(Object.assign({}, foe, { bearing: null, seesYou: true, stunned: false }), false) : '';
+    T.ok('no bearing to read: "They watch you."', plain === 'They watch you.', plain);
     T.ok('no beast\'s feel for a person', foe && !foe.feel, foe && foe.feel);
     const reel = foe ? line(Object.assign({}, foe, { stunned: true }), false) : '';
     T.ok('stunned, they reel', reel === 'They reel, stunned.', reel);
     const two = foe ? line(Object.assign({}, foe, { seesYou: true, stunned: false }), true) : '';
-    T.ok('with others on the card, by name', two === foe.name.charAt(0).toUpperCase() + foe.name.slice(1) + ' watches you.', two);
+    const nm = foe.name.charAt(0).toUpperCase() + foe.name.slice(1);
+    T.ok('with others on the card, by name', two === nm + ' watches you' + (foe.bearing ? ', ' + foe.bearing : '') + '.', two);
+    const two0 = foe ? line(Object.assign({}, foe, { bearing: null, seesYou: true, stunned: false }), true) : '';
+    T.ok('with others, no bearing: by name', two0 === nm + ' watches you.', two0);
     G.tbEnd('fled');
     K.newRun(G);
     K.fight(G, 'hushwolf');
