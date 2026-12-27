@@ -399,7 +399,7 @@
   {
    "id": "goal-no-table-end",
    "area": "goals",
-   "why": "the Table settles and the run does not end, so runs go on to the 200-day cap: the run-length goal must notice",
+   "why": "the Table settles and the run does not end, so runs go on to the 200-day cap: the run-length goal must notice. When the goal is already missed without the mutant this reads baseline, not a kill (76a0f69ae8, 2026-12-26: mean last day 123.5); table-settles-run-goes-on is the same break caught where it happens, whatever the average is",
    "edits": [
     {
      "file": "src/js/table.js",
@@ -410,6 +410,26 @@
    "checks": [
     {
      "cmd": "scripts/goals-eval.js --goal run-length --n 8 --par 8 --strict"
+    }
+   ]
+  },
+  {
+   "id": "table-settles-run-goes-on",
+   "area": "table",
+   "why": "the Table settles, won or lost, and the run does not end: test-loss-model.js (a lost door, rock bottom) and test-ended-run-is-gone.js (each ending) must both see it",
+   "edits": [
+    {
+     "file": "src/js/table.js",
+     "find": "      this.over = true; this.won = !lost;",
+     "replace": "      this.won = !lost;"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-loss-model.js"
+    },
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
     }
    ]
   },
