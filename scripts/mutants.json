@@ -33639,7 +33639,7 @@
    "area": "journeys",
    "why": "Haven hears of a death away only when word comes home.",
    "file": "src/js/corpses.js",
-   "find": "      if (!(v.roster || []).includes(vid)) return true;\r\n",
+   "find": "      if (!this.deathOnRoster(vid)) return true;\r\n",
    "replace": "      return true;\r\n",
    "checks": [
     {
@@ -41374,7 +41374,7 @@
    "why": "w9 2026-12-26 burial: nobody is named close at the death, so nobody ever wants to bury them",
    "file": "src/js/burial.js",
    "area": "brain",
-   "find": "    try { G.burialSnapshot(corpse); } catch (e) { warn('snapshot', e); }\n",
+   "find": "    try { G.burialSnapshot(corpse, opts); } catch (e) { warn('snapshot', e); }",
    "replace": "",
    "checks": [
     {
@@ -41915,6 +41915,97 @@
    "checks": [
     {
      "cmd": "scripts/test-seed-words.js"
+    }
+   ]
+  },
+  {
+   "id": "fallen-in-fight-unmarked",
+   "why": "w9 2026-12-26 fallen in a fight: one who falls in a fight is not marked as Haven's before the death is registered, so Haven knows a death out on the land at once",
+   "file": "src/js/game.js",
+   "area": "brain",
+   "find": "      this._fellJust = { vid: t.villagerId, day: this.state.scholar.day };",
+   "replace": "      this._fellJust = null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-fallen-in-fight.js"
+    }
+   ]
+  },
+  {
+   "id": "death-on-roster-roster-only",
+   "why": "w9 2026-12-26 fallen in a fight: the death record reads only the roster, missing one who just fell in a fight",
+   "file": "src/js/corpses.js",
+   "area": "brain",
+   "find": "      return !!(f && f.vid === vid && f.day === ((this.state.scholar || {}).day || 0));",
+   "replace": "      return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-fallen-in-fight.js"
+    }
+   ]
+  },
+  {
+   "id": "burial-fallen-roster-only",
+   "why": "w9 2026-12-26 fallen in a fight: nobody is named to bury one who fell in a fight",
+   "file": "src/js/burial.js",
+   "area": "brain",
+   "find": "!(G.deathOnRoster ? G.deathOnRoster(vid) : (v.roster || []).includes(vid))",
+   "replace": "!(v.roster || []).includes(vid)",
+   "checks": [
+    {
+     "cmd": "scripts/test-fallen-in-fight.js"
+    }
+   ]
+  },
+  {
+   "id": "burial-haven-same-day",
+   "why": "w9 2026-12-26 burial at Haven: a body at Haven would be buried the same day, not the next morning",
+   "file": "src/js/burial.js",
+   "area": "brain",
+   "find": "        if (!p || !p.atHaven || p.state !== 'open' || d <= p.day) continue;",
+   "replace": "        if (!p || !p.atHaven || p.state !== 'open' || d < p.day) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/test-burial.js"
+    }
+   ]
+  },
+  {
+   "id": "burial-haven-no-work-part",
+   "why": "w9 2026-12-26 burial at Haven: the burial at Haven would cost nobody a work part",
+   "file": "src/js/burial.js",
+   "area": "brain",
+   "find": "          o.kind = 'HAVEN_CHORE'; o.purpose = 'chore'; o.indoor = true; o.state = 'indoor';\r\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-burial.js"
+    }
+   ]
+  },
+  {
+   "id": "burial-haven-bearer-planned",
+   "why": "w9 2026-12-26 burial at Haven: the bearer's body would be buried by mourners, not left as the successor's act",
+   "file": "src/js/burial.js",
+   "area": "brain",
+   "find": "      if (opts && opts.player) return null; // the bearer stays the successor's act\r\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-burial.js"
+    }
+   ]
+  },
+  {
+   "id": "burial-haven-nobody-digs",
+   "why": "w9 2026-12-26 burial at Haven: nobody would bury a body at Haven",
+   "file": "src/js/burial.js",
+   "area": "brain",
+   "find": "      G._burialAtHome();\r\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-burial.js"
     }
    ]
   }
