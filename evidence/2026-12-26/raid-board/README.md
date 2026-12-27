@@ -12,6 +12,26 @@ Proof: scripts/godpath/test-raid-board.js (two failing controls, nine mutants, a
 scripts/phone-raid-browser.js (trusted touch at 390x736 and 390x844, card to ending, and a
 Continue in the middle). Shots: shots/.
 
+## Prepared raids: the board against the line
+
+prepared.js: the same Haven of twelve, everybody whole, seed 90501, the first adults of each
+neighbour as the band. The bearer is bare-handed and walks straight at the nearest raider.
+
+| Band | Way | Raids | Line broke | Bearer died | Haven dead | Theirs dead / ran / gave up | Median rounds (most) |
+|---|---|---|---|---|---|---|---|
+| 3 | board | 40 | 0 | 0 | 0 | 52 / 32 / 36 | 9 (18) |
+| 4 | board | 40 | 0 | 0 | 0 | 48 / 81 / 31 | 11 (17) |
+| 5 | board | 40 | 15 | 21 | 4 | 73 / 77 / 10 | 9 (15) |
+| 8 | board | 40 | 30 | 38 | 0 | 130 / 40 / 1 | 6 (10) |
+| 3 | line | 20 | 0 | cannot | 5 | 54 / 0 / 0 | |
+| 4 | line | 20 | 0 | cannot | 0 | 80 / 0 / 0 | |
+| 5 | line | 20 | 0 | cannot | 0 | 100 / 0 / 0 | |
+| 8 | line | 20 | 0 | cannot | 0 | 160 / 0 / 0 | |
+
+Every one was settled once. The line fight never lost and nearly always killed every raider;
+on the board, being outnumbered matters. The bearer here is the worst case: no weapon, no
+running, no kiting, no ability.
+
 ## The paired 16: terms, written before any of these runs
 
 - Arms: `base` = the parent (ce6563abc9: people join + sent-away fix), `board` = this change.
@@ -31,3 +51,7 @@ Continue in the middle). Shots: shots/.
      resident-days or lost Havens. That stops it; anything else does not, by itself.
   4. Wins, told either way, never a verdict.
 - Any fight that never ends, or is settled twice or not at all, is a fault and stops it.
+
+The runs have not been started. Two pilots on seed 90301 (one a bot, outside the terms) met no
+village raid at all, and an older note (OPEN-QUESTIONS, w8) says a hale Haven is not raided by
+neighbours. Under these terms the 16 would most likely have nothing to read.
