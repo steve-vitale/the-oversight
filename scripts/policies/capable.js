@@ -634,13 +634,14 @@ const ACTION_PLAN = {
   'god.no_lies': (I) => (I.n('god.no_lies') < 1 && I.mons.some(m => m.telegraph) ? 6.5 : null),
   'god.rally_cry': (I) => ((I.f.fighters || []).filter(x => (x.kind === 'villager' || x.kind === 'ally') && x.alive && !x.fled).length >= 1 && I.turn <= 3 ? 7 : null),
   'god.buy_passage': (I) => (I.outmatched ? 9 : null),
-  'animal_ken.calm_beast': (I) => { const m = (I.f.fighters || []).find(x => x && x.alive && !x.fled && x.kind !== 'monster' && x.kind !== 'player' && x.kind !== 'villager' && x.key !== 'p'); return m ? { s: 6, t: m.key } : null; },
+  // animal_ken.calm_beast: no fight score. Calm is not a fight verb (w12
+  // 2026-12-27): it reaches an animal on the hunt, never a fighter.
 };
 
 // Before running from a fight we can't win: one try at a verb that ends
-// it (talk it down, calm it) or stalls the pursuers (stun, blind, hesitate).
+// it (talk it down) or stalls the pursuers (stun, blind, hesitate).
 const ESCAPE_ACTIONS = {
-  'peacemaker.walk_in': 1, 'animal_ken.calm_beast': 1, 'scream_cheese.scream': 1, 'war_cry.bellow': 1,
+  'peacemaker.walk_in': 1, 'scream_cheese.scream': 1, 'war_cry.bellow': 1,
   'pocket_sand.throw_sand': 1, 'fear_aura.loom': 1, 'intimidating_presence.stare_down': 1,
   'keepsake.hold': 1, // anchor L2: the flee through the edge can't be cut off
   'keepsake.find_the_gap': 1, // wayfinding L2: open ground before the run
