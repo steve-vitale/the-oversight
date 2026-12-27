@@ -33,3 +33,54 @@ So the rule passes trivially, and the 16 says only that the rebuild changes
 nothing for a player who comes home daily. What the row does for a player
 away for days is not measured here. That needs prepared exposures (a party
 kept out 3+ days), as the earlier plan had it.
+
+## Round 2: the verdict 16 after the out-with-you dawn fix (terms TERMS-VERDICT2.txt)
+
+Arms (frozen roots, each with ROOT-COMMIT):
+- A = 3cc81c931e + B's bot files (capable.js, playloop.js; byte copies), roots/lnbots;
+- B = 4114d57b49 (the rebuild + the out-with-you dawn fix), the same bot files, roots/sh3.
+Only the send-home files differ (merge-base checked: 3cc81c931e).
+Seeds 76601-76616; 90 days; SIM_LANDING=varied; ARM=none; observer sh2-panel.js.
+
+Neutrality: on 76601, obs0 and obs1 are byte-identical for both arms and both bots, with warn 0.
+
+### The row now shows, and is used
+
+| | capable A | capable B | playloop A | playloop B |
+|---|---|---|---|---|
+| companion person-dusks | 6,480 | 6,336 | 8,868 | 7,237 |
+| dusks the row shows | 0 | 694 (food 693, sickroom 1) | 0 | 955 (food 954, sickroom 1) |
+| sends | 0 | 65 (all food) | 0 | 25 (all food) |
+| runs owed / made | 0 / 0 | 138 / 934 | 0 / 0 | 52 / 330 |
+| refusals | 0 | 23 | 0 | 2 |
+
+"Runs made" counts every food trip by someone sent home, through the end of
+the run, not only the runs owed.
+
+### Harm rule
+
+- capable: resident-days B-A -33.7 a run, 95% [-104.5, +37.1], 7 up and 9
+  down. Guard 1 passes (the interval is not wholly below zero). Guard 2:
+  stand->fall 1, fall->stand 0, so 1 (under 2): passes.
+- playloop: +64.6 a run, 95% [-13.4, +142.7], 12 up and 4 down. Guard 1 passes.
+  Guard 2: 0 / 0.
+- Watched, not verdicts: wins capable 1 / 1, playloop 9 / 13. Falls capable
+  1 / 2, playloop 1 / 1.
+
+### The Haven lost in B and not in A: capable 76604
+
+B's Haven scattered on day 75 (village-lost:scattered), after the bearer
+died in a contest (humanDeaths 1, cause contest). In A it stands to day 90.
+In B the 9 sends came on days 10-29, all for food. Both arms then held 9
+residents from day 61 to day 74, and the loss came 46 days after the last
+send. No send-home event is near the loss. The streams part at day 10, at
+the first send. I read this as a diverged stream, the same kind as the
+rolls' 76506, but I cannot show the cause from this panel. A stream-kept
+rerun of that one seed would separate the two, if the lead wants it.
+
+### Reading
+
+The rebuild passes the harm rule. A party out for days now hears the row
+and sends people home for food. capable sends 65 times and playloop 25
+times. Those sent make their owed runs and keep going. The sickroom row
+showed once for each bot and was not used.
