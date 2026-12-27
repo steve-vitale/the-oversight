@@ -253,15 +253,14 @@ function standWild(Game, test) {
   return best.t;
 }
 
-// noSnareTheft(Game) -> restore(). A catch near a neighbour's fire can be
-// stolen (fieldStores.js, Steve: "Stealing is an event that can occur"),
-// drawn from Math.random; a test that pins Math.random low to force a catch
-// would have every catch stolen. This sets the theft chance to 0 until
-// restore() is called, for tests that measure the trap, not the theft.
+// noSnareTheft(Game) -> restore(). A catch on ground a hungry neighbour walks
+// can be stolen (fieldStores.js lineThief, Steve: "Stealing is an event that
+// can occur"). This turns theft off until restore() is called, for tests that
+// measure the trap, not the theft.
 function noSnareTheft(Game) {
   const ev = Game.data.earlyVariety = Game.data.earlyVariety || {};
   const had = Object.prototype.hasOwnProperty.call(ev, 'snares'), old = ev.snares;
-  ev.snares = Object.assign({}, old || {}, { theftNear: 0 });
+  ev.snares = Object.assign({}, old || {}, { theft: 0 });
   return () => { if (had) ev.snares = old; else delete ev.snares; };
 }
 

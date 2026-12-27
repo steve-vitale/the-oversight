@@ -867,10 +867,10 @@
    "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "minds": {
-   "status": "engine",
+   "status": "partial",
    "work": "C5",
    "disposition": "keep",
-   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item. First met there: whether a neighbour empties your snare (vaCharacter, fieldStores.js lineWalker, w5 2026-12-27)."
   },
   "modifier-pipeline": {
    "status": "engine-core",
@@ -1211,10 +1211,10 @@
    "why": "Built for the play loop."
   },
   "statusEffects": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C11",
    "disposition": "keep",
-   "why": "The engine for poison, bleed, fear and the rest. Applied by the engine; app.js only draws the badges."
+   "why": "The engine for poison, bleed, fear and the rest. Applied by the engine; app.js only draws the badges. First met in the play loop: a rattlesnake's venom from your own box trap (fieldStores.js trapMeet, w5 2026-12-27)."
   },
   "systemFeed": {
    "status": "native",

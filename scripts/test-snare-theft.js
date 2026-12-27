@@ -73,8 +73,16 @@ function withRandom(v, fn) { const r = Math.random; Math.random = () => v; try {
   ok('there are other havens', ovs.length > 0);
   const ov = ovs[0];
   const home = { x: ov.x, y: ov.y };
+  // Causes, not a pinned draw (w5 2026-12-27): their fire is a tile off and
+  // their own snare is on this ground, the haven is in famine, its walker is
+  // bold and does not know you, and you woke somewhere else.
+  Object.assign(ov, { famine: { day: s.day }, trust: 0, roster: [{ id: 'th1', name: 'Ada Bell', alive: true, temperament: 'hotheaded', personality: { temperament: 'hotheaded' } }] });
+  const stood = { x: G.map.px, y: G.map.py };
   const dawn = async (near) => {
+    G.map.px = wild.x ? 0 : 8; G.map.py = stood.y;
+    for (const row of tiles) for (const q of row) q.traps = []; // nobody else's line crosses this ground
     t.traps = [{ recipeId: 'snare', mx: 4, my: 4, setDay: s.day - 1, uses: 10, near: 1 }]; // its nights have come
+    if (near) t.traps.push({ recipeId: 'snare', owner: ov.id, mx: 6, my: 6, setDay: s.day, uses: 10 });
     t.trapShy = {};
     t.wildlife = { cottontail_rabbit: 5 };
     for (const o of ovs) { o.x = 999; o.y = 999; }
@@ -88,6 +96,7 @@ function withRandom(v, fn) { const r = Math.random; Math.random = () => v; try {
   ok('the dawn line says it was emptied before you came', /emptied it before you came/.test(stolen.line), stolen.line);
   const kept = await dawn(false);
   ok('control: with no neighbour near, the catch is yours', kept.stolen === 0 && kept.inv === 1 && kept.pk === 0, JSON.stringify(kept));
+  G.map.px = stood.x; G.map.py = stood.y; ov.famine = null;
   for (const o of ovs) { o.x = home.x; o.y = home.y; }
   ov.x = home.x; ov.y = home.y;
 

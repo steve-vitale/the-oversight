@@ -257,3 +257,10 @@ Runs: runs-16c.json.gz.
   One pit made much of it (38 kcal a day in playloop, interval from 0 to 114).
 
 Runs: runs-confirm.json.gz.
+
+## Joined for merging, with a watch item
+
+Trap line, traps caused and traps caused 2 are joined on agent/w5-traps-join
+(the lead, 2026-12-27: all three pass their committed rule). **Watch in the
+final 64: playloop resident-days.** The confirm read -137 [-307, +3], 3 short of
+harm. It is not shown to be safe.

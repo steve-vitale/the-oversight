@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 'use strict';
 // Sensitivity panel for the field's marked fallbacks (C8, C9): how much do
-// the snare-theft odds (fieldStores.js theftNear), the seen odds (seen) and
+// a neighbour's hunger (fieldStores.js needFamine and needHungry, what moves a
+// hand to your catch) and
 // the loot take rates (lootClaims.js takeRate) move a run? Each arm scales
 // all three; nothing else changes. One harness per child process.
 //
@@ -14,7 +15,10 @@ const fs = require('fs');
 const { spawn } = require('child_process');
 
 const ARMS = { x0: 0, x1: 1, x2: 2 };
-const BASE = { theftNear: 0.25, seen: 0.35 };
+// The theft odds and the seen odds are gone (w5 2026-12-27): who takes a catch
+// and who sees you are read off the ground. Panels run before that date scaled
+// theftNear and seen; do not set their numbers beside these.
+const BASE = { needFamine: 0.75, needHungry: 0.5 };
 
 async function one(seed, policyName, days, arm) {
   const { loadGame, setupGame, quietLog, runDays } = require('./sim-harness.js');
@@ -23,7 +27,7 @@ async function one(seed, policyName, days, arm) {
   const k = ARMS[arm];
   const { Game: G } = await loadGame({ seed });
   const ev = G.data.earlyVariety = Object.assign({}, G.data.earlyVariety || {});
-  ev.snares = { theftNear: BASE.theftNear * k, seen: Math.min(1, BASE.seen * k) };
+  ev.snares = { needFamine: BASE.needFamine * k, needHungry: BASE.needHungry * k };
   const loot = JSON.parse(JSON.stringify(ev.loot || { classes: {} }));
   for (const c of Object.values(loot.classes || {})) if (c && c.takeRate != null) c.takeRate *= k;
   ev.loot = loot;
