@@ -63,6 +63,8 @@
 //   - gardenSowValue(pid, form, vid) -> {units, kcalHarvest, ripeDay, ripeIn, frost, perDay, again, longWait, laborDays}
 //   - gardenMagicCasters()
 //   - gardenMagicTurn()
+//   - gardenCastTime(vid) -> a resident's cast takes the bearer's cast time (magic.castTicks) from their day: owed until it makes a whole part, which they then give up (castHolds)
+//   - castHolds(vid) -> bool: this part is given to the garden magic they owed
 //   - gardenHands()
 //   - gardenStandIn()
 //   - gardenVolunteer()
@@ -123,6 +125,8 @@
   const G = globalThis.Scattering.Game;
   const day = () => G.state.scholar.day || 0;
   const rules = () => G.data.gardening;
+  const castTicks = () => Math.max(1, Number((rules().magic || {}).castTicks) || 16);
+  const castPartNow = g => (((g.state.scholar || {}).day) || 0) * 4 + (g.dayPart || 0);
   let paidPlayerDispatch = false;
   // Growth by day for the landing's calendar, remembered (the calendar is
   // fixed for a landing; the key carries region and start).
@@ -962,7 +966,7 @@
       const v=this.state.village,person=this.getPerson(vid);
       if(vid===this.villagerId||!(v.roster||[]).includes(vid)||!person||person.dead)return false;
       if(this.waterFavorCompanions?.().includes(vid))return false;
-      if(this.companyFavorHolding?.(vid)||this.mootHolds?.(vid))return false;
+      if(this.companyFavorHolding?.(vid)||this.mootHolds?.(vid)||this.castHolds?.(vid))return false;
       const node=this.npcNode(vid);
       const home=this.gardenHome();
       return node?.nx===home.x&&node?.ny===home.y&&(v.health?.[vid]??100)>=40&&(!this.isSheltered?.(vid)||this.gardenYardOpen());
@@ -979,6 +983,7 @@
       if(!this.gardenPlots().length)return 'no bed dug yet: other food work until one is';
       if(this.waterFavorCompanions?.().includes(vid))return 'at the creek with you';
       if(this.companyFavorHolding?.(vid))return 'keeping someone company';
+      if(this.castHolds?.(vid))return 'at the beds, the garden magic has taken this part of their day';
       const node=this.npcNode(vid),home=this.gardenHome();
       if(!(node?.nx===home.x&&node?.ny===home.y))return 'away from Haven today';
       if((v.health?.[vid]??100)<40)return 'too hurt to work';
@@ -1122,7 +1127,7 @@
     gardenMagicCasters() {
       const v=this.state.village;
       const home=this.gardenHome(),at=id=>{const n=this.npcNode(id);return n?.nx===home.x&&n?.ny===home.y;};
-      return (v.roster||[]).filter(id=>id!==this.villagerId&&this.getPerson(id)&&!this.getPerson(id).dead&&at(id)&&!this.mootHolds?.(id)
+      return (v.roster||[]).filter(id=>id!==this.villagerId&&this.getPerson(id)&&!this.getPerson(id).dead&&at(id)&&!this.mootHolds?.(id)&&!this.castHolds?.(id)
           &&(v.health?.[id]??100)>=40&&(!this.isSheltered?.(id)||this.gardenYardOpen())&&!this.waterFavorCompanions?.().includes(id)&&this.gardenMagicPlan(id))
         .map(id=>({vid:id,plan:this.gardenMagicPlan(id)}))
         .sort((a,b)=>(b.plan.growth-a.plan.growth)||(b.plan.yield-a.plan.yield)||String(a.vid).localeCompare(String(b.vid)));
@@ -1197,6 +1202,8 @@
       // Player cost is paid by useAbility before dispatch. NPCs use their own
       // belly, at the same kcal-to-hunger conversion as other NPC spell casts.
       if(npc)this.npcNeeds(vid).hunger=Math.min(100,(this.npcNeeds(vid).hunger||0)+plan.costKcal/25);
+      // ...and their time, the bearer's cast time (gardenCastTime).
+      if(npc)this.gardenCastTime(vid);
       let n=0;
       for(const plot of this.gardenPlots()){
         if(!this.gardenMagicTakes(plot))continue;
@@ -1218,8 +1225,27 @@
         }
       }
       this.say(`${npc?this.displayName(vid):'You'} coax ${n} growing bed${n===1?'':'s'} forward by ${plan.growth} days. The next harvest carries the growth magic.`);
-      if(!npc){this.tickAction(16);this.save();}
+      if(!npc){this.tickAction(castTicks());this.save();}
       return true;
+    },
+    // ONE CAST, ONE TIME (w8 2026-12-27, the lead: villagers and players are
+    // treated the same). The bearer's cast moves their clock castTicks; a
+    // resident's took none of their day. It now takes the same: owed, and
+    // once a whole part (TICKS_PER_PART) is owed they give up the part they
+    // are in, as a moot holds people (castHolds: no ask, lead work, beds or
+    // brain objective that part). No dice: eight casts are one part.
+    gardenCastTime(vid) {
+      const v=this.state.village,part=(this.TIME&&this.TIME.TICKS_PER_PART)||128;
+      const owed=v.castOwed||(v.castOwed={});
+      owed[vid]=(owed[vid]||0)+castTicks();
+      if(owed[vid]>=part){owed[vid]-=part;(v.castHeld||(v.castHeld={}))[vid]=castPartNow(this);}
+      return owed[vid];
+    },
+    castHolds(vid) {
+      const h=this.state.village?.castHeld;
+      if(!h||h[vid]==null)return false;
+      if(h[vid]===castPartNow(this))return true;
+      delete h[vid];return false;
     }
   };
   Object.assign(G,methods);

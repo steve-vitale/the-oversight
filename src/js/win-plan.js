@@ -61,6 +61,10 @@
 //     never a worldMonsters scan — and a w5seek party of 2+ armed walks
 //     in to MEET a Producer (facing counts on flee) instead of giving it
 //     room (code: winPlanFightGate). W5SEEK default ON, opt-out =0 (see w5seekOn).
+//   - winplan_seekoneparty: one party per Producer: a holder takes a (code: otherSeekParty)
+//     wave-5 seek only when no other living holder seeks the same Producer
+//     outside its own party; the rest keep their work (w10 2026-12-27, the
+//     lead's call). Opt-out SEEKONEPARTY=0 exact old.
 //   - winplan_w5first: with no seat yet, when a Producer faced is the only (code: w5seekWants)
 //     term the lesser seat lacks (table.js lesserShort), the same holder
 //     goes to meet one; done once one is faced, or carries on for the
@@ -675,6 +679,33 @@
     try { short = self.lesserShort(seat.detail) || []; } catch (e) { warnWP('lesser short', e); return 0; }
     return (short.length === 1 && short[0] === 'w5') ? 1 : 0;
   }
+  // ONE PARTY PER PRODUCER (w10 2026-12-27, the lead's call; agent decision,
+  // not Steve's words): a holder takes a wave-5 seek only when no other
+  // living holder already seeks the same Producer (the same heard kind, or
+  // "a Producer" when none is heard) outside the holder's own party. The
+  // party that goes is a holder and the hands it lacks (the deed party's
+  // pair); everyone else keeps their work. When that party stands down or
+  // its holder dies, the next holder's tick takes the seek: caused by need,
+  // no cap number. Opt-out SEEKONEPARTY=0 is the old rule exactly.
+  function seekonepartyOn() {
+    try { return !(typeof process !== 'undefined' && process.env && process.env.SEEKONEPARTY === '0'); } catch (e) { return true; }
+  }
+  function otherSeekParty(self, v, vid, plan, target) {
+    try {
+      var wp = (v && v.winPlan) || {};
+      var mine = (plan && plan.party) || [];
+      for (var hid in wp) {
+        if (!Object.prototype.hasOwnProperty.call(wp, hid) || hid === vid) continue;
+        var hp = wp[hid];
+        if (!hp || !hp.w5seek || (hp.needWave | 0) !== 5) continue;
+        if ((hp.target || null) !== (target || null)) continue;
+        if (!alive(self, hid)) continue;
+        if ((hp.party || []).indexOf(vid) >= 0 || mine.indexOf(hid) >= 0) continue;
+        return hid;
+      }
+    } catch (e) { warnWP('one party', e); }
+    return null;
+  }
   // Retarget one holder's plan at wave 5 when the deed state
   // calls for it; stand a w5seek plan down when the deed is met.
   // Returns true when the plan was (re)targeted this tick.
@@ -702,6 +733,10 @@
       var target = w5seekHeardTarget(self, vid);
       if (plan.w5seek && (plan.needWave | 0) === 5 && (plan.target || null) === target) {
         w5seekVoice(self, v, vid, faced, want);
+        return false;
+      }
+      if (seekonepartyOn() && otherSeekParty(self, v, vid, plan, target)) {
+        bump(self, 'w5seekOnePartyKeeps');
         return false;
       }
       plan.needWave = 5;
