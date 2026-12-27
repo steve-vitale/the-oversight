@@ -117,3 +117,50 @@ Files:
 - runs.json.gz: per-arm totals, by region, the pairs and the moved seeds;
 - ci.json.gz: the intervals;
 - runner.tgz: the runner, its hooks, the analysis script and the race note.
+
+## The moved wins, traced (2026-12-27, the lead's order)
+
+Each of the 10 runs (A1 and B for the five seeds) was replayed with a
+read-only daily snapshot. The snapshot holds the bearer's place, HP, kcal
+and pack, the roster, the woodpile, the stash, the pantry and the log
+length, plus the fuel counters and the Table's record at the end. Every
+replay ended as in the 16. A1 and B differ only in the policy, so a run can
+only diverge after a fuel action. The question is how the ending then
+moved.
+
+- **capable 95108 (B lost a win).**
+  - Fuel action: stashed branches for the hearth on days 1, 4, 7 and 119.
+  - Divergence: the snapshots first differ on day 120 (stash 2 branches against 1, pantry 141 against 139).
+  - Ending: both sat the Table for the beloved door. A won with an audience of 20 (19 needed) on day 125. B had 18 on day 124, so the door failed and the run was downgraded.
+- **capable 95114 (B lost a win).**
+  - Fuel action: gathered 3 branches on days 111-113 for a freezing-night fire.
+  - Divergence: day 114.
+  - Ending: A sat the Table on day 129 and won the feared door (terror 22, 17 needed). B had not reached the Table when the 130 sim days ran out (game day 148). Nobody died.
+- **capable 95107 (B gained a win).**
+  - Fuel action: stashed 2 branches on day 75.
+  - Divergence: day 76.
+  - Ending: A lost the beloved door (audience 13 of 19) and was downgraded on day 125. B won the witness door (swing 18 of 18) on day 125.
+- **playloop 95110 (B gained a win).**
+  - Fuel action: firewood gathered on the very first outing, day 2. It came home a part later (part 3, not 2) and stashed 8 branches.
+  - Divergence: day 2, so the whole run differs.
+  - Ending: A survived 169 days without reaching the Table. B won the beloved door on day 109. Bites went from 3 to 0.
+- **playloop 95114 (B gained a win).**
+  - Fuel action: heavy firewood gathering from day 22 (75 presses, 96 branches).
+  - Ending: A survived 225 days without reaching the Table. B won the feared door on day 210.
+
+**Did the fuel cause it?** Yes, in every case: a fuel action is the first
+difference. But for capable it acts as a butterfly, not as harm or help:
+- a stashed branch or a gathered one shifts the days and draws that follow;
+- the endings are then decided at the Table by an audience point or two
+  (95108, 95107), or by whether the Table is reached inside the 130-day cap
+  (95114);
+- no bearer death, Haven lost or cold death changed on any of these seeds.
+
+For playloop the change is larger. Gathering firewood reshapes its days
+from the first outing, and both gained wins came with no lost ones. Fewer
+cold-hall nights (174 to 55 over the panel) is a plausible part of why,
+but this trace does not prove it.
+
+Files:
+- trace.txt.gz: the divergence day, fields and endings;
+- trace-runner.tgz: the replay and its analysis.
