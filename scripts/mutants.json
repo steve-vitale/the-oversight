@@ -46208,6 +46208,175 @@
      "cmd": "scripts/godpath/test-herald-small-party.js"
     }
    ]
+  },
+  {
+   "id": "harness-starts-git-each-load",
+   "area": "instruments",
+   "why": "every game load starts a git process again to name the commit: about 0.2 of 1.0 second, in nearly every test",
+   "file": "scripts/sim-harness.js",
+   "find": "  if (head) return head;",
+   "replace": "  if (false) return head;",
+   "checks": [
+    {
+     "cmd": "scripts/test-git-head.js"
+    }
+   ]
+  },
+  {
+   "id": "harness-commit-from-stale-pack",
+   "area": "instruments",
+   "why": "a branch that moved on after git packed it is named by its old commit, so a run's record points at code it did not run",
+   "file": "scripts/lib/git-head.js",
+   "find": "  if (loose) return",
+   "replace": "  if (loose && !read(path.join(shared, 'packed-refs'))) return",
+   "checks": [
+    {
+     "cmd": "scripts/test-git-head.js"
+    }
+   ]
+  },
+  {
+   "id": "harness-commit-worktree-main",
+   "area": "instruments",
+   "why": "a worktree on a branch kept in the shared folder is not found there, so its load asks git every time",
+   "file": "scripts/lib/git-head.js",
+   "find": "shared = common ? path.resolve(dir, common) : dir;",
+   "replace": "shared = dir;",
+   "checks": [
+    {
+     "cmd": "scripts/test-git-head.js"
+    }
+   ]
+  },
+  {
+   "id": "secret-offer-by-words",
+   "area": "conversation",
+   "why": "In a real confession, what the secret is about decides the offer, not its words",
+   "file": "src/js/conversation.js",
+   "find": "return proto.secretKind || (/can't read/.test(proto.secret || '') ? 'cannot_read' : null);",
+   "replace": "return /can't read/.test(proto.secret || '') ? 'cannot_read' : null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-journey-deepening-r120-secret-response-20261108.js"
+    }
+   ]
+  },
+  {
+   "id": "spoil-good-food-asks-store",
+   "area": "food",
+   "why": "good food in Haven's pantry has the best preserver worked out for it again, on every look: 40 of 98 profiled seconds in a 32-day playloop run (2026-12-27)",
+   "file": "src/js/villager-learning.js",
+   "find": " && it.spoilDay <= today(this)) { // before its day",
+   "replace": " && true) { // before its day",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-spoil-speed.js"
+    }
+   ]
+  },
+  {
+   "id": "spoil-good-food-asks-pack",
+   "area": "food",
+   "why": "good food in the pack has the bearer's shelf-life bonus worked out for it on every look, though it cannot change the answer",
+   "file": "src/js/food.js",
+   "find": "it.spoilDay === null || it.spoilDay > this.state.scholar.day)) return false;",
+   "replace": "it.spoilDay === null)) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-spoil-speed.js"
+    }
+   ]
+  },
+  {
+   "id": "spoil-shortcut-day-late",
+   "area": "food",
+   "why": "food at its very day counts as good without asking, so it never turns that day whoever is home",
+   "file": "src/js/food.js",
+   "find": "it.spoilDay > this.state.scholar.day)) return false;",
+   "replace": "it.spoilDay >= this.state.scholar.day)) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-spoil-speed.js"
+    }
+   ]
+  },
+  {
+   "id": "spoil-shortcut-forgets-preserver",
+   "area": "food",
+   "why": "pantry food past its day skips Haven's preserver, so what they kept is thrown out",
+   "file": "src/js/villager-learning.js",
+   "find": "it.spoilDay <= today(this)) { // before its day",
+   "replace": "it.spoilDay > today(this)) { // before its day",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-spoil-speed.js"
+    }
+   ]
+  },
+  {
+   "id": "synergy-stalls-passive-second",
+   "area": "abilities",
+   "why": "A passive second leg is brought to bear by using the first, or the pair stalls",
+   "file": "src/js/game.js",
+   "find": "            combined = otherResonant(order[1]);",
+   "replace": "            combined = false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-synergy-stall.js"
+    }
+   ]
+  },
+  {
+   "id": "synergy-stalls-at-dawn",
+   "area": "abilities",
+   "why": "Two gifts with nothing to press stir at dawn, or they stall",
+   "file": "src/js/game.js",
+   "find": "          if (qualifies) { noteLeg = path[0]; break; }",
+   "replace": "          if (qualifies) { break; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-synergy-stall.js"
+    }
+   ]
+  },
+  {
+   "id": "synergy-stalls-after-two",
+   "area": "abilities",
+   "why": "The third combined use finds it",
+   "file": "src/js/game.js",
+   "find": "          if (n >= 3) {\n            this.unlockSynergy(syn);",
+   "replace": "          if (n >= 4) {\n            this.unlockSynergy(syn);",
+   "checks": [
+    {
+     "cmd": "scripts/test-synergy-stall.js"
+    }
+   ]
+  },
+  {
+   "id": "synergy-streak-stalls",
+   "area": "abilities",
+   "why": "Three days running find a sustained pair",
+   "file": "src/js/game.js",
+   "find": "              if (days >= 3) {",
+   "replace": "              if (days >= 4) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-synergy-stall.js"
+    }
+   ]
+  },
+  {
+   "id": "synergy-any-leg",
+   "area": "abilities",
+   "why": "A pair needs both",
+   "file": "src/js/game.js",
+   "find": "          reqsMet = reqs.every(hasReq);",
+   "replace": "          reqsMet = reqs.some(hasReq);",
+   "checks": [
+    {
+     "cmd": "scripts/test-synergy-stall.js"
+    }
+   ]
   }
  ]
 }
