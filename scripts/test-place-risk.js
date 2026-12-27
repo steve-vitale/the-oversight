@@ -63,7 +63,9 @@ function ok(name, cond, extra) {
   await goTo(C);
   s.health = 100;
   s.mx = 4; s.my = 4;
-  s.animal = { id: 'snapping_turtle', mx: 4, my: 3, aware: 1, pstate: 'graze', stamina: 2, edgeTurns: 0, hissed: true };
+  s.animal = { id: 'snapping_turtle', mx: 4, my: 3, aware: 1, pstate: 'graze', stamina: 2, edgeTurns: 0, hissed: true,
+    // it snaps at one who stayed beside it through its turn (test-close-react; no roll since 2026-12-26)
+    lastPX: s.mx == null ? 4 : s.mx, lastPY: s.my == null ? 4 : s.my };
   const h0 = s.health;
   await quietLog(() => withRoll(0, () => Game.animalTurn()));
   const rc = Game.placeRisk(C.x, C.y);

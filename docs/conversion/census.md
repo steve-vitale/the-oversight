@@ -41,7 +41,7 @@ Systems: 188. Reached from the play loop: 89. Classic screens only: 30. Engine o
 | debug | `debug-scenarios.js` | classic | 0/2 | 1 |
 | difficultyCurve | `difficultyCurve.js` | engine | 0/3 | 0 |
 | drama | `drama.js` | classic | 0/59 | 2 |
-| encounters | `encounters.js` | play-loop | 3/25 | 1 |
+| encounters | `encounters.js` | play-loop | 3/26 | 1 |
 | ending-key | `endingKey.js` | engine | 0/9 | 0 |
 | equipment | `equipment.js` | play-loop | 4/23 | 0 |
 | examine-recognition | `examine.js` | classic | 0/8 | 2 |
@@ -81,7 +81,7 @@ Systems: 188. Reached from the play loop: 89. Classic screens only: 30. Engine o
 | intuitions | `intuitions.js` | play-loop | 2/4 | 0 |
 | journal | `journal.js` | classic | 0/37 | 4 |
 | journeys | `journeys.js` | play-loop | 19/31 | 1 |
-| justice | `justice.js` | engine | 0/8 | 0 |
+| justice | `justice.js` | engine | 0/9 | 0 |
 | keepsakes | `keepsakes.js` | play-loop | 4/29 | 2 |
 | killCarry | `killCarry.js` | play-loop | 1/12 | 0 |
 | ladder | `ladder.js` | play-loop | 4/14 | 0 |
@@ -106,7 +106,7 @@ Systems: 188. Reached from the play loop: 89. Classic screens only: 30. Engine o
 | npc-triggers | `npc-triggers.js` | engine | 0/1 | 0 |
 | overtime | `overtime.js` | engine | 0/10 | 0 |
 | pantheon | `pantheon.js` | engine | 0/11 | 0 |
-| party | `party.js` | play-loop | 1/36 | 4 |
+| party | `party.js` | play-loop | 1/38 | 4 |
 | party-bond | `party-bond.js` | engine | 0/15 | 0 |
 | party-formal | `party-formal.js` | unwired | 0/0 | 0 |
 | party-tactics | `partyTactics.js` | engine | 0/16 | 0 |

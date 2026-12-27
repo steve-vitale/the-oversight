@@ -1,0 +1,326 @@
+{
+ "height": 736,
+ "seed": 4242,
+ "prep": {
+  "vid": "gen_d06negt",
+  "temper": "prickly",
+  "pos": [
+   2,
+   2
+  ],
+  "home": false,
+  "inPlace": true,
+  "hostile": {
+   "key": "h_gen_d06negt",
+   "hp": 35,
+   "maxHp": 100
+  }
+ },
+ "failure": "locator.boundingBox: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-pl-fc=\"end:hold\"]').first()\u001b[22m\n\n    at tap (D:\\owtmp\\w13\\how\\evidence\\2026-12-26\\panic-read\\screen\\touch-r1.js:54:24)\n    at run (D:\\owtmp\\w13\\how\\evidence\\2026-12-26\\panic-read\\screen\\touch-r1.js:136:68)\n    at async D:\\owtmp\\w13\\how\\evidence\\2026-12-26\\panic-read\\screen\\touch-r1.js:164:17",
+ "errors": [],
+ "taps": [
+  "button[data-load=\"scattering-save-v1-gen_3uowwtn-1798341433990\"]",
+  "[data-sheetbtn]",
+  "[data-pl=\"setout\"]",
+  "[data-pl-fc=\"end:hold\"]",
+  "[data-pl-fc=\"act:strike:h_gen_d06negt\"]"
+ ],
+ "said": [
+  [
+   "You hold still, watching.",
+   "🔪 A person, maybe 50s, with grey-streaked hair's hands are shaking so hard the blow lands sideways. It still lands.",
+   "A person, maybe 50s, with grey-streaked hair hits you for 11."
+  ],
+  [
+   "You hurt A person, maybe 50s, with grey-streaked hair with your hands. They make a sound you will hear again tonight.",
+   "OVERCHARGED ×1.25 (well-fed): food is fuel.",
+   "Blood on your hands now. A person, maybe 50s, with grey-streaked hair is holding their side, breathing wrong."
+  ]
+ ],
+ "trace": [
+  {
+   "label": "prepared card",
+   "viewport": [
+    390,
+    736
+   ],
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "inPlace": true,
+   "line": "They watch you, close to giving up.",
+   "chips": [
+    "A person, maybe 50s, with grey-streaked hair 1 pace · looks staggering"
+   ],
+   "bars": 0,
+   "message": [],
+   "controls": [
+    "act:strike:h_gen_d06negt | Strike them With your hands.",
+    "move:cover | Into cover 1 step. It cannot see you there.",
+    "move:back | Back off 3 steps. 4 squares off, out of its reach:",
+    "end:hold | Hold still Spend the rest of the turn watching.",
+    "escape:haul | Run with what you carry You get clear.",
+    " | More choices (6)"
+   ],
+   "fight": {
+    "over": false,
+    "round": 1
+   },
+   "hostile": {
+    "hp": 35,
+    "maxHp": 100,
+    "yielded": false,
+    "froze": false,
+    "fled": false,
+    "enraged": false,
+    "bearing": "close to giving up",
+    "dist": 1
+   },
+   "player": {
+    "health": 89,
+    "fled": false
+   },
+   "touches": [
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 521,
+     "control": "{\"load\":\"scattering-save-v1-gen_3uowwtn-1798341433990\"}"
+    },
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 413,
+     "control": "{\"sheetbtn\":\"0\"}"
+    },
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 637,
+     "control": "{\"pl\":\"setout\"}"
+    }
+   ]
+  },
+  {
+   "label": "after hold still",
+   "viewport": [
+    390,
+    736
+   ],
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "inPlace": true,
+   "line": "They watch you, close to giving up.",
+   "chips": [
+    "A person, maybe 50s, with grey-streaked hair 1 pace · looks staggering"
+   ],
+   "bars": 0,
+   "message": [],
+   "controls": [
+    "act:strike:h_gen_d06negt | Strike them With your hands.",
+    "move:cover | Into cover 1 step. It cannot see you there.",
+    "move:back | Back off 3 steps. 4 squares off, out of its reach:",
+    "end:hold | Hold still Spend the rest of the turn watching.",
+    "escape:haul | Run with what you carry You get clear.",
+    " | More choices (6)"
+   ],
+   "fight": {
+    "over": false,
+    "round": 2
+   },
+   "hostile": {
+    "hp": 35,
+    "maxHp": 100,
+    "yielded": false,
+    "froze": false,
+    "fled": false,
+    "enraged": false,
+    "bearing": "close to giving up",
+    "dist": 1
+   },
+   "player": {
+    "health": 78,
+    "fled": false
+   },
+   "touches": [
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 413,
+     "control": "{\"sheetbtn\":\"0\"}"
+    },
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 637,
+     "control": "{\"pl\":\"setout\"}"
+    },
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 106,
+     "y": 581,
+     "control": "{\"plFc\":\"end:hold\"}"
+    }
+   ]
+  },
+  {
+   "label": "turn 1",
+   "viewport": [
+    390,
+    736
+   ],
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "inPlace": true,
+   "line": "They watch you, close to giving up.",
+   "chips": [
+    "A person, maybe 50s, with grey-streaked hair 1 pace · looks staggering"
+   ],
+   "bars": 0,
+   "message": [],
+   "controls": [
+    "move:cover | Into cover 1 step. It cannot see you there.",
+    "move:back | Back off 3 steps. 4 squares off, out of its reach:",
+    "move:side:right | Sideways, right 2 steps. Off the line between you ",
+    "end:done | Stay here End your turn where you stand.",
+    "escape:haul | Run with what you carry You get clear.",
+    " | More choices (1)"
+   ],
+   "fight": {
+    "over": false,
+    "round": 2
+   },
+   "hostile": {
+    "hp": 20,
+    "maxHp": 100,
+    "yielded": false,
+    "froze": false,
+    "fled": false,
+    "enraged": false,
+    "bearing": "close to giving up",
+    "dist": 1
+   },
+   "player": {
+    "health": 78,
+    "fled": false
+   },
+   "touches": [
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 637,
+     "control": "{\"pl\":\"setout\"}"
+    },
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 106,
+     "y": 581,
+     "control": "{\"plFc\":\"end:hold\"}"
+    },
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 361,
+     "control": "{\"plFc\":\"act:strike:h_gen_d06negt\"}"
+    }
+   ]
+  },
+  {
+   "label": "failure",
+   "viewport": [
+    390,
+    736
+   ],
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "inPlace": true,
+   "line": "They watch you, close to giving up.",
+   "chips": [
+    "A person, maybe 50s, with grey-streaked hair 1 pace · looks staggering"
+   ],
+   "bars": 0,
+   "message": [],
+   "controls": [
+    "move:cover | Into cover 1 step. It cannot see you there.",
+    "move:back | Back off 3 steps. 4 squares off, out of its reach:",
+    "move:side:right | Sideways, right 2 steps. Off the line between you ",
+    "end:done | Stay here End your turn where you stand.",
+    "escape:haul | Run with what you carry You get clear.",
+    " | More choices (1)"
+   ],
+   "fight": {
+    "over": false,
+    "round": 2
+   },
+   "hostile": {
+    "hp": 20,
+    "maxHp": 100,
+    "yielded": false,
+    "froze": false,
+    "fled": false,
+    "enraged": false,
+    "bearing": "close to giving up",
+    "dist": 1
+   },
+   "player": {
+    "health": 78,
+    "fled": false
+   },
+   "touches": [
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 637,
+     "control": "{\"pl\":\"setout\"}"
+    },
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 106,
+     "y": 581,
+     "control": "{\"plFc\":\"end:hold\"}"
+    },
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 361,
+     "control": "{\"plFc\":\"act:strike:h_gen_d06negt\"}"
+    }
+   ]
+  }
+ ],
+ "served": {
+  "/src/js/party.js": "ad2e1055467d7e2ac02f7ee7ab7155eea48b5540a6de316c6e531070ac54a8c7",
+  "/src/js/fightChoices.js": "d32fa01554554254ff8c07adc46672265712646421ec4ea258d69ceca2d977e5",
+  "/src/js/playloop-fight.js": "df2ecbb432ed03d8ab1bf38ec1b11be5b29c8903f819a620a17ac13dbc6d43e0"
+ },
+ "disk": {
+  "/src/js/party.js": "ad2e1055467d7e2ac02f7ee7ab7155eea48b5540a6de316c6e531070ac54a8c7",
+  "/src/js/fightChoices.js": "d32fa01554554254ff8c07adc46672265712646421ec4ea258d69ceca2d977e5",
+  "/src/js/playloop-fight.js": "df2ecbb432ed03d8ab1bf38ec1b11be5b29c8903f819a620a17ac13dbc6d43e0"
+ },
+ "servedMatchesDisk": true,
+ "allTouchesTrusted": true
+}
