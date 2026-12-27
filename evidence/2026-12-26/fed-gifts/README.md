@@ -42,3 +42,8 @@ Rows added, both arms:
 
 The bots read that price before a player could see it (docs/EVALUATION.md, The
 Table seat). Wins are a watched number here, not a verdict.
+
+Roots named before the first run: `fg0` = 5f7e2fc2af and `fg1` = d540cf991b. Each
+frozen copy was compared with its commit, 661 game, bot and probe files: none
+differs. The bots, the probe and the harness are the same in both. The arms
+differ in src/data/tracks.json, src/js/foodStore.js and src/js/villager-magic.js.
