@@ -48653,6 +48653,32 @@
      "cmd": "scripts/godpath/test-their-things.js"
     }
    ]
+  },
+  {
+   "id": "haven-chests-shut-on-the-board",
+   "area": "brain",
+   "why": "Haven's people walk out to a raid on the board without the gear in their chests.",
+   "file": "src/js/raidFight.js",
+   "find": "if (going.length >= 2) this.havenArmsUp(going);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-their-things.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-chests-shut-in-the-line",
+   "area": "brain",
+   "why": "Haven's line meets a raid without the gear in their chests.",
+   "file": "src/js/villageAgency.js",
+   "find": "if (this.havenArmsUp) this.havenArmsUp(muster);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-their-things.js"
+    }
+   ]
   }
  ]
 }

@@ -12,6 +12,7 @@ controls and eleven mutants, and the `seen` scene of scripts/phone-raid-browser.
 | What a raider wears | the same | nothing | what they own: it stops 42% of a blow on average. In the line it is told as health |
 | What a dead raider had | theirThings.js raidDeadThings | nothing | goes home with whoever got away; lost if nobody did |
 | What somebody brings when they join from a village | theirThings.js bringTheirThings | things made up on the day | what they owned there, and their own keepsakes |
+| What Haven's people hold when they go out to a raid | theirThings.js havenArmsUp (arm c) | what they had on | their own best, fetched by the rule they range out by |
 | What is known of the band before you answer | theirThings.js raidSeen | how many | how many and how they are armed, if anybody is home to look |
 
 ## Haven lays in siege wood when it sees the beast coming (2026-12-27, agent/w12-siege-wood)

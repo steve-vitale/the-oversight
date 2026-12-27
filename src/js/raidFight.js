@@ -61,7 +61,9 @@
       const s = this.state.scholar, home = this.state.village || {};
       let muster = [], company = [];
       try { muster = this._musterAway(4, 'defense'); company = this.travelingWith().filter(id => !muster.includes(id)); } catch (e) { warn('muster', e); }
-      const ours = company.concat(muster).map(id => this.tbHumanFighter(id, 'villager', { mx: 4, my: 4 })).filter(Boolean);
+      const going = company.concat(muster);
+      if (going.length >= 2) this.havenArmsUp(going);
+      const ours = going.map(id => this.tbHumanFighter(id, 'villager', { mx: 4, my: 4 })).filter(Boolean);
       if (ours.length < 2) {
         this.say('Not enough fighters to drive them off — Haven needs at least two besides you. The treeline holds its breath. (Give, or hold.)');
         this.state.pendingRaidDefense = pr; // the beat stays open

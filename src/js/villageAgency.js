@@ -1599,6 +1599,7 @@
       // the fights did. Their people are people: hale and armed like a
       // villager (migration.json raids.raider).
       var foes = this._raidFoes(pr, v);
+      if (this.havenArmsUp) this.havenArmsUp(muster);
       return this._raidSettle(pr, v, foes, this._raidLineFight(v, foes, muster));
     },
 

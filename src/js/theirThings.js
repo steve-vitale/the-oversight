@@ -6,6 +6,7 @@
 //   - theirArms(ov, person) -> {items, equipped}: what they put on to go and fight: their own best, as Haven's people do
 //   - raiderGear(ov, foe) -> {bonus, melee, ranged, armor}: the figures their gear gives them
 //   - raidSeen(pendingRaid) -> string: the same for the band at the treeline, or nothing when nobody is there to look
+//   - havenArmsUp(ids) -> count: Haven's people about to meet a raid fetch their own gear, as they do before they range out
 //   - raidArmsSeen(ov, foes) -> string: what somebody looking at the band can see, in plain words
 //   - raidDeadThings(ov, band, fallen) -> count: the survivors carry home what their dead had on them
 //   - bringTheirThings(vid, face) -> bool: a person who joins Haven arrives with what they already owned
@@ -74,6 +75,17 @@
       if (!E || !who) return none;
       const p = this.theirArms(ov, who), d = this.data.items;
       return { bonus: E.weaponBonusOf(p, d) || 0, melee: E.weaponBonusOf(p, d, 'melee') || 0, ranged: E.weaponBonusOf(p, d, 'ranged') || 0, armor: E.armorOf(p, d) || 0 };
+    },
+
+    // A raid is seen at the treeline before it is fought. Whoever goes out to
+    // it goes by their own chest first: the rule they range out by, no other
+    // (game.js villagerGearUp).
+    havenArmsUp(ids) {
+      const E = S.equipment, look = id => { const p = this.vpOf(id); return p && E ? (E.weaponBonusOf(p, this.data.items) || 0) + ':' + (E.armorOf(p, this.data.items) || 0) : ''; };
+      let n = 0;
+      for (const id of ids || []) { const was = look(id); this.villagerGearUp(id, true); if (look(id) !== was) n++; }
+      if (n) this.say(n === 1 ? 'One of them goes back for what they own, and comes out with it.' : `${cap(say(n))} of them go back for what they own, and come out with it.`);
+      return n;
     },
 
     // The card at the treeline: the band is there to be looked at, if

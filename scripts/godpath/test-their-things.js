@@ -68,6 +68,20 @@ const BARE = process.argv.includes('--control-bare'), LINE = process.argv.includ
   T.ok('a coat that stops a share of each blow takes that much more hitting', coated.hp === Math.round(R.hpMax * (coat + 6) / 6), coated.hp + ' of ' + plain.hp);
   T.ok('a machete adds what it adds for one of Haven\'s', armed.dmg.join() === [R.dmgMin + Math.round(mach / 2), R.dmgMax + Math.round(mach / 2)].join(), armed.dmg.join());
 
+  T.section('Haven goes by its own chests first');
+  for (const at of ['on the board', 'in the line']) {
+    ({ o, go } = set()); const h = G.state.village, away = at !== 'on the board', ff = G.fieldFight;
+    if (away) G.map.px = (h.px ?? 4) + 1;
+    h.wood = 0; const ids = G._musterAway(4, 'defense'), q = ids.map(id => G.vpOf(id)); for (const p of q) { p.items = []; p.stashed = ['hunting_spear', 'denim_jacket']; E.autoEquip(p, D); }
+    let met = null; G.fieldFight = function (vid) { met = met || E.weaponBonusOf(G.vpOf(vid), D); return ff.apply(this, arguments); };
+    try { G.answerRaidDefense('fight'); } finally { G.fieldFight = ff; }
+    if (!away) { const mine = G.tbfight.fighters.filter(x => ids.includes(x.villagerId)); met = Math.min(...mine.map(x => x.wbonus)); T.ok(at + ', and wears it', mine.length > 1 && mine.every(x => x.varmor >= coat), mine.map(x => x.varmor).join()); }
+    T.ok(at + ', what was in the chest is in the hand', met === spear, String(met));
+    G.tbfight = null;
+  }
+  ({ o, go } = set()); { const q = G._musterAway(4, 'defense').map(id => G.vpOf(id)); for (const p of q) { p.items = []; p.stashed = ['hunting_spear']; E.autoEquip(p, D); } G.answerRaidDefense('give');
+    T.ok('nobody arms for a raid you pay off', q.every(p => p.stashed.length === 1)); }
+
   T.section('what the dead had');
   ({ o, go } = set());
   const all = () => o.roster.flatMap(p => (p.things ? p.things.items.concat(p.things.stashed) : [])).sort().join();
