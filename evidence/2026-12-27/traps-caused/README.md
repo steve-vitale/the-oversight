@@ -46,3 +46,28 @@ The few runs then finished were never read, and were deleted on the lead's order
   when the arm loses it and the base keeps it, same bot and seed. Two or more
   of those is unresolved, whatever the interval says.
 - It starts after the trap line's confirm (91901-91916) has been read.
+
+## Result (91301-91316, read once, 2026-12-27): no harm by its terms
+
+| arm minus base | capable | playloop |
+|---|---|---|
+| resident-days in the shared window | +47 [-37, +126] | +66 [-4, +136] |
+| lost Havens, base and arm | 1 and 1 of 16 (the same one, 91305) | 0 and 0 of 16 |
+| resident-days, whole run | -2 [-139, +148] | +121 [-53, +305] |
+| deaths | -0.56 [-1.38, +0.31] | -0.44 [-1.63, +0.88] |
+| nights under 60% of need, points | -1.9 [-4.2, -0.2] | +0.05 [0.00, +0.14] |
+| neighbours' catches a run | **37 to 118**, +81 [+49, +112] | **39 to 125**, +86 [+50, +124] |
+| bearer's catches a run | 4.1 to 7.4, +3.4 [-4.8, +11.5] | 6.3 to 10.8, +4.6 [-2.4, +13.5] |
+| residents' trap trips (that brought food) | 4.2 to 1.4 (1.9 to 0.2) | 4.1 to 2.3 (1.6 to 0.7) |
+
+- By the lead's count no Haven is lost that the base kept. No gain is claimed.
+- The neighbours take three times the animals. The nights alone should give
+  about as many as before; the rest is where they set: the ground with the most
+  small game, never beside another trap. The game counted within 2 tiles of
+  Haven did not move (-2 [-15, +10] and +2 [-11, +16]). Farther off was not
+  counted, so the toll on the land there is not known.
+- Haven's own line brought less food: playloop 49 kcal a day fewer
+  [-124, -1]. It is little either way (about 25,000 a day come in). Why was not
+  traced; the same animals now being taken by others is one possible cause.
+
+Runs: runs-16.json.gz.
