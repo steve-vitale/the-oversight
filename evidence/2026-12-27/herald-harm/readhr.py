@@ -6,7 +6,7 @@ def L(a,s):
     p=D+'%s-capable-%d'%(a,s);rows=lambda e:[json.loads(l) for l in open(p+e,encoding='utf8') if l.strip()]
     j=json.load(open(p+'.json',encoding='utf8'))[0];d=rows('.days')[-1];end=d.get('runEnd');end=end.get('reason','') if isinstance(end,dict) else str(end or '')
     won=bool(d['won']) or end.startswith('table-won');b=d['residentsByDay']
-    return dict(j=j,b=b,won=won,end=len(b) if won or not d['over'] else 180,idle=rows('.idle'),gone=rows('.gone'),cnt=rows('.cnt'),fights=rows('.fights'))
+    return dict(j=j,b=b,won=won,end=len(b) if won or not d['over'] else 180,idle=rows('.idle'),gone=rows('.gone'),cnt=rows('.cnt') if __import__('os').path.exists(p+'.cnt') else [],fights=rows('.fights'))
 P=[]
 for s in S:
     try:P.append((s,L('base',s),L('use',s)))

@@ -21,3 +21,31 @@ So the harm read uses the road bot, and says nothing about a player who does not
 - Otherwise: "no harm shown in 16". Sixteen pairs can show something plainly wrong and cannot settle a rate, so that is not "no harm".
 - Printed beside, deciding nothing: Tables won, Herald fights, runs in which it was slain, helpers down and rounds in its fights, and the same titan table as the other panels.
 - `readhr.py` was written before any run and refuses an incomplete set.
+
+## Read once, 16 of 16 pairs in: no harm shown in 16, and little that could have shown it
+
+| | Before | After | Change a run, 95% |
+|---|---|---|---|
+| Resident-days, shared window | 30,775 | 30,915 | +8.8 [-0.9, +26.4] |
+| Lost Havens | 1 | 1 | 0 |
+| Bearers dead in Herald fights | 0 | 0 | 0 |
+| Tables won | 15 | 15 | 0 |
+| Runs that fought the Herald | 15 | 15 | |
+| Helpers down in Herald fights | 0 | 0 | 0 |
+| Rounds in Herald fights | 78 | 77 | |
+
+All three terms pass, and 15 runs in each arm fought it, so the reading is "no harm shown in 16".
+
+**How little was tested.** The road bot arrives with a large muster and the Herald is dead in 2 to
+9 rounds. In 14 of the 15 fights every recorded number is the same in both arms; one (91006) took
+7 rounds instead of 8. Thirteen of the 16 runs have the same fights from start to finish. So these pairs show the change does not upset
+a marching run. They say almost nothing about a fight in which its warnings are needed, or about
+a player who does not march (the reach gap above).
+
+**Two runs differ outside the Herald's fight:** 91007 after it, and 91012 with no Herald fight at
+all. The Herald's cue lines can be read now, and hearing one when it is near draws a random line
+(`monsterCue`), which shifts later dice. That fits, but neither run was traced.
+
+**One change to the reader, made before the result was read:** the titan counter writes no file
+for a run without a titan fight (91012, both arms), and the reader would have called that run
+missing. It now counts as no titan fights. That feeds only the side table.
