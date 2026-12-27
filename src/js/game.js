@@ -32225,6 +32225,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // (pantries fill, people get hurt) — the story waits until you're there
     // to hear it. Defaults true when position is unknown: narration is the
     // long-standing behavior, suppressed only when we KNOW you're away.
+    // Standing on Haven's own ground (playerAtHaven counts the ground beside it).
+    fightInsideHaven() {
+      const v = this.state.village || {};
+      return !!this.map && this.map.px === (v.px ?? 4) && this.map.py === (v.py ?? 4);
+    },
     playerAtHaven() {
       const v = this.state.village || {};
       if (!this.map) return true;
@@ -39452,7 +39457,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // What the breach's card says is read when it opens (breachStillOut):
       // a fight starting here clears what an earlier one left outside.
       if (!tableTrial && this.playerAtHaven && this.playerAtHaven()) this.state.breachOutside = null;
-      try { if (!tableTrial && this.playerAtHaven && this.playerAtHaven() && this.fireCrisis) this.fireCrisis('breach'); } catch (e) {}
+      // Inside is Haven's own ground, not the ground beside it, and a contest
+      // held at home is not a break-in. What only came as far as the gate is
+      // told when it does (havenGateRestore, havenLeftBehind).
+      if (!tableTrial && !this.state.arenaContest && this.fightInsideHaven() && this.fireCrisis) this.fireCrisis('breach');
       this.resetPerFightFlags();
       const s = this.state.scholar;
       this.syncMonsterAlias();
@@ -52196,6 +52204,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       this.state.breachOutside = { id: o.id, tx: o.tx, ty: o.ty };
       try { this.touchTileScene(o.tx, o.ty); } catch (e) { console.warn('[haven] gate scene', e); }
       this.syncMonsterAlias();
+      if (this.fireCrisis) this.fireCrisis('breach', { gate: true });
       try { this.tele('haven_gate_restore', { id: o.id, hp: o.hp, tx: o.tx, ty: o.ty, atHaven: !!fo.atHaven }); } catch (e) { console.warn('[haven] gate tele', e); }
       return { tx: o.tx, ty: o.ty, hp: o.hp };
     },
@@ -52276,6 +52285,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.say('It holds the treeline. It will eat from the stores every night until it is driven off.');
         news.push('It holds the treeline and will eat from the stores every night until it is driven off.');
       }
+      if (this.fireCrisis) this.fireCrisis('breach', { gate: true });
       try { this.tele('haven_left_behind', { id: o.id, door: true, met: !!who, outcome: out || null, lingering: still }); } catch (e) { console.warn('[haven] tele', e); }
       return { door: true, who, outcome: out || null, lingering: still };
     },

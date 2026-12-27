@@ -88,7 +88,9 @@
     },
     'breach': {
       name: 'THE BREACH',
-      line: () => 'It got INSIDE. The haven was supposed to be the safe place \u2014 the one place. It isn\u2019t.',
+      line: (ctx) => ctx.gate
+        ? 'It came to Haven\u2019s own gate, with everyone listening on the other side. The haven was supposed to be the safe place \u2014 the one place. It knows the way now.'
+        : 'It got INSIDE. The haven was supposed to be the safe place \u2014 the one place. It isn\u2019t.',
       sys: 'SYSTEM: "Perimeter violated! This is unprecedented! ...Is this unprecedented? Checking. Yes. Unprecedented."',
     },
     'schism': {
