@@ -52,3 +52,65 @@ Agent decisions, the lead's (2026-12-26); not Steve's words. A held branch
     be read against it.
 - **No tuning.** No number is tuned on these seeds, and no rule is changed
   after seeing them.
+
+## Results (seeds 75801-75816, 180 days, read after the terms above)
+
+All 96 runs finished (exit 0). The arms match until the first ready seat
+on every run (each divergence day is on or after that run's seat-open
+day); 75813 playloop and 75812 capable are identical in all three arms.
+
+| policy | arm | wins | win days | median | lost Havens | resident-days | veterans at sit | veterans at end |
+|---|---|---|---|---|---|---|---|---|
+| playloop | OLD | 16 | 94 95 101 103 106 108 109 111 115 115 116 121 123 127 158 174 | 113 | 0 | 32235 | - | 25 |
+| playloop | A | 14 | 101 102 102 103 104 105 106 107 108 111 113 117 120 126 | 106.5 | 0 | 29007 | - | 20 |
+| playloop | ABC | 14 | same as A | 106.5 | 0 | 29007 | - | 20 |
+| capable | OLD | 12 | 100 107 112 112 116 122 125 125 125 125 126 128 | 123.5 | 0 | 22320 | 24 (16 sits) | 24 |
+| capable | A | 8 | 93 98 102 110 122 122 122 138 | 116 | 0 | 19944 | 21 (16 sits) | 21 |
+| capable | ABC | 8 | same as A | 116 | 0 | 19944 | 21 (16 sits) | 21 |
+
+(The observer records no sit for playloop: playloop takes the seat by
+another route than Game.tableTakeSeat. Its veterans at sit are unknown,
+not zero.)
+
+### (a) alone: the seen rule loses wins on both bots
+
+- capable: 12 -> 8. The four new losses (75801, 75803, 75805, 75807) all
+  sat 8-30 days earlier than OLD and closed 1-11 short. 75803 is a full
+  seat taken on sight on day 96 that lost 18 of 19; OLD sat it on day 125
+  and won 20 of 19. No run won under A that lost under OLD.
+- playloop: 16 -> 14. 75807 and 75808 now close short (witness 16 of 18);
+  OLD won both (beloved 22 of 19, days 108 and 174).
+- Win days come earlier (capable median 123.5 -> 116, playloop 113 ->
+  106.5). No win before day 80.
+- Fewer resident-days and fewer living veterans at the end come mostly
+  from runs ending earlier, not from deaths: no Haven was lost in any arm.
+- What it says: waiting raises what a door carries (veterans, late kills,
+  discovered synergies, practice all grow), and the seat row does not show
+  it. A bot that reads only the row sits before the door can carry. The
+  old rule read the hidden price, so its wins were better informed than a
+  player could be. This is the question already open in OPEN-QUESTIONS:
+  should the seat row show what the price shows?
+
+### (b) and (c) on top: the door changes, the outcome does not
+
+- (b) moves the door on 6 capable runs and 4 playloop runs, always to the
+  door nearer its bar (for example capable 75801 Feared 14 of 17 -> Beloved
+  18 of 19; playloop 75807 Witness 16 of 18 -> Beloved 18 of 19). None of
+  them carries: every changed door still closes 1-3 short, so wins, days
+  and resident-days are identical to A.
+- (c) has no effect on these seeds: veterans at sit and at end are
+  identical to A, so no wait was ended by a death. It refuses no fight, so
+  it cannot have made the bot avoid the seat's fights; the panel gives no
+  case either way.
+
+### Read as
+
+- (a) as built costs wins, against the read terms. It is not recommended to
+  land as the default until the seat row shows a player enough to judge
+  the moment, or the stall rule is replaced by one a player could follow.
+  No number was tuned on these seeds.
+- (b) is the right ranking but changes no outcome here.
+- (c) is inert here.
+
+Files: summary.json.gz (per run, all arms, without the daily rows), and
+ssobs.js, the observer.
