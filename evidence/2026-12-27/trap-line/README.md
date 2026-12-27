@@ -148,3 +148,24 @@ is also added as the whole animal, where Haven's own trappers count the meat
 (46 to 66 catches a run in the base); elsewhere the snares held nothing, which hid it.
 
 Runs: runs-16b.json.gz.
+
+## The lead's choice, and the third 16: terms committed before its first run
+
+The neighbours' snare catch now counts inside the food they already get; it
+adds nothing to their stores (docs/OPEN-QUESTIONS.md, "w5 a neighbour's snare
+catch is part of the food they already get"). Robbing the snare costs them its
+meat (60%).
+
+- What to expect: neighbours in the eastern woodland lose the extra they always
+  had, so they run short more often and may send more people. Elsewhere they
+  stand about where the base has them.
+- Base: 0a90c60774 (lead/next), src/, index.html and sw.js, with scripts/ from
+  the arm. Arm: 2465441c9b, which has 0a90c60774 merged in.
+- Bots playloop and capable, seeds 92301-92316 (registered by the lead, never
+  run before), 125 days, varied landing: 64 runs. Not goal or confirm seeds.
+- Harm rule, reader and tracers as in the first 16. Read once, when all 64 are in.
+- Two or more Havens starved out in the arm, by three empty nights, is
+  unresolved whatever the interval says. The base's count stands beside it.
+- Beside the rule, named now: people accepted at the gate in playloop, split by
+  whether the neighbours caught 5 or more animals above the base's run.
+- If it passes, the confirm is on 91901-91916, with terms of its own.
