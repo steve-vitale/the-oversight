@@ -39,7 +39,7 @@ every run's ending, residents by day, hook record and its fights with wide beast
 | Table wins | 11 to 11 | 14 to 14 |
 | people dead | 17 to 17 | 48 to 48 |
 
-**Only one fight of 128 runs' worth differs.** Every other run is byte-identical in both its
+**Only one fight in all 64 runs differs.** Every other run is byte-identical in both its
 summary and its fight log. In playloop 94602 one fight with a timeslot (size 2) went from
 routed in round 11 to won in round 10: the beast closed to its burst and the fight was decided
 at close quarters. Wide burst beasts closing to their blow is measured here as

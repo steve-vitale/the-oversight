@@ -67,3 +67,37 @@ change and is left as it was.
   people dead, fights with beasts, the wide-burst section of `read.js`, and how many pairs
   differ. Any Table win moving either way is looked into, not waved through.
 - Read once with `read.js`, when all 64 are done.
+
+## The danger 16: results (read once, 2026-12-27)
+
+Both roots verified against their commits (zeroDifference, nothing undeclared). All 64 runs
+ended cleanly. `runs.json.gz` holds every run's ending, residents by day, hook record and
+its fights with wide beasts.
+
+| | capable | playloop |
+|---|---|---|
+| resident-days a run, after minus before (deciding) | -19.31 [-55.63, 0.00] | 0.00 [0.00, 0.00] |
+| lost Havens, Game.villageLost (deciding) | 0 to 0 | 0 to 0 |
+| verdict | passes its terms | passes its terms |
+| any ending not won | 9 to 9 | 2 to 2 |
+| bearer deaths in fights; bearer down at all | 0 to 0; 4 to 4 | 0 to 0; 1 to 1 |
+| helpers dead in fights | 6 to 6 | 20 to 20 |
+| Table wins | 7 to 7 | 14 to 14 |
+| people dead | 22 to 22 | 63 to 63 |
+| fights with beasts | 553 to 558 | 274 to 274 |
+| wide burst beasts: fights, won | 98 to 96, 32 to 33 | 44 to 44, 23 to 23 |
+
+**It passes, but only just.** The capable interval's top is zero, not above it. Only two of
+the 32 pairs differ at all. Both are capable, and both end with the same kind of ending,
+sooner:
+
+- 94005: `table-downgraded` on day 125 before and on day 107 after. In the window both runs
+  share, they differ on one day only (15 against 13 residents).
+- 94016: `table-won` on day 125 before and on day 101 after. The fight logs part at day 31: a
+  glasswing fight before (the glasswing's Skyfall Dive has range 3), a different run after.
+  From day 69 the after run has one to three fewer residents (fewer joined), and it reached
+  the Table 24 days sooner.
+
+A shorter run shrinks resident-days, so the mean is pulled by these two pairs. No Haven lost,
+no one more dead, no ending changed kind. With 14 of 16 pairs identical, this 16 cannot tell
+the change from noise; a cost would need more seeds to show.
