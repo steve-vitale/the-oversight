@@ -75,3 +75,37 @@ Results:
   - contest-banner-waits-forever: the wait has no cap.
 - The first try of waits-forever survived, because the probe found a clear place. That is why the probe now stubs the placement.
 - One mutation run reported a baseline failure (the unmutated k-tribute-crowded at 844 failed once). Its output was not kept. Rerun, the baseline passed and the mutant was killed. It has failed 1 of about 13 runs at this version; the cause is not known.
+
+### The one baseline failure, chased (the lead's request, 2026-12-27)
+
+**Cause: two timing races in the scene. The banner behaved as designed, and nothing was covered.**
+
+**Loops before the fix: no repeat.**
+- 25 of 25 runs of k-tribute-crowded at 844 passed, run beside quick.
+- 6 of 6 passed under 4x CPU throttling.
+- An instrumented copy logged every spawn and push-off: a spawn at t=0, pushed off at 132 ms, re-placed at 836 ms, pushed off again at 1567 ms. At the scene's banner read (t=2076) it was waiting, and the next re-place was due about 190 ms later. The instrumentation never entered the commit.
+
+**Race (a): the stood-or-waits read.**
+- A banner pushed off by a screen change docks again 700 ms later.
+- If the read falls in the first frames after a re-place, the banner is up but has not yet stood. It is also no longer waiting, so `stood || waits` is false.
+- That matches a single failure with no misplacement or covered-text failure beside it.
+
+**Race (b): the guard count.**
+- The frame loop leaves `_announceGuards` on the frame after its banner goes.
+- A snapshot taken the instant the banner disappears can read 1.
+
+**Fix (the scene's waits only; no assertion changed).**
+- Before the banner read: while a banner is up and has not stood, wait up to 3.5 s.
+- Before the probe's first snapshot: once the banner is gone, wait up to 1 s for the frame loops to end.
+- A real leak keeps the count at 1 past that wait, so contest-banner-guard-leaks is still caught.
+
+Results after the fix:
+- 20 of 20 runs of k-tribute-crowded at 844 passed.
+- Both scenes at 390x736 and 390x844: 53 passed, 0 failed.
+- All 4 banner mutants were killed against the changed scene: covers-reading, guard-off, guard-leaks and waits-forever.
+- No failure turned up to screenshot. Outputs and screenshots are on D:/owtmp/w8/flake2.
+
+Quick on 539b3bbd6d (`check.js --quick --jobs 1`): 798 passed, 5 failed in 3805 s.
+- Four are the known stale proofs: measurement-comparison, measurement-proof-update, measurement-workflow and phone-frame-proof.
+- The fifth was real. test-mutation-catalog rejected the 4 banner mutants because their area, "screen", does not exist in mutation-standard.json.
+- They are now in "contests", whose name pattern matches their ids. Run alone, test-mutation-catalog passes 15 of 15.

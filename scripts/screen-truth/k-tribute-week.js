@@ -118,6 +118,15 @@ const run = async (P, ok, crowded) => {
   const cov3 = await covered(P);
   ok('the master\'s answer in view: no banner stands over the lines', cov3.length === 0, cov3);
   // The banner was not lost: it docked where nothing was to read and stood there (lastAnnounce.stood: up 1.5 s), or it still waits for such a place.
+  // SETTLE (w8 2026-12-27, the flake chased): a banner pushed off by a
+  // screen change docks again 700 ms later, so this read can fall on one a
+  // few frames old: up, not yet stood, not waiting. Wait while a banner is
+  // up and has not stood (at most 3.5 s), then read.
+  await P.page.evaluate(async () => {
+    const D = globalThis.Scattering.Drama;
+    const up = () => [...document.querySelectorAll('.drama-overlay > *')].some(e => /CONTEST INCOMING/.test(e.textContent));
+    for (let i = 0; i < 35 && up() && !(D.lastAnnounce && D.lastAnnounce.stood); i++) await new Promise(r => setTimeout(r, 100));
+  });
   const ann = await P.page.evaluate(() => { const D = globalThis.Scattering && globalThis.Scattering.Drama; return D ? { waits: D._announceWait ? D._announceWait.name : null, last: D.lastAnnounce || null, misplaced: D.announceMisplaced || 0 } : null; });
   ok('the contest banner never came up over words', !!ann && ann.misplaced === 0, ann);
   // Nothing outlives the banner (the lead, 2026-12-26): with no banner on
@@ -130,6 +139,8 @@ const run = async (P, ok, crowded) => {
     const D = globalThis.Scattering.Drama, keep = D.announceWaitMs;
     const banner = () => [...document.querySelectorAll('.drama-overlay > *')].some(e => /CONTEST INCOMING/.test(e.textContent));
     for (let i = 0; i < 40 && banner(); i++) await new Promise(r => setTimeout(r, 100));
+    // a guard's frame loop ends on the frame after its banner goes: let it (at most 1 s)
+    for (let i = 0; i < 20 && !banner() && (D._announceGuards || 0) > 0; i++) await new Promise(r => setTimeout(r, 50));
     const before = { banner: banner(), guards: D._announceGuards || 0 };
     const place = D.announcePlace;
     D.announceWaitMs = 1500; D.announcePlace = () => null; D.contestAnnounce('Probe', 0);

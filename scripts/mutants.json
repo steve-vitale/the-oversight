@@ -42804,7 +42804,7 @@
   },
   {
    "id": "contest-banner-covers-reading",
-   "area": "screen",
+   "area": "contests",
    "why": "The contest banner docks where no reading text lies under it, or waits (drama.js announcePlace, w8 2026-12-26). Placed blind, it stands over the morning's lines; k-tribute-crowded's covered-text check must see it.",
    "file": "src/js/drama.js",
    "find": "        if (!this.textUnder({ left: cx - hw, right: cx + hw, top: cy - hh, bottom: cy + hh })) return { y, scale };",
@@ -42817,7 +42817,7 @@
   },
   {
    "id": "contest-banner-guard-off",
-   "area": "screen",
+   "area": "contests",
    "why": "Up, the contest banner steps aside when reading text comes under it (drama.js announceGuard). Without that, a banner that came up on a clear screen stays over the next one when it opens.",
    "file": "src/js/drama.js",
    "find": "        if (!under) return;",
@@ -42830,7 +42830,7 @@
   },
   {
    "id": "contest-banner-guard-leaks",
-   "area": "screen",
+   "area": "contests",
    "why": "Nothing outlives the contest banner: stop() ends the observer and, by mo = null, the frame loop (drama.js announceGuard). Kept alive, the loop runs on after the banner is gone; the k-tribute-crowded scene's guard count must see it.",
    "file": "src/js/drama.js",
    "find": "        mo.disconnect(); mo = null;",
@@ -42843,7 +42843,7 @@
   },
   {
    "id": "contest-banner-waits-forever",
-   "area": "screen",
+   "area": "contests",
    "why": "The banner's half-second wait poll ends at announceWaitMs (drama.js announceLater). Without the cap it polls for ever; the scene's probe with a 1.5 s wait must see the poll still running.",
    "file": "src/js/drama.js",
    "find": "      if (Date.now() - since >= this.announceWaitMs) { this._announceWait = null; return; }",
