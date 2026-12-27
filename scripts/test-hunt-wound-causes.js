@@ -3,7 +3,8 @@
 // wrong by its causes, never a roll (game.js huntDutyWoundWhy). The animal's
 // threat is its own close defense (animals.json closeDefense) by its
 // difficulty, rising cornered at the kill, charging a hunter who missed,
-// trailed (already being followed) and in rut; the hunter's guard falls
+// and in rut (days already spent stalking a kind add nothing: that is not
+// a strike, lead 2026-12-27); the hunter's guard falls
 // alone, tired and hurt. Each cause is turned on and off, alone, for a hunter
 // whose guard is just over the threat, through the real trip home
 // (npcNodeTravel -> huntWoundHome -> hurtVillager). Also: an animal with no
@@ -38,8 +39,8 @@ const J = (o) => JSON.stringify(o);
   const hurts = []; const hv0 = Game.hurtVillager; Game.hurtVillager = function (vid, dmg, cause) { hurts.push([vid, dmg, cause]); return hv0.apply(this, arguments); };
   const season0 = Game.season; let seasonId = 'summer';
   Game.season = function (d) { const r = season0.call(this, d); return Object.assign({}, r, { id: seasonId }); };
-  // the real catch records the beast they were already after (trailed) and
-  // who walked with them (mate), for the wound to read
+  // the real catch records who walked with them (mate), for the wound to
+  // read; days already spent after a kind are not recorded as a strike
   {
     const sp = { x: hav.x + 2 <= 7 ? hav.x + 2 : hav.x - 2, y: hav.y };
     const saved = [];
@@ -51,21 +52,19 @@ const J = (o) => JSON.stringify(o);
     v.huntStalk[H] = {};
     const gB = Game.takeGameNear(H, sp.x, sp.y, 'hunt', 1, 0, 0.01);
     Game.huntFit = fit0; for (const [t, w] of saved) t.wildlife = w;
-    ok('the real catch: a rabbit they were already after is recorded trailed', gA.trailed === 'cottontail_rabbit', J(gA));
-    ok('the real catch: one they were not after is not', gB.trailed === undefined, J(gB));
+    ok('the real catch: a rabbit they were already after (stalking) is not made a struck quarry', gA.trailed === undefined && gB.trailed === undefined, J([gA.trailed, gB.trailed]));
     ok('the real catch: who walked with them is recorded (nobody here)', gA.mate === null, J(gA.mate));
   }
   let scene = null;
   Game.takeGameNear = function (vid, x, y, role) {
     const a = scene;
     const out = { kcal: a.killed ? 400 : 0, what: a.killed ? a.id : null, at: { x, y }, takes: a.killed ? 1 : 0, ids: a.killed ? [a.id] : [], faced: [a.id], gear: a.gear, fit: 1, unfit: [], role, mate: a.alone ? null : mate };
-    if (a.trailed) out.trailed = a.id;
     return out;
   };
   const spot = { x: hav.x + 2, y: hav.y };
   // the trip home for H with this scene; health and needs as the scene says
   const hunt = (o) => {
-    scene = Object.assign({ killed: true, alone: false, trailed: false, gear: 0 }, o);
+    scene = Object.assign({ killed: true, alone: false, gear: 0 }, o);
     said = []; hurts.length = 0;
     seasonId = o.season || 'summer';
     v.health[H] = o.hp || 100;
@@ -79,7 +78,7 @@ const J = (o) => JSON.stringify(o);
   };
   // gear that sets their guard just over the threat met rested, with company,
   // at full health, out of season
-  const why = (aid, o) => Game.huntDutyWoundWhy(Object.assign({ faced: aid, kcal: 1, gear: 0, alone: false, tired: false, hurt: false, trailed: false, season: 'summer' }, o), comp, temp);
+  const why = (aid, o) => Game.huntDutyWoundWhy(Object.assign({ faced: aid, kcal: 1, gear: 0, alone: false, tired: false, hurt: false, season: 'summer' }, o), comp, temp);
   const gearFor = (aid, o) => Math.max(0, 1.1 * why(aid, o).threat / (comp * stance) - 1);
   ok('scene: a hunter with a hunting competence', comp > 0, J(comp));
 
@@ -94,8 +93,17 @@ const J = (o) => JSON.stringify(o);
   ok('tired: the words say so', r2.said.some(t => /tired/.test(t)), J(r2.said));
   const r3 = hunt({ id: 'lion', gear: lionGear, hp: 40 });
   ok('setting out hurt (under half their ceiling): it wounds them', r3.wound > 0, J(r3));
-  const r4 = hunt({ id: 'lion', gear: lionGear, trailed: true });
-  ok('trailed (a lion they were already after): it wounds them', r4.wound > 0 && r4.said.some(t => /knew it was being followed/.test(t)), J(r4));
+  // stalking is not a strike: days already after lions leave the threat as it is
+  v.huntStalk = v.huntStalk || {};
+  const stalk0 = v.huntStalk[H];
+  v.huntStalk[H] = {};
+  const wNo = Game.huntDutyWoundWhy({ faced: 'lion', kcal: 1, gear: lionGear, vid: H, alone: false, tired: false, hurt: false, season: 'summer' }, comp, temp);
+  v.huntStalk[H] = { lion: { n: 0.6, day: (s.day || 1) - 1 } };
+  const wYes = Game.huntDutyWoundWhy({ faced: 'lion', kcal: 1, gear: lionGear, vid: H, alone: false, tired: false, hurt: false, season: 'summer' }, comp, temp);
+  ok('days already spent after lions do not make a lion fiercer (not a strike)', Game.huntTrail(H, 'lion') > 0 && wYes.threat === wNo.threat && wYes.dmg === 0, J([wNo, wYes]));
+  const r4 = hunt({ id: 'lion', gear: lionGear });
+  ok('the trip home after days stalking lions: rested, with company, unhurt', r4.wound === 0, J(r4));
+  v.huntStalk[H] = stalk0 || {};
   const r5 = hunt({ id: 'lion', gear: 0, alone: true, tired: true, killed: false });
   ok('walked up on, not taken, with a way out: a lion breaks away, even from a tired lone hunter', r5.wound === 0, J(r5));
 
@@ -117,18 +125,18 @@ const J = (o) => JSON.stringify(o);
   ok('an elk in fall (no rutSeason in its data): no rise', r10.wound === 0, J(r10));
 
   // an animal with no close defense never wounds
-  const r11 = hunt({ id: 'cottontail_rabbit', gear: 0, alone: true, tired: true, hp: 40, trailed: true });
-  ok('a rabbit (no close defense), alone, tired, hurt, trailed: never wounds', r11.wound === 0, J(r11));
+  const r11 = hunt({ id: 'cottontail_rabbit', gear: 0, alone: true, tired: true, hp: 40 });
+  ok('a rabbit (no close defense), alone, tired, hurt: never wounds', r11.wound === 0, J(r11));
 
   // the apex predators beat a skilled, armed, lone hunter (guard 1.8 before
   // being alone: w15's apex kills saw 1.41-2.03)
   for (const aid of ['lion', 'amur_tiger', 'bengal_tiger', 'black_bear']) {
-    const w = Game.huntDutyWoundWhy({ faced: aid, kcal: 1, gear: 0, alone: true, tired: false, hurt: false, trailed: false, season: 'summer' }, 1.8, 'steady');
+    const w = Game.huntDutyWoundWhy({ faced: aid, kcal: 1, gear: 0, alone: true, tired: false, hurt: false, season: 'summer' }, 1.8, 'steady');
     ok(aid + ': a skilled, armed hunter alone (guard 1.8) comes home hurt', w.dmg > 0, J(w));
   }
-  const wc = Game.huntDutyWoundWhy({ faced: 'black_bear', kcal: 1, gear: 0, alone: false, tired: false, hurt: false, trailed: false, season: 'summer' }, 1.8, 'steady');
+  const wc = Game.huntDutyWoundWhy({ faced: 'black_bear', kcal: 1, gear: 0, alone: false, tired: false, hurt: false, season: 'summer' }, 1.8, 'steady');
   ok('black bear: the same hunter with company is safe', wc.dmg === 0, J(wc));
-  const ws = ['lion', 'amur_tiger', 'black_bear', 'gray_wolf'].map(aid => Game.huntDutyWoundWhy({ faced: aid, kcal: 1, gear: 0, alone: true, tired: false, hurt: false, trailed: false, season: 'summer' }, 1.0, 'steady').threat);
+  const ws = ['lion', 'amur_tiger', 'black_bear', 'gray_wolf'].map(aid => Game.huntDutyWoundWhy({ faced: aid, kcal: 1, gear: 0, alone: true, tired: false, hurt: false, season: 'summer' }, 1.0, 'steady').threat);
   ok('the threat varies by animal (lion over amur tiger over bear over wolf)', ws[0] > ws[1] && ws[1] > ws[2] && ws[2] > ws[3], J(ws));
 
   // one reading: the board's close defense is the hunt's

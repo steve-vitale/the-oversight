@@ -44910,19 +44910,6 @@
    ]
   },
   {
-   "id": "hunt-cause-trailed",
-   "area": "brain",
-   "why": "An animal already being followed knows it is hunted.",
-   "file": "src/js/game.js",
-   "find": "if (trailed) { threat *= num(tb, 'trailed', 1);",
-   "replace": "if (false) { threat *= num(tb, 'trailed', 1);",
-   "checks": [
-    {
-     "cmd": "scripts/test-hunt-wound-causes.js"
-    }
-   ]
-  },
-  {
    "id": "hunt-cause-rut",
    "area": "brain",
    "why": "In its rut (animals.json rutSeason) an animal is more dangerous.",
@@ -44940,8 +44927,8 @@
    "area": "brain",
    "why": "An animal with a way out, not charging, turning or trailed, breaks away.",
    "file": "src/js/game.js",
-   "find": "else if (turns || trailed) threat = base;",
-   "replace": "else if (true) threat = base;",
+   "find": "      else if (turns) threat = base;",
+   "replace": "      else if (true) threat = base;",
    "checks": [
     {
      "cmd": "scripts/test-hunt-wound-causes.js"
@@ -44968,19 +44955,6 @@
    "file": "src/js/game.js",
    "find": "let base = def ? num(cfg.defense, def, 1) * num(cfg.difficulty, an.difficulty, 1) : 0;",
    "replace": "let base = num(cfg.defense, def, 1) * num(cfg.difficulty, an.difficulty, 1);",
-   "checks": [
-    {
-     "cmd": "scripts/test-hunt-wound-causes.js"
-    }
-   ]
-  },
-  {
-   "id": "hunt-trail-recorded",
-   "area": "brain",
-   "why": "The catch records the animal they were already after, for the wound to read.",
-   "file": "src/js/foodStore.js",
-   "find": "if (first && on && first.id === on) out.trailed = on;",
-   "replace": "if (false) out.trailed = on;",
    "checks": [
     {
      "cmd": "scripts/test-hunt-wound-causes.js"
@@ -45020,6 +44994,19 @@
    "file": "src/js/game.js",
    "find": "return an.closeDefense || ((beh === 'aggressive' || beh === 'defensive' || beh === 'constrictor') ? 'bite' : null);",
    "replace": "return an.closeDefense || null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-stalk-not-strike",
+   "area": "brain",
+   "why": "Days already spent stalking a kind of animal are not a strike: they do not make it fiercer.",
+   "file": "src/js/game.js",
+   "find": "      const vid = hr.vid, v = this.state.village || {};",
+   "replace": "      const vid = hr.vid, v = this.state.village || {}; if (vid && this.huntTrail && this.huntTrail(vid, aid) > 0) base *= 1.2;",
    "checks": [
     {
      "cmd": "scripts/test-hunt-wound-causes.js"

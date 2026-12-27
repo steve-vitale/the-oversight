@@ -7402,11 +7402,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const ids = (got && got.ids) || [];
       const temp = ((this.vpOf && this.vpOf(vid)) || {}).personality;
       const comp = this.villagerCompetence(vid, 'hunt'), stance = (temp && temp.temperament) || 'steady';
-      // the moment as the trip met it: what they killed (cornered), the beast
-      // they were already after (trailed), who walked with them (alone)
+      // the moment as the trip met it: what they killed (cornered), who
+      // walked with them (alone)
       let worst = null;
       for (const aid of (got && got.faced) || []) {
-        const hr = { faced: aid, kcal: ids.includes(aid) ? 1 : 0, gear: got.gear, vid, trailed: got.trailed === aid };
+        const hr = { faced: aid, kcal: ids.includes(aid) ? 1 : 0, gear: got.gear, vid };
         if (got.mate !== undefined) hr.alone = !got.mate;
         const w = this.huntDutyWoundWhy(hr, comp, stance);
         if (w.dmg > 0 && (!worst || w.dmg > worst.dmg)) worst = Object.assign({ aid }, w);
@@ -7450,8 +7450,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // huntDutyWound(hr, comp, temp) -> health: the wound a hunt leaves, from
     // what the hunter closed with and the moment they met it, never a roll
     // (w9 2026-12-17, causes 2026-12-27; Steve: "ver few things in this
-    // should be 'dice3 driven"). hr = {faced, kcal, gear, vid?, trailed?,
-    // alone?, tired?, hurt?, season?}; with vid, what is not given is read
+    // should be 'dice3 driven"). hr = {faced, kcal, gear, vid?, alone?,
+    // tired?, hurt?, season?}; with vid, what is not given is read
     // from the hunter's record. huntCost and huntRiskRead read it before a
     // hunt, huntWoundHome after. 0 when unhurt.
     huntDutyWound(hr, comp, temp) { return this.huntDutyWoundWhy(hr, comp, temp).dmg; },
@@ -7470,10 +7470,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // its weight (workFood.huntWound.defense x difficulty); one with none
     // never wounds unless it turns on its hunter (the old flat 'dangerous').
     // It rises when cornered at the kill, when it charges a hunter who
-    // walked up and did not take it, when it was already being followed
-    // (trailed: it knows it is hunted), and in its rut (animals.json
-    // rutSeason). A beast that has a way out and is not charging, turning
-    // or trailed breaks away. GUARD is competence x (1 + weapon) x stance,
+    // walked up and did not take it, and in its rut (animals.json
+    // rutSeason). A beast that has a way out and is not charging or turning
+    // breaks away. Days already spent after a kind of animal (huntTrail) are
+    // stalking, not a strike: they do not make it fiercer (lead 2026-12-27;
+    // a wounded quarry would, but no villager hunt strikes and leaves one). GUARD is competence x (1 + weapon) x stance,
     // falling alone (nobody walked with them), tired (the brain's own going-
     // home thresholds: hunger over tiredHunger or energy under tiredEnergy)
     // and hurt (under hurtShare of their ceiling). Guard short of threat
@@ -7493,13 +7494,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!(base > 0)) return none;
       const causes = [];
       const vid = hr.vid, v = this.state.village || {};
-      const trailed = hr.trailed !== undefined ? !!hr.trailed : !!(vid && this.huntTrail && this.huntTrail(vid, aid) > 0);
       let threat;
       if (closed) { threat = base * num(tb, 'cornered', 1); causes.push('cornered'); }
       else if (an.behavior === 'charger') { threat = base * num(tb, 'charger', 1); causes.push('charged'); }
-      else if (turns || trailed) threat = base;
+      else if (turns) threat = base;
       else return none;
-      if (trailed) { threat *= num(tb, 'trailed', 1); causes.push('trailed'); }
       const season = hr.season !== undefined ? hr.season : ((this.season && this.season()) || {}).id;
       if (an.rutSeason && season === an.rutSeason) { threat *= num(tb, 'rut', 1); causes.push('rut'); }
       const stance = (cfg.stance || {})[temp] || 1;
@@ -7525,7 +7524,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const WEAP = { claws: 'its claws', tusks: 'its tusks', bite: 'its teeth', horns: 'its horns', antlers: 'its antlers', quills: 'its quills', beak: 'its beak', spurs: 'its spurs', pinch: 'its claws' };
       const c = (w && w.causes) || [];
       const how = c.includes('cornered') ? name + ' was cornered at the kill' : c.includes('charged') ? name + ' came at them when they missed' : name + ' turned on them';
-      const more = [c.includes('trailed') && 'it knew it was being followed', c.includes('rut') && 'it was in rut'].filter(Boolean);
+      const more = [c.includes('rut') && 'it was in rut'].filter(Boolean);
       const them = [c.includes('alone') && 'alone', c.includes('tired') && 'tired', c.includes('hurt') && 'already hurt'].filter(Boolean);
       return how + (more.length ? ' (' + more.join(', ') + ')' : '') + ', and ' + (WEAP[w.defense] || 'it') + ' found them' + (them.length ? '. They were ' + them.join(' and ') : '') + '.';
     },
