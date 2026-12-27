@@ -120,6 +120,27 @@ const run = async (P, ok, crowded) => {
   // The banner was not lost: it docked where nothing was to read and stood there (lastAnnounce.stood: up 1.5 s), or it still waits for such a place.
   const ann = await P.page.evaluate(() => { const D = globalThis.Scattering && globalThis.Scattering.Drama; return D ? { waits: D._announceWait ? D._announceWait.name : null, last: D.lastAnnounce || null, misplaced: D.announceMisplaced || 0 } : null; });
   ok('the contest banner never came up over words', !!ann && ann.misplaced === 0, ann);
+  // Nothing outlives the banner (the lead, 2026-12-26): with no banner on
+  // screen, no guard (observer, frame loop, scroll listener) is running, and
+  // the half-second wait poll ends at announceWaitMs. PREPARED: a probe
+  // announcement with the wait cut to 1.5 s and no clear place anywhere
+  // (announcePlace stubbed to null), so it must wait; after 4 s the poll
+  // has given up and nothing of it is left.
+  const gone = await P.page.evaluate(async () => {
+    const D = globalThis.Scattering.Drama, keep = D.announceWaitMs;
+    const banner = () => [...document.querySelectorAll('.drama-overlay > *')].some(e => /CONTEST INCOMING/.test(e.textContent));
+    for (let i = 0; i < 40 && banner(); i++) await new Promise(r => setTimeout(r, 100));
+    const before = { banner: banner(), guards: D._announceGuards || 0 };
+    const place = D.announcePlace;
+    D.announceWaitMs = 1500; D.announcePlace = () => null; D.contestAnnounce('Probe', 0);
+    const during = { banner: banner(), waits: !!D._announceWait, guards: D._announceGuards || 0 };
+    await new Promise(r => setTimeout(r, 4000));
+    const after = { banner: banner(), waits: !!D._announceWait, guards: D._announceGuards || 0 };
+    D.announceWaitMs = keep; D.announcePlace = place;
+    return { before, during, after };
+  });
+  ok('no banner up, no observer or frame loop left running', !gone.before.banner && gone.before.guards === 0, gone);
+  ok('a probe with no clear place waits, then after 4 s its poll has given up: no poll, no observer, no frame loop', !gone.during.banner && gone.during.waits && !gone.after.banner && !gone.after.waits && gone.after.guards === 0, gone);
   ok('the contest banner stood over no words long enough to read, or still waits for a place', !!ann && (ann.waits === 'Sweet Tooth' || (ann.last && ann.last.name === 'Sweet Tooth' && ann.last.stood === true)), ann);
   await P.shot(tag + '-answered');
 };

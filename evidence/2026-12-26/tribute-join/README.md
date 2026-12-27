@@ -55,3 +55,23 @@ Fixed:
   - Measuring from the first spawn: on a fresh page it was placed over words before its size was known.
 
 The screenshots crowded-answered-844.png and week-card-736.png are from the fixed run.
+
+### Nothing outlives the banner (the lead's phone check, 2026-12-26)
+
+The observer, the frame loop and the scroll listener run only while a banner is up.
+- **stop() ends all three.** It disconnects the MutationObserver, sets `mo` to null (the frame loop exits on its next frame) and removes the scroll listener. It is called on every way the banner goes: pushed off by text, removed by anything else, its own end, or at 6 s at the latest.
+- **_announceGuards counts the frame loops still running.** It goes up when a loop starts and down when the loop sees the observer gone and exits.
+- **The half-second wait poll is one timer at a time.** It ends when the banner is placed, at announceWaitMs, or when a newer announcement replaces it.
+
+Two scene checks, in both scenes:
+1. With no banner on screen, _announceGuards is 0.
+2. A PREPARED probe: an announcement with announcePlace stubbed to null (no clear place anywhere) and the wait cut to 1.5 s. It must be waiting at once. After 4 s there is no banner, no poll and no guard.
+
+Results:
+- 53/0 at 390x736 and 390x844, each run twice in the first round; the probe was then made deterministic and the scenes rerun once per height, 53/0.
+- k-tribute-crowded at 844 then passed 4 of 4 more runs.
+- New mutants killed:
+  - contest-banner-guard-leaks: stop() without `mo = null`, so the loop runs on.
+  - contest-banner-waits-forever: the wait has no cap.
+- The first try of waits-forever survived, because the probe found a clear place. That is why the probe now stubs the placement.
+- One mutation run reported a baseline failure (the unmutated k-tribute-crowded at 844 failed once). Its output was not kept. Rerun, the baseline passed and the mutant was killed. It has failed 1 of about 13 runs at this version; the cause is not known.

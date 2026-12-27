@@ -42827,6 +42827,32 @@
      "cmd": "scripts/screen-truth-check.js --only k-tribute-crowded --height 844"
     }
    ]
+  },
+  {
+   "id": "contest-banner-guard-leaks",
+   "area": "screen",
+   "why": "Nothing outlives the contest banner: stop() ends the observer and, by mo = null, the frame loop (drama.js announceGuard). Kept alive, the loop runs on after the banner is gone; the k-tribute-crowded scene's guard count must see it.",
+   "file": "src/js/drama.js",
+   "find": "        mo.disconnect(); mo = null;",
+   "replace": "        mo.disconnect();",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only k-tribute-crowded --height 844"
+    }
+   ]
+  },
+  {
+   "id": "contest-banner-waits-forever",
+   "area": "screen",
+   "why": "The banner's half-second wait poll ends at announceWaitMs (drama.js announceLater). Without the cap it polls for ever; the scene's probe with a 1.5 s wait must see the poll still running.",
+   "file": "src/js/drama.js",
+   "find": "      if (Date.now() - since >= this.announceWaitMs) { this._announceWait = null; return; }",
+   "replace": "      if (false) { this._announceWait = null; return; }",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only k-tribute-crowded --height 844"
+    }
+   ]
   }
  ]
 }

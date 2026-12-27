@@ -817,8 +817,18 @@
         if (cr.width > 0 && cr.height > 0) this._announceSize = { w: cr.width / sc, h: cr.height / sc };
       } catch (e) { console.warn('[drama] announce size', e && e.message); }
       const shown = Date.now();
+      // Nothing outlives the banner: stop() disconnects the observer, ends
+      // the frame loop (it runs only while mo is set) and drops the scroll
+      // listener, on every way the banner goes. _announceGuards counts the
+      // frame loops still running: up when one starts, down when it sees
+      // the observer gone and ends (the scene checks it falls to 0).
       let mo = null, first = true;
-      const stop = () => { if (mo) { mo.disconnect(); mo = null; } };
+      const onScroll = () => check();
+      const stop = () => {
+        if (!mo) return;
+        mo.disconnect(); mo = null;
+        document.removeEventListener('scroll', onScroll, true);
+      };
       const own = n => !!(n && n.closest && n.closest('.drama-overlay, .drama-screen'));
       const check = (recs) => {
         // gone before it was seen, by anything but this guard (an overlay
@@ -835,13 +845,11 @@
         this.announceLater(contestName, integration, since, 700);
       };
       mo = new MutationObserver(check);
-      const onScroll = () => check();
       document.addEventListener('scroll', onScroll, true);
-      setTimeout(() => document.removeEventListener('scroll', onScroll, true), 6000);
       mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
       check();
-      const frame = () => { if (!mo) return; check(); if (mo && typeof requestAnimationFrame === 'function') requestAnimationFrame(frame); };
-      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(frame);
+      const frame = () => { if (!mo) { this._announceGuards = Math.max(0, (this._announceGuards || 0) - 1); return; } check(); requestAnimationFrame(frame); };
+      if (typeof requestAnimationFrame === 'function') { this._announceGuards = (this._announceGuards || 0) + 1; requestAnimationFrame(frame); }
       setTimeout(() => { if (document.contains(el) && mine) mine.stood = true; }, 1500);
       setTimeout(stop, 6000);
     },
