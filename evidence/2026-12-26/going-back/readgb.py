@@ -6,7 +6,7 @@ def L(a,s):
     p=D+'%s-capable-%d'%(a,s);rows=lambda e:[json.loads(l) for l in open(p+e,encoding='utf8') if l.strip()]
     j=json.load(open(p+'.json',encoding='utf8'))[0];d=rows('.days')[-1];end=d.get('runEnd');end=end.get('reason','') if isinstance(end,dict) else str(end or '')
     won=bool(d['won']) or end.startswith('table-won');b=d['residentsByDay']
-    return dict(j=j,b=b,won=won,end=len(b) if won or not d['over'] else 180,idle=rows('.idle'),gone=rows('.gone'),cnt=rows('.cnt'))
+    return dict(j=j,b=b,won=won,end=len(b) if won or not d['over'] else 180,idle=rows('.idle'),gone=rows('.gone'),cnt=rows('.cnt'),fights=rows('.fights'))
 P=[]
 for s in S:
     try:P.append((s,L('base',s),L('use',s)))
@@ -20,6 +20,7 @@ one={'* resident-days, shared window':None,
  'fights with a stall':lambda r:sum(x['stallRounds']>0 for x in r['idle']),
  'fights':lambda r:len(r['gone']),'Tables won':lambda r:int(r['won']),
  'bearers dead in a fight':lambda r:sum(bool(x['bDead']) for x in r['gone']),
+ 'helpers down in fights':lambda r:sum(x['down'] for x in r['fights']),
  'went back':lambda r:sum(x['back'] for x in r['gone']),'of them too hurt':lambda r:sum(x['hurt'] for x in r['gone']),
  'fights bearer left alone':lambda r:sum(x['alone']>0 for x in r['gone']),
  'and died there':lambda r:sum(x['alone']>0 and bool(x['bDead']) for x in r['gone'])}
