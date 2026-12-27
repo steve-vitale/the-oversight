@@ -3898,10 +3898,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // job (96 ticks, about a fifth of the day); staking a snare is quick
       // (16). Expensive buttons name their cost.
       if (recipeId === 'pit_trap') {
-        this.say(`You dig the pit — hard labor, ${this.timeWords(96)}, stakes at the bottom, brushed over with leaves. Mark it well. Check it tomorrow.`);
+        this.say(`You dig the pit — hard labor, ${this.timeWords(96)}, stakes at the bottom, brushed over with leaves. Mark it well. Give it a few nights.`);
         this.tickAction(96);
       } else {
-        this.say(`You set ${this.indefArt(recipe.name)} ${recipe.name} here. Check it tomorrow.`);
+        this.say(`You set ${this.indefArt(recipe.name)} ${recipe.name} here. Give it a few nights.`);
         this.tickAction(16);
       }
       return true;
@@ -4027,7 +4027,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             }
           }
           const _wl = t.wildlife || this.backfillWildlife(t, x, y);
-          const eligible = (recipe.catches || []).filter(sid => (_wl[sid] || 0) > 0);
+          const eligible = this.trapTakes(recipe).filter(sid => (_wl[sid] || 0) > 0);
           if (!eligible.length) {
             // honest quiet: said once per trap, not every dawn.
             if (!trap.quietTold) {
@@ -4040,10 +4040,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // poisoner/scarecrow: better bait, better lies. Multiplies the odds.
           // BINOCULARS (Steve 2026-10-05): "sometimes it's dinner." You spot
           // game trails — +15% trap catch.
+          // NIGHTS, NOT ODDS (w5 2026-12-27, agent decision, the lead's order;
+          // Steve 2026-12-17: very few things dice-driven): this is what one
+          // night adds, and the trap closes when its nights come to one
+          // (fieldStores.js trapNight). It used to be drawn each dawn.
           let trapChance = Math.min(0.95, this.modTarget('hunt.trap_catch', 0.4));
           if (this.hasItem('binoculars')) trapChance = Math.min(0.95, trapChance + 0.15);
-          // shyness still bites on ground with game (relaxed above)
-          if (_shy.level > 0) trapChance = Math.max(0.05, trapChance * Math.pow(0.65, _shy.level));
           // STAGED INJURY (break-it abilities 2026-10-10): scarecrow's promise —
           // the next trap with game on its ground is GUARANTEED to trigger.
           // The staging waits for its moment: a trap with no eligible game
@@ -4055,15 +4057,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             _stagedCatch = true;
             this.say(`Your staged injury did its work — something came to look, and the ${recipe.name} did the rest. They fall for it. Every time. (Scarecrow)`);
           }
-          // LUCK INSTRUMENTATION (rogue P0-6): record the honest trap roll.
-          // Staged catches are guaranteed ability effects, not luck — skipped.
-          let _trapCaught = false;
-          if (!_stagedCatch) {
-            _trapCaught = Math.random() < trapChance;
-            try { this.luckRoll('trap', trapChance, _trapCaught); } catch (e) {}
-          }
-          if (_stagedCatch || _trapCaught) {
-            const catchId = eligible[Math.floor(Math.random() * eligible.length)];
+          // (a staged catch leaves the nights as they were; ground that has
+          // learned the trap makes each night count for less)
+          if (_stagedCatch || this.trapNight(trap, trapChance, _shy.level)) {
+            const catchId = this.trapTaker(recipe, _wl);
             // the catch leaves the tile population — hunted out is hunted out.
             _wl[catchId]--; if (_wl[catchId] <= 0) delete _wl[catchId];
             const animal = this.data.animals.find(a => a.id === catchId);
@@ -4112,67 +4109,21 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
                 : `The skunk is in the box — and the box is in your hands. You fumble it open and it gets you full in the face. Your eyes are on fire, and the smell will follow you for days. Everything with a nose knows where you've been.`);
               try { this.audioEvent('animalSpray'); } catch (e) {}
             }
-            // TIMBER RATTLESNAKE (hunter break-it 2026-10-10): a box trap is
-            // a live cage, not a kill jar — the recipe's own L3 text warns
-            // "a rattlesnake in the box means the weave held and your luck
-            // did too — pin it before you reach in." The old code handed you
-            // a free dead snake: no handling risk, no pinning, the warning
-            // a lie. Opening the box is the bite moment, same class as the
-            // skunk's spray. L3 recipe readers pin it behind the head with
-            // the forked stick like the text says (small risk); the careless
-            // reach in and take fangs (damage + venom, same as the field
-            // bite in encounters.js). Either way the snake is killed and
-            // cleaned after — the carcass below is honest.
-            if (catchId === 'timber_rattlesnake') {
-              const careful = ((this.state.codex.recipes || {})['box_trap'] || {}).level >= 3;
-              const biteP = careful ? 0.15 : 0.6;
-              if (Math.random() < biteP) {
-                const vDmg = 8 + Math.floor(Math.random() * 7);
-                this.state.scholar.health = Math.max(0, (this.state.scholar.health || 100) - vDmg);
-                try { (this.state.scholar.poisons = this.state.scholar.poisons || []).push({ name: 'rattlesnake venom', day: this.state.scholar.day }); } catch (e) {}
-                this.say(careful
-                  ? `You pin it behind the head with the forked stick before you reach in — like the recipe says. It still twists a fang past the pin. (-${vDmg} HP, poisoned — rattlesnake venom. Find an antidote)`
-                  : `The box is ticking with dry sound — a rattlesnake, alive and coiled. You reach in anyway. It does not miss. (-${vDmg} HP, poisoned — rattlesnake venom. Find an antidote)`);
-                try { this.audioEvent('animalBite'); } catch (e) {}
-              } else {
-                this.say(careful
-                  ? 'You pin it behind the head with the forked stick, like the recipe says, and it never gets a strike in. The weave held — and so did you.'
-                  : 'The box is ticking with dry sound — a rattlesnake, alive and coiled. You freeze, then pin it with a stick by pure luck. It never gets a strike in. Pin it FIRST next time.');
-              }
-            }
-            // BOAR RETRIEVAL (balance 2026-10-10): the pit_trap L3 text warns
-            // "a boar in a pit is a butchering problem with teeth — spear it
-            // from above before you climb down." The old code handed the
-            // carcass over silently — the same lie class as the box-trap
-            // rattlesnake (fixed 2026-10-10). Retrieval is the beat now:
-            // L3 pit_trap readers spear from above first (10% goring, 5-10
-            // dmg); the careless climb down into the pit (35% goring, 12-20
-            // dmg). Either way the boar is killed and cleaned after — the
-            // carcass math below is untouched. Knowledge earns safety.
-            if (catchId === 'wild_boar' && trap.recipeId === 'pit_trap') {
-              const _careful = ((this.state.codex.recipes || {})['pit_trap'] || {}).level >= 3;
-              const _goreP = _careful ? 0.10 : 0.35;
-              if (Math.random() < _goreP) {
-                const _gDmg = _careful ? 5 + Math.floor(Math.random() * 6) : 12 + Math.floor(Math.random() * 9);
-                this.state.scholar.health = Math.max(0, (this.state.scholar.health || 100) - _gDmg);
-                this.say(_careful
-                  ? `The boar is down the pit, alive and furious. You spear it from above like the recipe says — but it surges up the stakes as the point goes in, and a tusk opens your leg on the way past. (-${_gDmg} HP) The recipe warned you. It still wasn't enough.`
-                  : `The boar is down the pit, alive and furious — and you climb down into the pit with it. That was the mistake the recipe warned about. It meets you halfway up with its head down. (-${_gDmg} HP) Spear it from ABOVE next time.`);
-                try { this.audioEvent('animalBite'); } catch (e) {}
-              } else {
-                this.say(_careful
-                  ? 'The boar paces the pit, snorting, tusks bright. You keep your feet on solid ground and work the spear down from above, like the recipe says. Clean. It never touches you.'
-                  : 'The boar paces the pit — and for once your luck holds. You scramble back out before it turns, shaking, and finish it from above with a spear. Do it that way FIRST next time.');
-              }
-            }
+            // STILL ALIVE (w5 2026-12-27, the lead's order; first built 2026-10-10
+            // for the rattlesnake and the boar as rolls): a box, a pit, a weir,
+            // a basket and a trotline hold their catch, they do not kill it. What
+            // it does to you is what it is, and how you came to it
+            // (fieldStores.js trapMeet). The carcass below is the same either way.
+            this.trapMeet(recipe, animal);
             // shyness rises with every catch — the locals are learning.
             _shyMap[recipe.id] = { level: Math.min(3, _shy.level + 1), day: this.state.scholar.day };
             // KNOWLEDGE (2026-11-14): Mending L3 (tool.decay_slow 0.5) —
             // half your catches cost the trap nothing. Mending L1 (unlock
             // repair) — a trap that gives out is bound up once for 2 more.
-            // The decay draw happens only when you hold the knowledge.
-            const _slow = this.modTarget('tool.decay_slow', 0);
-            if (!(_slow > 0 && Math.random() < _slow)) trap.uses -= 1;
+            // No draw: each catch wears it by what is left of the wear, and a
+            // use goes when the wear comes to one (half, so every other catch).
+            trap.wear = (trap.wear || 0) + 1 - Math.min(1, Math.max(0, this.modTarget('tool.decay_slow', 0)));
+            if (trap.wear >= 1 - 1e-9) { trap.wear -= 1; trap.uses -= 1; }
             if (trap.uses <= 0 && !trap.mended && this.hasKnowledgeUnlock('repair')) {
               trap.mended = true; trap.uses = 2;
               this.say(`The ${recipe.name} gave out — you find the failure point and bind it. (Mended: 2 more uses.)`);
@@ -4212,7 +4163,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // tools need legs. The creek's real stock is still the limit.
       t.nets.push({ mx, my, setDay: this.state.scholar.day, uses: 16 });
       this.consumeItem('gill_net', 1);
-      this.say('You stake the gill net across the current. Check it tomorrow.');
+      this.say('You stake the gill net across the current. Give it a few nights.');
       return this.tickAction(16) || this.status();
     },
     checkNets() {
@@ -4260,19 +4211,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // the 1-3 haul — fishing is a strong supplement (feeds 2-3), not a
           // solo pillar (pinned in scripts/test-depletion-20261010.js). The
           // creek's real stock is still the limit, not the odds.
-          if (Math.random() < 0.35 + fishRare) {
-            // GILL NET HAUL (balance 2026-10-10): a real net doesn't take one
-            // fish a night. A successful night hauls 1-3 fish (60/30/10) —
-            // each from the tile's real stock, each fraying the net one use.
+          // NIGHTS, NOT ODDS (w5 2026-12-27, agent decision, the lead's
+          // order): 0.35 is what one night adds; the net fills when its nights
+          // come to one, and holds 1 to 3 by how thick the water is with fish
+          // (fieldStores.js netNight). It was drawn each dawn, haul and kind too.
+          const _net = this.netNight(net, _wl, fishHere, fishRare);
+          if (_net.length) {
+            // Each fish is from the tile's real stock, each fraying the net one use.
             // Species-honest kcal preserved (hunter playtest 2026-10-09 E7).
-            let _haul = 1; const _hr = Math.random();
-            if (_hr < 0.10) _haul = 3; else if (_hr < 0.40) _haul = 2;
             const _names = [];
-            for (let _h = 0; _h < _haul; _h++) {
-              const _avail = FISH_IDS.filter(id => (_wl[id] || 0) > 0);
-              if (!_avail.length) break;
-              const fid = _avail[Math.floor(Math.random() * _avail.length)];
-              _wl[fid]--; if (_wl[fid] <= 0) delete _wl[fid];
+            for (const fid of _net) {
               // REAL FISH, REAL KCAL (hunter playtest 2026-10-09): the net used
               // to pay a flat 300-600 kcal gross for ANY fish — up to 4x a
               // bluegill's 150-kcal chemical energy — and named it a generic
@@ -7528,6 +7476,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (alone) { guard *= num(gb, 'alone', 1); causes.push('alone'); }
       if (tired) { guard *= num(gb, 'tired', 1); causes.push('tired'); }
       if (hurt) { guard *= num(gb, 'hurt', 1); causes.push('hurt'); }
+      if (hr.known) guard *= num(gb, 'known', 1); // they know the safe way to it (a trap's own craft, trapMeet)
       if (guard >= threat) return { dmg: 0, causes, defense: def, threat, guard };
       const lo = num(cfg, 'minDmg', 10), hi = num(cfg, 'maxDmg', 30);
       return { dmg: Math.round(lo + (hi - lo) * Math.min(1, (threat - guard) / threat)), causes, defense: def, threat, guard };
@@ -11021,6 +10970,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               try {
                 if (ft.alienPid) {
                   personGone = (typeof this.apPersona === 'function') ? !this.apPersona(ft.alienPid) : false;
+                } else if (ft.raider) {
+                  personGone = !(tbS.signatureState || {}).raid; // their roster is another village's
                 } else if (ft.villagerId) {
                   const roster = (this.state.village && this.state.village.roster) || [];
                   personGone = !roster.includes(ft.villagerId);
@@ -19426,7 +19377,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // Stable per villager (not random each call) so you can recognize them.
     descriptorBase(vid) {
       const v = (this.data.villagers || []).find(x => x.id === vid)
-        /* unified: getPerson */ || {};
+        || (this.raiderPerson && this.raiderPerson(vid)) || {};
       let pro = v.pro;
       if (!pro) pro = ['she', 'he', 'they'][this._hashStr(vid) % 3];
       const age = v.age || 30;
@@ -38426,7 +38377,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       try { this.pelletRadiationTick(); } catch (e) {}
       // ECOLOGY (Steve 2026-10-07): wildlife lives whether you're watching or not
       try { this.simEcology(); } catch (e) {}
+      // killed by what was still alive in your own trap (trapMeet): said as that, not as hunger
+      const preTraps = scholar.health;
       this.checkTraps();
+      if (preTraps > 0 && scholar.health <= 0 && !res.killedBy) res.killedBy = 'injuries';
       try { this.checkNets(); } catch (e) {}
       try { this.checkGenesis(); } catch (e) {}
       // THE COMMONS (depletion 2026-10-10): strain accrued today becomes
@@ -39767,7 +39721,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       return fighters;
     },
     tbSyncHumanHealth(f) {
-      if (!f || !f.villagerId || f.alienPid) return;
+      if (!f || !f.villagerId || f.alienPid || f.raider) return; // a raider's wounds are not Haven's to keep
       if (f.kind === 'ally' && f.villageId && f.villageId !== 'haven') {
         if (this.titanSyncAllyHealth) this.titanSyncAllyHealth(f);
         return;
@@ -42152,7 +42106,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (curCell === 'door') {
         const s = this.state.scholar;
         // Remember monster positions before ending combat — they stay.
-        const monsterPositions = f.fighters
+        const monsterPositions = (f.raid ? [] : f.fighters)
           .filter(x => (x.kind === 'monster' || x.kind === 'hostile') && x.alive)
           .map(m => ({ id: m.monsterId, mx: m.mx, my: m.my, hp: m.hp }));
         const wasInside = s.insideHaven;
@@ -42320,6 +42274,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // is not — you hit a wall, not an exit.
         this.say('🚪 You hurl yourself at the barrier — no escape that way. The fight continues here.');
         return true; // consumed the push attempt
+      }
+      // Raiders came for the stores: they let you go (raidFight.js).
+      if (f.raid) {
+        this.say('🚪 BARRIER CROSSED — you crash through to a new area. Nobody comes after you.');
+        p.fled = true;
+        this.tbEnd('fled');
+        return true;
       }
       // 50% to break contact at the barrier — but only against things that
       // can actually pursue. HONEST PURSUIT (break-it turtle 2026-10-08): a
@@ -43410,7 +43371,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const theirs = o => o.kind === 'hostile' && !!o.villagerId && !o.alienPid;
       if (!this.tbfight || this.tbfight.over || theirs(by) === theirs(t)) return false;
       const h = theirs(t) ? t : by, whose = by.kind === 'player' ? 'your' : `${by.name}'s`;
-      if (h === t && this.npcTemper && this.npcTemper(t.villagerId) === 'bold') { this.say(`${t.name} shoves ${by.kind === 'player' ? 'you' : by.name} off. "Don't."`); return false; }
+      if (h === t && (t.temper || (this.npcTemper && this.npcTemper(t.villagerId))) === 'bold') { this.say(`${t.name} shoves ${by.kind === 'player' ? 'you' : by.name} off. "Don't."`); return false; }
       this.tbKneel(h, h === t ? `${t.name} looks at ${whose} hands, and stays down.` : `${h.name} does not pick the weapon up again.`);
       return true;
     },
@@ -43703,7 +43664,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               // Instrumentation: global fire count for sweep measurement
               // (behavior-neutral; no RNG, no flow change).
               this._whiffGuardFiredTotal = (this._whiffGuardFiredTotal || 0) + 1;
-              if (f.betrayal) this.say('It comes apart — neither side can reach the other. The fight breaks off; they back away into the dark.');
+              if (f.betrayal || f.raid) this.say('It comes apart — neither side can reach the other. The fight breaks off; they back away into the dark.');
               else this.say('It comes apart — no one in reach, no one chasing. The fight ends; they melt back into the wilds.');
               for (const m of (f.fighters || [])) {
                 if (m && (m.kind === 'monster' || m.kind === 'hostile') && m.alive && !m.fled) m.fled = true;
@@ -44179,6 +44140,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       this.say(kl[Math.floor(Math.random() * kl.length)]);
       try { this.addTrauma(this.traumaForKill(t.villagerId)); } catch (e) {}
+      // A raider is another fire's to bury: their roster loses them when the raid is settled.
+      if (t.raider) return;
       // THE murder event: exactly one, witness-gated, right here.
       // (registerDeath below must NOT fire it again — one killing, one
       // village reaction. Unwitnessed: the crime is recorded as unsolved
@@ -46450,7 +46413,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // exact text per fight: the first strike announces, later
           // identical strikes stay silent, a different attacker/target/
           // verb still voices, a new fight re-announces.
-          this.sayOncePerFight(`${v.name} ${a.type === 'strike' ? 'strikes' : 'harries'} the ${this.encTheName(t)}.`);
+          this.sayOncePerFight(`${v.name} ${a.type === 'strike' ? 'strikes' : 'harries'} ${this.fighterIsPerson(t) ? t.name : 'the ' + this.encTheName(t)}.`);
           // sourceKey (2026-10-14): pass the striker's key so source-keyed
           // hooks see who hit — party-formal flank/point, War Cry rallyBuff.
           const _landed = this.tbDamage(t.key, dmg, v.name, v.key, { strike: a.type === 'strike' });
@@ -47061,6 +47024,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // spear reach. Bombarding from 3 made them unhittable; the fight is a
       // brawl around the hum, not a siege.
       if (pat.type === 'burst' && this.humiceIs(m)) return 2;
+      // BELLTOAD: it closed to radius + 1, one square outside its own croak, so a
+      // bearer who held still was never hit (w8 2026-12-27): it closes to its
+      // reach like every beast (below).
       // FOCUS GROUP CLOSE (longsim scale-wall r19 arm 1, 2026-10-14): the
       // lead's Deliberation is a SELF-CENTERED burst (radius 1 — patternCells
       // centers burst on the attacker), but the default want-range for burst
@@ -47073,13 +47039,29 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // can actually land. Follows the hummice/toad calibration precedent.
       // Steve's rule: monsters were sent to fight — the group closes; it
       // never leaves, never disengages. FOCUSGROUP_CLOSE=0 disables (RED).
-      if (pat.type === 'burst' && this.focusGroupIs(m) && this.focusGroupCloseOn()) return pat.radius || 1;
-      // A burst spreads from the beast's own square, so it comes in until the
-      // spread can reach you. From further off it burst over empty ground for
-      // the whole fight (the toad one square short, the Drum-Belly three).
-      // Wide beasts keep their own distance here.
-      if (pat.type === 'burst' && (this.fighterSize(m) || 1) < 2) return pat.radius || 1;
-      return 4;
+      if (pat.type === 'burst' && this.focusGroupIs(m)) return this.focusGroupCloseOn() ? (pat.radius || 1) : 4;
+      // EVERY BEAST CLOSES TO ITS OWN BLOW (w8 2026-12-27, from w14's find; the
+      // lead: the rule for all). The generic stop was 4 squares whatever the
+      // blow reached: the Herald's First Omen reaches 3 and its bursts 1, so a
+      // bow 4 off was never touched, and about 20 kinds had the same gap in
+      // their data. A beast now stops where its blow can land, and no farther
+      // off than it stopped before (tbBlowReach).
+      return Math.min(4, this.tbBlowReach(pat));
+    },
+    // tbBlowReach(pat): how far a blow reaches from its square, in the
+    // squares tbBlowGap counts: a line, beam or charge its length (5 when
+    // the data gives none), a burst or ambush its radius (1), melee its
+    // reach, a lunge or a direct strike its range; a sweeping beam and a
+    // blow that lands on the aim point wherever it is reach without limit
+    // (combat.js patternCells, tbBeamCells). Per blow; tbMonsterReach (walking
+    // clear of a fight) reads the primary attack its own way.
+    tbBlowReach(pat) {
+      const t = (pat || {}).type;
+      if (t === 'line' || t === 'beam' || t === 'charge') return pat.sweep ? Infinity : (pat.length || 5);
+      if (t === 'burst' || t === 'ambush') return pat.radius || 1;
+      if (t === 'melee') return pat.reach || 1;
+      if (t === 'direct' || t === 'lunge') return pat.range || 3;
+      return Infinity;
     },
     // FOCUS-GROUP CLOSE gate (longsim scale-wall r19 arm 1, 2026-10-14):
     // default ON; FOCUSGROUP_CLOSE=0 disables for before/after measurement
@@ -52474,6 +52456,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (this.state && this.state.arenaContest) return 'the arena';
         const fight = f || this.tbfight || {};
         if (fight.betrayal) return 'betrayal';
+        if (fight.raid) return 'the raid';
         if (fight.tableTrial) return 'the table trial';
         if (fight.coalitionArena) return 'the coalition arena';
         const fighters = fight.fighters || [];

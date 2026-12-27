@@ -177,11 +177,16 @@ const ANY_FF_RE = /bins|Stores are thin|Thin stores|forage now|thin for days|sto
   const hadSnare = vp.knowsSnare, hadPit = vp.knowsPit;
   vp.knowsSnare = true; vp.knowsPit = false;
   warm(vid, 60); setDay(60);
+  const lineWeight0 = Game.homeLineWeight; let ordinary = 0;
+  Game.homeLineWeight = function () { return (ordinary = lineWeight0.apply(this, arguments)); };
   o = pick();
   ok(!cand('FORAGE') || cand('FORAGE').fragileFloor == null,
     '=3 heal-capable sick-present: floor suppressed');
-  ok(cand('TRAPS') && cand('TRAPS').w === 1.6 && cand('TRAPS').fragileFloor == null,
-    '=3 exempt traps back to ordinary 1.6, got ' + (cand('TRAPS') && cand('TRAPS').w));
+  // Haven's line is weighed as food work now (villager-objectives.js, w5
+  // 2026-12-27): the ordinary pull is that weight, no longer a fixed 1.6.
+  Game.homeLineWeight = lineWeight0;
+  ok(ordinary > 0 && cand('TRAPS').w === ordinary && cand('TRAPS').fragileFloor == null,
+    '=3 exempt traps back to their ordinary pull ' + ordinary + ', got ' + (cand('TRAPS') && cand('TRAPS').w));
   const chore = (captured || []).find(c => c.kind === 'HAVEN_CHORE' && c.sickCare);
   ok(chore && chore.w >= 3.6 && chore.sickCare === 'heal',
     '=3 care floor: HAVEN_CHORE w>=3.6 marked heal, got ' + JSON.stringify(chore));

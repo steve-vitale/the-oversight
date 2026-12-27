@@ -110,7 +110,7 @@
       answer: (G, q, c) => G.answerRivalDemand(q.villageId, c) },
     { kind: 'raiddef', when: G => G.state.pendingRaidDefense,
       ask: (G, p) => ({ eyebrow: 'At the treeline', text: `${p.champion || 'Raiders'} at the treeline — ~${num(p.demand || 2000)} kcal or blood.`,
-        choices: [ch('give', 'Pay'), ch('hold', 'Hold the line'), ch('fight', 'Fight them')].concat(buildChoices(G, 'raid')) }),
+        choices: [ch('give', 'Pay'), ch('hold', 'Hold the line'), ch('fight', 'Fight them', G.raidOnBoard && G.raidOnBoard() ? `You go out with whoever is free. ${1 + (p.raiders || []).length} of them came.` : 'You are not there. Whoever is home goes out.')].concat(buildChoices(G, 'raid')) }),
       answer: (G, p, c) => G.answerRaidDefense(c) },
     { kind: 'succ', when: G => { const p = G.state.pendingSuccession; return p && p.claimants && p.claimants.length >= 2 ? p : null; },
       ask: (G, p) => {
