@@ -3118,13 +3118,20 @@
       // A SHORT WATER RUN STILL GOES TO WATER (w12 2026-12-26, the 5-day
       // probe: a tightened run went to a drawn neighbour, dry ground, and
       // came back saying the water they knew was dry): the water they know
-      // a ring out, or a search of the ring by their sense of the ground;
-      // the ring all known dry, it waits at Haven. No draw.
+      // a ring out, or a search of the ring by their sense of the ground (with
+      // none, the way they were heading); the ring all known dry, it waits at
+      // Haven. No draw.
       if (o.kind === 'WATER' && this.vbrainNearestWater) {
         var wk1 = null, sp1 = null;
         try { wk1 = this.vbrainNearestWater(rid, hx, hy, 1); } catch (eT1) { console.warn('[objectives] short water', eT1); }
         if (!wk1) { try { sp1 = this.vbrainSpatialTarget ? this.vbrainSpatialTarget(rid, 'water', hx, hy, 1) : null; } catch (eT2) { console.warn('[objectives] short search', eT2); } }
         if (sp1) { try { var _p1 = this.vbrainPlaceAt ? this.vbrainPlaceAt(rid, sp1.tx, sp1.ty) : null; if (_p1 && _p1.terrain && !this.vbrainIsWaterGround(_p1.terrain)) sp1 = null; } catch (eT3) { console.warn('[objectives] short dry', eT3); } }
+        // no sense of the ground to go on (the spatial reading gives nothing):
+        // the way they were heading, one step (objTightenTile, the lead's rule
+        // for every tightened trip), unless that step is ground they know is dry
+        if (!wk1 && !sp1 && this.objTightenTile) {
+          try { var _tt = this.objTightenTile(rid, o, hx, hy), _pt = this.vbrainPlaceAt ? this.vbrainPlaceAt(rid, _tt.x, _tt.y) : null; if (!(_pt && _pt.terrain && !this.vbrainIsWaterGround(_pt.terrain))) sp1 = { tx: _tt.x, ty: _tt.y }; } catch (eT4) { console.warn('[objectives] short heading', eT4); }
+        }
         if (wk1 || sp1) {
           o.tx = wk1 ? wk1.x : sp1.tx; o.ty = wk1 ? wk1.y : sp1.ty;
           o.waterSearch = !wk1; o.where = wk1 ? 'the ' + wk1.terrain + ' they know' : 'looking for water';
