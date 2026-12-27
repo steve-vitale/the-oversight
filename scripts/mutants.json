@@ -8741,7 +8741,7 @@
    "area": "food",
    "why": "the food trip is never offered at the dawn pick",
    "file": "src/js/villager-objectives.js",
-   "find": "try { wfPicks = this.foodWorkPick ? this.foodWorkPick(vid, pantry) : null; }",
+   "find": "try { wfPicks = this.foodWorkPick ? this.foodWorkPick(vid, pantry, owedFood ? { owed: true } : null) : null; }",
    "replace": "try { wfPicks = null; }",
    "checks": [
     {
@@ -44841,6 +44841,266 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-chase-lands-whole.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-dawn-not-counted",
+   "area": "villages",
+   "why": "A dawn away from Haven with you is a day of their own lost; it is counted (once a day).",
+   "file": "src/js/party.js",
+   "find": "        if ((this.dayPart || 0) !== 0) return;",
+   "replace": "        return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-missed-hook-gone",
+   "area": "villages",
+   "why": "The dawn is counted where departures are decided (objMaybeDepart away from Haven).",
+   "file": "src/js/villager-objectives.js",
+   "find": "      if (!atHaven || outWithYou) { try { if (this.partyNoteMissedDawn) this.partyNoteMissedDawn(rid); } catch (eMD) { console.warn('[objectives] missed dawn', eMD); } return; }",
+   "replace": "      if (!atHaven || outWithYou) return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-line-one-dawn",
+   "area": "villages",
+   "why": "The cost is said only when 2 or more of their dawns were lost this week.",
+   "file": "src/js/party.js",
+   "find": "        if (this.partyMissedTrips(vid) >= 2) out.push(PARTY_FOOD_WORK[(v.lastWork || {})[vid].kind]);",
+   "replace": "        if (this.partyMissedTrips(vid) >= 1) out.push(PARTY_FOOD_WORK[(v.lastWork || {})[vid].kind]);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-sickroom-never-gone",
+   "area": "villages",
+   "why": "The sickroom is named only for a medic who has been gone with you.",
+   "file": "src/js/party.js",
+   "find": "        if (gone && this.isMedicDutyEligible && this.isMedicDutyEligible(vid) && this.partyPatientAtHaven(vid)) {",
+   "replace": "        if (this.isMedicDutyEligible && this.isMedicDutyEligible(vid) && this.partyPatientAtHaven(vid)) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-button-always",
+   "area": "villages",
+   "why": "The send-home row shows only with the true cost line.",
+   "file": "src/js/havenLife.js",
+   "find": "          if (line) out.push({ id: 'sendhome', label: 'Send them home to help', sub: line, ok: true });",
+   "replace": "          out.push({ id: 'sendhome', label: 'Send them home to help', sub: line, ok: true });",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-owed-uncapped",
+   "area": "villages",
+   "why": "A person sent home for food owes at most 3 trips.",
+   "file": "src/js/party.js",
+   "find": "      const owed = need === 'food' ? Math.min(SEND_HOME_RUNS_MAX, this.partyMissedTrips(vid)) : 0;",
+   "replace": "      const owed = need === 'food' ? this.partyMissedTrips(vid) : 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-stores-never-free",
+   "area": "villages",
+   "why": "The hold ends when the stores read better to them than when they were sent.",
+   "file": "src/js/party.js",
+   "find": "      return { holds: runsLeft > 0 && !storesBetter, need: 'food', runsLeft, storesNoBetter };",
+   "replace": "      return { holds: runsLeft > 0, need: 'food', runsLeft, storesNoBetter };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-trips-never-free",
+   "area": "villages",
+   "why": "The hold ends when the missed trips are made.",
+   "file": "src/js/party.js",
+   "find": "      return { holds: runsLeft > 0 && !storesBetter, need: 'food', runsLeft, storesNoBetter };",
+   "replace": "      return { holds: !storesBetter, need: 'food', runsLeft, storesNoBetter };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-refusal-apart",
+   "area": "villages",
+   "why": "The refusal reads the hold's own cause: said exactly when the hold holds.",
+   "file": "src/js/party.js",
+   "find": "      if (!why.holds) return null;",
+   "replace": "      if (!why.holds) { /* mutant */ }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-trip-not-counted",
+   "area": "villages",
+   "why": "A food trip made while held counts toward the trips owed.",
+   "file": "src/js/party.js",
+   "find": "        if (rec && rec.need === 'food' && PARTY_FOOD_WORK[kind]) rec.made = (rec.made || 0) + 1;",
+   "replace": "        if (false) rec.made = (rec.made || 0) + 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-trip-hook-gone",
+   "area": "villages",
+   "why": "The trip is counted where the person sets out (objDepart).",
+   "file": "src/js/villager-objectives.js",
+   "find": "try { if (this.sendHomeTripMade) this.sendHomeTripMade(vid, obj.kind); } catch (eSH) { console.warn('[objectives] trip made', eSH); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-bot-ignores-stores",
+   "area": "instruments",
+   "why": "The bots press only on an evening the stores read under 3 days.",
+   "file": "scripts/policies/capable.js",
+   "find": "    if (pd >= 3) return;",
+   "replace": "    ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home-bot.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-bot-ignores-card",
+   "area": "instruments",
+   "why": "The bots press only where the card offers it.",
+   "file": "scripts/policies/playloop.js",
+   "find": "      if (!row) continue;",
+   "replace": "      ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home-bot.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-capable-ignores-card",
+   "area": "instruments",
+   "why": "The capable bot presses only where the card offers it.",
+   "file": "scripts/policies/capable.js",
+   "find": "      if (!row) continue;\r\n      const r = Game.havenPersonDo(vid, 'sendhome');",
+   "replace": "      const r = Game.havenPersonDo(vid, 'sendhome');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home-bot.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-away-companion-at-haven",
+   "area": "villages",
+   "why": "a companion out with you is read as at Haven by their node, so no dawn is ever missed and the send-home row never shows in play",
+   "file": "src/js/villager-objectives.js",
+   "find": "try { outWithYou = atHaven && !(this.map.px === hx",
+   "replace": "try { outWithYou = false && !(this.map.px === hx",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home-away.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-away-home-counts",
+   "area": "villages",
+   "why": "a companion at Haven with you at dawn is counted as away, so a party home every night shows the row",
+   "file": "src/js/villager-objectives.js",
+   "find": "outWithYou = atHaven && !(this.map.px === hx && this.map.py === hy) && ",
+   "replace": "outWithYou = atHaven && true && ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home-away.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-owed-pick-blind",
+   "area": "villages",
+   "why": "Sent home to help with food, their own pick leans to food work while the runs are owed (as the feed goal does).",
+   "file": "src/js/villager-objectives.js",
+   "find": "owedFood = !!(this.sendHomeFoodOwed && this.sendHomeFoodOwed(vid));",
+   "replace": "owedFood = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home-away.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-home-pick-stale",
+   "area": "villages",
+   "why": "Sent home, a trip picked while away with you is weighed again from Haven.",
+   "file": "src/js/party.js",
+   "find": "        if (o && o.state === 'ready') { o.kind = 'idle'; o.state = 'idle'; }",
+   "replace": "        if (false) { o.kind = 'idle'; o.state = 'idle'; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home-away.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-filled-words-silent",
+   "area": "villages",
+   "why": "When others filled the stores first, the hold ends with nothing owed and they say so.",
+   "file": "src/js/party.js",
+   "find": "(shWhy.runsLeft || 0) > 0) this.say(",
+   "replace": "(shWhy.runsLeft || 0) > 0 && false) this.say(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home-away.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-owed-need-partial",
+   "area": "villages",
+   "why": "Owed food runs weigh food work by the pantry's whole need (foodWorkPick opts.owed).",
+   "file": "src/js/foodStore.js",
+   "find": "const need = (opts && opts.owed) ? 1 : this.havenFoodNeed(pantryKcal);",
+   "replace": "const need = this.havenFoodNeed(pantryKcal);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home-away.js"
     }
    ]
   }
