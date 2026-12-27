@@ -1323,6 +1323,8 @@ scripts/test-pair-feed.js quick
 scripts/test-evolution-reach.js quick
 scripts/test-skill-evolutions.js quick
 scripts/test-seed-words.js quick
+scripts/godpath/test-garden-sow-order.js quick
+scripts/godpath/test-seed-saving.js quick
 scripts/godpath/test-today-line.js quick
 scripts/godpath/test-scene-dice.js quick
 scripts/godpath/test-far-copy.js quick limit:300  # 64-67s quiet; 110-166s alone on a busy machine, 2026-12-26
@@ -1341,9 +1343,15 @@ scripts/test-garden-keeper-offer.js quick
 scripts/test-silence-answer.js quick
 scripts/test-join-letters.js quick
 scripts/test-fold-withdrawn.js quick
+scripts/godpath/test-remembered-questions.js quick
+scripts/godpath/test-means-what.js quick
+scripts/godpath/test-kept-lines.js quick
 scripts/godpath/test-reunion-pack.js quick
 scripts/test-garden-winter-sow.js quick
 scripts/test-bearer-gift-how.js quick
+scripts/godpath/test-table-door-reach.js quick
+scripts/godpath/test-table-wait-vetguard.js quick
+scripts/godpath/test-table-seat-read.js quick
 scripts/godpath/test-water-known.js quick
 scripts/godpath/test-water-assigned.js quick
 scripts/godpath/test-water-hall.js quick
@@ -1357,3 +1365,8 @@ scripts/godpath/test-fight-faults.js quick
 scripts/godpath/test-spoil-speed.js quick
 scripts/test-git-head.js quick
 scripts/test-one-person-army-16-loads.js slow  # 66s alone, 2026-12-27; quick runs the short form
+scripts/godpath/test-panic-read.js quick
+scripts/godpath/test-talk-read.js quick
+scripts/godpath/test-close-react.js quick
+scripts/test-close-defense-data.js quick
+scripts/godpath/test-chase-lands-whole.js quick

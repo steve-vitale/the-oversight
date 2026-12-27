@@ -81,10 +81,14 @@ function withRandom(value,fn) { const real=Math.random;Math.random=()=>value;try
   const meatCount=()=>s.inventory.filter(i=>i&&i.foodKind==='meat').reduce((n,i)=>n+(i.units||1),0);
   const meatBefore=meatCount();fired.length=0;
   const missKcal=s.kcal,missAt=G.log.length;
-  withRandom(0,()=>G.huntAnimal());
+  // A spent animal does not bite (test-close-react, 2026-12-26: a grab's bite and
+  // lost grip come from causes, not a roll), so the miss here is the strike's own.
+  withRandom(0.999,()=>G.huntAnimal());
   T.ok('failed hand strike leaves this animal alive with no meat or kill thud', s.animal===spawned&&meatCount()===meatBefore&&!had('animalKill'));
   T.ok('failed hand strike still spends its food effort', s.kcal<=missKcal-100);
-  T.ok('failed hand strike emits fumble feedback', G.log.slice(missAt).some(l=>String(typeof l==='string'?l:l.text).includes('wriggles free')));
+  T.ok('failed hand strike says it missed', G.log.slice(missAt).some(l=>/Missed|miss/i.test(String(typeof l==='string'?l:l.text))));
+  // The miss gave it a turn and it staggered a square off; set it back beside you for the kill beat.
+  if(s.animal===spawned){spawned.mx=4;spawned.my=4;}
   fired.length=0;
   const logStart=G.log.length;
   const killResult=withRandom(0.3,()=>G.huntAnimal());

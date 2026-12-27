@@ -433,6 +433,11 @@
         try { if (d.pantry > 0) this.stockPantry(d.pantry, 'Gathered in the crisis'); } catch (e) { warn('pantry: ' + e.message); }
         log.push(sign(d.pantry) + ' kcal pantry');
       }
+      // The seed is eaten: whichever seed vault you hold has none left to sow.
+      if (d.emptySeeds) {
+        const H = (((this.data || {}).gardening || {}).sowing || {}).held || {};
+        for (const id of Object.keys(H)) if (!H[id].crop && this.challengeMeets({ item: id }).ok) { const all = s.heldSeed || (s.heldSeed = {}); (all[id] || (all[id] = {})).eaten = true; }
+      }
       if (d.trauma) { s.trauma = Math.max(0, Math.min(100, (s.trauma || 0) + d.trauma)); log.push(sign(d.trauma) + ' trauma'); }
       if (d.trust) {
         try {
