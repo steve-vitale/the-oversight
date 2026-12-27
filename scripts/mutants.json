@@ -43556,6 +43556,45 @@
      "cmd": "scripts/godpath/test-close-react.js"
     }
    ]
+  },
+  {
+   "id": "close-defense-shifted",
+   "area": "prey",
+   "why": "A lion's close defense is its own (claws in its codex), never a shifted neighbour's horns.",
+   "file": "src/data/animals.json",
+   "find": "\"behavior\": \"predator\",\r\n    \"closeDefense\": \"claws\",",
+   "replace": "\"behavior\": \"predator\",\r\n    \"closeDefense\": \"horns\",",
+   "checks": [
+    {
+     "cmd": "scripts/test-close-defense-data.js"
+    }
+   ]
+  },
+  {
+   "id": "close-defense-apex-missing",
+   "area": "prey",
+   "why": "Every regions.json apex predator names a close defense (a black bear's claws).",
+   "file": "src/data/animals.json",
+   "find": "\"behavior\": \"cautious\",\r\n    \"closeDefense\": \"claws\",",
+   "replace": "\"behavior\": \"cautious\",",
+   "checks": [
+    {
+     "cmd": "scripts/test-close-defense-data.js"
+    }
+   ]
+  },
+  {
+   "id": "close-defense-new-words",
+   "area": "prey",
+   "why": "The board shows claws and quills in their own words, not the teeth fallback.",
+   "file": "src/js/encounters.js",
+   "find": ", claws: 'claws out', quills: 'quills up' };",
+   "replace": " };",
+   "checks": [
+    {
+     "cmd": "scripts/test-close-defense-data.js"
+    }
+   ]
   }
  ]
 }
