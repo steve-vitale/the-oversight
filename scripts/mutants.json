@@ -46559,6 +46559,32 @@
      "cmd": "scripts/godpath/test-seek-one-party.js"
     }
    ]
+  },
+  {
+   "id": "rut-schema-unknown",
+   "area": "prey",
+   "why": "rutSeason is a known animal field in the content schema.",
+   "file": "src/data/schemas.json",
+   "find": "\"rutSeason\": [\"spring\", \"summer\", \"fall\", \"winter\", \"wet\", \"dry\", \"hot\", \"cool\", \"dry_hot\", \"dry_cool\"],",
+   "replace": "\"rutSeasonX\": \"string?\",",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-validate-data-schema.js"
+    }
+   ]
+  },
+  {
+   "id": "rut-schema-not-a-season",
+   "area": "prey",
+   "why": "A rutSeason is one of the calendar's seasons: fall (moose, red deer) is one.",
+   "file": "src/data/schemas.json",
+   "find": "\"rutSeason\": [\"spring\", \"summer\", \"fall\", \"winter\", \"wet\", \"dry\", \"hot\", \"cool\", \"dry_hot\", \"dry_cool\"],",
+   "replace": "\"rutSeason\": [\"spring\", \"summer\", \"winter\", \"wet\", \"dry\", \"hot\", \"cool\", \"dry_hot\", \"dry_cool\"],",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-validate-data-schema.js"
+    }
+   ]
   }
  ]
 }
