@@ -24,7 +24,10 @@
 //   - havenCutLogs(vid, parts, eff) -> logs a person cuts in some parts of axe work, no roll
 //   - havenYardHold(vid, task) -> null | {block, why, short}: under a muster with the monster within the yard's reach, a yard ask is held (block) and a wood ask waits on a crew with the nerve to walk out
 //   - havenYardHeld(vid, task) -> why a yard ask is refused now, or ''
+//   - havenWaterUnknown(vid) -> null | {block: false, short, why}: an asked hauler who knows no water within a duty's reach; the ask row says each run will be a search
+//   - assignWaterRun(vid) -> {found, how: 'known'|'search'|'dry'|'none'|'nowhere', x, y, terrain}: an asked water run walks to the water they know, or searches; water comes home only from water ground they stood on
 // rules:
+//   - asked_water_known: an asked water run goes to the nearest water the hauler knows within a duty's reach; knowing none it is a search of one place by the spatial sense, and only true water ground brings water; no roll decides it (code: assignWaterRun; game.js resolveOneAssignment water)
 //   - one_carry: a villager's own water run and an assigned run carry by the same rule and both arrive as creek water in the cistern's dirty side (code: waterCarryL; villager-objectives.js objReturnEffect; game.js resolveOneAssignment water)
 //   - full_stops: no WATER errand is picked while the cistern has no room for a load (code: villager-objectives.js WATER candidate, cisternRoomL)
 //   - work_not_numbers: upkeep never draws kcal from the pantry; its cost is the workers' day, the wood and the stone (code: havenUpkeepDay; villagePressure.js pressureDaily)
@@ -289,6 +292,11 @@
     // is refused), why for the card and the refusal, short for the one-line
     // ask row.
     havenYardHold(vid, task) {
+      const m = this.havenMusterHold(vid, task);
+      if (m || task !== 'water') return m;
+      return this.havenWaterUnknown(vid);
+    },
+    havenMusterHold(vid, task) {
       const v = this.state.village || {};
       if (!v.shelterMustered) return null;
       const mc = this.musterCfg ? this.musterCfg() : ((((this.data && this.data.migration) || {}).muster) || {});
@@ -303,6 +311,50 @@
       if (lot) return { block: false, short: 'only with a crew', why: `${it} is within reach of the woodlot: they cut only on a day two of them have the nerve to walk out. The hearth burns what the pile and the stash hold (${this.pluralize(this.havenFuelLogs(), 'log')}).` };
       if (task === 'water') return { block: true, short: 'held: muster', why: `${it} is within reach of the yard: nobody walks to the creek until it moves off.` };
       return { block: true, short: 'held: muster', why: `${it} is within reach of the yard: nobody works it until it moves off.` };
+    },
+    // A WATER ASK TO SOMEONE WHO KNOWS NO WATER (w12 2026-12-26, the lead:
+    // "Knowing none, the assignment card says so plainly"): not a hold, a
+    // plain note on the ask, the row and the reply. A duty's reach is the
+    // same one the day's plan walks (villager-brain.js faceOutdoor).
+    havenWaterUnknown(vid) {
+      if (!vid || !this.vbrainNearestWater) return null;
+      const v = this.state.village || {};
+      const hx = v.px ?? 4, hy = v.py ?? 4;
+      if (this.vbrainNearestWater(vid, hx, hy, this.waterDutyReach(vid))) return null;
+      return { block: false, short: 'a search', why: 'They know no water in reach: each run is a search.' };
+    },
+    waterDutyReach(vid) {
+      let reach = 2;
+      try { reach = Math.max(1, Math.min(2, this.npcMaxDist ? this.npcMaxDist(vid) : 2)); } catch (e) { console.warn('[havenWork] water reach', e); reach = 2; }
+      return reach;
+    },
+    // AN ASKED WATER RUN (w12 2026-12-26): the walk the carry stands on.
+    // Known water: they walk to it; if the ground there is not water (a
+    // story, or water gone), they come back with none and now know it dry.
+    // None known: a search of the place their sense of the ground picks
+    // (vbrainSpatialTarget 'water', or the day's planned search spot); water
+    // ground there is filled from and remembered. No draw.
+    assignWaterRun(vid) {
+      if (!this.vbrainNearestWater || !this.tileAt) return { found: true, how: 'known' };
+      const v = this.state.village || {};
+      const hx = v.px ?? 4, hy = v.py ?? 4, reach = this.waterDutyReach(vid);
+      const look = (x, y, how) => {
+        let t = null;
+        try { t = this.tileAt(x, y); } catch (e) { console.warn('[havenWork] water tile', e); }
+        try { if (this.vbrainNotePlace) this.vbrainNotePlace(vid, x, y); } catch (e) { console.warn('[havenWork] water place', e); }
+        const wet = !!(t && this.vbrainIsWaterGround(t.type));
+        return { found: wet, how: wet ? how : (how === 'known' ? 'dry' : 'none'), x, y, terrain: t ? t.type : null };
+      };
+      const wk = this.vbrainNearestWater(vid, hx, hy, reach);
+      if (wk) return look(wk.x, wk.y, 'known');
+      let spot = null;
+      try {
+        const o = this.objOf ? this.objOf(vid) : null;
+        if (o && o.waterSearch && o.tx != null && o.ty != null && !(o.tx === hx && o.ty === hy)) spot = { tx: o.tx, ty: o.ty };
+      } catch (e) { console.warn('[havenWork] water plan', e); }
+      if (!spot && this.vbrainSpatialTarget) spot = this.vbrainSpatialTarget(vid, 'water', hx, hy, reach);
+      if (!spot) return { found: false, how: 'nowhere' };
+      return look(spot.tx, spot.ty, 'search');
     },
     // -> why an ask is refused now (a held yard ask), or ''.
     havenYardHeld(vid, task) {

@@ -7718,6 +7718,20 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           a.task = _alt;
           return this.resolveOneAssignment(vid, a);
         }
+        // WATER THEY KNOW (w12 2026-12-26, the lead: "An assigned hauler also
+        // needs water they know within reach"): the run walks to the nearest
+        // water they know, or searches for some (havenWork.js assignWaterRun);
+        // water comes home only from water ground they stood on.
+        const _run = this.assignWaterRun ? this.assignWaterRun(vid) : { found: true, how: 'known' };
+        if (!_run.found) {
+          v.waterRunsDry = (v.waterRunsDry || 0) + 1;
+          this.say(_run.how === 'dry'
+            ? `💧 ${first} is back with no water. Where they knew of water there was only dry ground.`
+            : `💧 ${first} is back with no water. They looked, and found none in reach.`);
+          try { if (this.tele) this.tele('water_run_dry', { vid, how: _run.how, asked: true }); } catch (eT) { console.warn('[haul] water tele', eT); }
+          this.remember(vid, 'task', 'water (assigned, none found)');
+          return;
+        }
         // ONE CARRY (havenWork.js, Steve 2026-12-17): what this person can
         // carry in what Haven has (buckets, yoke, cart), by their body and
         // skill, in what the season leaves in the creek. No roll.
@@ -7735,7 +7749,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // A full cistern pours nothing in: the water goes to the cook pot
         // and the wash tubs, and the line says so (2026-12-18).
         this.say(added >= liters
-          ? `💧 ${first} returns with ${liters}L of creek water. Risky until the hearth boils it.`
+          ? `💧 ${first} returns with ${liters}L of ${_run.how === 'search' ? 'water they found looking, and now know where it is' : 'creek water'}. Risky until the hearth boils it.`
           : added <= 0
             ? `💧 ${first} returns with ${liters}L, but the cistern is full: none goes in, and it goes to the cook pot and the wash tubs.`
             : `💧 ${first} returns with ${liters}L, but the cistern only holds ${added}L more; the rest goes to the cook pot and the wash tubs.`);

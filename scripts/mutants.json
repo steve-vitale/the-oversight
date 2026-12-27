@@ -41621,6 +41621,45 @@
      "cmd": "scripts/godpath/test-water-known.js"
     }
    ]
+  },
+  {
+   "id": "water-asked-dry-carries",
+   "area": "brain",
+   "why": "an asked water run that found no water still carries water home",
+   "file": "src/js/game.js",
+   "find": "        if (!_run.found) {\n",
+   "replace": "        if (false) {\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-assigned.js"
+    }
+   ]
+  },
+  {
+   "id": "water-asked-card-silent",
+   "area": "brain",
+   "why": "the ask card does not say a hauler who knows no water faces a search",
+   "file": "src/js/havenWork.js",
+   "find": "      return this.havenWaterUnknown(vid);\n",
+   "replace": "      return null;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-assigned.js"
+    }
+   ]
+  },
+  {
+   "id": "water-asked-ground-blind",
+   "area": "brain",
+   "why": "an asked water run takes any ground it stands on for water",
+   "file": "src/js/havenWork.js",
+   "find": "        const wet = !!(t && this.vbrainIsWaterGround(t.type));\n",
+   "replace": "        const wet = !!t;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-assigned.js"
+    }
+   ]
   }
  ]
 }
