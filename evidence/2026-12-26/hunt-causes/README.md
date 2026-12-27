@@ -359,3 +359,44 @@ every seed's ending, outcomes and carcasses: `panel16.json.gz`.
   93420 and 93424 before the hunt change is called neutral, not a verdict.
 - **KNOWN FAULT.** The win counts above come from bots that see a Table
   price no player sees. They are not evidence about player wins.
+
+## Two seeds traced before any verdict (2026-12-27)
+
+Both were replayed from the panel roots with a trace copy of the probe
+(`goals-probe-tr.js`, `hko-tr.js`, kept in the panel folder, not committed).
+Each replay matched its panel run exactly.
+
+- **93424, apex carcasses 0 to 134.** Not a counting fault: 134 real amur
+  tigers.
+  - 133 came from villagers' food trips (foodTripCatch, takeGameNear,
+    leaveKill), two a day from day 20 to day 149, about 35k kcal each. One
+    was the player's own, on day 57, after the villagers had started.
+  - The cause is the world, not the strike change. simEcology bred every
+    land animal alike, up to 8 a tile at 20% a day plus young, so a tiger
+    tile regrew like a rabbit warren. The villager hunt code is identical in
+    both arms. The hunt change only moved the run's dice, and this run's
+    villagers happened onto tigers. Base seeds 93417 and 93421 show apex
+    carcasses too (30 and 15).
+  - A game fault, fixed on its own branch: agent/w13-apex-sparse 9129e98eaf
+    (lead/next 2d937e6f3b). A regions.json apex predator is one to a tile;
+    taken, its ground stays empty until another wanders in. Test
+    test-apex-range.js (quick), 3 checks failing on the old code, mutants
+    apex-range-cap and apex-range-who killed, 37 hunt/prey/bear/region
+    tests pass. Big herbivores keep the old rule; that is a separate
+    question.
+- **93420, hungry days 116 to 1141.** Not the strike costing Haven its food.
+  - The candidate's player hunted more, not less: 188k kcal of prey against
+    33k, and its pantry stayed in the same range through day 95.
+  - Through day 95 the candidate had 169 hungry resident-days against
+    base's 116. Base sat the Table on day 95 (Table won), so its count stops
+    there.
+  - The candidate did not sit then. It ran on to the day cap at day 186,
+    through a lean season from day 139 with about 41 residents (base had
+    31). 972 of its 1141 hungry days came after day 95.
+  - The cause is drift: a different run (more arrivals, the Table bought at
+    another time), not a lost food source. Whether the bots sit the Table
+    at all is the KNOWN FAULT (they see a price no player sees).
+- **Reading.** Neither seed shows the strike change hurting Haven through
+  its own path. The panel's lean on hungry days and pantry comes from those
+  two runs drifting. One real game fault turned up (apex breeding); it is
+  fixed separately and would move every arm alike.
