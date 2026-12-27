@@ -43,7 +43,7 @@ const scene = (few) => async (P, ok) => {
   const there = await find(P);
   ok('the talk offers the moot', there);
   const l = await line(P), m = /^(\d+) of (\d+) are here now, you included\.(.*?) It takes (\d+) to bind anyone\.( With fewer it settles nothing, and comes up again in a few days\.)? The moot takes (.*), and whoever sits gives up that work\.$/.exec(l.note || '');
-  ok(few ? 'it says how many are here, who said they would be back, and how many it takes' : 'it says how many are here and how many it takes, and nobody is due', m && (few ? /^ Two more are due back late tonight\. (.+) is out, due back late tonight\. Call it now and they're judged without being there\. They still count, which makes (\d+)\.$/.test(m[3]) && +/makes (\d+)/.exec(m[3])[1] === +m[1] + 1 : m[3] === '') && (+m[1] < +m[4]) === few, l);
+  ok(few ? 'it says how many are here, who said they would be back, and how many it takes' : 'it says how many are here and how many it takes, and nobody is due', m && (few ? /^ Two more are due back late tonight\. (.+) is out, due back late tonight\. You haven't seen anyone tell them\. Call it now and they're judged without being there\. They still count, which makes (\d+)\.$/.test(m[3]) && +/makes (\d+)/.exec(m[3])[1] === +m[1] + 1 : m[3] === '') && (+m[1] < +m[4]) === few, l);
   ok('it says what the moot costs, and who the theft was from', m && m[6] === 'a couple of hours' && !!m[5] === few && /^Call a moot over the theft from /.test(l.label), l);
   ok('the whole choice is on the screen', l.fits, l);
   await P.shot(few ? 'moot-too-few' : 'moot-enough');
