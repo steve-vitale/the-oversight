@@ -61,6 +61,17 @@ const rows = new WeakMap(); // Game -> the best row this run has shown
 function seenReady(Game) {
   const pv = typeof Game.tablePreview === 'function' ? Game.tablePreview() : null;
   if (!pv || !pv.ready || !(pv.doors || []).length) return false;
+  // THE SEAT READ (2026-12-26): when the row says in words whether the door
+  // would hold and whether the days still add to it (table.js
+  // tableSeatRead), the bot reads those words and nothing else: it sits
+  // when the table would hear it out, waits while the case is still growing
+  // and no one has been lost to the wait, and otherwise sits.
+  if (pv.read && process.env.TABLE_SEEN_READ !== '0') {
+    const line = String(pv.read);
+    if (/would hear you out/.test(line)) return true;
+    if (/still growing/.test(line) && !((pv.losses | 0) > 0)) return false;
+    return true;
+  }
   if (pv.seat === 'full') return true;
   const d = day(Game), run = Game.state, was = rows.get(Game);
   const best = was && was.run === run ? was : { run, doors: 0, since: d };

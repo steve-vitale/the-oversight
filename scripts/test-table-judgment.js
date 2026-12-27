@@ -21,7 +21,7 @@ function game({ day, open, barAdd = 20 }) {
   };
 }
 function withEnv(env, fn) {
-  const keys = ['TABLE_LATE_SIT', 'TABLE_JUDGE', 'TABLE_SIT_RULE'], was = {};
+  const keys = ['TABLE_LATE_SIT', 'TABLE_JUDGE', 'TABLE_SIT_RULE', 'TABLE_SEEN_READ'], was = {};
   for (const k of keys) { was[k] = process.env[k]; delete process.env[k]; }
   Object.assign(process.env, env);
   try { return fn(); } finally { for (const k of keys) { if (was[k] == null) delete process.env[k]; else process.env[k] = was[k]; } }
@@ -69,6 +69,27 @@ ok(withEnv({ TABLE_SIT_RULE: 'price', TABLE_JUDGE: '0', TABLE_LATE_SIT: '0' }, (
   ok(dflt(g, 40) === true, 'the default takes a full seat with a door open on sight');
   let old = ''; g = seen(); g.state.scholar.day = 40; try { withEnv(P, () => priceReady(g)); } catch (e) { old = e.message; }
   ok(/no player has seen/.test(old), 'control: the price rule on the same game reads the hidden price');
+
+  // THE SEAT READ (the lead, 2026-12-26): when the row carries the read
+  // (table.js tableSeatRead), the seen bot reads those words only.
+  const HEAR = 'Today the table would hear you out.', EITHER = 'Today it could go either way.', NOT = 'Today the table would not be moved.';
+  const GROW = ' Your case is still growing.', STOP = ' Your case has stopped growing; waiting only costs.';
+  g = seen();
+  ok(sits(g, 40, { seat: 'full', read: EITHER + GROW }) === false, 'read: a full seat waits while the case is still growing (no price read)');
+  g = seen();
+  ok(sits(g, 40 + 3 * STALL_DAYS, { read: NOT + GROW }) === false, 'read: a lesser seat waits past the stall while the case is still growing');
+  g = seen();
+  ok(sits(g, 40, { read: EITHER + STOP }) === true && (g = seen(), sits(g, 40, { read: NOT + STOP })) === true, 'read: stopped growing, the bot sits with what it has');
+  g = seen();
+  ok(sits(g, 40, { read: HEAR + GROW }) === true, 'read: the table would hear it out, so it sits now');
+  g = seen();
+  ok(sits(g, 40, { read: NOT + GROW, losses: 1 }) === true, 'read: someone lost to the wait, so it stops waiting');
+  g = seen();
+  ok(sits(g, 40, { read: HEAR + GROW, doors: [] }) === false, 'read: no door open, still no sit');
+  g = seen();
+  Object.assign(g.row, { seat: 'full', read: EITHER + GROW });
+  const ctl = withEnv({ TABLE_SIT_RULE: 'seen', TABLE_SEEN_READ: '0' }, () => priceReady(g));
+  ok(ctl === true, 'control: with the read ignored (TABLE_SEEN_READ=0) the same full seat is taken on sight');
 }
 
 console.log(`\ntest-table-judgment: ${pass} passed, ${fail} failed`);

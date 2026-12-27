@@ -15,6 +15,9 @@
 //   - tableRegisterPath(def)
 //   - tableScene()
 //   - tableAnnounce(), tablePreview(), tableTakeSeat() — the seat is taken from Haven; relative until then (Steve 2026-10-14)
+//   - tableSeatRead() -> {hold, growing, line}: the seat row's words on what sitting now and waiting would do, from the price (no number, no term named)
+//   - tableReadTick() -> daily: the best door's price and the day it last rose (pg.tableReadMark)
+//   - tableSeatBest() -> the best earned door's price today
 //   - tableSeatTaker()
 //   - tableSeatTakerOptions()
 //   - tableChooseSeatTaker(id)
@@ -2052,6 +2055,64 @@
       if (this.havenStoresAccess() === 'none') return 'Return to Haven to take your seat.';
       return '';
     },
+    // THE SEAT READ (the lead's call, 2026-12-26; agent decision, not
+    // Steve's words; evidence/2026-12-26/sit-seen). The door list prints the
+    // price only after the seat is taken, so the seat row gave a player no
+    // way to judge what waiting buys ("If you don't know, it doesn't show").
+    // tableSeatRead() says it in words, from the price itself: no number, no
+    // name of a term.
+    //   hold: the best earned door's price against the price's own bar
+    //     (barAdd): 'over' at or past it, 'near' at half of it or more,
+    //     'short' below that. Splitting barAdd is the only threshold.
+    //   growing: that best price has risen within the last overtime tier's
+    //     span (overtimeInterval, the game's own clock for what waiting
+    //     costs). tableReadTick records the best price and the day it last
+    //     rose, at each day's end while the Table is set; with no record yet
+    //     the run is still growing.
+    tableSeatBest() {
+      let best = null;
+      try {
+        for (const p of (this.tableEarnedPaths() || [])) {
+          if (!p || !p.earned) continue;
+          const pr = this.tablePrice(p.id);
+          if (best == null || pr.open > best) best = pr.open;
+        }
+      } catch (e) { console.warn('tableSeatBest', e); }
+      return best;
+    },
+    tableReadTick() {
+      try {
+        const pg = this.progState();
+        if (!pg.tableWaiting || pg.tableDone) return;
+        if (!this.winDayFloorOk || !this.winDayFloorOk()) return;
+        if ((this.tableSeat() || {}).seat === 'none') return;
+        const best = this.tableSeatBest();
+        if (best == null) return;
+        const day = ((this.state || {}).scholar || {}).day || 0;
+        const m = pg.tableReadMark;
+        if (!m || best > (m.best | 0)) pg.tableReadMark = { best, day };
+      } catch (e) { console.warn('tableReadTick', e); }
+    },
+    tableSeatRead() {
+      try {
+        const best = this.tableSeatBest();
+        if (best == null) return null;
+        const D = (this.data || {}).tableBeats || {};
+        const add = ((D.price || {}).barAdd | 0) || 0;
+        const hold = !add || best >= add ? 'over' : best >= Math.ceil(add / 2) ? 'near' : 'short';
+        const pg = this.progState();
+        const m = pg.tableReadMark;
+        const day = ((this.state || {}).scholar || {}).day || 0;
+        let span = 7;
+        try { span = this.overtimeInterval ? this.overtimeInterval() : 7; } catch (e) { console.warn('tableSeatRead interval', e); }
+        const growing = !m || best > (m.best | 0) || (day - (m.day | 0)) < span;
+        const holdLine = hold === 'over' ? 'Today the table would hear you out.'
+          : hold === 'near' ? 'Today it could go either way.'
+          : 'Today the table would not be moved.';
+        const growLine = growing ? 'Your case is still growing.' : 'Your case has stopped growing; waiting only costs.';
+        return { hold, growing, line: holdLine + ' ' + growLine };
+      } catch (e) { console.warn('tableSeatRead', e); return null; }
+    },
     // tablePreview(): the run as priced TODAY (recomputed live). null when
     // the table isn't available. ready = the seat can be taken now.
     tablePreview() {
@@ -2092,7 +2153,9 @@
             };
           }
         } catch (e) { ladder = null; }
-        return { seat: seat.seat, doors, day, ready: !why, why, overtime: ot ? ot.tier : 0, standingCost: ot ? ot.penalty : 0, losses: ot ? ot.losses : 0, key: !!pg.networkFallen, fullReady: !!(fullShort && fullShort.ready), fullShortfall: (fullShort && fullShort.line) || '', ladder };
+        let read = null;
+        try { read = this.tableSeatRead(); } catch (e) { console.warn('tablePreview read', e); }
+        return { seat: seat.seat, doors, day, ready: !why, why, read: read ? read.line : '', overtime: ot ? ot.tier : 0, standingCost: ot ? ot.penalty : 0, losses: ot ? ot.losses : 0, key: !!pg.networkFallen, fullReady: !!(fullShort && fullShort.ready), fullShortfall: (fullShort && fullShort.line) || '', ladder };
       } catch (e) { console.warn('tablePreview', e); return null; }
     },
     // ============ THE SEAT-TAKER CHOICE (Steve 2026-10-26, item 495) ============
