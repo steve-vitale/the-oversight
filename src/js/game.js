@@ -7241,6 +7241,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (STANDING_ONCE_A_DAY.includes(task) && did && did.day === dayNow && did.task === task) { w.lastDay = dayNow; w.lastPart = partNow; continue; }
         if ((v.away || {})[leadVid]) continue; // out on a trip: that is the part's work
         if (this.mootHolds && this.mootHolds(leadVid)) continue; // at the fire, not at work
+        if (this.castHolds && this.castHolds(leadVid)) continue; // the garden magic took this part (gardenCastTime)
         w.lastDay = dayNow; w.lastPart = partNow;
         try { this.resolveOneAssignment(leadVid, { task }); } catch (e) { console.warn('[assign] lead', e); }
       }
@@ -7281,6 +7282,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // This is the verb's honest cost: shelter trades production for lives.
         if (shelteredIdle(vid)) continue;
         if (this.mootHolds && this.mootHolds(vid)) continue; // at the fire: this part's work is given up, the ask stands
+        if (this.castHolds && this.castHolds(vid)) continue; // the garden magic took this part (gardenCastTime); the ask stands
         // PARTY-BOND (2026-10-12): fitness gate at resolution too — wounds
         // happen mid-part, and task leads assign themselves. Under 40 HP,
         // outdoor work becomes rest. Honest, narrated.
@@ -7470,7 +7472,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     },
     // huntDutyWoundWhy(hr, comp, temp) -> {dmg, causes, defense, threat, guard}.
     // THREAT is what the animal brings up close: its own close defense by
-    // its weight (workFood.huntWound.defense x difficulty); one with none
+    // its weight (workFood.huntWound.defense) times its size; one with none
     // never wounds unless it turns on its hunter (the old flat 'dangerous').
     // It rises when cornered at the kill, when it charges a hunter who
     // walked up and did not take it, and in its rut (animals.json
@@ -7492,7 +7494,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const num = (o, k, d) => { const n = Number((o || {})[k]); return Number.isFinite(n) ? n : d; };
       const tb = cfg.threatBy || {}, gb = cfg.guardBy || {};
       const closed = (hr.kcal || 0) > 0, turns = this.turnsOnHunter(an), def = this.closeDefenseOf(aid);
-      let base = def ? num(cfg.defense, def, 1) * num(cfg.difficulty, an.difficulty, 1) : 0;
+      // its size: the cube root of its body (calories) against the load one
+      // person carries home (workFood.carry kg x kcalPerKg), a length, not a
+      // catching word (lead 2026-12-27: close danger from body size)
+      const cc = ((((this.data.characterGen || {}).workFood) || {}).carry) || {};
+      const load = num(cc, 'kg', 20) * num(cc, 'kcalPerKg', 1000);
+      // a venomous animal (animals.json venom) brings its venom, not its
+      // body: a snake too small to carry home still bites as a whole one
+      // (lead 2026-12-27)
+      const size = an.venom ? 1 : Math.cbrt(Math.max(0, Number(an.calories) || 0) / (load > 0 ? load : 20000));
+      let base = def ? num(cfg.defense, def, 1) * size : 0;
       if (turns) base = Math.max(base, num(cfg, 'dangerous', 1));
       if (!(base > 0)) return none;
       const causes = [];
@@ -22541,6 +22552,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (v.engaged && (v.engaged[vid] || 0) > 0) return true;
       // AT THE MOOT (betrayal.js mootSit): they stay at the fire till it is over.
       if (this.mootHolds && this.mootHolds(vid)) return true;
+      // CASTING (gardenCastTime): the part their garden magic took.
+      if (this.castHolds && this.castHolds(vid)) return true;
       // TITAN-COMMITTED (2026-10-13): marched with the muster reads as
       // engaged — out of the workforce, out of the loan/conversation pools,
       // until the commitment releases (victory/defeat). One choke point.
