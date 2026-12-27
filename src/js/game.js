@@ -90,6 +90,7 @@
 //   - villageSicknessTick() (villager disease: same vectors as the player — wounds, dirty water, ticks)
 //   - diseaseVectorTick() (ambient vectors: mosquitoes at dusk in wetlands, attached-tick fever escalation)
 //   - exposeBody(who, route, dose) -> true when that person's load on the route reaches 1 (sickness from causes, no roll; w5 2026-12-17)
+//   - supperFire(bearer?) -> is there a fire to cook tonight's supper on at Haven; needsFire(item) -> raw until a fire has been at it
 //   - bodyLoad(who, route), clearBodyLoad(who, route), ticksActive(day?) (the body-load book; ticks out of a cold season)
 //   - tallyCause(scope, key, add, start?) -> true when a cause's tally reaches 1 (outcomes that were a chance per event; w5 2026-12-17)
 //   - mosquitoIs(m), tickIs(m) (vector-monster id gates: giant mosquito, alien tick)
@@ -33899,7 +33900,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // zero rolls — weird meat laundered through the pantry was free
       // calories for you and a 20% lottery for everyone else.
       const exposure = this.freshExposure();
-      const drawn = this.pantryDraw(v, want + pricePart, { cook: true, exposure });
+      const drawn = this.pantryDraw(v, want + pricePart, { cook: true, noFire: !this.supperFire(true), exposure });
+      const eatenRaw = drawn.items.filter(d => d.noFire && this.needsFire(d.item)).map(d => String(d.item.name || 'food'));
       const taken = drawn.taken;
       // the price is eaten first, tonight; the rest is the body's part
       const pricePaid = Math.min(pricePart, taken);
@@ -33957,7 +33959,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (taken > 0) {
         // HONEST DRAW: the beat reports what was banked and names the
         // return — "+{taken} kcal" claimed kcal the body never banked.
-        this.say(`Village meal: +${Math.round(netBanked + pricePaid)} kcal from the communal pantry.${pricePaid > 0 ? ` Your abilities took ${Math.round(pricePaid).toLocaleString('en-US')} kcal of it.` : ''}${cup.line}${halfRation ? ' (Half ration — they don\'t know you yet. Live among them a little longer and you\'ll eat as one of them.)' : ''}${excess > 0 ? ` (You couldn't hold the whole ${leftoverName} — ${Math.round(excess).toLocaleString('en-US')} kcal went back in the bins as leftovers.)` : ''}`);
+        this.say(`Village meal: +${Math.round(netBanked + pricePaid)} kcal from the communal pantry.${eatenRaw.length ? ` The hearth is cold: ${eatenRaw.length > 1 ? 'some of it' : 'the ' + eatenRaw[0]} was eaten raw.` : ''}${pricePaid > 0 ? ` Your abilities took ${Math.round(pricePaid).toLocaleString('en-US')} kcal of it.` : ''}${cup.line}${halfRation ? ' (Half ration — they don\'t know you yet. Live among them a little longer and you\'ll eat as one of them.)' : ''}${excess > 0 ? ` (You couldn't hold the whole ${leftoverName} — ${Math.round(excess).toLocaleString('en-US')} kcal went back in the bins as leftovers.)` : ''}`);
       } else {
         this.say(`No food in the pantry. The village is hungry.${cup.line}`);
       }
@@ -34088,6 +34090,20 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           } catch (e) {}
         }
         if (shellgut) continue;
+        // RAW: no fire at Haven tonight, so it is the same bite as eating it
+        // raw from the pack (eat): its dose, its harm, its fever.
+        if (entry.noFire && item.diseaseRisk && !cookedLike) {
+          const gutP = this.gutRisk(item.diseaseRisk.p);
+          if (!this.exposeBody('scholar', 'gut', gutP)) this.gutHeld(item, gutP);
+          else {
+            scholar.health = Math.max(0, (scholar.health || 100) - item.diseaseRisk.dmg);
+            if (this.noteRawHarm) this.noteRawHarm(item);
+            this.contractDisease('disease', { source: 'the ' + item.name });
+            this.say(`The ${item.name} was ${item.diseaseRisk.note || 'risky'}. (-${item.diseaseRisk.dmg} health)`);
+          }
+          if (item.parasiteRisk && this.exposeBody('scholar', 'gut', item.parasiteRisk.p || 0.25))
+            this.contractDisease(item.parasiteRisk.id || 'trichinosis', { source: 'the ' + item.name });
+        }
         // POISON survives the fire (same as eating it yourself).
         if (item.poisonRisk && this.exposeBody('scholar', 'toxin', item.poisonRisk.p || 0.2)) {
           scholar.health = Math.max(0, (scholar.health || 100) - 10);
@@ -34140,14 +34156,17 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // nightly meal eats fresh-first — now it actually does. Knowledge
       // gating untouched: unknown flesh (kcalEach 0) never reaches this sort.
       const SLAB_KCAL = 2000; // the same slab size as pantryEatOrder
-      cands.sort((a, b) => this.pantryEatOrder(a, b));
+      // A COLD HEARTH (2026-12-27, the lead): at Haven with no fire the meal is
+      // eaten as it is. What needs no fire goes first; raw food only after it.
+      const noFire = !!(opts.cook && opts.noFire), fire = opts.cook && !noFire;
+      cands.sort((a, b) => (noFire ? (this.needsFire(a) ? 1 : 0) - (this.needsFire(b) ? 1 : 0) : 0) || this.pantryEatOrder(a, b));
       let need = want;
       let drewAny = false, stoppedForCrumbs = false;
       for (const item of cands) {
         if (need <= 0) break;
         let effectiveKcal = item.kcalEach || 0;
         let cooked = false;
-        if (opts.cook) {
+        if (fire) {
           if (item.rawKcal) {
             // Village cooking, abstracted: the shared digestibility math at a
             // perfect outcome — the village cook's contribution is safety +
@@ -34172,7 +34191,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             cooked = true;
           }
         }
-        if (opts.cook) cooked = this.fireCooked(item, cooked, true);
+        if (fire) cooked = this.fireCooked(item, cooked, true);
         if (effectiveKcal <= 0) continue;
         // ROUNDING (meals-like-people 2026-10-08): the player's draw ceils
         // (proved behavior, keep). Villagers eat to their need and stop:
@@ -34202,7 +34221,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
         if (units <= 0) continue;
         out.taken += units * effectiveKcal;
-        out.items.push({ item, units, effectiveKcal, cooked });
+        out.items.push(noFire ? { item, units, effectiveKcal, cooked, noFire } : { item, units, effectiveKcal, cooked });
         if (opts.exposure) this.trackMealExposure(opts.exposure, item, cooked);
         item.units -= units;
         need -= units * effectiveKcal;
@@ -34244,6 +34263,17 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     fireCooked(item, drawCooked, atVillageFire) {
       if (!item) return false;
       return !!(drawCooked || item.foodState === 'cooked' || (atVillageFire && item.needsCooking));
+    },
+    // needsFire(item): food that is raw until a fire has been at it.
+    needsFire(item) {
+      if (!item || this.fireCooked(item)) return false;
+      return !!(item.rawKcal || item.needsCooking || item.diseaseRisk);
+    },
+    // supperFire(bearer): is there a fire to cook tonight's supper on: Haven's
+    // hearth, or for the bearer's own plate a fire they have lit there.
+    supperFire(bearer) {
+      if (!(this.havenHearthCold && this.havenHearthCold())) return true;
+      return !!(bearer && this.nearFire && this.nearFire());
     },
     fireMadeSafe(item, drawCooked) {
       return this.fireCooked(item, drawCooked) && !!(item.rawKcal || item.needsCooking);
@@ -35624,15 +35654,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const exposure = this.freshExposure();
       let pile = { taken: 0, items: [] };
       let cookId = null, fromPack = 0, putBack = 0;
+      const noFire = !away && !this.supperFire();
       if (!fasting && dayWant > 50) {
         if (!away) {
-          cookId = ctx.cookId;
+          cookId = noFire ? null : ctx.cookId; // no fire, nobody cooked it
           // home with food still in the pack: that first (packKcal)
           fromPack = this.packEat(vid, dayWant, exposure);
           dayWant -= fromPack;
           // After that the kitchen serves only what is still wanted. Food comes
           // in whole pieces, so what they do not eat of one goes back.
-          if (!fromPack || dayWant > 50) pile = this.pantryDraw(v, dayWant, { cook: true, exposure, round: 'floor1' });
+          if (!fromPack || dayWant > 50) pile = this.pantryDraw(v, dayWant, { cook: true, noFire, exposure, round: 'floor1' });
           if (fromPack && pile.taken > dayWant) {
             putBack = Math.round(pile.taken - dayWant);
             const parts = pile.items.map(d => ({ item: d.item, weight: d.units * d.effectiveKcal }));
@@ -35650,7 +35681,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
       }
       if (!fasting && burnWant > 0) {
-        const extra = this.pantryDraw(v, burnWant, { cook: !away, exposure, round: 'near' });
+        const extra = this.pantryDraw(v, burnWant, { cook: !away, noFire, exposure, round: 'near' });
         pile.taken += extra.taken; burnWant -= extra.taken;
         if (!away) pile.items = pile.items.concat(extra.items);
         else if (extra.taken > 0) this.recordHarvestDraw(this.captureIntakeEater(vid), { items: extra.items }, 'ration', extra.taken);
@@ -36636,6 +36667,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       } catch (e) {}
       v.mealLog = []; // today's co-eating record — company is organic, not scheduled
       const cookId = this.villageCookId(v);
+      // THE COOK WORKS THE COUNTER'S DETOX before the pot (w11 2026-12-26, the
+      // lead's call (b)): a cook at home who knows the plant (food.js villageDetox).
+      if (this.villageDetox) this.villageDetox(v, cookId);
       let totalEat = 0, totalGive = 0, totalDrawn = 0;
       const providers = [];
       let anyStarving = false;
@@ -42215,13 +42249,22 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         try { f._relentlessTold = true; } catch (e) {}
         this.say("They're still coming — and they won't stop. They'll follow you across every barrier. Only Haven's walls or a kill ends this.");
       }
+      // Player enters from the opposite edge
+      p.mx = Math.max(0, Math.min(gmax, Math.floor(gmax / 2) + dx * 3));
+      p.my = Math.max(0, Math.min(gmax, Math.floor(gmax / 2) + dy * 3));
+      this.state.scholar.mx = p.mx; this.state.scholar.my = p.my;
+      // What followed is set down with its whole body on the board and nobody or
+      // nothing under it (tbStand). Only its corner used to be kept in: a ten-wide
+      // mast came through hanging two rows off the edge, where every step it could
+      // plan was off the board too, and it stood there 120 rounds (seed 719202).
       for (const m of stillChasing) {
         const md = m.mdef || {};
         const mSpeed = m.speed || md.speed || 3;
         const shift = Math.max(-2, Math.min(2, mSpeed - pSpeed)); // +: gained on you
         const gc = Math.floor(gmax / 2); // grid centre (4 on the 9x9)
-        m.mx = Math.max(0, Math.min(gmax, gc - dx * 3 + dx * shift + Math.floor(Math.random() * 3) - 1));
-        m.my = Math.max(0, Math.min(gmax, gc - dy * 3 + dy * shift + Math.floor(Math.random() * 3) - 1));
+        const inX = Math.max(0, Math.min(gmax, gc - dx * 3 + dx * shift + Math.floor(Math.random() * 3) - 1));
+        const inY = Math.max(0, Math.min(gmax, gc - dy * 3 + dy * shift + Math.floor(Math.random() * 3) - 1));
+        this.tbStand(m, inX, inY);
         const subj = this.encSubject(m);
         if ((m._pursuit || 99) === 1) this.say(`${subj} is flagging — it won't follow much further.`);
         else if (shift > 0) this.say(`${subj} is gaining on you.`);
@@ -42229,10 +42272,6 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       for (const m of gaveUp) this.say(`${this.encSubject(m)} gives up the chase, melting back into the treeline.`);
       if (stayers.length) this.say('The slow ones are left behind.');
-      // Player enters from the opposite edge
-      p.mx = Math.max(0, Math.min(gmax, Math.floor(gmax / 2) + dx * 3));
-      p.my = Math.max(0, Math.min(gmax, Math.floor(gmax / 2) + dy * 3));
-      this.state.scholar.mx = p.mx; this.state.scholar.my = p.my;
       this.tbRefreshTelegraphUI();
       return true;
     },

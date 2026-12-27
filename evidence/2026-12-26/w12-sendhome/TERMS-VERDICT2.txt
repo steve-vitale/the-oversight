@@ -1,0 +1,32 @@
+Send-home rebuild: the verdict 16, second round. Terms (w12, 2026-12-26),
+written before the first run.
+
+Why a second round: the prepared exposures (scripts/godpath/
+test-send-home-away.js) found that the dawn hook never fired in play. A
+companion keeps Haven's node while out with you, so the row could never
+show. The first verdict 16's identity (README.md) came from that. 4114d57b49
+fixes it: out with you, a companion misses Haven's dawn, and sets out on no
+trip of their own. That is a game change for every run with a party away,
+so it is measured again.
+
+Arms (frozen git-archive roots, each with ROOT-COMMIT):
+  A = 3cc81c931e + B's bot files (roots/lnbots, as in round one)
+  B = 4114d57b49 (the rebuild + the out-with-you dawn fix), with the same
+      bot files (byte copies)
+Seeds 76601-76616 (fresh, non-goal, never tuned on). 90 days,
+SIM_LANDING=varied, ARM=none, scripts/goals-probe.js, observer sh2-panel.js.
+capable and playloop are read separately and never pooled.
+
+Neutrality first: on seed 76601, obs0 and obs1 must be byte-identical for each arm and bot, with warn 0.
+
+Harm rule:
+  guard 1: the paired 95% interval of B-A resident-days must not lie wholly below zero;
+  guard 2: stand->fall minus fall->stand under 2;
+  any Haven lost in B but not in A is examined.
+
+Reported per bot and arm:
+  - companion person-dusks;
+  - dusks the row would show, by need;
+  - sends, by need, with runs owed and runs made;
+  - refusals;
+  - resident-days; wins and losses (watched, not a verdict).

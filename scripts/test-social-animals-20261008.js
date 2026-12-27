@@ -190,7 +190,11 @@ function unknowAll() { Game.state.codex.animalEncounters = {}; }
     const s7 = Game.state.scholar;
     s7.mx = 5; s7.my = 4;
     const ta2 = spawn('box_turtle', 5, 5);
-    ta2.aware = 0; ta2.pstate = 'graze';
+    // Since 2026-12-26 (test-hunt-read): a calm turtle in hand is a clean shot and always lands, and a
+    // hard shot lands by the per-species tally, not a roll. A turtle that has half noticed you (0.4) is a
+    // hard shot; the tally puts it in the near-miss band (0.35 + its odds just short of 1) or a clean miss (0).
+    ta2.aware = 0.4; ta2.pstate = 'graze';
+    Game.state.causeTally = Game.state.causeTally || {}; (Game.state.causeTally.hunt = Game.state.causeTally.hunt || {}).box_turtle = slot === 'near' ? 0.35 : 0;
     Game.log.length = 0;
     Math.random = () => forced;
     try { Game.huntAnimal(); } catch (e) { console.log('   strike threw: ' + (e && e.message)); }

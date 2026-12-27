@@ -1,0 +1,616 @@
+{
+ "height": 736,
+ "seed": 4242,
+ "prep": [
+  {
+   "you": [
+    6,
+    4
+   ],
+   "animal": "box_turtle",
+   "at": [
+    5,
+    4
+   ],
+   "map": [
+    4,
+    5
+   ]
+  },
+  {
+   "you": [
+    6,
+    4
+   ],
+   "animal": "cottontail_rabbit",
+   "at": [
+    5,
+    4
+   ],
+   "map": [
+    4,
+    5
+   ]
+  },
+  {
+   "you": [
+    6,
+    4
+   ],
+   "animal": "white_tailed_deer",
+   "at": [
+    5,
+    4
+   ],
+   "map": [
+    4,
+    5
+   ]
+  },
+  {
+   "you": [
+    6,
+    4
+   ],
+   "animal": "white_tailed_deer",
+   "at": [
+    5,
+    4
+   ],
+   "map": [
+    4,
+    5
+   ]
+  }
+ ],
+ "checks": [
+  {
+   "scene": "calm box turtle one pace off",
+   "band": "clean",
+   "word": "a clean shot",
+   "chip": "A box turtle, ancient and unhurried Hasn't seen you · a clean shot · 1 pace",
+   "killed": true
+  },
+  {
+   "scene": "calm cottontail one pace off",
+   "band": "hard",
+   "word": "a hard shot",
+   "chip": "A brown rabbit, white tail flashing Hasn't seen you · a hard shot · 1 pace",
+   "killed": false
+  },
+  {
+   "scene": "wide-awake deer one pace off",
+   "band": "miss",
+   "word": "it will bolt at your move",
+   "chip": "A deer, white tail raised in alarm Knows you are there · antlers lowered · it will bolt at your move · 1 pace · Wind from the east · it can smell you",
+   "killed": false
+  },
+  {
+   "scene": "calm deer one pace off",
+   "band": "miss",
+   "word": "too big for bare hands",
+   "chip": "A deer Hasn't seen you · too big for bare hands · 1 pace · Wind from the east · it can smell you",
+   "killed": false
+  }
+ ],
+ "failure": null,
+ "errors": [],
+ "taps": [
+  "button[data-load=\"scattering-save-v1-gen_3uowwtn-1798370280377\"]",
+  "[data-sheetbtn]",
+  "[data-pl=\"setout\"]",
+  "[data-pl-fc=\"strike\"]",
+  "[data-pl-fc=\"strike\"]",
+  "[data-pl-fc=\"strike\"]",
+  "[data-pl-fc=\"strike\"]"
+ ],
+ "trace": [
+  {
+   "label": "calm box turtle one pace off",
+   "viewport": [
+    390,
+    736
+   ],
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "chip": "A box turtle, ancient and unhurried Hasn't seen you · a clean shot · 1 pace",
+   "controls": [
+    "menu |  | 12-44",
+    "strike | Grab it It hasn't seen you · in reach | 474-529",
+    "hold | Hold still One still beat. Quieter than  | 537-592",
+    "more | More here (11) | 670-714",
+    "home | Head home | 670-714"
+   ],
+   "band": {
+    "kind": "clean",
+    "word": "a clean shot"
+   },
+   "kills": [],
+   "health": 100,
+   "you": [
+    6,
+    4
+   ],
+   "animal": {
+    "id": "box_turtle",
+    "at": [
+     5,
+     4
+    ],
+    "pstate": "graze",
+    "hissed": false,
+    "rattled": false
+   },
+   "said": [],
+   "touches": [
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 413,
+     "control": "{\"sheetbtn\":\"0\"}",
+     "target": null
+    },
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 637,
+     "control": "{\"pl\":\"setout\"}",
+     "target": null
+    }
+   ]
+  },
+  {
+   "label": "struck: calm box turtle one pace off",
+   "viewport": [
+    390,
+    736
+   ],
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "chip": null,
+   "controls": [
+    "menu |  | 12-44",
+    "patch:8,3 | Forage the green 2 unfamiliar, a tree | 438-493",
+    " | Gather fallen Firewood | 501-553",
+    "patch:4,1 | Forage the other patch 2 unfamiliar | 561-616",
+    "more | More here (7) | 670-714",
+    "home | Head home | 670-714"
+   ],
+   "band": null,
+   "kills": [
+    "?"
+   ],
+   "health": 100,
+   "you": [
+    6,
+    4
+   ],
+   "animal": null,
+   "said": [
+    "📓 Journal: you UNDERSTAND Tracker. It resonates with: something unnamed, something unnamed.",
+    "Got it — Eastern Box Turtle! About 600 kcal — soup turtle. The shell’s a bowl when you’re done. It lived a century; take the lesson with the meat. Cleans to ~180 kcal × 1 raw portions (your hands are learning — technique keeps more). Raw is a gamble — about 1-in-3 sickens you: fever by nightfall, logged as disease. Herbal Remedy cures it (plant knowledge, once a day) — no remedy, no cure. Reptiles carry salmonella. Wash up, cook it through. Cook it over fire; smoke what you can't eat soon. Gut it fast — the carcass spoils in ~2 days. You have no knife — knap a Stone knife (stone + vine, Craft in your pack) or this stays a carcass."
+   ],
+   "touches": [
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 637,
+     "control": "{\"pl\":\"setout\"}",
+     "target": null
+    },
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 502,
+     "control": "{\"plFc\":\"strike\"}",
+     "target": null
+    }
+   ]
+  },
+  {
+   "label": "calm cottontail one pace off",
+   "viewport": [
+    390,
+    736
+   ],
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "chip": "A brown rabbit, white tail flashing Hasn't seen you · a hard shot · 1 pace",
+   "controls": [
+    "menu |  | 12-44",
+    "strike | Grab it It hasn't seen you · wrong tool  | 438-493",
+    "hold | Hold still One still beat. Quieter than  | 501-556",
+    "back | Back off A step away from it. | 564-619",
+    "more | More here (10) | 670-714",
+    "home | Head home | 670-714"
+   ],
+   "band": {
+    "kind": "hard",
+    "word": "a hard shot"
+   },
+   "kills": [
+    "?"
+   ],
+   "health": 100,
+   "you": [
+    6,
+    4
+   ],
+   "animal": {
+    "id": "cottontail_rabbit",
+    "at": [
+     5,
+     4
+    ],
+    "pstate": "graze",
+    "hissed": false,
+    "rattled": false
+   },
+   "said": [],
+   "touches": [
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 637,
+     "control": "{\"pl\":\"setout\"}",
+     "target": null
+    },
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 502,
+     "control": "{\"plFc\":\"strike\"}",
+     "target": null
+    }
+   ]
+  },
+  {
+   "label": "struck: calm cottontail one pace off",
+   "viewport": [
+    390,
+    736
+   ],
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "chip": "A brown rabbit, white tail flashing Running · 2 paces · Wind from the east · it can smell you",
+   "controls": [
+    "menu |  | 12-44",
+    "chase | Run it down After it. Running tires it. | 438-493",
+    "hold | Hold still Let it run: out of notice it  | 501-556",
+    "back | Back off A step away from it. | 564-619",
+    "more | More here (10) | 670-714",
+    "home | Head home | 670-714"
+   ],
+   "band": {
+    "kind": "far",
+    "word": ""
+   },
+   "kills": [
+    "?"
+   ],
+   "health": 100,
+   "you": [
+    6,
+    4
+   ],
+   "animal": {
+    "id": "cottontail_rabbit",
+    "at": [
+     4,
+     4
+    ],
+    "pstate": "bolt",
+    "hissed": false,
+    "rattled": false
+   },
+   "said": [
+    "So close — a brown rabbit, white tail flashing jinks at the last breath. You miss with your hands.",
+    "A brown rabbit, white tail flashing jinks left, then right — a brown blur between the stems, impossible to track."
+   ],
+   "touches": [
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 502,
+     "control": "{\"plFc\":\"strike\"}",
+     "target": null
+    },
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 465,
+     "control": "{\"plFc\":\"strike\"}",
+     "target": null
+    }
+   ]
+  },
+  {
+   "label": "wide-awake deer one pace off",
+   "viewport": [
+    390,
+    736
+   ],
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "chip": "A deer, white tail raised in alarm Knows you are there · antlers lowered · it will bolt at your move · 1 pace · Wind from the east · it can smell you",
+   "controls": [
+    "menu |  | 12-44",
+    "back | Back off A step away from it. | 438-493",
+    "hold | Hold still One still beat. Quieter than  | 501-556",
+    "strike | Grab it Too much animal for bare hands · | 564-619",
+    "more | More here (10) | 670-714",
+    "home | Head home | 670-714"
+   ],
+   "band": {
+    "kind": "miss",
+    "word": "it will bolt at your move",
+    "why": "alert"
+   },
+   "kills": [
+    "?"
+   ],
+   "health": 100,
+   "you": [
+    6,
+    4
+   ],
+   "animal": {
+    "id": "white_tailed_deer",
+    "at": [
+     5,
+     4
+    ],
+    "pstate": "graze",
+    "hissed": false,
+    "rattled": false
+   },
+   "said": [],
+   "touches": [
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 502,
+     "control": "{\"plFc\":\"strike\"}",
+     "target": null
+    },
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 465,
+     "control": "{\"plFc\":\"strike\"}",
+     "target": null
+    }
+   ]
+  },
+  {
+   "label": "struck: wide-awake deer one pace off",
+   "viewport": [
+    390,
+    736
+   ],
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "chip": "A deer, white tail raised in alarm Running · antlers lowered · 2 paces · Wind from the east · it can smell you",
+   "controls": [
+    "menu |  | 12-44",
+    "chase | Run it down After it. Running tires it. | 438-493",
+    "hold | Hold still Let it run: out of notice it  | 501-556",
+    "back | Back off A step away from it. | 564-619",
+    "more | More here (10) | 670-714",
+    "home | Head home | 670-714"
+   ],
+   "band": {
+    "kind": "far",
+    "word": ""
+   },
+   "kills": [
+    "?"
+   ],
+   "health": 100,
+   "you": [
+    6,
+    4
+   ],
+   "animal": {
+    "id": "white_tailed_deer",
+    "at": [
+     4,
+     4
+    ],
+    "pstate": "bolt",
+    "hissed": false,
+    "rattled": false
+   },
+   "said": [
+    "A deer, white tail raised in alarm catches your move and explodes away! (-50 kcal)",
+    "It saw you coming — a calm animal is a hittable animal. Stalk it close while it grazes, or run it down until it tires."
+   ],
+   "touches": [
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 465,
+     "control": "{\"plFc\":\"strike\"}",
+     "target": null
+    },
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 591,
+     "control": "{\"plFc\":\"strike\"}",
+     "target": null
+    }
+   ]
+  },
+  {
+   "label": "calm deer one pace off",
+   "viewport": [
+    390,
+    736
+   ],
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "chip": "A deer Hasn't seen you · too big for bare hands · 1 pace · Wind from the east · it can smell you",
+   "controls": [
+    "menu |  | 12-44",
+    "strike | Grab it Too much animal for bare hands · | 438-493",
+    "hold | Hold still One still beat. Quieter than  | 501-556",
+    "back | Back off A step away from it. | 564-619",
+    "more | More here (10) | 670-714",
+    "home | Head home | 670-714"
+   ],
+   "band": {
+    "kind": "miss",
+    "word": "too big for bare hands",
+    "why": "tool"
+   },
+   "kills": [
+    "?"
+   ],
+   "health": 100,
+   "you": [
+    6,
+    4
+   ],
+   "animal": {
+    "id": "white_tailed_deer",
+    "at": [
+     5,
+     4
+    ],
+    "pstate": "graze",
+    "hissed": false,
+    "rattled": false
+   },
+   "said": [],
+   "touches": [
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 465,
+     "control": "{\"plFc\":\"strike\"}",
+     "target": null
+    },
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 591,
+     "control": "{\"plFc\":\"strike\"}",
+     "target": null
+    }
+   ]
+  },
+  {
+   "label": "struck: calm deer one pace off",
+   "viewport": [
+    390,
+    736
+   ],
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "chip": "A deer Hasn't seen you · too big for bare hands · 1 pace · Wind from the east · it can smell you",
+   "controls": [
+    "menu |  | 12-44",
+    "strike | Grab it Too much animal for bare hands · | 392-447",
+    "hold | Hold still One still beat. Quieter than  | 455-510",
+    "back | Back off A step away from it. | 518-573",
+    "more | More here (10) | 670-714",
+    "home | Head home | 670-714"
+   ],
+   "band": {
+    "kind": "miss",
+    "word": "too big for bare hands",
+    "why": "tool"
+   },
+   "kills": [
+    "?"
+   ],
+   "health": 100,
+   "you": [
+    6,
+    4
+   ],
+   "animal": {
+    "id": "white_tailed_deer",
+    "at": [
+     5,
+     4
+    ],
+    "pstate": "graze",
+    "hissed": false,
+    "rattled": false
+   },
+   "said": [
+    "You can't take a deer with your hands. Bring a bow, a spear — or a trap."
+   ],
+   "touches": [
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 591,
+     "control": "{\"plFc\":\"strike\"}",
+     "target": null
+    },
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 465,
+     "control": "{\"plFc\":\"strike\"}",
+     "target": null
+    }
+   ]
+  }
+ ],
+ "served": {
+  "/src/js/encounters.js": "7e1d64b50c69512c72b3a4d1196e6c9e3e5d28a8847240ffb015ffecabcfb618",
+  "/src/js/fieldChoices.js": "d91539c5724f82be0749ab50dd40ee14d9a57c9e7c89adf049b8e5eb0bc65eb9",
+  "/src/js/playloop-field.js": "54153c4fda6c184f61bef5612b428d461d7bcedc4ffdeb9b0195f3767b7f4413"
+ },
+ "disk": {
+  "/src/js/encounters.js": "7e1d64b50c69512c72b3a4d1196e6c9e3e5d28a8847240ffb015ffecabcfb618",
+  "/src/js/fieldChoices.js": "d91539c5724f82be0749ab50dd40ee14d9a57c9e7c89adf049b8e5eb0bc65eb9",
+  "/src/js/playloop-field.js": "54153c4fda6c184f61bef5612b428d461d7bcedc4ffdeb9b0195f3767b7f4413"
+ },
+ "servedMatchesDisk": true,
+ "allTouchesTrusted": true
+}

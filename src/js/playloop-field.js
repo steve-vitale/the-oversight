@@ -48,6 +48,8 @@
     const a = read && read.animal;
     if (a) {
       const facts = [a.moodWord, a.dist + ' pace' + (a.dist === 1 ? '' : 's')];
+      if (a.react) facts.splice(1, 0, a.react);
+      if (a.shot) facts.splice(a.react ? 2 : 1, 0, a.shot);
       if (read.wind && read.wind.word) facts.push(read.wind.word);
       out.pill = `<div class="pl-threat${a.mood === 'seen' ? ' hot' : ''}" role="status"><b>${esc(cap(a.name))}</b><span>${esc(facts.join(' · '))}</span></div>`;
       out.place = { dist: a.dist, dx: a.dx, hidden: a.hidden };
