@@ -7,6 +7,11 @@
 //   --control-eater   it grows by single meals of 1000 kcal only, and never finds the pack
 //   --control-attack  the attack on a neighbour leaves no wound
 //   --control-slot    the Timeslot cuts away from its own blow
+//   --control-place   the slot is only a word: nobody is put anywhere
+//   --control-dull    it never tires of a dull act
+//   --control-fans    the followers are only a number again
+//   --control-pack    the Audit and the Strike look for the pack where it never was
+//   --control-key     your own strike is nobody's
 // Each control must fail.
 const K = require('./lib');
 const on = k => process.argv.includes('--control-' + k);
@@ -122,12 +127,96 @@ const T = K.reporter('beast-faults' + (process.argv.some(a => /^--control-/.test
     T.ok('the guide says you are bumped, and holds the page for the blow already coming', held && S.f.tsVenue === 'daytime', S.f.tsVenue);
     T.ok('stand still for it and it lands', lost > 0, lost);
     T.ok('it waits for that one blow and no longer', waited <= 4, waited);
-    const quiet = []; for (let i = 0; i < 2; i++) quiet.push(turn());
-    T.ok('left dull, the daytime slot stays dull', quiet.every(q => q === 0) && S.f.tsVenue === 'daytime' && !/HAPPENED/.test(said.join(' ')));
+    // The second dull spell now ends it (w15 2026-12-27): the slot used to last as long as you cared to stand there.
+    const quiet = [turn()], still = S.f.tsVenue === 'daytime' && !S.m.fled && !/HAPPENED/.test(said.join(' ')); quiet.push(turn());
+    T.ok('left dull, nothing lands in the daytime slot, and then it goes', still && quiet.every(q => q === 0) && S.m.fled);
     const D = meet('timeslot'); D.m.speed = 0; D.p.mx = 4; D.p.my = 4; D.m.mx = 5; D.m.my = 4; Object.assign(D.m, { tsInit: true, tsIdx: 5, tsN: 1, tsHi: null, tsBump: false, tsBoring: 0 });
     D.f.sigW5Struck = true; said = []; G.tbMonsterTurn(D.m);
     T.ok('strike it there and the guide picks another slot at once, a round ahead', /HAPPENED in the daytime slot/.test(said.join(' ')) && /HIGHLIGHTED: LIVE STUDIO/.test(said.join(' ')) && D.f.tsVenue === 'daytime', said.join(' | ').slice(0, 240));
     G.tbMonsterTurn(D.m); T.ok('and the next turn you are there', D.f.tsVenue === 'studio', D.f.tsVenue);
+  }
+
+  T.section('the Timeslot: the slot is a place, and you are put there');
+  {
+    if (on('place')) { const St = G.tbStand; G.tbStand = function (q, x, y) { return this.tbfight && this.tbfight.fighters.some(m => m.tsIdx != null) ? true : St.call(this, q, x, y); }; }
+    if (on('dull')) { const H = globalThis.MonsterBehaviorHooks, R = H.tsReschedule; H.tsReschedule = function (g, m) { if (!m.tsBump) m.tsBumps = 0; return R.apply(this, arguments); }; }
+    const lit = f => Object.keys(f.terraform || {}).filter(k => f.terraform[k] === 'slot');
+    const show = o => { const S = meet('timeslot'); S.m.speed = 0; S.m.mx = 2; S.m.my = 2; S.p.mx = 8; S.p.my = 8; Object.assign(S.m, { tsInit: true, tsIdx: 0, tsN: 2, tsHi: null, tsBump: false, tsBoring: 0 }, o); S.turn = (busy = true) => { S.p.acted = true; S.p.moveLeft = 0; if (busy) S.f.sigW5Struck = true; said = []; G.tbMonsterTurn(S.m); S.f.round++; return said.join(' '); }; return S; };
+    const S = show(), told = S.turn(), sq = lit(S.f), at = S.m.tsSlot;
+    T.ok('the guide lights the squares its blow covers, a round ahead, and says what they are', sq.length >= 3 && sq.every(k => G.tbPatternCells(S.m, S.m.mdef.attack.pattern, S.m.mx, S.m.my).some(c => c.cx + ',' + c.cy === k)) && /you go with it, right under the guide/.test(told) && S.f.tsVenue === 'green', [sq.length, told.slice(-160)].join(' | '));
+    T.ok('until the page turns you stand where you like', S.p.mx === 8 && S.p.my === 8);
+    G.state.scholar.mx = 8; G.state.scholar.my = 8; const on1 = S.turn();
+    T.ok('the page turns: you are put down in the lit slot, and it goes dark', S.f.tsVenue === 'studio' && at.lit.includes(S.p.mx + ',' + S.p.my) && !lit(S.f).length && /you are in the slot/.test(on1), [S.p.mx, S.p.my, JSON.stringify(at), on1.slice(-200)].join(' '));
+    const hit = () => { let h = S.p.hp; for (let i = 0; i < 6; i++) { S.turn(); if (S.p.hp < h) return true; } return false; };
+    T.ok('and from there it can reach you', hit());
+    const C = show(); C.m.mx = 7; C.m.my = 7; C.p.mx = 6; C.p.my = 0; C.turn(); const c1 = lit(C.f).length; C.turn();
+    T.ok('from its far side, where its blow does not reach, the slot takes you round to its face', c1 >= 3 && (() => { const D = show(); D.p.mx = 4; D.p.my = 4; D.turn(); D.turn(); return Math.max(Math.abs(D.p.mx - D.m.mx), Math.abs(D.p.my - D.m.my)) === 1; })());
+    const Z = show(); Z.m.mx = 0; Z.m.my = 0; Z.turn(); const z = lit(Z.f).length; Z.turn();
+    T.ok('backed into a corner it books ground where there is room, and stands there', z >= 3 && Z.m.mx + Z.m.my > 0 && Math.max(Math.abs(Z.p.mx - Z.m.mx), Math.abs(Z.p.my - Z.m.my)) === 1, [z, Z.m.mx, Z.m.my].join(' '));
+    const O = show(); O.turn(); O.p.tsNative = 'green'; const own = O.turn();
+    T.ok('own the ground you stand on and the show goes on without moving you', O.p.mx === 8 && O.p.my === 8 && O.f.tsVenue === 'studio' && O.p.tsNative === null && /own the ground/.test(own), own.slice(0, 200));
+    const B = show(); B.turn(); B.m.tsBoring = 1; B.f.tsSnap = { px: 8, py: 8 }; B.m.telegraph = null; const bump = B.turn(false);
+    T.ok('bumped, the slot goes dark and you are not carried off', B.m.tsBumps === 1 && !lit(B.f).length && B.p.mx === 8, bump.slice(0, 200));
+    let end = ''; for (let i = 0; i < 12 && !B.m.fled; i++) end = B.turn(false);
+    T.ok('dull once more and it drops you and goes: nothing killed', B.m.fled && B.m.alive && B.f.over && /The guide closes/.test(end) && B.f.round < 25, [B.f.round, end.slice(0, 200)].join(' '));
+  }
+
+  T.section('your own strike is yours: what a fight says it does to your strikes, it does');
+  {
+    const S = meet('network_note'); const blow = o => { Object.assign(S.p, { nnTired: 0, nnDrama: 0 }, o); const h = S.m.hp; G.tbDamage(S.m.key, 100, 'you', on('key') ? 'nobody' : null); return h - S.m.hp; };
+    const plain = blow({}), tired = blow({ nnTired: 2 }), drama = blow({ nnDrama: 2 });
+    T.ok('THE HERO IS TIRED: your strikes land a quarter softer', Math.abs(tired / plain - 0.75) < 0.03, [plain, tired].join(' '));
+    T.ok('and a dramatic entrance, a quarter harder', Math.abs(drama / plain - 1.25) < 0.03, [plain, drama].join(' '));
+  }
+
+  T.section('the Influencer: its followers are on the board');
+  {
+    const HB = globalThis.MonsterBehaviorHooks;
+    if (on('fans')) { const P = HB.sigInfluencer; HB.sigInfluencer = function (g, m) { const r = P(g, m); g.tbfight.fighters = g.tbfight.fighters.filter(q => !q.fanOf); return r; }; }
+    const fans = S => S.f.fighters.filter(q => q.fanOf && q.alive && !q.fled);
+    const S = meet('influencer'); G.state.systemArrived = true; const lane = G.apTopLane(); G.apAdjustFavor(20, null, lane);
+    HB.sigInfluencer(G, S.m);
+    const one = fans(S)[0];
+    T.ok('the light brightens and one crawls out of it, onto a free square', fans(S).length === 1 && one.hp === 30 && S.f.order.includes(one.key) && !(one.mx === S.m.mx && one.my === S.m.my) && !(one.mx === S.p.mx && one.my === S.p.my));
+    const f0 = G.apFanLane(lane); HB.sigInfluencer(G, S.m); HB.sigInfluencer(G, S.m); const f1 = G.apFanLane(lane); said = []; HB.sigInfluencer(G, S.m); const f2 = G.apFanLane(lane);
+    T.ok('each round they cost you favor with your own fans, one for each of them, and it says so', f1 === f0 - 1 && f2 === f1 - 2 && /-2 favor/.test(said.join(' ')), [f0, f1, f2, said.join(' ').slice(0, 200)].join(' '));
+    if (one) { S.p.mx = 6; S.p.my = 6; one.mx = 7; one.my = 6; let h = S.p.hp; for (let i = 0; i < 6 && S.p.hp === h; i++) { G.tbMonsterTurn(one); S.f.round++; } T.ok('one of them can hurt you, by the ten it is given at most', S.p.hp < h && h - S.p.hp <= 10, h - S.p.hp); }
+    else T.ok('one of them can hurt you, by the ten it is given at most', false);
+    if (one) G.tbDamage(one.key, 500, 'you', null);
+    S.m.mx = 2; S.m.my = 2; const h0 = S.p.hp; G.tbDamage('p', 200, 'Ratio', S.m.key); const r1 = h0 - S.p.hp;
+    T.ok('strike one down and its own blow is a tenth softer', !!one && !one.alive && S.m.sigInfl.followers === 1 && fans(S).length === 1, JSON.stringify(S.m.sigInfl) + r1);
+    S.p.acted = false; S.p.moveLeft = 3; const turn = G.tbIsPlayerTurn, after = G.tbAfterPlayerAction; G.tbIsPlayerTurn = () => true; G.tbAfterPlayerAction = () => {}; G.tbInflOutentertain(); G.tbIsPlayerTurn = turn; G.tbAfterPlayerAction = after;
+    T.ok('out-entertain it and they leave the board, not only the count', fans(S).length === 0 && S.m.sigInfl.followers === 0);
+    HB.sigInfluencer(G, S.m); const again = fans(S).length; said = []; S.m.hp = 1; G.tbDamage(S.m.key, 500, 'you', null); G.tbEndCheck();
+    T.ok('when it falls the last of them wander off and the fight is over', again === 1 && !fans(S).length && S.f.over && /ring light goes out/.test(said.join(' ')), said.join(' ').slice(0, 300));
+  }
+
+  T.section('the Audit and the Strike: what they bill you is what you carry');
+  {
+    const HB = globalThis.MonsterBehaviorHooks, food = n => ({ id: 'dried_meat', itemId: 'dried_meat', name: 'Dried Meat', units: n, kcalEach: 250, kg: 0.1 });
+    const units = () => G.state.scholar.inventory.reduce((a, i) => a + (i.kcalEach ? i.units : 0), 0);
+    if (on('pack')) { G.playerPackKcal = () => 0; }
+    const turnIs = fn => { const a = G.tbIsPlayerTurn, b = G.tbAfterPlayerAction; G.tbIsPlayerTurn = () => true; G.tbAfterPlayerAction = () => {}; try { return fn(); } finally { G.tbIsPlayerTurn = a; G.tbAfterPlayerAction = b; } };
+    const A = meet('audit'); G.state.scholar.inventory = [food(10)]; A.f.round = 3; A.f.sigW4verbs = { strike: 4, move: 1 }; let h = A.p.hp; HB.sigAudit(G, A.m);
+    T.ok('audit day: 500 kcal goes out of your pack and your health is left alone', units() === 8 && A.p.hp === h && /500 kcal remitted/.test(said.join(' ')), [units(), h - A.p.hp].join(' '));
+    G.state.scholar.inventory = [food(1)]; A.f.round = 6; HB.sigAudit(G, A.m);
+    T.ok('with less than that you pay in health, and keep the food', units() === 1 && A.p.hp < h, [units(), h - A.p.hp].join(' '));
+    const blow = () => { const w = A.m.hp; G.tbDamage(A.m.key, 100, 'you', null); return w - A.m.hp; };
+    const taxed = blow(); A.f.round = 9; const free = blow();
+    T.ok('what it taxes is half strength for two rounds, then whole again', Math.abs(taxed / free - 0.5) < 0.03, [taxed, free].join(' '));
+    A.f.sigW4auditTaxed = { verb: 'move', until: 99 }; T.ok('taxed for walking about, your strikes are whole', blow() === free);
+    const strike = (inv, eq) => { const S = meet('strike'); G.state.scholar.inventory = inv; G.state.scholar.equipped = eq || {}; HB.sigStrike(G, S.m); S.asked = said.join(' '); S.p.acted = false; return S; };
+    const K1 = strike([food(9)]); turnIs(() => G.tbStrikeMeet());
+    T.ok('the Strike takes 2,000 kcal of real food and goes', units() === 1 && K1.m.fled && /2,000 kcal from your pack/.test(K1.asked), [units(), K1.m.fled].join(' '));
+    const K2 = strike([food(7)]); T.ok('it does not ask for food you have not got', !/kcal from your pack/.test(K2.asked) && !/tool/.test(K2.asked), K2.asked.slice(0, 200));
+    turnIs(() => G.tbStrikeMeet()); let n = 0; const h2 = K2.p.hp; while (!K2.m.fled && n < 9) { G.tbMonsterTurn(K2.m); n++; }
+    T.ok('stillness is three rounds of standing still, and nothing lands meanwhile', K2.m.fled && n === 3 && K2.p.hp === h2, n);
+    const K3 = strike([]); turnIs(() => G.tbStrikeMeet()); K3.p.mx += 1; G.tbMonsterTurn(K3.m);
+    T.ok('step off your square and the deal is off', !K3.m.fled && !K3.m.sigStrike.still && K3.m.sigStrike.demands.length > 0 && /not stillness/.test(said.join(' ')));
+    const K5 = strike([]); turnIs(() => G.tbStrikeMeet()); G.tbDamage(K5.m.key, 50, 'Ann', 'v_1'); G.tbMonsterTurn(K5.m); const friend = !!K5.m.sigStrike.still; G.tbDamage(K5.m.key, 50, 'you', null); G.tbMonsterTurn(K5.m);
+    T.ok('a friend\'s blow does not break it, yours does', friend && !K5.m.sigStrike.still && !K5.m.fled);
+    const K4 = strike([], { melee: { itemId: 'hunting_spear', name: 'Hunting Spear' } }); turnIs(() => G.tbStrikeTool());
+    T.ok('give it your tool and it is out of your hands', K4.m.fled && !G.state.scholar.equipped.melee && /You set down: Hunting Spear/.test(said.join(' ')));
   }
   T.done();
 })().catch(e => { console.error(e && e.stack || e); process.exit(1); });

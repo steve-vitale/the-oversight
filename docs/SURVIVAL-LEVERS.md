@@ -3018,6 +3018,22 @@ Haven's live food or roof answer, whenever their village knew Haven (16 of
 50 re-asks within 5 days in who-comes-2, 7 the same or the next day). The
 check rerun is in evidence/2026-12-25/who-comes-2-results.
 
+## Three beasts that now do what they say (2026-12-27, w15, agent/w15-fight-faults-join)
+
+Agent decisions on the lead's order (docs/OPEN-QUESTIONS.md). Prepared fights and the paired 16's
+terms: evidence/2026-12-27/beast-items/README.md.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| The Timeslot's slot | sigW5.js tsLightSlot, tsMoveToSlot | a line of text | the squares its blow covers; you are set down there when the page turns, unless you own the venue or were bumped |
+| Being dull to the Timeslot | sigW5.js tsReschedule | bumped to the harmless daytime slot as often as you liked | once; dull again and it goes, nothing won |
+| The Influencer's followers | sigW4.js spawnFan | a number | bodies on the board: 30 health, 5 to 10 a blow, four at most; those still standing sharpen its blow |
+| Favor the followers drain | sigW4.js, alienPlayers.js apAdjustFavor | none | one a round for each, from your fondest fan club |
+| The Audit's bill | sigW4.js sigAuditHook | always 20 health | 500 kcal of the food you carry, or 20 health if you have less |
+| The Audit's tax | sigW4.js auditTaxes | said, never taken | what you did most (your strike, or one ability) at half strength for two rounds |
+| The Strike's demands | sigW4.js strikeMeet | one press and it left, for nothing | 2,000 kcal you carry, the tool you hold, or three rounds of standing still, counted |
+| Your own strikes in wave-5 fights | sigW5.js tbDamage | tired, dramatic entrance, the Rerun's messages and owning a venue passed them by | they count |
+
 ## Seven fights that did not do what they said (2026-12-26, w15, agent/w15-fight-faults)
 
 Agent decisions on the lead's order (docs/OPEN-QUESTIONS.md). Prepared cases

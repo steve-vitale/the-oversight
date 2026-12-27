@@ -190,7 +190,7 @@ function turn(P, st) {
   // still, no move, no blow. Quiet (the redactor's starving): nothing loud,
   // no blow and no ability; stepping is fine.
   const signs = (v.scene.signs || []).join(' | ');
-  const boring = /BORED: \d\/3|BORING: (\d\/2|bumped)/.test(signs);
+  const boring = /BORED: \d\/3|BORING: (\d\/2|bumped|dropped)|STAY STILL: \d/.test(signs);
   const quiet = /QUIET: \d\/2|STARVING/.test(signs);
 
   // Run when it is lost, read off the scene the way a person would: how

@@ -38281,6 +38281,149 @@
    ]
   },
   {
+   "id": "timeslot-slot-only-lit",
+   "area": "combat",
+   "why": "the Timeslot's slot is lit and nobody is put in it",
+   "file": "src/js/sigW5.js",
+   "find": "    game.tbStand(p, to.x, to.y);\r\n",
+   "replace": "\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "timeslot-owning-moves-you",
+   "area": "combat",
+   "why": "owning the venue does not keep you where you stand",
+   "file": "src/js/sigW5.js",
+   "find": "    if (native) return 'You own the ground",
+   "replace": "    if (false) return 'You own the ground",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "timeslot-dull-for-ever",
+   "area": "combat",
+   "why": "it moves a dull act to the daytime slot again and again, and never goes",
+   "file": "src/js/sigW5.js",
+   "find": "var dropped = m.tsBump && m.tsBumps > 1;",
+   "replace": "var dropped = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "own-strike-nobodys",
+   "area": "combat",
+   "why": "what a wave-5 fight says it does to your strikes passes them by",
+   "file": "src/js/sigW5.js",
+   "find": ": sourceLabel === 'you' ? this.tbFighter('p') : null;",
+   "replace": ": null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "influencer-followers-no-bodies",
+   "area": "combat",
+   "why": "the Influencer's followers are a number again",
+   "file": "src/js/sigW4.js",
+   "find": "    f.fighters.push(nf);\r\n",
+   "replace": "\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "influencer-drains-nothing",
+   "area": "combat",
+   "why": "it says your favor drains and none does",
+   "file": "src/js/sigW4.js",
+   "find": "game.apAdjustFavor(-I.followers, null, lane);",
+   "replace": "game.apAdjustFavor(0, null, lane);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "influencer-followers-stay-behind",
+   "area": "combat",
+   "why": "the fight hangs on followers with nobody to follow",
+   "file": "src/js/sigW4.js",
+   "find": "left.forEach(function (x) { x.fled = true; });",
+   "replace": "left.forEach(function () {});",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "audit-bill-free",
+   "area": "combat",
+   "why": "the Audit says 500 kcal and takes nothing from the pack",
+   "file": "src/js/sigW4.js",
+   "find": "'(' + game.playerPackSpend(500) +",
+   "replace": "'(' + 500 +",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "audit-taxes-nothing",
+   "area": "combat",
+   "why": "what the Audit taxes stays at full strength",
+   "file": "src/js/sigW4.js",
+   "find": "f.sigW4auditTaxed = { verb: best || 'strike', detail: detail, until: round + 2 };",
+   "replace": "f.sigW4auditTaxed = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "strike-kcal-free",
+   "area": "combat",
+   "why": "the Strike's 2,000 kcal costs no food",
+   "file": "src/js/sigW4.js",
+   "find": "var gave = G.playerPackSpend(2000);",
+   "replace": "var gave = 2000;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "strike-still-free",
+   "area": "combat",
+   "why": "three rounds of stillness are owed and never counted",
+   "file": "src/js/sigW4.js",
+   "find": "S.still = { left: 3, x: p.mx, y: p.my };",
+   "replace": "S.still = { left: 1, x: p.mx, y: p.my };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
    "id": "today-line-yesterday",
    "area": "conversation",
    "why": "yesterday's work is not said to be today's",

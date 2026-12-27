@@ -99,13 +99,14 @@ const T = K.reporter('taught-answers' + (CE || CA || CD ? ' (control)' : ''));
     S.m.speed = 0; S.p.mx = 4; S.p.my = 4; S.m.mx = 5; S.m.my = 4;
     if (CD) { const E = G.tbMonsterTurn; G.tbMonsterTurn = function (m) { const r = E.apply(this, arguments); if (S.f.tsVenue === 'daytime') G.tbDamage('p', 5, 'a stray', m.key); return r; }; }
     let slots = [], bumped = false, quiet = 0, hurt = 0, marks = 0, told = false, elsewhere = 0;
-    for (let i = 0; i < 30 && quiet < 3; i++) {
+    // One quiet turn there: a second dull spell now ends the fight (w15 2026-12-27).
+    for (let i = 0; i < 30 && quiet < 1; i++) {
       const v0 = S.f.tsVenue, h = S.p.hp; hold(); if (slots[slots.length - 1] !== S.f.tsVenue) slots.push(S.f.tsVenue);
       if (said.some(t => /welcome to DAYTIME SLOT/.test(t))) { told = said.some(t => /nothing happens here/.test(t)); if (S.m.telegraph) marks++; continue; }
       if (v0 === 'daytime' && S.f.tsVenue === 'daytime') { quiet++; hurt += h - S.p.hp; if (S.m.telegraph) marks++; } else if (v0) elsewhere += h - S.p.hp;
     }
     T.ok('two still turns and it moves you to the daytime slot, and says what that is', told && slots.includes('daytime'), slots.join(' '));
-    T.ok('there it aims nothing and nothing lands', quiet >= 2 && hurt === 0 && marks === 0, JSON.stringify({ quiet, hurt, marks }));
+    T.ok('there it aims nothing and nothing lands', quiet >= 1 && hurt === 0 && marks === 0, JSON.stringify({ quiet, hurt, marks }));
     T.ok('elsewhere it does hurt you', elsewhere > 0, elsewhere);
     const h = S.m.hp; S.f.tsVenue === 'daytime' && (S.p.acted = false, G.tbPlayerStrike(S.m.key)); mine();
     T.ok('and you can still strike it', S.m.hp < h, h - S.m.hp);
