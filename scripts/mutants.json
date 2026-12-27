@@ -19118,6 +19118,45 @@
    ]
   },
   {
+   "id": "alien-beam-never-raised",
+   "area": "conversation",
+   "why": "a stranger who has a reason to raise the beam never does",
+   "file": "src/js/alienPlayers.js",
+   "find": "        if (!why) return false;",
+   "replace": "        return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-break-alien-20261009.js"
+    }
+   ]
+  },
+  {
+   "id": "alien-beam-not-kept",
+   "area": "conversation",
+   "why": "Vex raises the beam at someone unhurt, whatever Vex wants it for",
+   "file": "src/js/alienPlayers.js",
+   "find": "        if (kept) {",
+   "replace": "        if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-break-alien-20261009.js"
+    }
+   ]
+  },
+  {
+   "id": "alien-beam-same-turn",
+   "area": "conversation",
+   "why": "the raise and the hit land on one turn, with nothing to answer",
+   "file": "src/js/alienPlayers.js",
+   "find": "        // AUDIO (break-it 2026-10-09): the raise is the telegraph.\n",
+   "replace": "        this.apFireBeam(fighter);\n        // AUDIO (break-it 2026-10-09): the raise is the telegraph.\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-break-alien-20261009.js"
+    }
+   ]
+  },
+  {
    "id": "instruments-goals-fed-arm-flat-floor",
    "area": "instruments",
    "proves": "food-limits",
