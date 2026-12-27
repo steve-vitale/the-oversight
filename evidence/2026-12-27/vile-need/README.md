@@ -103,4 +103,4 @@ Six runs differ, and every one had a press in it. Each runs the same as OFF unti
 ## Follow-ups (not fixed here)
 
 1. **grave_robber's gate.** `_graveRobberCorpse` (the precheck and the action) should ask for a body with something left to take, so the button is disabled with a reason instead of charging 20 minutes for a refusal. The bot rule would then stop on its own.
-2. **The observer missed the bots' own counters.** vnobs.js read `ctx.vileNeed` and the play-loop's `plSkill_*` counters from the ctx it passed in, and found none: the harness hands the policy its own ctx. Presses were counted at the useAbility wrap instead, so the tables are unaffected.
+2. **The observer missed the bots' own counters.** vnobs.js read `ctx.vileNeed` and the play-loop's `plSkill_*` counters from the ctx it passed to runDays, and found none in any run. Why was not traced. Presses were counted at the useAbility wrap instead, so the tables are unaffected.
