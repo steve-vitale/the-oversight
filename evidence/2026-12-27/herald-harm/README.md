@@ -9,6 +9,8 @@ agent/w14-herald-join 71bf01150d against lead/next 5566e632aa. The Herald used t
 
 So the harm read uses the road bot, and says nothing about a player who does not march.
 
+**Reach gap: 0 of 64.** No ordinary-bot run reached the Herald's fight in 120 days. Those runs were on an older base and stopped at day 120; whether that bot would meet it later, or on this base, has not been measured. Until a bot that does not set out to march meets the Herald, nothing measured here says how its new manner treats such a player.
+
 ## Terms, fixed before any run
 
 - **Seeds 91001-91016** (the lead's choice). They were used once before, in evidence/2026-11-07/sim-mirrorcap, on a much older game and another question.
