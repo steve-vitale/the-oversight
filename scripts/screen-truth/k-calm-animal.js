@@ -58,4 +58,10 @@ SCENES['k-calm-animal'] = async (P, ok) => {
   const r2 = await row();
   ok('starving: the row is there, blocked, saying why, on screen', !!r2 && r2.disabled && /too hungry/.test(r2.text) && r2.inView, r2);
   const f2 = await fits(); ok('the screen still fits the phone', f2.page <= f2.inner + 1 && f2.wide, f2);
+  // One Calm row on the hunt card (w12 2026-12-27): the hunt row, with its
+  // reason. The ability row (data-pl-sk, journeys.js placeSkillActions) had
+  // been a second copy, 'Calm' beside 'Calm it'. Every row on the card, the
+  // ones under More here too, is counted.
+  const calms = await P.page.evaluate(() => [...document.querySelectorAll('button')].filter(b => b.getClientRects().length).map(b => ({ fc: b.dataset.plFc || null, sk: b.dataset.plSk || null, label: ((b.querySelector('span') || b).innerText || '').trim() })).filter(b => /^Calm\b/.test(b.label) || b.sk === 'animal_ken.calm_beast'));
+  ok('one Calm row on the hunt card: the hunt row "Calm it", no ability row beside it', calms.length === 1 && calms[0].fc === 'calm' && calms[0].label === 'Calm it', calms);
 };

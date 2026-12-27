@@ -46702,6 +46702,19 @@
      "cmd": "scripts/test-onceaday-scope-b.js"
     }
    ]
+  },
+  {
+   "id": "calm-second-row",
+   "area": "abilities",
+   "why": "The hunt card shows Calm twice again: the place's ability row 'Calm' beside the hunt row 'Calm it' (w12 2026-12-27).",
+   "file": "src/js/journeys.js",
+   "find": "    'animal_ken.calm_beast': () => { const a = (G.state.scholar || {}).animal; return !!(a && a.id && Number.isFinite(a.mx) && Number.isFinite(a.my)); },\n",
+   "replace": "    'animal_ken.calm_beast': () => false,\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-calm-animals.js"
+    }
+   ]
   }
  ]
 }
