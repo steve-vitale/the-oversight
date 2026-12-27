@@ -43360,6 +43360,45 @@
      "cmd": "scripts/godpath/test-table-pods-adults-only.js"
     }
    ]
+  },
+  {
+   "id": "adults-only-belladonna-children-die",
+   "area": "table",
+   "why": "Adults only: belladonna's warning said 'which is why children die of it'; it now warns of a small or weak body, and the adults-only scan must catch the children coming back",
+   "file": "src/data/plants.json",
+   "find": "a few berries can kill a small or weak body. Sweet-tasting, which is what makes it so easy to eat too many.",
+   "replace": "a few berries can kill. Sweet-tasting, which is why children die of it.",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-pods-adults-only.js"
+    }
+   ]
+  },
+  {
+   "id": "adults-only-ginkgo-children-fewer",
+   "area": "table",
+   "why": "Adults only: the ginkgo limit said 'about 10 nuts a day for adults; children far fewer'; it now says a small handful, fewer for a small or weak body, and the scan must catch the children coming back",
+   "file": "src/data/plants.json",
+   "find": "Limit: a small handful a day, and fewer for a small or weak body.",
+   "replace": "Limit: about 10 nuts a day for adults; children far fewer.",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-pods-adults-only.js"
+    }
+   ]
+  },
+  {
+   "id": "adults-only-crossing-guard-their-kids",
+   "area": "table",
+   "why": "Adults only: the crossing guard's backstory said the neighborhood kids 'brought their own kids'; it is now past and about grown neighbors, and the scan must catch the kids coming back",
+   "file": "src/data/characterGen.json",
+   "find": "The ones {first} walked across grew up, and came back to wave at {them} on their way to work.",
+   "replace": "The neighborhood kids grew up and brought their own kids to {them}.",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-pods-adults-only.js"
+    }
+   ]
   }
  ]
 }
