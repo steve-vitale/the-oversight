@@ -2670,15 +2670,13 @@
         "effect": "Read the current animal's alertness, flight or exhaustion. Does not diagnose hunger or disease."
       },
       {
-        "target": "foe",
-        "targetIf": "calmable",
         "id": "calm_beast",
-        "context": "combat",
+        "context": "explore",
         "name": "Calm",
         "cost": {
-          "turn": true
+          "time_min": 10
         },
-        "effect": "Attempt to calm a non-predatory animal. May end the fight peacefully."
+        "effect": "Settle the animal in front of you, as its state allows: a frightened or fed one settles (a cornered one, one coming on, or the land's great predator turns and goes); a starving one, or one with its blood up and its belly not full, does not. Never a person."
       }
     ],
     "deepening": {

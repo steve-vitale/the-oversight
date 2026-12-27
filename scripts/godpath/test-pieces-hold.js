@@ -100,7 +100,10 @@ const K = require('./lib.js');
   const crew = (hold) => {
     const out = {};
     for (const [k, ab] of [['stare', T.stare[0]], ['walk', T.walk[0]]]) {
-      R = stage('network_tower', {});
+      // The stage's fight opens on the seeded stream; held at 0 so how many
+      // verbs the sweep pressed before cannot change the opening (w12 2026-12-27:
+      // Calm leaving the fight list shifted it, and a silent rush opened the walk case).
+      Math.random = () => 0; try { R = stage('network_tower', {}); } finally { Math.random = rnd; }
       const v = { key: 'v_x', kind: 'villager', name: 'Bea', villagerId: G.generatedRoster[1].id, mx: 4, my: 4, hp: 5, maxHp: 100, alive: true, fled: false, speed: 3, attack: { range: 1, damage: '1d4' }, ai: 'bold' };
       R.f.fighters.push(v); R.f.order.push(v.key);
       G.npcHasAbility = (id, a) => a === ab; G.tbUnmoved = hold ? real : () => false; Math.random = () => 0;

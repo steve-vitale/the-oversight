@@ -22410,19 +22410,6 @@
    ]
   },
   {
-   "id": "calm-your-own-blade",
-   "area": "abilities",
-   "why": "Calming an allied blade ended the whole fight, the muster's assault with it.",
-   "file": "src/js/abilityActions.js",
-   "find": "m.kind !== 'villager' && m.kind !== 'ally' && ",
-   "replace": "m.kind !== 'villager' && ",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-pieces-hold.js"
-    }
-   ]
-  },
-  {
    "id": "honestdraw-silent-waste",
    "area": "food",
    "why": "The excess of a whole piece the body cannot bank vanished behind a line that claimed all of it.",
@@ -22624,19 +22611,6 @@
    "file": "src/js/alienPlayers.js",
    "find": "this.apDeactivate(pid, 'driven off by villagers');",
    "replace": "/* mutant: nothing changes */",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-rival-returns.js"
-    }
-   ]
-  },
-  {
-   "id": "calm-sends-a-stranger-off",
-   "area": "abilities",
-   "why": "Calm is for animals; a stranger is a person. A coin that ends the fight with one is how a hunter left whole and came back; scripts/godpath/test-rival-returns.js must see it.",
-   "file": "src/js/abilityActions.js",
-   "find": "&& !m.alienPid;",
-   "replace": ";",
    "checks": [
     {
      "cmd": "scripts/godpath/test-rival-returns.js"
@@ -45413,6 +45387,123 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-hunt-read.js"
+    }
+   ]
+  },
+  {
+   "id": "calm-starving-settles",
+   "area": "abilities",
+   "why": "a starving animal settles to Calm again",
+   "file": "src/js/encounters.js",
+   "find": "    if (hunger != null && hunger > 70) return { settles: false, why: 'starving', word: 'too hungry to settle' };\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-calm-animals.js"
+    }
+   ]
+  },
+  {
+   "id": "calm-blood-settles",
+   "area": "abilities",
+   "why": "an animal coming on and not fed settles to Calm again",
+   "file": "src/js/encounters.js",
+   "find": "    if (blood && !fed) return { settles: false, why: 'blood up', word: 'set on you, and not fed' };\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-calm-animals.js"
+    }
+   ]
+  },
+  {
+   "id": "calm-fed-unread",
+   "area": "abilities",
+   "why": "Calm no longer reads a fed animal",
+   "file": "src/js/encounters.js",
+   "find": "    var fed = hunger != null && hunger <= 35;",
+   "replace": "    var fed = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-calm-animals.js"
+    }
+   ]
+  },
+  {
+   "id": "calm-fear-unread",
+   "area": "abilities",
+   "why": "Calm no longer reads a frightened animal",
+   "file": "src/js/encounters.js",
+   "find": "    var afraid = !blood && (aw >= 0.5 || st === 'bolt' || st === 'hiding' || st === 'cornered' || st === 'hunkered' || st === 'playing_dead');",
+   "replace": "    var afraid = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-calm-animals.js"
+    }
+   ]
+  },
+  {
+   "id": "calm-never-leaves",
+   "area": "abilities",
+   "why": "a cornered or charging animal settles beside you instead of leaving the ground",
+   "file": "src/js/encounters.js",
+   "find": "leaves: blood || st === 'cornered' || apex,",
+   "replace": "leaves: false,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-calm-animals.js"
+    }
+   ]
+  },
+  {
+   "id": "calm-board-unchanged",
+   "area": "abilities",
+   "why": "a settled animal goes on as before: Calm changes the numbers, not the board",
+   "file": "src/js/encounters.js",
+   "find": "    a.pstate = 'graze'; a.aware = Math.min(a.aware || 0, 0.1); a.edgeTurns = 0;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-calm-animals.js"
+    }
+   ]
+  },
+  {
+   "id": "calm-coin-back",
+   "area": "abilities",
+   "why": "Calm is an even coin again",
+   "file": "src/js/encounters.js",
+   "find": "    if (!r.settles) {\n      this.feedback(r.why === 'starving'",
+   "replace": "    if (!r.settles || Math.random() < 0.5) {\n      this.feedback(r.why === 'starving'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-calm-animals.js"
+    }
+   ]
+  },
+  {
+   "id": "calm-in-fight",
+   "area": "abilities",
+   "why": "Calm is offered in a fight again",
+   "file": "src/js/abilityActions.js",
+   "find": "      if (!a || game.inCombat()) return { ok: false, why: 'Nothing here to calm.', hide: true };",
+   "replace": "      if (!a) return { ok: false, why: 'Nothing here to calm.', hide: true };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-calm-animals.js"
+    }
+   ]
+  },
+  {
+   "id": "calm-row-hidden",
+   "area": "abilities",
+   "why": "the hunt card no longer offers Calm, so a player in the play loop cannot reach it",
+   "file": "src/js/fieldChoices.js",
+   "find": "    if (cm) moves.push(cm);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-calm-animals.js"
     }
    ]
   }

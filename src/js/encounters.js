@@ -9,6 +9,7 @@
 //   - encMethodToolReady(m, animal), encMethodToolName(m), encTrapKnown(animal): what a hunt method needs and whether you have it (a trap: a recipe you learned that works where the animal lives, or one in hand)
 //   - encWouldBolt(a, beh, before, after, bold) (would an animal this wary be gone)
 //   - encCalmTaught(a)       (Beast Calm learns from a strike at an animal that would have gone)
+//   - encCalmRead(a) -> null | {settles, why, leaves, word}: whether Animal Ken's Calm would settle the animal in front of you, read from its state (fear, hunger, its blood up); encCalm() spends it: it settles where it stands or turns and goes (w12 2026-12-27)
 //   - encReactRead(a, at)    (what a close animal does if pressed, from causes you can see: cornered lash, turtle snap, rattle strike, grab bite and grip, charger; .word is its chip text)
 //   - encStrikeRead() / encStrikeBand(r) / encStrike(dry): a hunt strike read with no side effects, its band (clean / hard / miss / far) and chip word ('a clean shot', 'a hard shot', 'it will hear you first'); huntAnimal is encStrike(false)
 //   - encHuntWeapon()        (the weapon a hunt really uses: a ranged weapon with no ammo is hands, .dry names it)
@@ -35,6 +36,7 @@
 //   - close_reactions_from_causes: a close animal's lash, snap, strike, bite, lost grip and charge follow encReactRead, never a roll (Steve 2026-12-17 "Very few things dice-driven.") (code: encounters.js)
 //   - hunt_strike_from_causes: a strike at odds of 0.7 or more lands, at 0.1 or less misses, and only the hard middle fills tallyCause('hunt', species); the chip names the band before you strike (Steve 2026-12-17 "Very few things dice-driven.") (code: encounters.js)
 //   - (alien-wiring) alien-player pool rolls SEPARATE from monsters in checkEncounter (guarded); hostile person-fighters take bespoke tbAlienTurn via tbMonsterTurn+tbHostileTurn intercepts, never the monster/betrayal pipelines; tbEndCheck counts alien hostiles (code: encounters.js)
+//   - calm_from_its_state: Calm settles a frightened animal (alert 0.5 or more, or fleeing, hiding, cornered, hunkered) or a fed one (hunger 35 or under); never a starving one (hunger over 70, where hunger outbids fear in animalTurn), nor one coming on, charging or pawing that is not fed; read before the beat is spent; a settled animal goes back to grazing where it is, and a cornered one, one that was coming on, or the land's apex predator turns and leaves the ground; no roll, and never a person (the lead's order from w15's find, 2026-12-27; Steve 2026-12-17 "Very few things dice-driven."; "control must change the board, not the numbers") (code: encounters.js encCalmRead, encCalm; abilityActions.js animal_ken.calm_beast)
 // consumes:
 //   - state.encounters
 /* ENCOUNTER FRAMEWORK — src/js/encounters.js
@@ -525,6 +527,60 @@
   G.encCalmTaught = function (a) {
     if (!a.calm || !a.calm.gone || a.boltedOnce || (a.pstate !== 'graze' && a.pstate !== 'wary') || a.aware < a.calm.at || !this.giftTaught) return false;
     return this.giftTaught('player', 'beast_calm', 'hunt', 'food');
+  };
+  // CALM FROM ITS STATE (w12 2026-12-27, the lead's order from w15's find:
+  // Calm reached no animal, every beast on a fight board being a monster, and
+  // it ended a fight on an even coin). Animal Ken's Calm is for the animal in
+  // front of you on the hunt, and it goes by what that animal is now:
+  //   frightened (alert 0.5 or more, or fleeing, hiding, cornered, hunkered,
+  //   playing dead) or fed (hunger 35 or under: it has just eaten): it settles;
+  //   starving (hunger over 70, the line where hunger outbids fear in
+  //   animalTurn): it does not;
+  //   coming on, charging or pawing (its blood up, not fear) and not fed: it
+  //   does not;
+  //   none of these: it is at ease already, and there is nothing to calm.
+  // No roll (Steve 2026-12-17: "Very few things dice-driven."). The read
+  // comes before the beat is spent. Animals on the hunt carry no wound, so
+  // no wound is read.
+  G.encCalmRead = function (a) {
+    if (!a || a.mx == null || !a.id) return null;
+    var st = a.pstate || 'graze', aw = a.aware || 0;
+    var hunger = a.hunger == null ? null : a.hunger;
+    var blood = st === 'advancing' || st === 'charging' || st === 'pawing';
+    var afraid = !blood && (aw >= 0.5 || st === 'bolt' || st === 'hiding' || st === 'cornered' || st === 'hunkered' || st === 'playing_dead');
+    var fed = hunger != null && hunger <= 35;
+    var apex = !!(this.isRegionPredator && this.isRegionPredator(a.id));
+    if (hunger != null && hunger > 70) return { settles: false, why: 'starving', word: 'too hungry to settle' };
+    if (blood && !fed) return { settles: false, why: 'blood up', word: 'set on you, and not fed' };
+    if (afraid || fed) return { settles: true, why: afraid ? 'frightened' : 'fed', leaves: blood || st === 'cornered' || apex, word: afraid ? 'frightened: it would settle' : 'fed: it would settle' };
+    return { settles: false, why: 'at ease', word: 'at ease already' };
+  };
+  // encCalm(): Calm spent on the animal in front of you. Control changes the
+  // board, not the numbers: a settled animal goes back to grazing where it
+  // stands (watching you no more); a cornered one, one that was coming on,
+  // or the land's apex predator turns and leaves the ground.
+  G.encCalm = function () {
+    var s = this.state.scholar, a = s.animal;
+    var r = this.encCalmRead(a);
+    if (!r) return null;
+    var label = this.encCap(this.encAnimalLabel(a));
+    if (!r.settles) {
+      this.feedback(r.why === 'starving' ? 'You make yourself small and slow. ' + label + ' is too hungry to care. (Calm)'
+        : r.why === 'blood up' ? 'You lower your hands. ' + label + ' keeps coming; its blood is up and its belly is not full. (Calm)'
+        : label + ' is at ease already. There is nothing to calm. (Calm)');
+      return r;
+    }
+    if (r.leaves) {
+      this.feedback('You lower your hands, breathe slow, make yourself small and uninteresting. ' + label + ' watches you a long moment, then turns and goes. (Calm)');
+      this.encReleaseAnimal(a);
+      r.done = 'left';
+      return r;
+    }
+    a.pstate = 'graze'; a.aware = Math.min(a.aware || 0, 0.1); a.edgeTurns = 0;
+    a.hissed = false; a.rattled = false; a.hideTurns = 0; a.settled = (a.settled || 0) + 1;
+    this.feedback('You lower your hands, breathe slow. ' + label + ' stops watching you and ' + (this.encWaterPrey && this.encWaterPrey(a.id) ? 'settles in the water.' : 'drops its head to feed.') + ' (Calm)');
+    r.done = 'settled';
+    return r;
   };
   // knownCue coaching, Highbeam-Deer style: once you've learned the animal
   // (3 encounters or a kill), the game tells you its trick up front.
