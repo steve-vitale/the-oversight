@@ -265,6 +265,14 @@ function noSnareTheft(Game) {
   return () => { if (had) ev.snares = old; else delete ev.snares; };
 }
 
+// ripeTraps(Game): every trap of the bearer's has stood its nights, so the
+// next checkTraps closes it if its ground holds something it takes
+// (fieldStores.js trapNight; nothing is drawn, so a pinned Math.random no
+// longer makes a catch).
+function ripeTraps(Game) {
+  for (const row of Game.map.tiles) for (const t of row) for (const tr of (t.traps || [])) if (!tr.owner) tr.near = 1;
+}
+
 // Haven knows its water the way play teaches it (w12 2026-12-26): one
 // resident at home stood on the nearest true water ground to Haven, and the
 // night's hearth told everyone there (villager-brain.js vbrainHallWater).
@@ -289,5 +297,5 @@ function hallKnowsWater(G, by) {
 module.exports = {
   ROOT, H, readJSON, readSrc, phase, reporter, load, newRun, abilityIds,
   giveAbility, openSlots, fight, captureSays, teleEvents, findConvoChoice,
-  deedGates, withDeedGates, raidDen, standWild, noSnareTheft, hallKnowsWater,
+  deedGates, withDeedGates, raidDen, standWild, noSnareTheft, ripeTraps, hallKnowsWater,
 };

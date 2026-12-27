@@ -88,7 +88,8 @@ function freshGameWithTraps() {
   const awayTile = Game.tileAt(away.x, away.y);
   awayTile.traps[0].setDay = 0;
   const realRandom = Math.random;
-  Math.random = () => 0.01; // force catch + first catchId
+  require('./godpath/lib').ripeTraps(Game); // its nights have come (no catch roll since 2026-12-27)
+  Math.random = () => 0.01;
   Game.log.length = 0;
   Game.map.px = home.x; Game.map.py = home.y;
   Game.checkTraps();
@@ -105,7 +106,8 @@ function freshGameWithTraps() {
   ({ home, away } = freshGameWithTraps());
   const t = Game.tileAt(away.x, away.y);
   const usesBefore = t.traps[0].uses;
-  Math.random = () => 0.01; // force a catch
+  require('./godpath/lib').ripeTraps(Game);
+  Math.random = () => 0.01;
   Game.log.length = 0;
   Game.checkTraps(); // end of the set day = tomorrow's dawn
   Math.random = realRandom;
@@ -115,10 +117,12 @@ function freshGameWithTraps() {
   ({ home, away } = freshGameWithTraps());
   const at = Game.tileAt(away.x, away.y);
   at.traps[0].uses = 1; at.traps[0].setDay = Game.state.scholar.day - 1;
+  require('./godpath/lib').ripeTraps(Game);
   Math.random = () => 0.01;
   Game.checkTraps();
   Math.random = realRandom;
-  ok('spent trap removed from its own tile', (at.traps || []).length === 0);
+  // (yours: a neighbour may set on the ground it leaves free, fieldStores.js)
+  ok('spent trap removed from its own tile', !(at.traps || []).some(tr => !tr.owner));
 
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

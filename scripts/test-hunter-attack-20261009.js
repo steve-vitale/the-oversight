@@ -182,11 +182,13 @@ function check(name, cond, detail) {
   const restoreTheft = K.noSnareTheft(Game);
   pt.wildlife = { cottontail_rabbit: 9 };
   const realRandom = Math.random;
-  Math.random = () => 0; // always catch while eligible
+  Math.random = () => 0;
+  K.ripeTraps(Game); // its nights have come (fieldStores.js trapNight, no roll since 2026-12-27)
   Game.checkTraps();
   const after1 = (pt.traps || []).find(t => t.recipeId === 'snare');
   check('trap: 1 catch -> uses 1, carcass in pack', after1 && after1.uses === 1 && inv.some(i => i.foodState === 'carcass'), `uses=${after1 && after1.uses}`);
   pt.wildlife = { cottontail_rabbit: 9 };
+  K.ripeTraps(Game);
   Game.checkTraps();
   Math.random = realRandom;
   check('trap: 2nd catch breaks it (uses exhausted)', !(pt.traps || []).some(t => t.recipeId === 'snare'), 'trap still there');
@@ -195,6 +197,7 @@ function check(name, cond, detail) {
   pt.traps.push({ recipeId: 'snare', mx: 4, my: 4, setDay: day, uses: undefined });
   pt.wildlife = { cottontail_rabbit: 9 };
   Math.random = () => 0;
+  K.ripeTraps(Game);
   Game.checkTraps();
   Math.random = realRandom;
   const bf = (pt.traps || []).find(t => t.recipeId === 'snare');

@@ -52,7 +52,7 @@ const T = K.reporter('test-night-word');
   let r = G.fieldStoreDo('check:0');
   T.ok('checking says it is empty and gives nothing', r.ok && /empty/.test(r.line) && s().inventory.length === inv, r.line);
   T.ok('looked at once, it no longer leads', !G.fieldStoreActions().some(a => a.now));
-  roll(0.0001, () => G.checkTraps()); dawnOf(); home();
+  K.ripeTraps(G); G.checkTraps(); dawnOf(); home(); // its nights have come (no catch roll since 2026-12-27)
   w = G.nightWord();
   T.ok('a catch is told at dawn in the engine\'s own words', w.some(i => i.kind === 'trap' && /Your Snare/i.test(i.text) && !/TRAP:/.test(i.text)) && !w.some(i => i.kind === 'empty'), JSON.stringify(w));
   goTo(at);

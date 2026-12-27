@@ -7,6 +7,7 @@
 //   - fieldStoreBuryOptions() -> what you could bury here [{id, label, sub}]
 //   - fieldStoreDo(id) -> runs the choice through the game's own call (setTrap, buryCache, digUpCache) or the snare theft; {ok, line}
 //   - havenSnareDaily() -> the other havens' snare lines: set, sprung, emptied by their own people (called with checkTraps at the day's end)
+//   - trapNight(tr, chance, shy) -> true when this night closes the trap; trapTaker(recipe, wildlife) -> the animal id it takes, the most plentiful it can hold
 //   - trapTakes(recipe) -> animal ids this trap can hold: its own list, and what else fits it by recipes.json `takes` (one rule for your traps, the neighbours' and Haven's)
 //   - homeLineRows() -> [{t, tr, x, y}] every wire and pit Haven's own trappers have standing (trap rows with owner 'home', by: who set it)
 //   - homeLineTrip(vid, hx, hy, maxD) -> {tx, ty, dist, parts, fresh, kcal, per} | null: the trip this trapper would make to the line, and what they expect of it a part
@@ -18,7 +19,7 @@
 //   - ownStoreToPack(vid) -> kcal: a villager who becomes the bearer carries what they had put by (their own store, foodStore.js) in the pack; called from mantleBecome (wrapped)
 // rules:
 //   - wilderness_only: setTrap refuses on Haven, a village's ground, a ruin, a building, a street or a plaza, in the game's voice (code: setTrap wrapper)
-//   - same_odds_for_everyone: another haven's snare catches with the player's base odds (hunt.trap_catch base 0.4), only what the tile's wildlife holds, and each catch takes the animal off the tile and teaches it shyness (code: havenSnareDaily)
+//   - same_nights_for_everyone: every trap, yours, a neighbour's or Haven's, closes when its nights come to one, no draw: a night adds the setter's chance (hunt.trap_catch base 0.4), less on ground that has learned it; it takes the kind there is most of, off that tile (code: trapNight, trapTaker; checkTraps, havenSnareDaily, homeLineNight)
 //   - haven_line_is_real: a resident trapper's food is what their own standing wires hold when they walk them: each animal is taken off that tile and teaches it shyness, no roll; a night adds the trapper's own chance and a wire closes when that comes to one (code: homeLineNight, homeLineWalk)
 //   - line_weighed_as_food_work: a trip to the line is wanted as much as its expected meat a part of the day is worth beside this person's usual food trip, and not at all when no food is wanted (code: homeLineTrip, homeLineWeight)
 //   - theft_is_an_event: a catch stolen from your snare is said, where and whose tracks, and the food goes to the thief's pantry; one you take from theirs may be seen, and then their trust and the shared ground's tension move (commons.js state, the same fields that stage raids) (code: checkTraps wrapper, fieldStoreDo 'rob')
@@ -92,7 +93,7 @@
           if (!r) continue;
           const water = rid === 'minnow_trap' || rid === 'fish_weir';
           if (water && !isWater) continue;
-          out.push({ id: 'set:' + rid, label: 'Set ' + (this.indefArt ? this.indefArt(r.name) + ' ' : 'a ') + r.name, sub: rid === 'pit_trap' ? (t => t.charAt(0).toUpperCase() + t.slice(1))(this.timeWords(96)) : 'Check it tomorrow' });
+          out.push({ id: 'set:' + rid, label: 'Set ' + (this.indefArt ? this.indefArt(r.name) + ' ' : 'a ') + r.name, sub: rid === 'pit_trap' ? (t => t.charAt(0).toUpperCase() + t.slice(1))(this.timeWords(96)) : 'Give it a few nights' });
         }
         // Make one here from what you carry (the game's own craft, the
         // recipe you know), then set it: the field has no workbench screen.
@@ -259,32 +260,34 @@
             m.tr.held = null; L.theirs++;
           }
         }
-        // Set new lines until they keep their number.
+        // Set new lines until they keep their number, on the wild ground near
+        // them with the most a snare takes, where nobody else's trap stands
+        // (it was a tile drawn at random).
         let have = mine.length;
-        for (let k = 0; k < 6 && have < R().lines; k++) {
-          const x = ov.x + Math.floor(Math.random() * (2 * R().lineReach + 1)) - R().lineReach;
-          const y = ov.y + Math.floor(Math.random() * (2 * R().lineReach + 1)) - R().lineReach;
-          if (y < 0 || y >= tiles.length || x < 0 || x >= tiles[y].length) continue;
-          if (!this.isWildTile(x, y)) continue;
-          const t = tiles[y][x];
-          if ((t.traps || []).some(tr => tr.owner === ov.id)) continue;
-          (t.traps = t.traps || []).push({ recipeId: 'snare', owner: ov.id, setDay: d, uses: snare.uses || 10, mx: 4, my: 4 });
-          have++;
+        if (have < R().lines) {
+          const near = [], reach = R().lineReach;
+          for (let y = Math.max(0, ov.y - reach); y <= Math.min(tiles.length - 1, ov.y + reach); y++) for (let x = Math.max(0, ov.x - reach); x <= Math.min(tiles[y].length - 1, ov.x + reach); x++) {
+            if (!this.isWildTile(x, y) || (tiles[y][x].traps || []).length) continue;
+            near.push({ t: tiles[y][x], n: this._lineGame(tiles[y][x], x, y, snare).n, far: dist(ov, { x, y }) });
+          }
+          near.sort((a, b) => (b.n - a.n) || (a.far - b.far));
+          for (const g of near) {
+            if (have >= R().lines) break;
+            (g.t.traps = g.t.traps || []).push({ recipeId: 'snare', owner: ov.id, setDay: d, uses: snare.uses || 10, mx: 4, my: 4 });
+            have++;
+          }
         }
-        // Sprung: the engine's own odds on the tile's own animals.
+        // Sprung: the same nights as yours (trapNight), on the tile's own animals.
         for (const m of mine) {
           if (m.tr.held || m.tr.setDay > d) continue;
           const wl = m.t.wildlife || (this.backfillWildlife ? this.backfillWildlife(m.t, m.x, m.y) : {});
-          const elig = this.trapTakes(snare).filter(sid => (wl[sid] || 0) > 0);
-          if (!elig.length) continue;
+          const sid = this.trapTaker(snare, wl);
+          if (!sid) continue;
           const shyMap = (m.t.trapShy = m.t.trapShy || {});
           const key = 'snare@' + ov.id;
           let shy = shyMap[key] || { level: 0, day: 0 };
           if (shy.level > 0) { const rel = Math.floor((d - (shy.day || 0)) / 3); if (rel > 0) shy = { level: Math.max(0, shy.level - rel), day: shy.day }; }
-          let p = 0.4;
-          if (shy.level > 0) p = Math.max(0.05, p * Math.pow(0.65, shy.level));
-          if (Math.random() >= p) { shyMap[key] = shy; continue; }
-          const sid = elig[Math.floor(Math.random() * elig.length)];
+          if (!this.trapNight(m.tr, 0.4, shy.level)) { shyMap[key] = shy; continue; }
           wl[sid]--; if (wl[sid] <= 0) delete wl[sid];
           const an = (this.data.animals || []).find(a => a.id === sid);
           m.tr.held = { id: sid, kcal: (an && an.calories) || 600, day: d };
@@ -328,9 +331,25 @@
       for (const id of this.trapTakes(recipe)) if ((wl[id] || 0) > 0) n[id] = (n[id] || 0) + wl[id];
       return { wl, ids: Object.keys(n).sort((a, b) => (n[b] - n[a]) || (a < b ? -1 : 1)), n: Object.values(n).reduce((a, b) => a + b, 0) };
     },
-    // A night adds the trapper's own chance (trapCatchChance, the player's base
-    // odds; a pit pitNightly), less for ground that has learned it. The wire
-    // closes when that comes to one. What it holds is lost to the wild after
+    // One night of one trap, whoever set it (yours: checkTraps; a neighbour's:
+    // havenSnareDaily; Haven's: homeLineNight). No draw: a night adds the
+    // setter's own chance, less for ground that has learned the trap, and the
+    // trap closes when the nights come to one. What is over carries on to the
+    // next, so in the long run it takes as often as the old odds said.
+    trapNight(tr, chance, shy) {
+      tr.near = (tr.near || 0) + chance * Math.pow(0.65, shy || 0);
+      if (tr.near < 1 - 1e-9) return false;
+      tr.near = Math.max(0, tr.near - 1);
+      return true;
+    },
+    // What walks into it: the kind there is most of on this ground, of those it takes.
+    trapTaker(recipe, wl) {
+      const n = {};
+      for (const id of this.trapTakes(recipe)) if ((wl[id] || 0) > 0) n[id] = (n[id] || 0) + wl[id];
+      return Object.keys(n).sort((a, b) => (n[b] - n[a]) || (a < b ? -1 : 1))[0] || null;
+    },
+    // On Haven's line (trapCatchChance, the player's base odds; a pit
+    // pitNightly): What it holds is lost to the wild after
     // keepDays, and a wire that holds something takes nothing more.
     homeLineNight() {
       const C = this._lineCfg(), d = day();
@@ -342,13 +361,12 @@
         if (!g.ids.length) continue;
         const pit = tr.recipeId === 'pit_trap', shy = this._lineShy(m.t, tr.recipeId), less = Math.pow(0.65, shy);
         const p = pit ? C.pitNightly : this._lineHand(tr.by) ? this.trapCatchChance(tr.by) : 0.4;
-        tr.near = (tr.near || 0) + p * less;
         tr.plain = (tr.plain || 0) + Math.min(p, pit ? p : 0.4) * less; // the same nights with no skill in the loop
-        if (tr.near < 1 - 1e-9) continue;
-        const id = g.ids[0], an = (this.data.animals || []).find(a => a.id === id);
+        if (!this.trapNight(tr, p, shy)) continue;
+        const id = this.trapTaker(recipe, g.wl), an = (this.data.animals || []).find(a => a.id === id);
         g.wl[id]--; if (g.wl[id] <= 0) delete g.wl[id];
         tr.held = { id, kcal: (an && an.calories) || 600, day: d, bySkill: tr.plain < 1 - 1e-9 };
-        tr.near -= 1; tr.plain = Math.max(0, tr.plain - 1); tr.uses--;
+        tr.plain = Math.max(0, tr.plain - 1); tr.uses--;
         (m.t.trapShy = m.t.trapShy || {})[tr.recipeId + '@' + HOME] = { level: Math.min(3, shy + 1), day: d };
       }
     },

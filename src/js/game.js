@@ -3897,10 +3897,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // job (96 ticks, about a fifth of the day); staking a snare is quick
       // (16). Expensive buttons name their cost.
       if (recipeId === 'pit_trap') {
-        this.say(`You dig the pit — hard labor, ${this.timeWords(96)}, stakes at the bottom, brushed over with leaves. Mark it well. Check it tomorrow.`);
+        this.say(`You dig the pit — hard labor, ${this.timeWords(96)}, stakes at the bottom, brushed over with leaves. Mark it well. Give it a few nights.`);
         this.tickAction(96);
       } else {
-        this.say(`You set ${this.indefArt(recipe.name)} ${recipe.name} here. Check it tomorrow.`);
+        this.say(`You set ${this.indefArt(recipe.name)} ${recipe.name} here. Give it a few nights.`);
         this.tickAction(16);
       }
       return true;
@@ -4026,7 +4026,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             }
           }
           const _wl = t.wildlife || this.backfillWildlife(t, x, y);
-          const eligible = (this.trapTakes ? this.trapTakes(recipe) : recipe.catches || []).filter(sid => (_wl[sid] || 0) > 0);
+          const eligible = this.trapTakes(recipe).filter(sid => (_wl[sid] || 0) > 0);
           if (!eligible.length) {
             // honest quiet: said once per trap, not every dawn.
             if (!trap.quietTold) {
@@ -4039,10 +4039,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // poisoner/scarecrow: better bait, better lies. Multiplies the odds.
           // BINOCULARS (Steve 2026-10-05): "sometimes it's dinner." You spot
           // game trails — +15% trap catch.
+          // NIGHTS, NOT ODDS (w5 2026-12-27, agent decision, the lead's order;
+          // Steve 2026-12-17: very few things dice-driven): this is what one
+          // night adds, and the trap closes when its nights come to one
+          // (fieldStores.js trapNight). It used to be drawn each dawn.
           let trapChance = Math.min(0.95, this.modTarget('hunt.trap_catch', 0.4));
           if (this.hasItem('binoculars')) trapChance = Math.min(0.95, trapChance + 0.15);
-          // shyness still bites on ground with game (relaxed above)
-          if (_shy.level > 0) trapChance = Math.max(0.05, trapChance * Math.pow(0.65, _shy.level));
           // STAGED INJURY (break-it abilities 2026-10-10): scarecrow's promise —
           // the next trap with game on its ground is GUARANTEED to trigger.
           // The staging waits for its moment: a trap with no eligible game
@@ -4054,15 +4056,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             _stagedCatch = true;
             this.say(`Your staged injury did its work — something came to look, and the ${recipe.name} did the rest. They fall for it. Every time. (Scarecrow)`);
           }
-          // LUCK INSTRUMENTATION (rogue P0-6): record the honest trap roll.
-          // Staged catches are guaranteed ability effects, not luck — skipped.
-          let _trapCaught = false;
-          if (!_stagedCatch) {
-            _trapCaught = Math.random() < trapChance;
-            try { this.luckRoll('trap', trapChance, _trapCaught); } catch (e) {}
-          }
-          if (_stagedCatch || _trapCaught) {
-            const catchId = eligible[Math.floor(Math.random() * eligible.length)];
+          // (a staged catch leaves the nights as they were; ground that has
+          // learned the trap makes each night count for less)
+          if (_stagedCatch || this.trapNight(trap, trapChance, _shy.level)) {
+            const catchId = this.trapTaker(recipe, _wl);
             // the catch leaves the tile population — hunted out is hunted out.
             _wl[catchId]--; if (_wl[catchId] <= 0) delete _wl[catchId];
             const animal = this.data.animals.find(a => a.id === catchId);
@@ -4169,9 +4166,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             // KNOWLEDGE (2026-11-14): Mending L3 (tool.decay_slow 0.5) —
             // half your catches cost the trap nothing. Mending L1 (unlock
             // repair) — a trap that gives out is bound up once for 2 more.
-            // The decay draw happens only when you hold the knowledge.
-            const _slow = this.modTarget('tool.decay_slow', 0);
-            if (!(_slow > 0 && Math.random() < _slow)) trap.uses -= 1;
+            // No draw: each catch wears it by what is left of the wear, and a
+            // use goes when the wear comes to one (half, so every other catch).
+            trap.wear = (trap.wear || 0) + 1 - Math.min(1, Math.max(0, this.modTarget('tool.decay_slow', 0)));
+            if (trap.wear >= 1 - 1e-9) { trap.wear -= 1; trap.uses -= 1; }
             if (trap.uses <= 0 && !trap.mended && this.hasKnowledgeUnlock('repair')) {
               trap.mended = true; trap.uses = 2;
               this.say(`The ${recipe.name} gave out — you find the failure point and bind it. (Mended: 2 more uses.)`);

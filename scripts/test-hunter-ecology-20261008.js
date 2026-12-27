@@ -56,7 +56,8 @@ function withRand(seq, fn) { let i = 0; Math.random = () => (i < seq.length ? se
     const t = Game.playerTile();
     t.wildlife = { cottontail_rabbit: 2 };
     const w0 = t.wildlife.cottontail_rabbit;
-    withRand([0.1, 0.0], () => Game.checkTraps()); // catch roll hits, index 0 = rabbit
+    K.ripeTraps(Game); // its nights have come (no catch roll since 2026-12-27)
+    Game.checkTraps();
     const said = say();
     ok('catch removes one rabbit from the tile', t.wildlife.cottontail_rabbit === w0 - 1, `wildlife=${t.wildlife.cottontail_rabbit}`);
     ok('catch still announces', /caught a Cottontail Rabbit/i.test(said));
@@ -69,6 +70,7 @@ function withRand(seq, fn) { let i = 0; Math.random = () => (i < seq.length ? se
     craftOk('snare'); Game.setTrap('snare'); say();
     const t = Game.playerTile();
     t.wildlife = {}; // barren
+    K.ripeTraps(Game);
     withRand([0.01], () => Game.checkTraps());
     const q1 = say();
     withRand([0.01], () => Game.checkTraps());
@@ -86,6 +88,7 @@ function withRand(seq, fn) { let i = 0; Math.random = () => (i < seq.length ? se
     const t = Game.playerTile();
     t.wildlife = { cottontail_rabbit: 5 }; // no deer/boar here
     let deerCaught = 0;
+    K.ripeTraps(Game);
     withRand([], () => { Math.random = () => 0.01; Game.checkTraps(); });
     Math.random = realRand;
     const said = say();
