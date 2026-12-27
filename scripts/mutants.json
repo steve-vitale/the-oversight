@@ -39374,6 +39374,71 @@
    ]
   },
   {
+   "id": "synergy-stalls-passive-second",
+   "area": "abilities",
+   "why": "A passive second leg is brought to bear by using the first, or the pair stalls",
+   "file": "src/js/game.js",
+   "find": "            combined = otherResonant(order[1]);",
+   "replace": "            combined = false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-synergy-stall.js"
+    }
+   ]
+  },
+  {
+   "id": "synergy-stalls-at-dawn",
+   "area": "abilities",
+   "why": "Two gifts with nothing to press stir at dawn, or they stall",
+   "file": "src/js/game.js",
+   "find": "          if (qualifies) { noteLeg = path[0]; break; }",
+   "replace": "          if (qualifies) { break; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-synergy-stall.js"
+    }
+   ]
+  },
+  {
+   "id": "synergy-stalls-after-two",
+   "area": "abilities",
+   "why": "The third combined use finds it",
+   "file": "src/js/game.js",
+   "find": "          if (n >= 3) {\n            this.unlockSynergy(syn);",
+   "replace": "          if (n >= 4) {\n            this.unlockSynergy(syn);",
+   "checks": [
+    {
+     "cmd": "scripts/test-synergy-stall.js"
+    }
+   ]
+  },
+  {
+   "id": "synergy-streak-stalls",
+   "area": "abilities",
+   "why": "Three days running find a sustained pair",
+   "file": "src/js/game.js",
+   "find": "              if (days >= 3) {",
+   "replace": "              if (days >= 4) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-synergy-stall.js"
+    }
+   ]
+  },
+  {
+   "id": "synergy-any-leg",
+   "area": "abilities",
+   "why": "A pair needs both",
+   "file": "src/js/game.js",
+   "find": "          reqsMet = reqs.every(hasReq);",
+   "replace": "          reqsMet = reqs.some(hasReq);",
+   "checks": [
+    {
+     "cmd": "scripts/test-synergy-stall.js"
+    }
+   ]
+  },
+  {
    "id": "secret-old-save-forgotten",
    "area": "conversation",
    "why": "a secret saved without its kind is still found",
