@@ -2270,7 +2270,7 @@ Wave-4 "The Mirror Draft" signature combat mechanics (Steve 2026-10-11): The Con
 - novelty_real: the Reunion's repeat-penalty reads actual verb counts from the fight, never a script (code: sigNoteVerbW4)
 - doom_choke: Eulogy/Finale-style doom deaths route through maybeCheatDeath only (code: sigEulogyHook)
 - no_silent: every signature beat narrates via say() (code: sigEaterHook)
-- bills_are_real: the Strike's 2,000 kcal and the Audit's 500 come out of the finished food you carry, a tool out of your hands, stillness is three rounds counted, and what is taxed is half strength for two rounds (code: strikeMeet)
+- bills_are_real: the Strike's 2,000 kcal and the Audit's 500 come out of the finished food you carry, a tool out of your hands, stillness is three rounds counted, and what is taxed is half strength for two rounds (code: meet)
 - followers_are_bodies: each of the Influencer's followers is a fighter on the board; how many still stand is what sharpens its blow and drains favor, and they leave with it (code: spawnFan)
 
 **Consumes:** say, tbDamage, tbFighter, tbIsPlayerTurn, tbAfterPlayerAction, tbEndCheck, hasItem, consumeItem, hasStatus, applyStatus, audioEvent, havenViewership, playerPackKcal, playerPackSpend (betrayal.js); apTopLane, apFanLane, apAdjustFavor, apClubName (alienPlayers.js); tbStand, fighterDistTo (game.js)

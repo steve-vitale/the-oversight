@@ -37,7 +37,7 @@
 //   - novelty_real: the Reunion's repeat-penalty reads actual verb counts from the fight, never a script (code: sigNoteVerbW4)
 //   - doom_choke: Eulogy/Finale-style doom deaths route through maybeCheatDeath only (code: sigEulogyHook)
 //   - no_silent: every signature beat narrates via say() (code: sigEaterHook)
-//   - bills_are_real: the Strike's 2,000 kcal and the Audit's 500 come out of the finished food you carry, a tool out of your hands, stillness is three rounds counted, and what is taxed is half strength for two rounds (code: strikeMeet)
+//   - bills_are_real: the Strike's 2,000 kcal and the Audit's 500 come out of the finished food you carry, a tool out of your hands, stillness is three rounds counted, and what is taxed is half strength for two rounds (code: meet)
 //   - followers_are_bodies: each of the Influencer's followers is a fighter on the board; how many still stand is what sharpens its blow and drains favor, and they leave with it (code: spawnFan)
 // consumes:
 //   - say, tbDamage, tbFighter, tbIsPlayerTurn, tbAfterPlayerAction, tbEndCheck
@@ -314,8 +314,9 @@
     say(game, '🐀 Demand met. The strike is over — the rat deflates to a normal (house-sized, still alarming) rat and leaves. (Non-violent resolution.)');
     try { game.tbEndCheck(); } catch (e) { console.warn('[sigW4] strike over', e); }
   }
-  // Meet the demand called `want`, or the first one posted.
-  function strikeMeet(want) {
+  // Meet the demand called `want`, or the first one posted. Named as wholeAction.js looks for it, so what
+  // you do is finished before the others act (strikeMeet is the raids', raidSources.js).
+  function meet(want) {
     var m = liveMonsters(G, 'strike')[0];
     if (!m) return false;
     var S = strikeState(m);
@@ -347,9 +348,9 @@
     endPlayerTurn(G);
     return true;
   }
-  function tbStrikeMeet() { return strikeMeet(null); }
-  function tbStrikeStill() { return strikeMeet('still'); }
-  function tbStrikeTool() { return strikeMeet('tool'); }
+  function tbStrikeMeet() { return meet(null); }
+  function tbStrikeStill() { return meet('still'); }
+  function tbStrikeTool() { return meet('tool'); }
   function tbStrikeScab() {
     var m = liveMonsters(G, 'strike')[0];
     if (!m) return false;
