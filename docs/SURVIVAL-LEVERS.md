@@ -1,17 +1,19 @@
 # Survival levers and investigation register
 
-## A spear counts for whoever holds it (2026-12-27, w15, agent/w15-spear-counts) [needs-eyes]
+## A raider carries what that person owns (2026-12-27, w15, agent/w15-raiders-own) [needs-eyes]
 
-The lead's order. With no real bow carried a spear takes the ranged slot, and
-the reader looked in the melee slot alone. Proved by
-`scripts/godpath/test-spear-counts.js` (quick), the mutants
-`spear-strikes-as-bare-hands` and `bow-strikes-up-close`, and the spear-counts
-scene at 390x736 and 390x844. Its 16 is in evidence/2026-12-27/spear-counts.
+The lead's order. Proved by `scripts/godpath/test-their-things.js` (quick), its two
+controls and eleven mutants, and the `seen` scene of scripts/phone-raid-browser.js at
+390x736 and 390x844. Its 16 is in evidence/2026-12-27/raiders-own.
 
 | Lever | Read in | Before | Now |
 |---|---|---|---|
-| What a spear alone adds for one of Haven's, or for someone who turned on it | equipment.js weaponBonusOf | nothing: they struck as with bare hands | its own bonus (15 to 30), half of it on each blow on the board; also in hunts, contests, and what they think of their own strength |
-| A bow up close | equipment.js weaponBonusOf | nothing | nothing |
+| What a raider strikes with | theirThings.js raiderGear, raidFight.js raiderFighter, villageAgency.js _raidLineFight | nothing, with a spear drawn | what they own: 68 in 100 have a weapon, middle 12 |
+| What a raider wears | the same | nothing | what they own: it stops 42% of a blow on average. In the line it is told as health |
+| What a dead raider had | theirThings.js raidDeadThings | nothing | goes home with whoever got away; lost if nobody did |
+| What somebody brings when they join from a village | theirThings.js bringTheirThings | things made up on the day | what they owned there, and their own keepsakes |
+| What Haven's people hold when they go out to a raid | theirThings.js havenArmsUp | what they had on | their own best, fetched by the rule they range out by |
+| What is known of the band before you answer | theirThings.js raidSeen | how many | how many and how they are armed, if anybody is home to look |
 
 ## Haven lays in siege wood when it sees the beast coming (2026-12-27, agent/w12-siege-wood)
 
@@ -36,6 +38,19 @@ is in evidence/2026-12-27/w12-siege-wood.
 Left as it is (the lead's agent decision, 2026-12-27; logged for Steve): the boiling still spends
 the siege stock once the yard is shut. Clean water against a fire is a real tradeoff, and the long
 siege is the pressure the player has to break.
+
+## A spear counts for whoever holds it (2026-12-27, w15, agent/w15-spear-counts) [needs-eyes]
+
+The lead's order. With no real bow carried a spear takes the ranged slot, and
+the reader looked in the melee slot alone. Proved by
+`scripts/godpath/test-spear-counts.js` (quick), the mutants
+`spear-strikes-as-bare-hands` and `bow-strikes-up-close`, and the spear-counts
+scene at 390x736 and 390x844. Its 16 is in evidence/2026-12-27/spear-counts.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| What a spear alone adds for one of Haven's, or for someone who turned on it | equipment.js weaponBonusOf | nothing: they struck as with bare hands | its own bonus (15 to 30), half of it on each blow on the board; also in hunts, contests, and what they think of their own strength |
+| A bow up close | equipment.js weaponBonusOf | nothing | nothing |
 
 ## Calm goes by the animal's state, on the hunt (2026-12-27, w12, agent/w12-calm-animals) [needs-eyes]
 

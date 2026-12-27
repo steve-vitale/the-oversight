@@ -377,7 +377,7 @@
       } catch (e) {}
       const prd = st.pendingRaidDefense;
       if (prd) {
-        out.push(`<div class="statrow beat-open">🌙 <b>${esc(prd.champion || 'Raiders')}</b> at the treeline — ~${(prd.demand || 2000).toLocaleString()} kcal or blood. <button class="btn sm" data-beat="raiddef:give">Pay</button> <button class="btn sm ghost" data-beat="raiddef:hold">Hold the line</button> <button class="btn sm ghost" data-beat="raiddef:fight">Fight them</button>${challengeBeatBtns('raid', 'raiddef')}</div>`);
+        out.push(`<div class="statrow beat-open">🌙 <b>${esc(prd.champion || 'Raiders')}</b> at the treeline — ~${(prd.demand || 2000).toLocaleString()} kcal or blood.${esc(Game.raidSeen ? Game.raidSeen(prd) : '')} <button class="btn sm" data-beat="raiddef:give">Pay</button> <button class="btn sm ghost" data-beat="raiddef:hold">Hold the line</button> <button class="btn sm ghost" data-beat="raiddef:fight">Fight them</button>${challengeBeatBtns('raid', 'raiddef')}</div>`);
       }
       const ps = st.pendingSuccession;
       if (ps && ps.claimants && ps.claimants.length >= 2) {

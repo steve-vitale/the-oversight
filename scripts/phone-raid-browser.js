@@ -2,7 +2,7 @@
 'use strict';
 // A raid answered with a fight, on a phone, by trusted touch, from the card to
 // the ending (raidFight.js). Prepared: the band is at the treeline.
-//   node scripts/phone-raid-browser.js [--out dir] [--seed n] [--only scene] [--control-words]
+//   node scripts/phone-raid-browser.js [--out dir] [--seed n] [--only scene] [--control-words] [--control-seen]
 const os = require('os'), path = require('path');
 const P = require('./lib/phone-touch');
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i < 0 ? d : process.argv[i + 1]; };
@@ -57,6 +57,26 @@ const SCENES = {
       if (turns >= 6 && !mid) { mid = true; await H.shot('mid'); await H.fits('in the middle of it'); }
     }
     await ended(H, turns);
+  },
+  // What anybody at Haven can see of the band before the answer is given (theirThings.js).
+  async seen(H) {
+    await H.newRun(setUp);
+    if (process.argv.includes('--control-seen')) await H.page.evaluate(() => { Scattering.Game.raidArmsSeen = () => ''; });
+    if (await H.has('[data-pl="stay"]')) { await H.tap('[data-pl="stay"]'); await H.sheets(); }
+    await H.tap('[data-pl-line^="ask:raiddef"]');
+    const r = await H.page.evaluate(() => {
+      const G = Scattering.Game, pr = G.state.pendingRaidDefense, want = G.raidArmsSeen(G._otherVillage(pr.villageId), G._raidFoes(pr, G._otherVillage(pr.villageId)));
+      const fight = document.querySelector('[data-plh-ask^="raiddef"][data-c="fight"]'), box = [...document.querySelectorAll('.pl *')].filter(e => e.getClientRects().length && /at the treeline/.test(e.textContent) && !e.querySelector('button')).pop();
+      const b = box && box.getBoundingClientRect(), t = box ? box.textContent.replace(/\s+/g, ' ') : '';
+      return { want, text: t, shown: !!want && t.includes(want), whole: !!b && b.top >= 0 && b.bottom <= innerHeight && box.scrollWidth <= box.clientWidth + 1 && box.scrollHeight <= box.clientHeight + 1, fight: !!fight && fight.getBoundingClientRect().bottom <= innerHeight };
+    });
+    H.check('how they are armed is said before you pay, hold or fight', r.shown, r);
+    H.check('all of it can be read, with the choices on the same screen', r.whole && r.fight, r);
+    await H.fits('the band looked at'); await H.shot('seen');
+    await H.tap('[data-plh-ask^="raiddef"][data-c="fight"]'); await H.page.waitForTimeout(900);
+    const h = await H.page.evaluate(() => { const G = Scattering.Game; return G.tbfight.fighters.filter(x => x.raider).map(x => ({ hand: (G.fighterInHand(x) || {}).id || null, blow: x.wbonus, is: ((G.fighterInHand(x) || {}).weapon || {}).bonus || 0, bow: /ranged/.test(((G.fighterInHand(x) || {}).weapon || {}).type) })); });
+    H.check('and the hands drawn on the board are what they strike with', h.length === 4 && h.every(x => x.bow ? x.blow === 0 : x.blow === x.is), h);
+    await H.shot('hands');
   },
   // What the band says as it fights, read off the screen (migration.json raids.lines).
   // The board shows one line at a time and what a blow did is always the later one, so the

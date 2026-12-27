@@ -95,9 +95,9 @@ const OFF = process.argv.includes('--control-board'), CUT = process.argv.include
   await start(); G.answerRaidDefense('fight');
   had = food(); const seen = []; const ff = G.fieldFight;
   for (const x of band()) x.hp = 50;
-  G.fieldFight = function (vid, mdef, hm) { seen.push(hm.hp); return ff.apply(this, arguments); };
+  G.fieldFight = function (vid, mdef, hm) { seen.push(hm.hp / hm.maxHp); return ff.apply(this, arguments); };
   const p = G.tbFighter('p'); p.fled = true; G.tbEndCheck();
-  T.ok('Haven\'s line meets whoever is left, with the wounds they have', seen.length >= 1 && seen.every(h => h === 50), seen.join());
+  T.ok('Haven\'s line meets whoever is left, with the wounds they have', seen.length >= 1 && seen.every(h => Math.abs(h - 50 / RD.hpMax) < 0.01), seen.join()); // a share: what they wear is told as health there (test-their-things.js)
   T.ok('and it is settled', said.some(t => /You drive them off|The line breaks/.test(t)) && !G.tbfight);
   T.ok('no beast\'s words for people', !said.some(t => /thicket keeps/.test(t)));
 

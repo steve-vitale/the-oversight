@@ -49524,6 +49524,175 @@
      "cmd": "scripts/test-status-tick-death.js"
     }
    ]
+  },
+  {
+   "id": "their-things-spend-the-games-coins",
+   "area": "brain",
+   "why": "A neighbour's things are made with the run's own coins, so looking at them changes what happens next.",
+   "file": "src/js/theirThings.js",
+   "find": "Math.random = this.mulberry32(this._hashStr(",
+   "replace": "Math.random = dice || this.mulberry32(this._hashStr(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-their-things.js"
+    }
+   ]
+  },
+  {
+   "id": "their-things-use-up-names",
+   "area": "brain",
+   "why": "Making a neighbour's things uses up the run's lists of names, stories and traits.",
+   "file": "src/js/theirThings.js",
+   "find": "kept[k] = [Object.prototype.hasOwnProperty.call(this, k), this[k]]; this[k] = undefined;",
+   "replace": "kept[k] = [Object.prototype.hasOwnProperty.call(this, k), this[k]];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-their-things.js"
+    }
+   ]
+  },
+  {
+   "id": "raider-comes-with-nothing",
+   "area": "brain",
+   "why": "On the board a raider strikes with bare hands whatever they carry.",
+   "file": "src/js/raidFight.js",
+   "find": "wbonus: gear.bonus, varmor: gear.armor,",
+   "replace": "wbonus: 0, varmor: 0,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-their-things.js"
+    }
+   ]
+  },
+  {
+   "id": "line-ignores-a-foes-armour",
+   "area": "brain",
+   "why": "In the line fight a raider's armour stops nothing.",
+   "file": "src/js/villageAgency.js",
+   "find": "hard = 1 / (1 - this.armorReduction(gear.armor, 0))",
+   "replace": "hard = 1",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-their-things.js"
+    }
+   ]
+  },
+  {
+   "id": "line-ignores-a-foes-weapon",
+   "area": "brain",
+   "why": "In the line fight a raider's weapon adds nothing.",
+   "file": "src/js/villageAgency.js",
+   "find": "var arm = Math.round((gear.melee + gear.ranged) / 2) + bold * 2",
+   "replace": "var arm = bold * 2",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-their-things.js"
+    }
+   ]
+  },
+  {
+   "id": "dead-raiders-gear-copied",
+   "area": "brain",
+   "why": "What a dead raider had goes home and stays on the body too.",
+   "file": "src/js/theirThings.js",
+   "find": "d.things = { items: [], stashed:",
+   "replace": "d.things = { items: had.slice(), stashed:",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-their-things.js"
+    }
+   ]
+  },
+  {
+   "id": "dead-raiders-gear-lost",
+   "area": "brain",
+   "why": "A raid settles and nobody carries home what the dead had.",
+   "file": "src/js/villageAgency.js",
+   "find": "        if (this.raidDeadThings) this.raidDeadThings(v, foes, fallenFoes);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-their-things.js"
+    }
+   ]
+  },
+  {
+   "id": "raid-seen-by-nobody",
+   "area": "brain",
+   "why": "The card tells how the band is armed when nobody is at Haven to look.",
+   "file": "src/js/theirThings.js",
+   "find": "if (!pr || !(home ||",
+   "replace": "if (!pr || !(true || home ||",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-their-things.js"
+    }
+   ]
+  },
+  {
+   "id": "raid-card-says-nothing-of-arms",
+   "area": "brain",
+   "why": "The card at the treeline does not say how the band is armed.",
+   "file": "src/js/havenLife.js",
+   "find": "kcal or blood.${G.raidSeen ? G.raidSeen(p) : ''}`",
+   "replace": "kcal or blood.`",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-their-things.js"
+    }
+   ]
+  },
+  {
+   "id": "joiner-leaves-their-things",
+   "area": "brain",
+   "why": "Somebody who joins Haven arrives with other things than they owned.",
+   "file": "src/js/theirThings.js",
+   "find": "p.items = own.items.concat(keep(p.items));",
+   "replace": "keep(p.items);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-their-things.js"
+    }
+   ]
+  },
+  {
+   "id": "leaver-arrives-with-nothing",
+   "area": "brain",
+   "why": "One of Haven's who goes to a village arrives without what they had.",
+   "file": "src/js/theirThings.js",
+   "find": "if (last && last.fromHaven && person && person.things &&",
+   "replace": "if (false && person.things &&",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-their-things.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-chests-shut-on-the-board",
+   "area": "brain",
+   "why": "Haven's people walk out to a raid on the board without the gear in their chests.",
+   "file": "src/js/raidFight.js",
+   "find": "if (going.length >= 2) this.havenArmsUp(going);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-their-things.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-chests-shut-in-the-line",
+   "area": "brain",
+   "why": "Haven's line meets a raid without the gear in their chests.",
+   "file": "src/js/villageAgency.js",
+   "find": "if (this.havenArmsUp) this.havenArmsUp(muster);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-their-things.js"
+    }
+   ]
   }
  ]
 }
