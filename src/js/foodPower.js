@@ -356,7 +356,11 @@
       const ab = ((this.data || {}).abilities || []).find(a => a.id === id);
       const native = r === false ? 0 : (((ab || {}).legacyCost || {}).kcal || 0);
       try {
-        if (id === 'field_medicine' && r !== false) {
+        // A refusal after the burn (dowsing on dry ground, a treatment
+        // already used) states only the food it took: nothing became
+        // anything (w10 2026-12-27; it was always told as a success).
+        if (r === false) this.say(`(\u2212${kc} kcal spent.)`);
+        else if (id === 'field_medicine') {
           const healingAfter = this._feastPreHp();
           const restored = Math.max(0, (healingAfter.fighter ?? healingAfter.scholar) - (healingBefore.fighter ?? healingBefore.scholar));
           this.say(`Field Medicine: restored ${restored} HP. (−${kc + native} kcal.)${(s.bloodPriceWound || 0) > 0 ? ' Maximum HP lost to Blood Price recovers 10 per night.' : ''}`);
