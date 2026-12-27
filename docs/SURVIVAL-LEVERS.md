@@ -3084,6 +3084,38 @@ Haven's live food or roof answer, whenever their village knew Haven (16 of
 50 re-asks within 5 days in who-comes-2, 7 the same or the next day). The
 check rerun is in evidence/2026-12-25/who-comes-2-results.
 
+## Three beasts that now do what they say (2026-12-27, w15, agent/w15-fight-faults-join)
+
+Agent decisions on the lead's order (docs/OPEN-QUESTIONS.md). Prepared fights and the paired 16's
+terms: evidence/2026-12-27/beast-items/README.md.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| The Timeslot's slot | sigW5.js tsLightSlot, tsMoveToSlot | a line of text | the squares its blow covers; you are set down there when the page turns, unless you own the venue or were bumped |
+| Being dull to the Timeslot | sigW5.js tsReschedule | bumped to the harmless daytime slot as often as you liked | once; dull again and it goes, nothing won |
+| The Influencer's followers | sigW4.js spawnFan | a number | bodies on the board: 30 health, 5 to 10 a blow, four at most; those still standing sharpen its blow |
+| Favor the followers drain | sigW4.js, alienPlayers.js apAdjustFavor | none | one a round for each, from your fondest fan club |
+| The Audit's bill | sigW4.js sigAuditHook | always 20 health | 500 kcal of the food you carry, or 20 health if you have less |
+| The Audit's tax | sigW4.js auditTaxes | said, never taken | what you did most (your strike, or one ability) at half strength for two rounds |
+| The Strike's demands | sigW4.js meet | one press and it left, for nothing | 2,000 kcal you carry, the tool you hold, or three rounds of standing still, counted |
+| Your own strikes in wave-5 fights | sigW5.js tbDamage | tired, dramatic entrance, the Rerun's messages and owning a venue passed them by | they count |
+
+## Seven fights that did not do what they said (2026-12-26, w15, agent/w15-fight-faults)
+
+Agent decisions on the lead's order (docs/OPEN-QUESTIONS.md). Prepared cases
+only (scripts/godpath/test-beast-faults.js, test-haven-gate-restore.js); **not
+measured over whole runs**: no new runs while the merges are being proved.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| The Breach (counts towards the crises the Table asks for) | game.js startCombat, havenGateRestore, havenLeftBehind | any fight on the ground beside Haven | a fight on Haven's own ground, or a thing that comes to the gate behind you or goes on to the door |
+| How near a one-square beast comes to burst | game.js encWantRange | four squares (the toad three), so the toad, the Drum-Belly and the Callback's ovation burst over empty ground | the burst's own spread |
+| The eel's discharge | game.js tbShockCells | any ground | water and the squares beside it, as its counter says |
+| The Influencer's followers | sigW4.js | a tenth more each on your friends' blows against it | a tenth more each on its own blow |
+| The Eater's growth and its reach into your pack | sigW4.js eaterAte | never | 15 for each 1000 kcal eaten in all; up to 500 kcal of real food a turn when you stand beside it |
+| The Timeslot's Daytime Slot | sigW5.js tsReschedule | a bump cancelled the blow being wound up, and you could strike there for the whole stay | it waits for that one blow; a strike there makes the guide pick the next slot, a round ahead |
+| An attack on a neighbour | corruption.js psychoViolenceTick | said "hurt badly", took nothing | the fight's own wounds, and the words for how it ended |
+
 ## Water runs from what is true (2026-12-26, w12, agent/w12-water)
 
 | Lever | Read in | Before | Now |

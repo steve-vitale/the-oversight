@@ -83,7 +83,10 @@
   function nameOf(m) {
     try {
       const mid = m.mdef ? m.mdef.id : m.monsterId;
-      const n = (G.monsterDisplayName && mid) ? G.monsterDisplayName(mid) : m.name;
+      // What another beast brings along (a follower, an eye-head) is no species
+      // of the codex: it goes by what it was brought as.
+      const listed = mid && (G.data.monsters || []).some(x => x.id === mid);
+      const n = (G.monsterDisplayName && (listed || !m.name)) ? G.monsterDisplayName(mid) : m.name;
       return String(n || m.name || 'it').replace(/\.+$/, '');
     } catch (e) { warn('name', e); return m.name || 'it'; }
   }

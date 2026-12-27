@@ -16153,12 +16153,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const dx = Math.abs(bx - ax), dy = Math.abs(by - ay);
       const sx = ax < bx ? 1 : -1, sy = ay < by ? 1 : -1;
       let err = dx - dy, guard = 0;
+      // A fight's ground can be wider than the map's nine squares.
+      const edge = this.tbfight ? this.tbGridMax() : 8;
       while (!(x0 === bx && y0 === by) && guard++ < 30) {
         const e2 = 2 * err;
         if (e2 > -dy) { err -= dy; x0 += sx; }
         if (e2 < dx) { err += dx; y0 += sy; }
         if (x0 === bx && y0 === by) break;
-        if (x0 < 0 || x0 > 8 || y0 < 0 || y0 > 8) return false;
+        if (x0 < 0 || x0 > edge || y0 < 0 || y0 > edge) return false;
         if (this.sightBlocked(x0, y0)) return false;
       }
       return true;
@@ -32456,6 +32458,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // (pantries fill, people get hurt) — the story waits until you're there
     // to hear it. Defaults true when position is unknown: narration is the
     // long-standing behavior, suppressed only when we KNOW you're away.
+    // Standing on Haven's own ground (playerAtHaven counts the ground beside it).
+    fightInsideHaven() {
+      const v = this.state.village || {};
+      return !!this.map && this.map.px === (v.px ?? 4) && this.map.py === (v.py ?? 4);
+    },
     playerAtHaven() {
       const v = this.state.village || {};
       if (!this.map) return true;
@@ -39774,7 +39781,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // What the breach's card says is read when it opens (breachStillOut):
       // a fight starting here clears what an earlier one left outside.
       if (!tableTrial && this.playerAtHaven && this.playerAtHaven()) this.state.breachOutside = null;
-      try { if (!tableTrial && this.playerAtHaven && this.playerAtHaven() && this.fireCrisis) this.fireCrisis('breach'); } catch (e) {}
+      // Inside is Haven's own ground, not the ground beside it, and a contest
+      // held at home is not a break-in. What only came as far as the gate is
+      // told when it does (havenGateRestore, havenLeftBehind).
+      if (!tableTrial && !this.state.arenaContest && this.fightInsideHaven() && this.fireCrisis) this.fireCrisis('breach');
       this.resetPerFightFlags();
       const s = this.state.scholar;
       this.syncMonsterAlias();
@@ -45372,7 +45382,20 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const who = near.f.kind === 'player' ? 'you' : near.f.name;
       this.say(near.d <= 1 ? `${this.encSubject(m)} has come right up to ${who}.` : `${this.encSubject(m)} comes closer, in no hurry.`);
     },
+    // An electric burst runs through water (the eel): it reaches its own
+    // squares, the water, and the wet edge beside it. Dry ground is out of it,
+    // as its counter says.
+    tbShockCells(f, cells) {
+      const d = this.genDetail(this.map.px, this.map.py), own = new Set(this.fighterTiles(f).map(([x, y]) => x + ',' + y));
+      const water = (x, y) => !!d[y] && d[y][x] === 'water' && !this.tbTerrainAt(x, y);
+      return cells.filter(c => {
+        if (own.has(c.cx + ',' + c.cy)) return true;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (water(c.cx + dx, c.cy + dy)) return true;
+        return false;
+      });
+    },
     tbPatternCells(f, pattern, tx, ty) {
+      if (pattern.burstStyle === 'discharge') return this.tbShockCells(f, this.tbPatternCells(f, { ...pattern, burstStyle: null }, tx, ty));
       if (f.battleSize) {
         const size = this.fighterSize(f);
         if (pattern.type === 'burst' || pattern.type === 'ambush') {
@@ -46968,7 +46991,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // telegraph engine, and the codex gates are all shared.
 
     // Advance-until range per monster: burst monsters close to their blast
-    // (radius + 1) instead of declaring at nothing. Other monsters keep the
+    // (its radius) instead of declaring at nothing. Other monsters keep the
     // generic want — their batches own their tuning.
     encWantRange(m, pat) {
       if (pat.type === 'melee') return pat.reach || 1;
@@ -46977,7 +47000,6 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // spear reach. Bombarding from 3 made them unhittable; the fight is a
       // brawl around the hum, not a siege.
       if (pat.type === 'burst' && this.humiceIs(m)) return 2;
-      if (pat.type === 'burst' && this.toadIs(m)) return (pat.radius || 2) + 1;
       // FOCUS GROUP CLOSE (longsim scale-wall r19 arm 1, 2026-10-14): the
       // lead's Deliberation is a SELF-CENTERED burst (radius 1 — patternCells
       // centers burst on the attacker), but the default want-range for burst
@@ -46991,6 +47013,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // Steve's rule: monsters were sent to fight — the group closes; it
       // never leaves, never disengages. FOCUSGROUP_CLOSE=0 disables (RED).
       if (pat.type === 'burst' && this.focusGroupIs(m) && this.focusGroupCloseOn()) return pat.radius || 1;
+      // A burst spreads from the beast's own square, so it comes in until the
+      // spread can reach you. From further off it burst over empty ground for
+      // the whole fight (the toad one square short, the Drum-Belly three).
+      // Wide beasts keep their own distance here.
+      if (pat.type === 'burst' && (this.fighterSize(m) || 1) < 2) return pat.radius || 1;
       return 4;
     },
     // FOCUS-GROUP CLOSE gate (longsim scale-wall r19 arm 1, 2026-10-14):
@@ -51861,7 +51888,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         return true;
       }
       const monstersFighting = f.fighters.filter(x => x.kind === 'monster' && x.alive && !x.fled);
-      const monstersAlive = f.fighters.some(x => x.kind === 'monster' && x.alive);
+      // The Influencer's followers walking off is no escape of its own: it is won or lost by the one they film.
+      const monstersAlive = f.fighters.some(x => x.kind === 'monster' && x.alive && !x.fanOf);
       // BELLTOAD CHORUS CONTINUES (Steve 2026-10-05): even if you kill them all,
       // more answer the call. The fight doesn't end while the chorus is incoming.
       if (!monstersFighting.length && this._pendingPack && this._pendingPack.count > 0) {
@@ -52541,6 +52569,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       this.state.breachOutside = { id: o.id, tx: o.tx, ty: o.ty };
       try { this.touchTileScene(o.tx, o.ty); } catch (e) { console.warn('[haven] gate scene', e); }
       this.syncMonsterAlias();
+      if (this.fireCrisis) this.fireCrisis('breach', { gate: true });
       try { this.tele('haven_gate_restore', { id: o.id, hp: o.hp, tx: o.tx, ty: o.ty, atHaven: !!fo.atHaven }); } catch (e) { console.warn('[haven] gate tele', e); }
       return { tx: o.tx, ty: o.ty, hp: o.hp };
     },
@@ -52621,6 +52650,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.say('It holds the treeline. It will eat from the stores every night until it is driven off.');
         news.push('It holds the treeline and will eat from the stores every night until it is driven off.');
       }
+      if (this.fireCrisis) this.fireCrisis('breach', { gate: true });
       try { this.tele('haven_left_behind', { id: o.id, door: true, met: !!who, outcome: out || null, lingering: still }); } catch (e) { console.warn('[haven] tele', e); }
       return { door: true, who, outcome: out || null, lingering: still };
     },
@@ -52835,7 +52865,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // pieces it dies in). Pack monsters are separate creatures.
       const _kills = [];
       if (result === 'won' || result === 'routed') {
-        const _dead = f.fighters.filter(x => x.kind === 'monster' && !x.alive && x.mdef);
+        const _dead = f.fighters.filter(x => x.kind === 'monster' && !x.alive && x.mdef && !x.fanOf);
         const _seenBodies = new Set();
         for (const _m of _dead) {
           const _bk = this.tbSnakeLineageKey(_m);

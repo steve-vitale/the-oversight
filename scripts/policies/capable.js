@@ -867,6 +867,8 @@ function capableFight(Game, ctx) {
   if (st.hpEnd != null && st.hpEnd - (p.hp || 0) > (st.maxBlow || 0)) st.maxBlow = st.hpEnd - (p.hp || 0);
   const mons = liveMons(f);
   if (!mons.length) return withEnv(() => C.competent.fight(Game, ctx));
+  // The Strike is counting your still rounds, and the card says so: keep them.
+  if (mons.some(m => m.sigStrike && m.sigStrike.still) && Game.tbPlayerWait() !== false) return true;
   // 1. real flee (an escape ability gets one try first)
   let flee = false;
   try { flee = shouldFlee(Game, ctx, st, f, p, mons); } catch (e) { note(ctx, 'shouldFlee: ' + e.message); }
