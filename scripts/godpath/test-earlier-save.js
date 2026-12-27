@@ -86,6 +86,8 @@ const first = { // what happened before the app was closed
     ok(G.save() === true, 'a damaged save on disk never stops the next one');
     ok(JSON.parse(blobs.get(COPY + k)).scholar.day === 6, 'damaged bytes never replace the good copy');
     ok([...blobs].some(([a, b]) => a.startsWith(ASIDE) && b === 'x'.repeat(50)), 'the damaged bytes are set aside before they are written over');
+    const half = JSON.parse(blobs.get(k)); delete half.village; blobs.set(k, JSON.stringify(half)); G.state.scholar.day = 9;
+    ok(G.save() === true && JSON.parse(blobs.get(COPY + k)).scholar.day === 6 && JSON.parse(blobs.get(k)).scholar.day === 9, 'nor does a save with a part missing');
     ok(G.takeQuarantineNotice() === null, 'nothing was lost, so nothing is announced');
   },
   async otherTab() {

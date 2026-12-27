@@ -19118,6 +19118,71 @@
    ]
   },
   {
+   "id": "copy-fail-fails-the-save",
+   "area": "conversation",
+   "why": "a broken larger store makes save() say the save failed",
+   "file": "src/js/engine/state.js",
+   "find": "      keepEarlierCopy(key, raw, was);\n      return true;",
+   "replace": "      keepEarlierCopy(key, raw, was);\n      return !_copyFail.last;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-far-copy.js"
+    }
+   ]
+  },
+  {
+   "id": "copy-fail-uncounted",
+   "area": "conversation",
+   "why": "a copy that failed is not counted",
+   "file": "src/js/engine/state.js",
+   "find": "    _copyFail[kind]++;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-far-copy.js"
+    }
+   ]
+  },
+  {
+   "id": "copy-fail-silent",
+   "area": "conversation",
+   "why": "a copy that failed is not warned of",
+   "file": "src/js/engine/state.js",
+   "find": "    if (gp && gp.warn) gp.warn(say, e); // once each\n",
+   "replace": "    if (gp) return;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-far-copy.js"
+    }
+   ]
+  },
+  {
+   "id": "copy-fail-no-tombstone",
+   "area": "conversation",
+   "why": "without farCopy.js an ended run is not marked dead",
+   "file": "src/js/engine/state.js",
+   "find": "    far('forget', copy.slice(COPY_PREFIX.length));",
+   "replace": "    S().farCopy.forget(copy.slice(COPY_PREFIX.length));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-far-copy.js"
+    }
+   ]
+  },
+  {
+   "id": "copy-fail-nothing-kept",
+   "area": "conversation",
+   "why": "a broken larger store leaves the run with no copy",
+   "file": "src/js/engine/state.js",
+   "find": "      if (!trying) near();\n",
+   "replace": "      if (!trying && S().farCopy) near();\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-far-copy.js"
+    }
+   ]
+  },
+  {
    "id": "instruments-goals-fed-arm-flat-floor",
    "area": "instruments",
    "proves": "food-limits",
@@ -30101,8 +30166,8 @@
    "area": "saves",
    "why": "the save before the last one is kept",
    "file": "src/js/engine/state.js",
-   "find": "const near = () => { try { localStorage.setItem(copyKey(key), raw); }",
-   "replace": "const near = () => { try { }",
+   "find": "const near = () => { try { localStorage.setItem(copyKey(key), raw); return true; }",
+   "replace": "const near = () => { try { return true; }",
    "checks": [
     {
      "cmd": "scripts/godpath/test-earlier-save.js"
@@ -30205,8 +30270,8 @@
    "area": "saves",
    "why": "a save that cannot fit at all puts the copy back",
    "file": "src/js/engine/state.js",
-   "find": "      try { localStorage.setItem(c, held); } catch (e) { warnCopy('an earlier",
-   "replace": "      try { } catch (e) { warnCopy('an earlier",
+   "find": "      try { localStorage.setItem(c, held); } catch (e) { copyFailed('failed', 'an earlier",
+   "replace": "      try { } catch (e) { copyFailed('failed', 'an earlier",
    "checks": [
     {
      "cmd": "scripts/godpath/test-earlier-save.js"
@@ -40748,8 +40813,8 @@
    "area": "saves",
    "why": "the ticket replaces the near copy only after the far one is stored whole",
    "file": "src/js/engine/state.js",
-   "find": "    const trying = S().farCopy.keep(",
-   "replace": "    localStorage.setItem(copyKey(key), JSON.stringify({ far })); const trying = S().farCopy.keep(",
+   "find": "      const trying = far('keep',",
+   "replace": "      localStorage.setItem(copyKey(key), JSON.stringify({ far: ticket })); const trying = far('keep',",
    "checks": [
     {
      "cmd": "scripts/godpath/test-far-copy.js"
@@ -40761,8 +40826,8 @@
    "area": "saves",
    "why": "a store that refuses costs nothing: the copy is kept as before",
    "file": "src/js/engine/state.js",
-   "find": "      if (!kept) return near();",
-   "replace": "      if (!kept) return;",
+   "find": "      if (!kept) { if (near()) copyFailed('fellBack',",
+   "replace": "      if (!kept) { if (0) copyFailed('fellBack',",
    "checks": [
     {
      "cmd": "scripts/godpath/test-far-copy.js"
@@ -40787,7 +40852,7 @@
    "area": "saves",
    "why": "the end of a run removes its far copy",
    "file": "src/js/engine/state.js",
-   "find": "    S().farCopy.forget(copy.slice(COPY_PREFIX.length));\n",
+   "find": "    far('forget', copy.slice(COPY_PREFIX.length));\n",
    "replace": "",
    "checks": [
     {
@@ -40813,8 +40878,8 @@
    "area": "saves",
    "why": "the far store is read only when the save cannot be",
    "file": "src/js/engine/state.js",
-   "find": "isDamaged(glance(key, localStorage.getItem(key))) && S()",
-   "replace": "S()",
+   "find": "isDamaged(glance(key, localStorage.getItem(key))) && far('held'",
+   "replace": "far('held'",
    "checks": [
     {
      "cmd": "scripts/godpath/test-far-copy.js"
