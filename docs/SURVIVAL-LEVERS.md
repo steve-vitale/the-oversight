@@ -1,5 +1,18 @@
 # Survival levers and investigation register
 
+## A spear counts for whoever holds it (2026-12-27, w15, agent/w15-spear-counts) [needs-eyes]
+
+The lead's order. With no real bow carried a spear takes the ranged slot, and
+the reader looked in the melee slot alone. Proved by
+`scripts/godpath/test-spear-counts.js` (quick), the mutants
+`spear-strikes-as-bare-hands` and `bow-strikes-up-close`, and the spear-counts
+scene at 390x736 and 390x844. Its 16 is in evidence/2026-12-27/spear-counts.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| What a spear alone adds for one of Haven's, or for someone who turned on it | equipment.js weaponBonusOf | nothing: they struck as with bare hands | its own bonus (15 to 30), half of it on each blow on the board; also in hunts, contests, and what they think of their own strength |
+| A bow up close | equipment.js weaponBonusOf | nothing | nothing |
+
 ## Calm goes by the animal's state, on the hunt (2026-12-27, w12, agent/w12-calm-animals) [needs-eyes]
 
 The lead's order from w15's find: Calm reached no animal (every beast on a
