@@ -33,7 +33,7 @@
 //   - magicHeal(who, hp, {hands}) -> healing after their gifts; with hands (laid on another's wound) the use burns food, and too hungry leaves hp as it was
 //   - giftUsePrice(who, target) -> kcal one use of their unpriced gifts for that work burns; giftCanUse(who, target) -> have they the food for it
 //   - magicLoad(who, load) -> how much a person brings home in one trip
-//   - magicHearthTold() -> the hearth's saving, on record and now and then felt
+//   - magicHearthTold(h, logs) -> the hearth's saving on a night it burned: on record, a lesson for whoever tended it, now and then felt; fireTaught(burn) -> the same lesson from the bearer's own fires
 //   - magicHearth() -> {vid, mult}: the best fire-tender at Haven, and the part of the wood the hearth then burns
 // consumes:
 //   - Game.data.abilities, Game.data.synergies, Game.data.plants
@@ -640,12 +640,17 @@
     // ---------- the road ----------
     magicLoad(who, load) { return load / Math.max(0.1, this.magicTarget(who, 'carry.weight_mult', 1)); },
     // ---------- the hearth ----------
-    magicHearthTold() {
-      const h = this.magicHearth();
-      if (!h.vid) return;
+    // Told once the night's fire has burned: logs is what it took. A cold
+    // hearth saved nobody any wood, and teaches nothing.
+    magicHearthTold(h, logs) {
+      if (!h || !h.vid || !(logs > 0)) return;
       this.magicDid(h.vid, 'fire.heat', { wood: Math.round(100 * (1 - h.mult)) });
+      this.giftWorked(h.vid, 'fire', [['fire.heat', 0]]);
       this.skillFelt('magic_fire', `${nameOf(this, h.vid)} banked the hearth last night with their bare hands. It is still going this morning, and the woodpile has hardly moved.`);
     },
+    // fireTaught(burn): the bearer's own fire, lit or fed, and how long its
+    // fuel would have lasted anybody else. A day's fires are one lesson.
+    fireTaught(burn) { this.giftWorked('player', 'fire', [['fire.heat', 0, x => Math.round(burn * (1 + 0.25 * x))]]); },
     // fire.heat: each point is a quarter more burn from the same wood
     // (game.js, the player's own fires).
     magicHearth() {

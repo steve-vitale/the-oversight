@@ -248,14 +248,16 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   G.objReturnEffect(b, 'water');
   const carried = (v.water.clean || 0) + (v.water.dirty || 0);
   ok('a water run carries what one person carries (the haul kit, by their competence)', carryL > 0 && carried === Math.min(carryL, roomL), carried + ' of ' + carryL + ' (room ' + roomL + ')');
-  // 6b. A water run is an errand: a part of the day for each tile out.
+  // 6b. A water run is an errand: a part of the day for each tile out, each
+  // way (design change, w12 2026-12-26, the lead's water spec: the walk there
+  // and back; it was a part for each tile out).
   {
     const sp = G.vbrainScorePick; G.vbrainScorePick = (vid, cands) => cands.find(x => x.kind === 'WATER') || null;
     v.water = { clean: 0, dirty: 0 };
     G.npcSetNode(b, v.px ?? 4, v.py ?? 4);
     const ow = G.objPick(b, v.px ?? 4, v.py ?? 4);
     G.vbrainScorePick = sp;
-    ok('a water run takes a part for each tile out', ow.kind === 'WATER' && ow.partsLeft === Math.max(1, ow.tightness), JSON.stringify({ kind: ow.kind, parts: ow.partsLeft, dist: ow.tightness }));
+    ok('a water run takes a part for each tile out and each back', ow.kind === 'WATER' && ow.partsLeft === 2 * Math.max(1, ow.tightness), JSON.stringify({ kind: ow.kind, parts: ow.partsLeft, dist: ow.tightness }));
   }
   v.water = { clean: G.waterCapL() - 3, dirty: 0 };
   G.objReturnEffect(b, 'water');

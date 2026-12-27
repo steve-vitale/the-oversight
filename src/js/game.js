@@ -7391,10 +7391,23 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         try { const p = this.getPerson(vid); if (p) this.grantFoodXpCredit(p, 'butcher', 1); } catch (eP) { console.warn('[hunt] practice', eP); }
       }
       if (ids.length) { try { const m = this.stashState().materials; m.hide = (m.hide || 0) + 1; } catch (eH) { console.warn('[hunt] hide', eH); } }
+      return this.huntWoundHome(vid, got);
+    },
+    // huntWoundHome(vid, got) -> health they lost: a hunt goes wrong by what
+    // they closed with (huntDutyWound), a hunt they chose or one you asked
+    // for (w9 2026-12-26: a hunt people chose for themselves never wounded
+    // them, whatever they met). The wound goes through hurtVillager, so worn
+    // gear can turn it; the return is what they actually lost, for the words.
+    huntWoundHome(vid, got) {
+      const ids = (got && got.ids) || [];
       const temp = ((this.vpOf && this.vpOf(vid)) || {}).personality;
       const dmg = Math.max(0, ...((got && got.faced) || []).map(aid => this.huntDutyWound({ faced: aid, kcal: ids.includes(aid) ? 1 : 0, gear: got.gear }, this.villagerCompetence(vid, 'hunt'), (temp && temp.temperament) || 'steady')));
-      if (dmg > 0) this.hurtVillager(vid, dmg, 'hunting');
-      return dmg;
+      if (!(dmg > 0)) return 0;
+      const v = this.state.village || {}, h0 = v.health || {}, was = h0[vid] !== undefined ? h0[vid] : 100;
+      this.hurtVillager(vid, dmg, 'hunting');
+      const h1 = v.health || {}, alive = (v.roster || []).includes(vid);
+      const now = h1[vid] !== undefined ? h1[vid] : (alive ? was : 0);
+      return Math.max(0, was - now);
     },
     // huntRiskRead(vid) -> {hp, words} | null: what an asked hunt could cost
     // this person, for the card where you ask, before you do. The causes of
@@ -7761,6 +7774,27 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           a.task = _alt;
           return this.resolveOneAssignment(vid, a);
         }
+        // WATER THEY KNOW (w12 2026-12-26, the lead: "An assigned hauler also
+        // needs water they know within reach"): the run walks to the nearest
+        // water they know, or searches for some (havenWork.js assignWaterRun);
+        // water comes home only from water ground they stood on.
+        const _run = this.assignWaterRun ? this.assignWaterRun(vid) : { found: true, how: 'known' };
+        if (_run.how === 'out') {
+          const _days = _run.parts >= 4 ? `about ${this.pluralize(Math.round(_run.parts / 4), 'day')}` : 'by dark';
+          this.say(`💧 ${first} sets out on the long walk to the ${_run.terrain} they know, past the edge of the land around Haven. Back ${_days}.`);
+          this.remember(vid, 'task', 'water (assigned, the long walk)');
+          return;
+        }
+        if (_run.how === 'away') return;
+        if (!_run.found) {
+          v.waterRunsDry = (v.waterRunsDry || 0) + 1;
+          this.say(_run.how === 'dry'
+            ? `💧 ${first} is back with no water. Where they knew of water there was only dry ground.`
+            : `💧 ${first} is back with no water. They looked, and found none in reach.`);
+          try { if (this.tele) this.tele('water_run_dry', { vid, how: _run.how, asked: true }); } catch (eT) { console.warn('[haul] water tele', eT); }
+          this.remember(vid, 'task', 'water (assigned, none found)');
+          return;
+        }
         // ONE CARRY (havenWork.js, Steve 2026-12-17): what this person can
         // carry in what Haven has (buckets, yoke, cart), by their body and
         // skill, in what the season leaves in the creek. No roll.
@@ -7778,7 +7812,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // A full cistern pours nothing in: the water goes to the cook pot
         // and the wash tubs, and the line says so (2026-12-18).
         this.say(added >= liters
-          ? `💧 ${first} returns with ${liters}L of creek water. Risky until the hearth boils it.`
+          ? `💧 ${first} returns with ${liters}L of ${_run.how === 'search' ? 'water they found looking, and now know where it is' : 'creek water'}. Risky until the hearth boils it.`
           : added <= 0
             ? `💧 ${first} returns with ${liters}L, but the cistern is full: none goes in, and it goes to the cook pot and the wash tubs.`
             : `💧 ${first} returns with ${liters}L, but the cistern only holds ${added}L more; the rest goes to the cook pot and the wash tubs.`);
@@ -9701,6 +9735,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (this.state.scholar.lastHavenDay == null) this.state.scholar.lastHavenDay = this.state.scholar.day || 1;
       this.dayPart = 0; this.ap = 1;
       this.state.scholar.dayTicks = 0; this.state.scholar.actionClock = 0; // action clock: fresh budget
+      // Haven's people know where they drink (villager-brain.js, once a run)
+      try { if (this.vbrainFoundersKnowWater) this.vbrainFoundersKnowWater(); } catch (eFW) { console.warn('[depart] founders water', eFW); }
       const first = this.data.villagers.find(x => x.id === this.villagerId).name.split(' ')[0];
       this.say(`You tell the others you're heading out. Someone nods. "Come back before dark."`);
       this.say(`— DAY 1 DAWN — ${DAY_PART_HINT.dawn}`);
@@ -10876,7 +10912,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             // mid-fight reload, and the fight then "won" itself). Reattach by
             // identity instead: villagers by roster, alien players by persona.
             // A hostile whose person is gone from the world IS a ghost.
-            if (ft.kind === 'hostile' && fs.key !== 'p') {
+            if ((ft.kind === 'hostile' || ft.kind === 'kneeling') && fs.key !== 'p') {
               let personGone = false;
               try {
                 if (ft.alienPid) {
@@ -11009,7 +11045,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // trust, unsolved murders) instead of silently no-op'ing.
           if (tbS.betrayal) {
             try {
-              const _bf = fighters.find(x => x.kind === 'hostile');
+              const _bf = fighters.find(x => x.kind === 'hostile' || x.kind === 'kneeling');
               const _vill = fighters.filter(x => x.kind === 'villager' && x.alive && x.villagerId).map(x => x.villagerId);
               this._lastBetrayal = {
                 betrayer: tbS.betrayer || (_bf && _bf.villagerId) || null,
@@ -16784,6 +16820,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const heat = this.modTarget('fire.heat', 0);
         const burn0 = Math.round(fuel.burn * (1 + 0.25 * heat));
         const till = this._absTick() + burn0;
+        this.fireTaught(fuel.burn);
         // burn0 (survivalist loop 2026-10-09): the fire's initial fuel. The
         // old push omitted it, so consumeCookFire's burn0 filter silently
         // skipped every outdoor fire — cooking outdoors burned no fuel and
@@ -16843,6 +16880,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // said neither. Name both.
       const feedAdded = Math.round(fuel.burn * (1 + 0.25 * this.modTarget('fire.heat', 0)));
       if (f) f.till += feedAdded;
+      this.fireTaught(fuel.burn);
       this.tickAction(8);
       const feedNote = `(+${this.pluralize(feedAdded, 'tick')} of flame, 8 ticks of tending.)`;
       this.say(fuel.kind === 'wood'
@@ -19060,8 +19098,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
                 this.noteFoodWork(rid, _fCatch.role || 'gather', kcal);
               }
               try { if (_wfOn && _fCatch && this.noteFoodReturn) this.noteFoodReturn(rid, _fCatch.role || 'gather', _fCatch.worth != null ? _fCatch.worth : _fBase, Math.min(partsAway, away.duration || partsAway)); } catch (eR) { console.warn('[workFood] return', eR); }
-              if (away.askedHunt && _fCatch && _fCatch.role === 'hunt') {
-                const hurtBy = this.askedHuntHome(rid, _fCatch);
+              // A hunt of their own can hurt them as an asked one does (huntWoundHome).
+              if (_fCatch && _fCatch.role === 'hunt') {
+                const hurtBy = away.askedHunt ? this.askedHuntHome(rid, _fCatch) : this.huntWoundHome(rid, _fCatch);
                 if (hurtBy > 0) this.say(`🏹 ${first} got hurt on the hunt (-${hurtBy} health). The wild charges interest.`);
               }
               // A hunt taken on as a duty brings the hide and the practice home
@@ -19144,7 +19183,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               // (r22: 'haul' was missing — the entire HAUL return branch in
               // objReturnEffect, including the HAUL-UNREVEALED pantry deposit,
               // was dead code; completed carcass hauls never landed.)
-              try { this.objReturnEffect(rid, away.purpose); } catch (e) {}
+              try { this.objReturnEffect(rid, away.purpose, away); } catch (e) {}
             }
             // water a dowser felt on the way (an expedition's is told from its own record)
             if (away.purpose !== 'expedition' && !hurtReturn) { try { this.dowserHome(rid, away, this.map.px === hx && this.map.py === hy); } catch (e) { console.warn('[objectives] dowser home', e); } }
@@ -32112,6 +32151,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // crossing — the part structure derives from the unified tick clock now,
     // not from big actions calling this directly.
     advancePart() {
+      // a run started by another path than depart (once; old saves are marked)
+      try { if (this.vbrainFoundersKnowWater) this.vbrainFoundersKnowWater(); } catch (eFW) { console.warn('[part] founders water', eFW); }
       this.checkVillageProximity();
       if (this.over) return this.status();
       // TALK REQUESTS ROT: an unanswered "can we talk?" doesn't wait forever.
@@ -32200,6 +32241,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // fire, the day's killers tell their tales — the report the naming
       // debate waits on. Defensive: a tale bug never breaks the night.
       if (this.dayPart === 3) { try { this.killerTaleBeat(); } catch (e) {} }
+      // HAVEN KNOWS WHERE IT DRINKS (w12 2026-12-26): at the night's hearth,
+      // water anyone there stood on is told to all there (villager-brain.js).
+      if (this.dayPart === 3) { try { if (this.vbrainHallWater) this.vbrainHallWater(); } catch (eHW) { console.warn('[hall] water', eHW); } }
       if (this.dayPart === 3) {
         try {
           const v = this.state.village;
@@ -36920,10 +36964,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       } catch (e) { console.warn('[ability] gut record', e); }
       // Iron Stomach learns from the meal it saved them from: this dose, whole,
       // would have made them sick.
-      const iron = gutResist < 1 && this.npcHasAbility(vid, 'iron_stomach') && !this.npcHasAbility(vid, 'purify');
-      let ironSaved = false;
+      // Purify learns the same way. Each gift is asked what the meal would
+      // have done with that one left out.
+      const guts = [], _half = this.npcHasAbility(vid, 'purify') ? 0.5 : 1;
+      if (_half < 1) guts.push({ id: 'purify', without: gutResist / _half });
+      if (gutResist < _half && this.npcHasAbility(vid, 'iron_stomach')) guts.push({ id: 'iron_stomach', without: _half });
       const dosed = (route, dose) => {
-        if (iron) { const had = this.bodyLoad(vid, route).load; if (had + dose >= 1 - 1e-9 && had + dose * gutResist < 1 - 1e-9) ironSaved = true; }
+        if (guts.length) {
+          const had = this.bodyLoad(vid, route).load;
+          if (had + dose * gutResist < 1 - 1e-9) for (const g of guts) if (had + dose * g.without >= 1 - 1e-9) g.saved = true;
+        }
         return this.exposeBody(vid, route, dose * gutResist);
       };
       for (const m of (exposure.monster || [])) {
@@ -36959,7 +37009,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (exposure.spoiled && this.exposeBody(vid, 'gut', (exposure.spoiledFlesh || 0) > 0 ? 1.0 : 0.5))
         return sicken('spoiled gut', 3 + Math.floor(Math.random() * 3), 2,
           `🤢 ${nm} ate the spoiled stores. It was that or starve — now it's both.`, 'ate spoiled food, starving');
-      if (ironSaved && this.giftTaught) this.giftTaught(vid, 'iron_stomach', 'meal', 'guard');
+      for (const g of guts) if (g.saved && this.giftTaught) this.giftTaught(vid, g.id, 'meal', 'guard');
       return 0;
     },
 
@@ -39418,7 +39468,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     tbPlaceHumans(fighters, gmax) {
       gmax = gmax ?? this.tbGridMax();
       const detail = this.genDetail(this.map.px, this.map.py), taken = new Set(), people = new Set();
-      const human = f => f.kind === 'villager' || f.kind === 'ally' || (f.kind === 'hostile' && !f.alienPid);
+      const human = f => f.kind === 'villager' || f.kind === 'ally' || f.kind === 'kneeling' || (f.kind === 'hostile' && !f.alienPid);
       for (const f of fighters) if (!human(f) && f.alive && !f.fled) {
         for (const [x,y] of this.fighterTiles(f)) taken.add(x + ',' + y);
       }
@@ -39447,7 +39497,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (this.titanSyncAllyHealth) this.titanSyncAllyHealth(f);
         return;
       }
-      if (!(f.kind === 'villager' || f.kind === 'hostile' || (f.kind === 'ally' && f.villageId === 'haven'))) return;
+      if (!(f.kind === 'villager' || f.kind === 'hostile' || f.kind === 'kneeling' || (f.kind === 'ally' && f.villageId === 'haven'))) return;
       if (f.villagerId === this.villagerId || this.vpOf(f.villagerId).id !== f.villagerId || !Number.isFinite(f.hp)) return;
       const v = this.state.village;
       v.health = v.health || {}; v.health[f.villagerId] = Math.max(0,f.hp);
@@ -43067,7 +43117,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       return true;
     },
     // tbSpared: a wound that would have killed, stopped by somebody on the
-    // other side of the fight. That is where it ends, as any yield does: the
+    // other side of the fight. For the one it happens to, that is the end of it: the
     // one who came at you stays down, unless they are bold; or it was they who
     // knelt, and they are done. The same whoever's hands and whoever's blood.
     tbSpared(by, t) {
@@ -43075,9 +43125,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!this.tbfight || this.tbfight.over || theirs(by) === theirs(t)) return false;
       const h = theirs(t) ? t : by, whose = by.kind === 'player' ? 'your' : `${by.name}'s`;
       if (h === t && this.npcTemper && this.npcTemper(t.villagerId) === 'bold') { this.say(`${t.name} shoves ${by.kind === 'player' ? 'you' : by.name} off. "Don't."`); return false; }
-      h._yielded = h.yielded = true;
-      this.say(h === t ? `${t.name} looks at ${whose} hands, and stays down.` : `${h.name} does not pick the weapon up again.`);
-      this.tbEnd('betrayal_yielded');
+      this.tbKneel(h, h === t ? `${t.name} looks at ${whose} hands, and stays down.` : `${h.name} does not pick the weapon up again.`);
       return true;
     },
     // bleedOf: null, or what a bleeding body still has coming: {left, ends, cuts};
@@ -43809,7 +43857,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // KILLING A PERSON: the text depends on who they were and why.
       // Self-defense, a monster in human skin, an innocent — different deaths.
       const vDarkK = this.npcDark(t.villagerId);
-      const selfDefK = (this.tbfight || {}).aggressor === 'npc';
+      const selfDefK = (this.tbfight || {}).aggressor === 'npc' && !t.yielded;
       let kl;
       if (selfDefK) {
         kl = [
@@ -44321,7 +44369,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // block — state the post-modifier absorbed number, not the raw input.
       // ALLIES (2026-10-13): titan-outfitted forces carry real varmor —
       // "what it bought is real" — so kind 'ally' absorbs here too.
-      if ((t.kind === 'villager' || t.kind === 'ally' || (t.kind === 'hostile' && t.villagerId && !t.alienPid)) && (t.varmor || 0) > 0 && !bypassArmor) {
+      if ((t.kind === 'villager' || t.kind === 'ally' || t.kind === 'kneeling' || (t.kind === 'hostile' && t.villagerId && !t.alienPid)) && (t.varmor || 0) > 0 && !bypassArmor) {
         const prot = t.varmor;
         // ARMOR (Steve 2026-10-09; retuned sim-survivaltime-b 2026-11-06):
         // same diminishing-returns curve as the player block, via the
@@ -44531,6 +44579,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
       } catch (e) {}
       t.hp -= final;
+      // Who hurt a person who came at you, and how much, as far as they know it
+      // (party.js tbWhomTheyGoFor): a blow whose striker they saw. Not a trap, nor
+      // a wound taking its toll, nor a stone out of the trees, nor one while blind.
+      if (t.kind === 'hostile' && t.villagerId && !t.alienPid && final > 0 && !(opts && opts.indirect) && !(t.blind > 0)) {
+        const by = this.tbFighter(sourceKey || (sourceLabel === 'you' ? 'p' : null));
+        if (by && by !== t && this.canSee(t.mx, t.my, by.mx, by.my)) (t._hurt = t._hurt || {})[by.key] = (t._hurt[by.key] || 0) + final;
+      }
       // SCAR TISSUE (ability-gaps 2026-10-14): once per fight, when the player
       // would drop below 25% HP, the scars remember and hold them at 25%.
       if (t.kind === 'player' && final > 0) {
@@ -44580,7 +44635,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           try { this.combatWitnessReact('hurt'); } catch (e) {}
         }
       }
-      const tIsHuman = t.kind === 'hostile';
+      const tIsHuman = t.kind === 'hostile' || t.kind === 'kneeling';
       if (tIsHuman) {
         // HUMAN DAMAGE: not numbers. What it looks like to hurt a person.
         if (sourceLabel === 'you') {
@@ -44699,7 +44754,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // (tbPersonOf), is the killer registerDeath pays (tracks.js harvestKill).
         const _byPerson = this.tbPersonOf ? this.tbPersonOf(sourceKey, sourceLabel) : null;
         if (this.tbPersonFalls(t, { byPerson: _byPerson })) { /* yours or an ally: the one route */ }
-        else if (t.kind === 'hostile') this.tbHostileFalls(t, _byPerson);
+        else if (t.kind === 'hostile' || t.kind === 'kneeling') this.tbHostileFalls(t, _byPerson);
         else {
           // STRIKEFALL (sim-strikefall-a 2026-11-13, finding #2303): the
           // player strike composes its "You STRIKE for N" line AFTER
@@ -48158,7 +48213,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // it threw on every one, and they stood there for the whole fight.
     tbTakeTurn(c) {
       if (c.kind === 'villager' || c.kind === 'ally') return this.tbVillagerTurn(c);
-      if (c.kind === 'hostile' && !c.alienPid) return this.tbHostileTurn(c);
+      if ((c.kind === 'hostile' && !c.alienPid) || c.kind === 'kneeling') return this.tbHostileTurn(c);
       const GP = S.Godpath;
       if (GP) GP.feudStirs(this, c);
       const hushed = (c._hushed || 0) > 0; // Freeze Tag, deep: no wind-up this turn
