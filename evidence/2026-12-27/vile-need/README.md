@@ -104,3 +104,18 @@ Six runs differ, and every one had a press in it. Each runs the same as OFF unti
 
 1. **grave_robber's gate.** `_graveRobberCorpse` (the precheck and the action) should ask for a body with something left to take, so the button is disabled with a reason instead of charging 20 minutes for a refusal. The bot rule would then stop on its own.
 2. **The observer missed the bots' own counters.** vnobs.js read `ctx.vileNeed` and the play-loop's `plSkill_*` counters from the ctx it passed to runDays, and found none in any run. Why was not traced. Presses were counted at the useAbility wrap instead, so the tables are unaffected.
+
+## Follow-ups answered (agent/w10-grave-gate, 2026-12-27)
+
+- **The missing bot counters.** sim-harness runDays makes its own ctx and
+  does not use `opts.ctx`, so the ctx vnobs.js passed in stayed empty. The
+  bots counted into the harness's ctx all along. vnobs.js also called runDays
+  in 10-day chunks: each chunk made a fresh ctx and ran the policy's setup
+  again, so bot memory held in ctx reset every 10 days. Both arms ran the same
+  way, so the arms stay comparable, but they are not the bots as one runDays
+  would run them. Observers now read the harness ctx with `lib.tapCtx`
+  (scripts/godpath/test-press-counts.js). The press counts above came from the
+  observer's own wrap of useAbility, so they stand.
+- **The grave_robber gate.** Fixed: a stripped body, or one whose first
+  thing the pack can't take, is not offered and not charged for
+  (scripts/godpath/test-grave-gate.js, scene a-rob-stripped).

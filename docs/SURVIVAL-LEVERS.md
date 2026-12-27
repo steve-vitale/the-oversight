@@ -3182,3 +3182,13 @@ bonus measured 0 HP, but in a fight it marked a feasted combat use).
 Agent changes on the lead's calls (census follow-up 1; refusals honest),
 not Steve's words. Measured together on fresh seeds 93001-93016
 (evidence/2026-12-27/ability-fired-panel).
+## Rob the Dead is not offered on a stripped body (2026-12-27, w10, agent/w10-grave-gate)
+
+| Lever | Where | Was | Now |
+|---|---|---|---|
+| Rob the Dead's gate | abilityActions.js _graveRobberReach (precheck grave_robber.rob_grave) | any unburied body in reach passed; on a stripped body, or one whose first thing the pack can't take, the 20 minutes were paid and lootCorpse then refused | only a body with something left whose first thing fits the pack; otherwise the button is off and says why, and a press charges nothing |
+
+Time is survival-affecting. An agent decision on the lead's call, not Steve's
+words. Not panel-measured: no default bot presses Rob the Dead (only the
+VILENEED arm, off by default; oracle-v2 blacklists it), so default panels cannot move;
+the vile-need panel (92601-92616) saw 97 refusals that each cost 20 minutes.
