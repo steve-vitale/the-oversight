@@ -41995,6 +41995,19 @@
      "cmd": "scripts/test-encounter-blows.js"
     }
    ]
+  },
+  {
+   "id": "deed-heal-unset-unseen",
+   "why": "w9 2026-12-26 a deed heal from no health entry would go unseen, and the fight's wound would be refused as stale",
+   "file": "src/js/fieldFights.js",
+   "area": "combat",
+   "find": "          if (_hBefore === undefined) _hBefore = vHpStart;\r\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unset-health-settlement.js"
+    }
+   ]
   }
  ]
 }
