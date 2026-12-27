@@ -9223,10 +9223,10 @@
   {
    "id": "work-food-water-half-day",
    "area": "food",
-   "why": "a water run takes a drawn half-day again",
+   "why": "a water run takes a drawn half-day again, not its walk there and back (a part a ring each way; objWaterRun)",
    "file": "src/js/villager-objectives.js",
-   "find": "if (this.workFoodOn && this.workFoodOn()) o.partsLeft = Math.max(1, dist);",
-   "replace": "if (this.workFoodOn && this.workFoodOn()) o.partsLeft = Math.max(2, dist + 1);",
+   "find": "o.tx = wk.x; o.ty = wk.y; o.tightness = d; o.partsLeft = 2 * d;",
+   "replace": "o.tx = wk.x; o.ty = wk.y; o.tightness = d; o.partsLeft = 2 + Math.floor(R() * 2);",
    "checks": [
     {
      "cmd": "scripts/test-work-food.js"
@@ -43215,6 +43215,19 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-gift-roads-food.js"
+    }
+   ]
+  },
+  {
+   "id": "water-tight-heading-waits",
+   "area": "brain",
+   "why": "A short water run with no sense of the ground goes the way they were heading, onto ground not known dry, instead of waiting.",
+   "file": "src/js/villager-objectives.js",
+   "find": "        if (!wk1 && !sp1 && this.objTightenTile) {",
+   "replace": "        if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-defer-chore.js"
     }
    ]
   }
