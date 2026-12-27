@@ -27,9 +27,9 @@
   // The order a hunt's moves come in, by what the animal is doing.
   const HUNT_ORDER = {
     calm: ['strike', 'creep', 'downwind', 'cutoff', 'walk', 'hold', 'back'],
-    watching: ['hold', 'downwind', 'strike', 'back', 'creep', 'cutoff', 'walk'],
-    seen: ['back', 'hold', 'strike', 'downwind', 'cutoff', 'creep', 'walk'],
-    running: ['chase', 'strike', 'hold', 'back'],
+    watching: ['hold', 'calm', 'downwind', 'strike', 'back', 'creep', 'cutoff', 'walk'],
+    seen: ['back', 'calm', 'hold', 'strike', 'downwind', 'cutoff', 'creep', 'walk'],
+    running: ['chase', 'calm', 'strike', 'hold', 'back'],
     spent: ['strike', 'chase', 'walk', 'creep', 'hold'],
     hidden: ['hold', 'strike', 'back'],
   };
