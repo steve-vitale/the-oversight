@@ -87,8 +87,8 @@ earlier panels. The lost Haven is capable 77005 on day 10 in both arms.)
   run that differs first differs on or after its "only a Producer short" day;
   the runs that never reach it (playloop 77001, 77004, 77015, 77016; capable
   77005) play identically. So do playloop 77014 (the seek fired 3 times and
-  changed nothing) and capable 77010 (it never fired: no holder at Haven
-  was eligible).
+  changed nothing) and capable 77010 (the first seek never fired there;
+  why is not traced).
 
 ### For investigation (not a verdict)
 
