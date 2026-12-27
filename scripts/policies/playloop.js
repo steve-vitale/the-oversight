@@ -74,6 +74,9 @@ const SURFACE = [
   'takeFromPantryBulk',
   // The first-knack sheet (app.js knackSheet, opened when Game.knackDue).
   'knackDue', 'liveKnackChoices', 'chooseKnack',
+  // The dawn screen's first-light lines and a walk beside someone who means
+  // to bury their dead (nightWord.js, burial.js; playloop.js data-pl-word).
+  'nightWord', 'burialGoWith', 'journeyPlanTo',
   // The depth choice: the evolve sheet's cards and the You page's (app.js
   // evolutionOffer, evolveSheet).
   'chooseEvolution',
@@ -1024,9 +1027,26 @@ function quietWoods(P, ctx, st) {
   if (r && r.ok) bump(ctx, 'plQuietInvestigated');
   return true;
 }
+// BURIAL (w9 2026-12-26, the bot's plain rule): someone who said at the
+// fire that they would bury their dead, on ground the row called deadly,
+// is waiting at the door; the bot goes with them (eveningAsks said so).
+function buryWith(P, ctx) {
+  const w = (P.nightWord() || []).find(x => x.go && x.go.kind === 'bury');
+  if (!w) return false;
+  const b = P.burialGoWith(w.go.vid);
+  if (!b || !b.ok) return false;
+  const plan = P.journeyPlanTo('explore', w.go.target);
+  if (!plan) { bump(ctx, 'plBuryNoPlan'); return false; }
+  bump(ctx, 'plBuryWith'); bump(ctx, 'plJourneys');
+  P.journeyStart(plan);
+  ctx.plToday = { kind: 'explore', target: plan.target, heldSign: false };
+  continueDay(P, ctx);
+  return true;
+}
 function dayOut(P, ctx) {
   const st = P.status();
   if (restAtDawn(P, st)) { P.journeyStay(); bump(ctx, 'plStayed'); bump(ctx, 'plRestHurt'); return; }
+  if (buryWith(P, ctx)) return;
   if (quietWoods(P, ctx, st)) return;
   const k = safeKind(P, ctx, chooseKind(P, ctx, st));
   if (!k) { P.journeyStay(); bump(ctx, 'plStayed'); return; }
@@ -2276,7 +2296,10 @@ function eveningAsks(P, ctx) {
       // A card with no answer field (a game before the field, the package
       // holdout's base) gives its answer in its words, from the same
       // foodSupports: "Another mouth the pantry can't feed." (appFed).
-      if (a.kind === 'app') c = a.choices.find(x => x.id === (appFed(a) ? 'accept' : 'refuse'));
+      // Someone means to bury their dead: let them go, unless the row says
+      // what killed them may still be out there; then go with them.
+      if (a.kind === 'bury') c = a.choices.find(x => x.id === (/still be out there/.test(a.text) ? 'with' : 'say'));
+      else if (a.kind === 'app') c = a.choices.find(x => x.id === (appFed(a) ? 'accept' : 'refuse'));
       else c = askChoice(P, a, ctx);
       if (c) bump(ctx, 'plAskJudged_' + a.kind);
     }

@@ -542,8 +542,12 @@
     shake(intensity) {
       if (this.calm()) return; // reduced motion: the board never moves
       intensity = intensity || 8;
+      // The board moves, never the page: on the phone's place screens that is
+      // the picture (a fight's, or the map). Shaking the page there moved the
+      // choices under a thumb and ran it 6 px past the screen (2026-12-26).
+      const board = () => document.querySelector('.detail') || document.querySelector('.pl .pl-fc-art') || document.querySelector('.pl .pl-map') || document.querySelector('.pl .pl-title');
       const apply = () => {
-        const grid = document.querySelector('.detail') || document.body;
+        const grid = board() || document.body;
         grid.classList.remove('drama-shake');
         grid.style.setProperty('--shake-intensity', intensity + 'px');
         // force reflow
@@ -554,14 +558,14 @@
       };
       const g0 = apply();
       // the refresh that ends every action replaces .detail — shake the new one
-      setTimeout(() => { const g1 = document.querySelector('.detail'); if (g1 && g1 !== g0) apply(); }, 0);
+      setTimeout(() => { const g1 = board(); if (g1 && g1 !== g0) apply(); }, 0);
     },
 
     // hero card: centered high-res moment (synergy discovery, integration up)
-    heroCard(title, subtitle, iconSvg) {
+    heroCard(title, subtitle, iconSvg, tag) {
       const icon = iconSvg || '✨';
       this.spawn(
-        `<div style="text-align:center;padding:24px;background:rgba(10,15,10,0.92);border:2px solid #4df3ff;border-radius:12px;max-width:280px;">
+        `<div${tag ? ' ' + tag : ''} style="text-align:center;padding:24px;background:rgba(10,15,10,0.92);border:2px solid #4df3ff;border-radius:12px;max-width:280px;">
           <div style="font-size:48px;margin-bottom:8px;">${icon}</div>
           <div style="font-size:20px;font-weight:bold;color:#4df3ff;margin-bottom:4px;">${title}</div>
           <div style="font-size:14px;color:#ccc;line-height:1.4;">${subtitle}</div>
@@ -1054,7 +1058,7 @@
       }
       // Hero card after confetti starts
       setTimeout(() => {
-        this.heroCard('🏆 ' + name + ' WINS', 'The crowd is a weather system.', '🎉');
+        this.heroCard('🏆 ' + name + (/^you$/i.test(name) ? ' WIN' : ' WINS'), 'The crowd is a weather system.', '🎉', 'data-contest-card');
       }, 400);
     },
 
