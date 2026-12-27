@@ -1215,7 +1215,14 @@
       // candidate above (the larger weight, carrying the role); a cook's
       // turn at the racks is a chore at home. Pure arithmetic: no new draws.
       var wfPicks = null;
-      try { wfPicks = this.foodWorkPick ? this.foodWorkPick(vid, pantry) : null; } catch (eWF) { console.warn('[objectives] work food pick', eWF); }
+      // SENT HOME TO HELP (party.js sendHomeFoodOwed, agent decision 2026-12-26):
+      // they know why they came home. While the food runs they owe hold them
+      // (the stores they believe in no better than when they left), the need
+      // they weigh food work by is the pantry's whole need; their own role,
+      // skill and what that work has paid still choose forage, hunt or fish.
+      var owedFood = false;
+      try { owedFood = !!(this.sendHomeFoodOwed && this.sendHomeFoodOwed(vid)); } catch (eSH) { console.warn('[objectives] owed food', eSH); }
+      try { wfPicks = this.foodWorkPick ? this.foodWorkPick(vid, pantry, owedFood ? { owed: true } : null) : null; } catch (eWF) { console.warn('[objectives] work food pick', eWF); }
       if (wfPicks && wfPicks.length) {
         for (var wfi = 0; wfi < wfPicks.length; wfi++) {
           var wfc = wfPicks[wfi];
@@ -2411,6 +2418,8 @@
         obj.tx = _dt.ground.x; obj.ty = _dt.ground.y;
       }
       this.npcSetNode(vid, obj.tx, obj.ty);
+      // The work they last went out to do (party.js partyWorkUndone names it).
+      if (/^(FORAGE|HUNT|TRAPS|FISH|WATER|HAUL)$/.test(obj.kind || '')) { v.lastWork = v.lastWork || {}; v.lastWork[vid] = { kind: obj.kind, day: s.day || 0 }; try { if (this.sendHomeTripMade) this.sendHomeTripMade(vid, obj.kind); } catch (eSH) { console.warn('[objectives] trip made', eSH); } }
       try { this.npcSetInside(vid, false); } catch (e) {}
       // A FORAGER'S DAY (work food, 2026-12-17): a food trip is out for the
       // daylight left (dawn: dawn, midday and dusk) and home by night, not a
@@ -2484,7 +2493,20 @@
         var fvToday = 0;
         try { fvToday = (this.state.scholar || {}).day || 0; } catch (e) {}
         if (this._fvDepartDay !== fvToday) { this._fvDepartDay = fvToday; this._fvDepartSeq = 0; this._fvDepartUsed = {}; }
-        var fvPool = obj.purpose === 'water' ? [
+        // A hunter's or a fisher's food trip (foodRole) says what they go to do:
+        // a leaning hunter's line said "heads out to forage" (w15's list, w11
+        // 2026-12-26). The same pool machinery; the forage pool is unchanged.
+        var fvRole = obj.purpose === 'forage' && (obj.foodRole === 'hunt' || obj.foodRole === 'fish') ? obj.foodRole : null;
+        var fvPool = fvRole === 'hunt' ? [
+          '"Going after meat. Back ' + _back + '."',
+          '"Something out there is dinner. Home ' + _back + '."',
+          '"Meat\'s out there somewhere. Back ' + _back + ', with luck."',
+          '"Out to hunt. Home ' + _back + '."',
+        ] : fvRole === 'fish' ? [
+          '"Going to try the water. Back ' + _back + '."',
+          '"Fish don\'t catch themselves. Home ' + _back + '."',
+          '"Line and patience. Back ' + _back + '."',
+        ] : obj.purpose === 'water' ? [
           '"The well won\'t fill itself."',
           '"Water first. Everything else waits."',
           '"Off to the well — back with a full skin."',
@@ -2508,7 +2530,7 @@
         var fvGuard = 0;
         while (this._fvDepartUsed[fvIdx] && fvGuard < fvPool.length) { fvIdx = (fvIdx + 1) % fvPool.length; fvGuard++; }
         this._fvDepartUsed[fvIdx] = 1;
-        purposeLine = (obj.purpose === 'water' ? 'heads out for water. ' : 'heads out to forage. ') + fvPool[fvIdx];
+        purposeLine = (fvRole === 'hunt' ? 'heads out to hunt. ' : fvRole === 'fish' ? 'heads out to fish. ' : obj.purpose === 'water' ? 'heads out for water. ' : 'heads out to forage. ') + fvPool[fvIdx];
         // knowing no water near, the run is a search, and they say so
         if (obj.purpose === 'water' && obj.waterSearch) purposeLine = 'heads out to look for water. "Nobody knows any near. I\'ll find some."';
       } else {
@@ -2568,7 +2590,13 @@
     // Called from npcNodeTravel for each villager at haven, once per day-part.
     objMaybeDepart(rid, node, atHaven, hx, hy) {
       if (this._postGo && this._postGo.rid === rid) this._postGo = null;
-      if (!atHaven) return;
+      // away from Haven with the player at dawn: a day of their own lost (party.js partyNoteMissedDawn).
+      // Someone travelling with you keeps Haven's node (nothing moves a
+      // companion's node with you), so where they are is where you are: out
+      // with you, they are not at Haven and set out on no trip of their own.
+      var outWithYou = false;
+      try { outWithYou = atHaven && !(this.map.px === hx && this.map.py === hy) && (this.travelingWith ? this.travelingWith() : []).indexOf(rid) >= 0; } catch (eW) { console.warn('[objectives] with you', eW); }
+      if (!atHaven || outWithYou) { try { if (this.partyNoteMissedDawn) this.partyNoteMissedDawn(rid); } catch (eMD) { console.warn('[objectives] missed dawn', eMD); } return; }
       var v = this.state.village;
       // expeditions (agency) own their departures; don't double-book
       try {
@@ -3118,13 +3146,20 @@
       // A SHORT WATER RUN STILL GOES TO WATER (w12 2026-12-26, the 5-day
       // probe: a tightened run went to a drawn neighbour, dry ground, and
       // came back saying the water they knew was dry): the water they know
-      // a ring out, or a search of the ring by their sense of the ground;
-      // the ring all known dry, it waits at Haven. No draw.
+      // a ring out, or a search of the ring by their sense of the ground (with
+      // none, the way they were heading); the ring all known dry, it waits at
+      // Haven. No draw.
       if (o.kind === 'WATER' && this.vbrainNearestWater) {
         var wk1 = null, sp1 = null;
         try { wk1 = this.vbrainNearestWater(rid, hx, hy, 1); } catch (eT1) { console.warn('[objectives] short water', eT1); }
         if (!wk1) { try { sp1 = this.vbrainSpatialTarget ? this.vbrainSpatialTarget(rid, 'water', hx, hy, 1) : null; } catch (eT2) { console.warn('[objectives] short search', eT2); } }
         if (sp1) { try { var _p1 = this.vbrainPlaceAt ? this.vbrainPlaceAt(rid, sp1.tx, sp1.ty) : null; if (_p1 && _p1.terrain && !this.vbrainIsWaterGround(_p1.terrain)) sp1 = null; } catch (eT3) { console.warn('[objectives] short dry', eT3); } }
+        // no sense of the ground to go on (the spatial reading gives nothing):
+        // the way they were heading, one step (objTightenTile, the lead's rule
+        // for every tightened trip), unless that step is ground they know is dry
+        if (!wk1 && !sp1 && this.objTightenTile) {
+          try { var _tt = this.objTightenTile(rid, o, hx, hy), _pt = this.vbrainPlaceAt ? this.vbrainPlaceAt(rid, _tt.x, _tt.y) : null; if (!(_pt && _pt.terrain && !this.vbrainIsWaterGround(_pt.terrain))) sp1 = { tx: _tt.x, ty: _tt.y }; } catch (eT4) { console.warn('[objectives] short heading', eT4); }
+        }
         if (wk1 || sp1) {
           o.tx = wk1 ? wk1.x : sp1.tx; o.ty = wk1 ? wk1.y : sp1.ty;
           o.waterSearch = !wk1; o.where = wk1 ? 'the ' + wk1.terrain + ' they know' : 'looking for water';

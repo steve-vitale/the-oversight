@@ -55,7 +55,7 @@ const J = (o) => JSON.stringify(o);
   };
   v.health = v.health || {};
   const temp = (id) => ((((Game.vpOf(id) || {}).personality) || {}).temperament) || 'steady';
-  const expect = (id, a) => Game.huntDutyWound({ faced: a.id, kcal: 1, gear: 0 }, Game.villagerCompetence(id, 'hunt'), temp(id));
+  const expect = (id, a) => { const h = v.health[id]; v.health[id] = 100; try { return Game.huntDutyWound({ faced: a.id, kcal: 1, gear: 0, vid: id, trailed: false }, Game.villagerCompetence(id, 'hunt'), temp(id)); } finally { if (h === undefined) delete v.health[id]; else v.health[id] = h; } }; // the moment as the trip meets it (alone, tired), at full health
   // the least able hunters: the ones the rule would hurt most
   const byRisk = ids.slice().sort((a, b) => expect(b, fierce) - expect(a, fierce));
   const H = byRisk[0], H3 = byRisk[1], H2 = byRisk[2];

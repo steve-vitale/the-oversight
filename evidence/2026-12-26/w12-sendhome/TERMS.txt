@@ -1,0 +1,30 @@
+Send-home rebuild: the 16. Terms (w12, 2026-12-26), written as the runs
+started and before any output was read.
+
+Arms (frozen git-archive roots, each with ROOT-COMMIT):
+  A = 3cc81c931e (the branch base, with its own bots)
+  B = ded1492c74 (the send-home rebuild + census; src identical at 6a7c112e6a)
+B changes the game AND both bots (capable.js and playloop.js press "Send them
+home to help" only where the card shows the row and the stores read under 3
+days). So this is a feature-as-played comparison, not a game-only one.
+Seeds 76301-76316 (non-goal, never tuned on). 90 days, SIM_LANDING=varied,
+ARM=none, scripts/goals-probe.js, observer sh2-panel.js (copied here)
+loaded with -r on every scored run. capable and playloop are read
+separately and never pooled.
+
+Neutrality first: on seed 76301, obs0 and obs1 must be byte-identical for each arm and bot, with warn 0.
+
+Harm rule:
+  guard 1: the paired 95% interval of B-A resident-days must not lie wholly below zero;
+  guard 2: stand->fall minus fall->stand under 2;
+  any Haven lost in B but not in A is examined.
+
+Reported per bot and arm:
+  - companion person-dusks;
+  - dusks the row would show, by need (food / sickroom);
+  - sends, by need, with runs owed and runs made while held;
+  - refusals said;
+  - resident-days; wins and losses (watched).
+If the row never shows for a bot (the bot comes home daily), then B equals A
+for that bot apart from the RNG. That is said, and those runs are the
+identity check.

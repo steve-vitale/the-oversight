@@ -56,3 +56,5 @@
 - The garden's kcal per person-day, every garden day counted whole, moved +4% (playloop) and −9% (capable-answers) pooled. Per-run medians fell on both bots (15,100→10,900; 12,700→9,300), but the ranges overlap widely.
 - The garden stays at 11,000–16,000 kcal per person-day with every cost in, about 3 to 4 forage days.
 - Nothing here is a verdict. The fix is a parity fix the lead ruled on, and nothing was tuned.
+
+**With every cost in, the garden stays at 11,000–16,000 kcal per person-day.** Whether that is the strength wanted is a question left open for Steve.

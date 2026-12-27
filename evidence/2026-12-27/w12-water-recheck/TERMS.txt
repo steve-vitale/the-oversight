@@ -1,0 +1,32 @@
+Water runs from what is true: the re-measure on the corrected game. Terms
+(w12, 2026-12-27), written before any run. Seeds given by the lead.
+
+Why: after the water merge (354e41e76f) two faults were fixed
+(agent/w12-water-fixes): founders knew their water as a visit today with
+game seen (969bde51fa), and a tightened water search with no sense of the
+ground waited instead of taking the way they were heading (c1223c6578).
+Both alter behaviour, so the water verdict (evidence/2026-12-26/w12-water)
+must hold on the corrected game.
+
+Arms (frozen git-archive roots, each with ROOT-COMMIT):
+  A = 1afec8f6cb (lead/next before the fixes)
+  B = 969bde51fa (lead/next with the fixes)
+  scripts/policies/*, scripts/goals-probe.js and scripts/sim-harness.js are
+  byte-identical between A and B (git diff on them is empty).
+Seeds 77301-77316 (fresh, given by the lead, never tuned on). 90 days,
+SIM_LANDING=varied, ARM=none, scripts/goals-probe.js, observer
+thirst-probe.js. capable and playloop are read separately, never pooled.
+
+Neutrality first: on seed 77301, obs0 and obs1 byte-identical for each arm
+and bot.
+
+Harm rule:
+  guard 1: the paired 95% interval of B-A resident-days must not lie wholly below zero;
+  guard 2: stand->fall minus fall->stand under 2;
+  any Haven lost in B but not in A is examined (seed, day, cause).
+
+Reported per bot and arm (watched, not verdicts): water runs own and
+asked, known and search; returns wet and dry; litres hauled; dusks with the
+cistern dry; half-ration lines; parts the player sat at Water 0; deaths by
+dehydration; known-prey hunt duties are not separately counted;
+resident-days; wins and losses.
