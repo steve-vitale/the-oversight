@@ -56,3 +56,116 @@ the neighbours' catches are B alone.
   of Haven; all food into the stores; nights under 60% of need; deaths; days; wins.
 - Tracers only read the game. By sha1: trace6.js 9bb72cd20b, t62.js c4a86520b4,
   run-tl.sh 39596f068e, read-tl.js fe84c54319. The reader refuses until all 64 are in.
+
+## Result of the first 16 (read once, 2026-12-27): held
+
+By the rule as written, no harm shown. It was not taken as safe, because all
+four lost Havens in the arm starved out the same way and none in the base did.
+
+| | capable | playloop |
+|---|---|---|
+| resident-days, arm minus base | -6 [-126, +85] | -180 [-443, +34] |
+| lost Havens | 0 to 2 of 16, +0.13 [0.00, +0.31] | 0 to 2 of 16, +0.13 [0.00, +0.31] |
+| deaths | -0.13 [-1.19, +0.94] | -0.63 [-2.75, +1.63] |
+| nights under 60% of need, points | -0.5 [-4.2, +2.0] | -2.7 [-6.7, +0.1] |
+| trap trips a run (that brought food) | 5.0 (0.9) | 13.3 (2.6) |
+| neighbours' catches a run | 6.3 to 38.6 | 7.3 to 37.5 |
+| bearer's catches a run | 0 to 8.8 | 1.6 to 10.7 |
+
+Runs, one line each: runs-16.json.gz.
+
+### The four losses, traced
+
+Both arms were run again with the neighbours' snare night drawing from its own
+stream, so that a catch there no longer moves everybody else's draws.
+
+- **capable 91110, 91116 and playloop 91101:** nobody in the lost runs made a
+  trap trip. With the separate stream none of the three is lost. On 91110, on
+  one such stream the neighbours caught 7 animals and all 22 days of both arms
+  read the same, line for line (3,487 lines); on five streams and nine nudged
+  base runs it was never lost. So these three are not shown to come from the
+  trap line. That is not proof that nothing does.
+- **playloop 91107: a real fault, cause A.** Lost on day 78 again on the
+  separate stream. Trappers made 214 trips; 19 brought food, 248 kcal a trip on
+  average, where a foraging errand brought 573. In the last full week before it
+  fell, 76 of 230 food trips went to the wires. A trapper learned how big a
+  catch was, never how often the wire was empty, so each trip still promised
+  about 1,640 kcal. The base was itself close to empty from day 58.
+
+### The change
+
+A trapper now remembers what share of a line's promise their walks have found,
+their own first, else what Haven's trappers have found, by the same averaging
+as every other food trip (foodStore.js noteFoodReturn). No new number.
+
+## Terms of the second 16, committed before its first run
+
+- The lead's order: "fix it and rerun the 16 on 91101-91116."
+- These seeds found the fault, so this checks the fix; it is not an
+  independent confirmation. That needs seeds of its own.
+- Arm: e6d1cb2d88. Base: the 32 base runs above, not run again: the base's code,
+  bot and harness have not changed, and 91110 was seen to repeat exactly.
+- Same bots, days, tracers, reader and harm rule as the first. Read once, when
+  all 32 new runs are in.
+- Beside the rule, and named now: how many Havens are lost by three empty
+  nights (4 in the first arm, 0 in the base). Two or more is reported as
+  unresolved whatever the interval says, and each is traced.
+- Kcal a trap trip and trips that brought food are read against the first arm.
+
+## Result of the second 16 (read once, 2026-12-27): HARM. Not to be merged as it stands
+
+| | capable | playloop |
+|---|---|---|
+| resident-days, arm minus base | +6 [-114, +95] | **-223 [-489, -8]: harm by the rule** |
+| lost Havens | 0 to 2 of 16, +0.13 [0.00, +0.31] | 0 to 1 of 16, +0.06 [0.00, +0.19] |
+| deaths | -0.44 [-1.50, +0.63] | -0.69 [-2.69, +1.00] |
+| nights under 60% of need, points | -0.8 [-4.4, +1.7] | -5.1 [-10.9, 0.0] |
+| won | -0.06 [-0.38, +0.25] | -0.19 [-0.44, +0.06] |
+
+Three Havens still starve out (capable 91110 and 91116, playloop 91101), so that
+count is unresolved too, by the line set beforehand. They are the three traced
+above, with no trap trip in them. Playloop 91107 is no longer lost.
+
+**The trappers' fault is mended:** 98 trap trips across the arm, not 293.
+
+**What the harm is: fewer people come to live at Haven.** Hunger and deaths did
+not rise. Looked at after the read, so a trace and not a test:
+
+| playloop pairs | resident-days, arm minus base | people accepted at the gate, base to arm |
+|---|---|---|
+| 11 where the neighbours caught at least 5 more | -2,337 in all | 108 to 40 |
+| 5 where they did not | +475 in all | 9 to 16 |
+
+People ask to join when their own village starves or runs short (membership.js
+applicantMotives). Neighbours whose snares now hold something run short less
+often. That is cause B, and it fits; it was not switched off alone to prove it.
+
+**And the neighbours' snare meat is counted twice.** simVillageDay already
+covers "ranging, traps, and work the sim doesn't map" with up to 60% of a
+village's need a day; the snare's catch (havenSnareDaily) comes on top. It
+is also added as the whole animal, where Haven's own trappers count the meat
+(workFood.hunt.meatShare, 0.6). In the eastern woodland it has been so all along
+(46 to 66 catches a run in the base); elsewhere the snares held nothing, which hid it.
+
+Runs: runs-16b.json.gz.
+
+## The lead's choice, and the third 16: terms committed before its first run
+
+The neighbours' snare catch now counts inside the food they already get; it
+adds nothing to their stores (docs/OPEN-QUESTIONS.md, "w5 a neighbour's snare
+catch is part of the food they already get"). Robbing the snare costs them its
+meat (60%).
+
+- What to expect: neighbours in the eastern woodland lose the extra they always
+  had, so they run short more often and may send more people. Elsewhere they
+  stand about where the base has them.
+- Base: 0a90c60774 (lead/next), src/, index.html and sw.js, with scripts/ from
+  the arm. Arm: 2465441c9b, which has 0a90c60774 merged in.
+- Bots playloop and capable, seeds 92301-92316 (registered by the lead, never
+  run before), 125 days, varied landing: 64 runs. Not goal or confirm seeds.
+- Harm rule, reader and tracers as in the first 16. Read once, when all 64 are in.
+- Two or more Havens starved out in the arm, by three empty nights, is
+  unresolved whatever the interval says. The base's count stands beside it.
+- Beside the rule, named now: people accepted at the gate in playloop, split by
+  whether the neighbours caught 5 or more animals above the base's run.
+- If it passes, the confirm is on 91901-91916, with terms of its own.

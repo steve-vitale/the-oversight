@@ -1,0 +1,33 @@
+Send-home: the verdict 16, third round. Terms (w12, 2026-12-27), written
+before the first run. Seeds registered with the lead.
+
+Why a third round: round two (TERMS-VERDICT2.txt, README.md) was measured
+before the owed-pick rule (63b7be51ab, the lead's decision): sent home, a
+trip picked while away is weighed again from Haven, and while food runs are
+owed their food work weighs as the pantry's whole need. That changes what
+villagers do, so it is measured again, on the current lead/next.
+
+Arms (frozen git-archive roots, each with ROOT-COMMIT):
+  A = cc7fee9de2 (lead/next) + B's bot files (byte copies of
+      scripts/policies/capable.js and playloop.js, as in rounds one and two:
+      the branch's bot presses the row when it is offered)
+  B = 2694cb269c (send-home round 2 + the owed-pick rule, joined with
+      cc7fee9de2)
+  Every other bot and harness file is byte-identical between the arms.
+Seeds 77201-77216 (fresh, non-goal, never tuned on). 125 days,
+SIM_LANDING=varied, ARM=none, scripts/goals-probe.js, observer
+sh2-panel.js. capable and playloop are read separately and never pooled.
+
+Neutrality first: on seed 77201, obs0 and obs1 must be byte-identical for
+each arm and bot, with warn 0.
+
+Harm rule:
+  guard 1: the paired 95% interval of B-A resident-days must not lie wholly below zero;
+  guard 2: stand->fall minus fall->stand under 2;
+  any Haven lost in B but not in A is examined (seed, day, cause).
+
+Reported per bot and arm (watched, not verdicts):
+  - companion person-dusks; dusks the row would show, by need;
+  - sends, by need, with runs owed and runs made; holds ended by the
+    stores reading better (nothing owed); refusals;
+  - resident-days; wins and losses.

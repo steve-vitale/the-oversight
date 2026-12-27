@@ -14,6 +14,7 @@
 //    their own meals (all of it held with a hard season ahead); Haven's
 //    pantry is not touched. A sharer feeds from the pantry's plenty.
 // 6. At night the pantry feeds at most pantryPerNight residents.
+// 8. A villager's food can deepen a gift of theirs by the same rule and prices.
 // 7. The state survives a save's JSON round trip (fed today stays fed).
 // Each claim is broken by a mutant in scripts/mutants.json (feed-*).
 // Usage: node scripts/test-feed-ability.js [seed]
@@ -135,6 +136,33 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   const nFed = await quietLog(() => G.villageFeedTick());
   const per = F.pantryPerNight == null ? 1 : F.pantryPerNight;
   ok('the pantry feeds at most pantryPerNight residents a night', ids.length > per && nFed === per && pkN - G.pantryKcal() <= per * F.trackStepKcal + 200, JSON.stringify({ nFed, per, residents: ids.length, drawn: pkN - G.pantryKcal() }));
+
+  // 8. A villager's food deepens a gift, at the bearer's own prices.
+  {
+    for (const id of ids) { v.npcAbilities = v.npcAbilities || {}; v.npcAbilities[id] = []; }
+    v.npcGifts = {}; v.fedDay = {}; v.ownStores = {}; plenty(60000);
+    v.npcAbilities[sid] = ['night_eyes', 'cornucopia'];
+    G.practiceGift(sid, 'cornucopia', 1, 'food');
+    const names = () => G.feedOptions(sid).map(o => o.kind === 'track' ? 'trade' : o.id).join(' ');
+    ok('a villager wants the gift they use fed first, then their trade, then one they never used', names() === 'cornucopia trade night_eyes', names());
+    const o1 = G.feedOptions(sid)[0], was = G.pantryKcal();
+    ok('it costs them what it costs the bearer', o1.kcal === F.abilityStepKcal['1'], JSON.stringify(o1));
+    const f1 = await quietLog(() => G.feedIt(sid, 'cornucopia'));
+    ok('fed, it goes one step deeper and the stores pay', f1.ok && G.npcAbilityLevel(sid, 'cornucopia') === 2 && Math.abs(was - G.pantryKcal() - o1.kcal) <= 200, JSON.stringify([f1, G.npcAbilityLevel(sid, 'cornucopia'), was - G.pantryKcal()]));
+    ok('once a day, like anyone', !(await quietLog(() => G.feedIt(sid, 'cornucopia'))).ok && G.npcAbilityLevel(sid, 'cornucopia') === 2);
+    ok('the next step costs the bearer\'s next price', G.feedOptions(sid)[0].kcal === F.abilityStepKcal['2'], JSON.stringify(G.feedOptions(sid)[0]));
+    v.fedDay = {}; plenty(F.plentyDays * 1500 - 500);
+    ok('control: with the stores under the plenty line it stays as it was', !(await quietLog(() => G.feedIt(sid, 'cornucopia'))).ok && G.npcAbilityLevel(sid, 'cornucopia') === 2);
+    // The night's own feeding, with nobody pressing anything.
+    v.fedDay = {}; plenty(60000); await quietLog(() => G.villageFeedTick());
+    const deep = () => ids.filter(id => G.npcAbilityLevel(id, 'cornucopia') === 3).length;
+    for (const id of ids) if (id !== sid) v.npcAbilities[id] = [];
+    for (let i = 0; i < ids.length + 1 && !deep(); i++) { v.fedDay = {}; for (const id of ids) if (id !== sid) v.fedDay[id] = day(); plenty(60000); await quietLog(() => G.villageFeedTick()); }
+    ok('Haven\'s evening plenty does it without being asked, down to the bottom', deep() === 1, String(G.npcAbilityLevel(sid, 'cornucopia')));
+    ok('and at the bottom there is nothing left of it to feed', !G.feedOptions(sid).some(o => o.id === 'cornucopia'), names());
+    v.fedDay = {}; plenty(60000); v.npcAbilities[sid] = []; v.npcGifts = {};
+    ok('someone with no gift still feeds their trade', names() === 'trade');
+  }
 
   // 7. Save and load.
   G.hardSeasonAhead = realHard;
