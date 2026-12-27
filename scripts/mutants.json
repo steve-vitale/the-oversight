@@ -42996,6 +42996,71 @@
      "cmd": "scripts/test-playloop-day-creek.js"
     }
    ]
+  },
+  {
+   "id": "cold-supper-always-cooked",
+   "area": "food",
+   "why": "supper is cooked whether or not the hearth is lit: the hole this closed",
+   "file": "src/js/game.js",
+   "find": "fire = opts.cook && !noFire;",
+   "replace": "fire = opts.cook;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cold-supper.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-supper-raw-first",
+   "area": "food",
+   "why": "with no fire, people eat raw food before food that needs no cooking",
+   "file": "src/js/game.js",
+   "find": "(noFire ? (this.needsFire(a) ? 1 : 0) - (this.needsFire(b) ? 1 : 0) : 0) || ",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cold-supper.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-supper-cook-blamed",
+   "area": "food",
+   "why": "a cook is blamed for a meal eaten raw at a cold hearth",
+   "file": "src/js/game.js",
+   "find": "cookId = noFire ? null : ctx.cookId;",
+   "replace": "cookId = ctx.cookId;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cold-supper.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-supper-bearer-spared",
+   "area": "food",
+   "why": "the bearer's own plate of raw food carries no danger",
+   "file": "src/js/game.js",
+   "find": "if (entry.noFire && item.diseaseRisk && !cookedLike)",
+   "replace": "if (false)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cold-supper.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-supper-own-fire-ignored",
+   "area": "food",
+   "why": "a fire the bearer lit at Haven cooks nothing",
+   "file": "src/js/game.js",
+   "find": "return !!(bearer && this.nearFire && this.nearFire());",
+   "replace": "return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cold-supper.js"
+    }
+   ]
   }
  ]
 }
