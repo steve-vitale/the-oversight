@@ -37253,6 +37253,32 @@
      "cmd": "scripts/godpath/test-send-home-bot.js"
     }
    ]
+  },
+  {
+   "id": "sh-away-companion-at-haven",
+   "area": "villages",
+   "why": "a companion out with you is read as at Haven by their node, so no dawn is ever missed and the send-home row never shows in play",
+   "file": "src/js/villager-objectives.js",
+   "find": "try { outWithYou = atHaven && !(this.map.px === hx",
+   "replace": "try { outWithYou = false && !(this.map.px === hx",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home-away.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-away-home-counts",
+   "area": "villages",
+   "why": "a companion at Haven with you at dawn is counted as away, so a party home every night shows the row",
+   "file": "src/js/villager-objectives.js",
+   "find": "outWithYou = atHaven && !(this.map.px === hx && this.map.py === hy) && ",
+   "replace": "outWithYou = atHaven && true && ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home-away.js"
+    }
+   ]
   }
  ]
 }
