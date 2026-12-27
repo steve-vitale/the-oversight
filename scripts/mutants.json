@@ -874,8 +874,8 @@
    "area": "table",
    "why": "the lesser seat needs a recognised god class",
    "file": "src/js/table.js",
-   "find": "const lesser = !gaps.early && !gaps.late",
-   "replace": "const lesser = !!(this.godpathClass && this.godpathClass('player')) && !gaps.early && !gaps.late",
+   "find": "const lesser = this.lesserShort(detail).length === 0;",
+   "replace": "const lesser = !!(this.godpathClass && this.godpathClass('player')) && this.lesserShort(detail).length === 0;",
    "mustKill": "\"the table prices the run, never gates on godhood\" (AGENTS.md, docs/TABLE.md)"
   },
   {
@@ -8223,7 +8223,7 @@
     },
     {
      "file": "scripts/policies/capable.js",
-     "find": "    if (!Game.playerAtHaven()) { try { heedClearHome(Game, ctx); } catch (e) { note(ctx, 'heed clear: ' + e.message); } }",
+     "find": "    if (!onHavenTile(Game)) { try { heedClearHome(Game, ctx); } catch (e) { note(ctx, 'heed clear: ' + e.message); } }",
      "replace": "    void 0;"
     }
    ],
@@ -9316,8 +9316,8 @@
    "area": "food",
    "why": "a hunt wound is a roll again",
    "file": "src/js/game.js",
-   "find": "      if (guard >= threat) return 0;",
-   "replace": "      if (Math.random() >= 0.15) return 0;",
+   "find": "      if (guard >= threat) return { dmg: 0, causes, defense: def, threat, guard };",
+   "replace": "      if (Math.random() >= 0.15) return { dmg: 0, causes, defense: def, threat, guard };",
    "checks": [
     {
      "cmd": "scripts/test-rolls-to-causes.js"
@@ -9329,8 +9329,8 @@
    "area": "food",
    "why": "small game wounds as a dangerous animal does",
    "file": "src/js/game.js",
-   "find": "      if (threat <= 0) return 0;\n      const stance",
-   "replace": "      if (threat <= 0) threat = 0.5;\n      const stance",
+   "find": "      if (!(base > 0)) return none;",
+   "replace": "      if (!(base > 0)) base = 0.5;",
    "checks": [
     {
      "cmd": "scripts/test-rolls-to-causes.js"
@@ -12169,7 +12169,7 @@
    "area": "instruments",
    "why": "lead 2026-12-18: the warned walk home was blocked 141 of 246 times (33011: rubble, 0 kcal, four tiles from Haven, days 15-18); a starving bearer clears the way the game lets anyone clear",
    "file": "scripts/policies/capable.js",
-   "find": "    if (!Game.playerAtHaven()) { try { heedClearHome(Game, ctx); } catch (e) { note(ctx, 'heed clear: ' + e.message); } }",
+   "find": "    if (!onHavenTile(Game)) { try { heedClearHome(Game, ctx); } catch (e) { note(ctx, 'heed clear: ' + e.message); } }",
    "replace": "",
    "checks": [
     {
@@ -27305,8 +27305,8 @@
    "area": "food",
    "why": "Nothing is said of being hurt where nothing they could take would hurt them.",
    "file": "src/js/game.js",
-   "find": "return hp > 0 ? { hp, words:",
-   "replace": "return hp >= 0 ? { hp, words:",
+   "find": "        if (!(hp > 0)) return null;",
+   "replace": "        if (!(hp > 0)) return { hp, words: `Could come home hurt, up to ${hp} health`, causes: [] };",
    "checks": [
     {
      "cmd": "scripts/test-asked-hunt.js"
@@ -45413,6 +45413,409 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-hunt-read.js"
+    }
+   ]
+  },
+  {
+   "id": "wf-wound-before-fall",
+   "area": "words",
+   "why": "A bleed that kills says 'is losing blood' before 'falls' and the grave (w15's list). Putting the tick line back after the fall is the old order; test-wording-faults.js must see it.",
+   "file": "src/js/statusEffects.js",
+   "find": "                self.say(self.seFill(def.tickText || '{name} {verb} hurting. (-{n} HP)', target, { n: n }));\r\n                if (target.hp <= 0 && target.alive && !self.tbWouldFall(target)) {\r\n                  // KILLER NAMED (Lead 2026-12-18): a bleed that finishes\r\n                  // someone was put there by st.by, the fighter who applied it.\r\n                  var byPerson = null;\r\n                  try { byPerson = (st.by && self.tbPersonOf) ? self.tbPersonOf(st.by, null) : null; } catch (eB) { console.warn('[status] tick killer', eB); }\r\n                  if (!self.tbPersonFalls(target, { byPerson: byPerson })) target.alive = false;\r\n                  if ((target.kind === 'hostile' || target.kind === 'kneeling') && target.villagerId && !target.alienPid) self.tbHostileFalls(target, byPerson);\r\n                  // TRIGGER BUS: a status tick dropped them — credit whoever applied it.\r\n                  try { if (st.by && self.trig) self.trig('onKill', { actor: st.by, target: target, amount: n, label: st.id, statusId: st.id }); }\r\n                  catch (e4) { console.warn('[status] tick onKill', e4); }\r\n                  try { if (self.inCombat && self.inCombat()) self.tbEndCheck(); } catch (e3) {}\r\n                }\r\n",
+   "replace": "                if (target.hp <= 0 && target.alive && !self.tbWouldFall(target)) {\r\n                  // KILLER NAMED (Lead 2026-12-18): a bleed that finishes\r\n                  // someone was put there by st.by, the fighter who applied it.\r\n                  var byPerson = null;\r\n                  try { byPerson = (st.by && self.tbPersonOf) ? self.tbPersonOf(st.by, null) : null; } catch (eB) { console.warn('[status] tick killer', eB); }\r\n                  if (!self.tbPersonFalls(target, { byPerson: byPerson })) target.alive = false;\r\n                  if ((target.kind === 'hostile' || target.kind === 'kneeling') && target.villagerId && !target.alienPid) self.tbHostileFalls(target, byPerson);\r\n                  // TRIGGER BUS: a status tick dropped them — credit whoever applied it.\r\n                  try { if (st.by && self.trig) self.trig('onKill', { actor: st.by, target: target, amount: n, label: st.id, statusId: st.id }); }\r\n                  catch (e4) { console.warn('[status] tick onKill', e4); }\r\n                  try { if (self.inCombat && self.inCombat()) self.tbEndCheck(); } catch (e3) {}\r\n                }\r\n                self.say(self.seFill(def.tickText || '{name} {verb} hurting. (-{n} HP)', target, { n: n }));\r\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wording-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "wf-person-they",
+   "area": "words",
+   "why": "A person on the fight card is 'they' ('They watch you.'), never 'It watches you' (w15's list). Without the person branch the card speaks of a person as a beast.",
+   "file": "src/js/playloop-fight.js",
+   "find": "    if (f.person && !t) {",
+   "replace": "    if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wording-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "wf-person-no-feel",
+   "area": "words",
+   "why": "A person has no beast's feel on the card (monsterThreatSense read an empty mdef as 'it feels skittish').",
+   "file": "src/js/fightChoices.js",
+   "find": "        feel: m.kind !== 'hostile' && G.monsterThreatSense ? G.monsterThreatSense(m.mdef || {}) : null,",
+   "replace": "        feel: G.monsterThreatSense ? G.monsterThreatSense(m.mdef || {}) : null,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wording-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "wf-stun-not-call",
+   "area": "words",
+   "why": "Only the warranty caller's connect (onLineBy) is a call; any other stun on a friend reads as a stun, not 'is on the line' (w15's list).",
+   "file": "src/js/game.js",
+   "find": "      const onLine = !!v.onLineBy;",
+   "replace": "      const onLine = true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wording-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "wf-predator-no-bolt",
+   "area": "words",
+   "why": "The land's predator does not bolt on a clean miss: it is still there, and answers (encMissReact). It said \"bolts\" first (w15's list); test-wording-faults.js must see it.",
+   "file": "src/js/encounters.js",
+   "find": "    var missVerb = this.isRegionPredator(a.id) ? ' is still there. (-100 kcal)'",
+   "replace": "    var missVerb = false ? ' is still there. (-100 kcal)'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wording-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "wf-hunt-trip-words",
+   "area": "words",
+   "why": "A hunter's or a fisher's food trip says 'heads out to hunt' / 'to fish', not 'heads out to forage' (w15's list).",
+   "file": "src/js/villager-objectives.js",
+   "find": "        var fvRole = obj.purpose === 'forage' && (obj.foodRole === 'hunt' || obj.foodRole === 'fish') ? obj.foodRole : null;",
+   "replace": "        var fvRole = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wording-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "wf-call-marks-line",
+   "area": "words",
+   "why": "The warranty caller's connect marks the friend on the line (onLineBy); without the mark a real call reads as any stun. test-wording-faults.js drives a real pitch onto a dialed friend.",
+   "file": "src/js/game.js",
+   "find": "              t.stunned = Math.max(t.stunned || 0, 1); t.onLineBy = m.key;",
+   "replace": "              t.stunned = Math.max(t.stunned || 0, 1);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wording-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "wf-predator-subject",
+   "area": "words",
+   "why": "An unseen predator is 'It' as a subject, never its glimpse ('Stripes resolving out of the bamboo is ON you'); known, it is its description.",
+   "file": "src/js/encounters.js",
+   "find": "    if (!a || !this.encAnimalKnown || !this.encAnimalKnown(a.id)) return mid ? 'it' : 'It';",
+   "replace": "    if (!a) return mid ? 'it' : 'It';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wording-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "wf-glimpse-subject-prey",
+   "area": "words",
+   "why": "The prey's own reaction (food.js preyReaction) names an unseen animal 'It', not its glimpse ('A large brown quadruped, white tail raised in alarm explodes away').",
+   "file": "src/js/food.js",
+   "find": "      const cap = this.encWho ? this.encWho(a, label) : label; // \"It\" until known (encounters.js encWho)",
+   "replace": "      const cap = (this.encCap ? this.encCap(label) : label);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wording-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "cap-home-near",
+   "area": "instruments",
+   "why": "a step off Haven counts as home again (the narration gate), and the warned drink never comes",
+   "file": "scripts/policies/capable.js",
+   "find": "return Game.map.px === (v.px != null ? v.px : 4) && Game.map.py === (v.py != null ? v.py : 4);",
+   "replace": "return Game.playerAtHaven();",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-capable-drink-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "cap-no-step-on",
+   "area": "instruments",
+   "why": "next to Haven, the bearer no longer steps on first",
+   "file": "scripts/policies/capable.js",
+   "find": "  bump(ctx, 'capWarned');\n  stepOnHaven(Game, ctx);",
+   "replace": "  bump(ctx, 'capWarned');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-capable-drink-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "cap-room-skipped",
+   "area": "instruments",
+   "why": "a full pack goes on pressing Fill Water without making room",
+   "file": "scripts/policies/capable.js",
+   "find": "(s.water || []).length < 3 && roomForWater(Game, ctx)) Game.fillWater();",
+   "replace": "(s.water || []).length < 3) Game.fillWater();",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-capable-drink-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "cap-room-no-stash",
+   "area": "instruments",
+   "why": "the pack's materials are not stashed to make room",
+   "file": "scripts/policies/capable.js",
+   "find": "try { Game.donateMaterial(x.mat, x.units); } catch (e) { note(ctx, 'room stash: ' + e.message); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-capable-drink-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "cap-room-no-drop",
+   "area": "instruments",
+   "why": "with nothing to stash, nothing is left to make room",
+   "file": "scripts/policies/capable.js",
+   "find": "try { Game.dropItem(best); } catch (e) { note(ctx, 'room drop: ' + e.message); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-capable-drink-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-cause-alone",
+   "area": "brain",
+   "why": "Alone, nobody at their back, a hunter's guard falls.",
+   "file": "src/js/game.js",
+   "find": "if (alone) { guard *= num(gb, 'alone', 1);",
+   "replace": "if (false) { guard *= num(gb, 'alone', 1);",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-cause-tired",
+   "area": "brain",
+   "why": "Tired (the brain's own going-home line), a hunter's guard falls.",
+   "file": "src/js/game.js",
+   "find": "if (tired) { guard *= num(gb, 'tired', 1);",
+   "replace": "if (false) { guard *= num(gb, 'tired', 1);",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-cause-hurt",
+   "area": "brain",
+   "why": "Setting out hurt, a hunter's guard falls.",
+   "file": "src/js/game.js",
+   "find": "if (hurt) { guard *= num(gb, 'hurt', 1);",
+   "replace": "if (false) { guard *= num(gb, 'hurt', 1);",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-cause-cornered",
+   "area": "brain",
+   "why": "An animal cornered at the kill fights harder.",
+   "file": "src/js/game.js",
+   "find": "if (closed) { threat = base * num(tb, 'cornered', 1);",
+   "replace": "if (closed) { threat = base;",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-cause-charger",
+   "area": "brain",
+   "why": "A charger comes at a hunter who walked up and missed.",
+   "file": "src/js/game.js",
+   "find": "else if (an.behavior === 'charger') { threat",
+   "replace": "else if (false) { threat",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-cause-rut",
+   "area": "brain",
+   "why": "In its rut (animals.json rutSeason) an animal is more dangerous.",
+   "file": "src/js/game.js",
+   "find": "if (an.rutSeason && season === an.rutSeason) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-cause-breaks-away",
+   "area": "brain",
+   "why": "An animal with a way out, not charging, turning or trailed, breaks away.",
+   "file": "src/js/game.js",
+   "find": "      else if (turns) threat = base;",
+   "replace": "      else if (true) threat = base;",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-threat-flat",
+   "area": "brain",
+   "why": "The threat is the animal's own close defense by its difficulty, not the old flat figure.",
+   "file": "src/js/game.js",
+   "find": "let base = def ? num(cfg.defense, def, 1) * num(cfg.difficulty, an.difficulty, 1) : 0;",
+   "replace": "let base = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-no-defense-wounds",
+   "area": "brain",
+   "why": "An animal with no close defense never wounds.",
+   "file": "src/js/game.js",
+   "find": "let base = def ? num(cfg.defense, def, 1) * num(cfg.difficulty, an.difficulty, 1) : 0;",
+   "replace": "let base = num(cfg.defense, def, 1) * num(cfg.difficulty, an.difficulty, 1);",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-words-cause",
+   "area": "brain",
+   "why": "The wound comes home told by its cause.",
+   "file": "src/js/game.js",
+   "find": "this.say(`🏹 ${first} got hurt on the hunt (-${hurtBy} health): ${_fCatch.woundWords || 'the wild charges interest.'}`);",
+   "replace": "this.say(`🏹 ${first} got hurt on the hunt (-${hurtBy} health). The wild charges interest.`);",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-ask-rut-unknown",
+   "area": "brain",
+   "why": "The ask card names a rut only when the codex tells of it.",
+   "file": "src/js/game.js",
+   "find": "(c === 'rut' && ((((this.state.village || {}).animals || {})[worst.aid] || {}).level || 0) >= 3)",
+   "replace": "c === 'rut'",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-one-reading",
+   "area": "brain",
+   "why": "The board reads its close defense through the same helper as a villager's hunt.",
+   "file": "src/js/game.js",
+   "find": "return an.closeDefense || ((beh === 'aggressive' || beh === 'defensive' || beh === 'constrictor') ? 'bite' : null);",
+   "replace": "return an.closeDefense || null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-stalk-not-strike",
+   "area": "brain",
+   "why": "Days already spent stalking a kind of animal are not a strike: they do not make it fiercer.",
+   "file": "src/js/game.js",
+   "find": "      const vid = hr.vid, v = this.state.village || {};",
+   "replace": "      const vid = hr.vid, v = this.state.village || {}; if (vid && this.huntTrail && this.huntTrail(vid, aid) > 0) base *= 1.2;",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "w5seek-first-any-term-short",
+   "area": "brain",
+   "why": "The first-Producer seek fires only when a Producer faced is the one term the lesser seat lacks; firing whenever w5 is among the short terms sends holders out for a seat a Producer cannot buy",
+   "file": "src/js/win-plan.js",
+   "find": "    return (short.length === 1 && short[0] === 'w5') ? 1 : 0;",
+   "replace": "    return short.indexOf('w5') >= 0 ? 1 : 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-w5seek-first.js"
+    }
+   ]
+  },
+  {
+   "id": "w5seek-first-default-off",
+   "area": "brain",
+   "why": "The first-Producer seek is on by default (W5SEEK_FIRST=0 is the old rule); flipping the switch leaves the lesser seat's first Producer unsought",
+   "file": "src/js/win-plan.js",
+   "find": "    if (seat.seat !== 'none' || !w5seekFirstOn() || typeof self.lesserShort !== 'function') return 0;",
+   "replace": "    if (seat.seat !== 'none' || w5seekFirstOn() || typeof self.lesserShort !== 'function') return 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-w5seek-first.js"
+    }
+   ]
+  },
+  {
+   "id": "w5seek-first-never-stands-down",
+   "area": "brain",
+   "why": "A first-Producer seek is done once one Producer is faced unless the lesser seat it opened wants the second; without the stand-down the holder hunts wave 5 for nothing",
+   "file": "src/js/win-plan.js",
+   "find": "(faced >= 2 || (plan.w5first && faced >= 1 && want !== 2))",
+   "replace": "(faced >= 2)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-w5seek-first.js"
+    }
+   ]
+  },
+  {
+   "id": "table-lesser-short-forgets-contests",
+   "area": "table",
+   "why": "lesserShort decides the lesser seat (tableSeat) and the first-Producer seek; dropping a term would open the seat and send holders out early",
+   "file": "src/js/table.js",
+   "find": "      if (!(((d && d.contestsN) | 0) >= 3)) out.push('contests');\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-w5seek-first.js"
     }
    ]
   },

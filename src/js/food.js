@@ -2312,7 +2312,7 @@
     preyReaction(a, dry) {
       const s = this.state.scholar;
       const label = (this.encAnimalLabel ? this.encAnimalLabel(a) : 'an animal');
-      const cap = (this.encCap ? this.encCap(label) : label);
+      const cap = this.encWho ? this.encWho(a, label) : label; // "It" until known (encounters.js encWho)
       const px = s.mx ?? 4, py = s.my ?? 4;
       const dist = Math.max(Math.abs(a.mx - px), Math.abs(a.my - py));
       if (a.aware == null) a.aware = 0.6; // struck at unawares: at least wary

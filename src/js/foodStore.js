@@ -1597,7 +1597,7 @@
         // they know where.
         const F = cfg.fish || {};
         let carry = this.carryRoomKcal(vid);
-        try { const mate = this.objOf && (this.objOf(vid) || {}).companion; if (mate && mate !== this.villagerId) carry += this.carryRoomKcal(mate); } catch (e) { warn('take mate', e); }
+        try { const mate = this.objOf && (this.objOf(vid) || {}).companion; out.mate = (mate && mate !== vid) ? mate : null; if (mate && mate !== this.villagerId) carry += this.carryRoomKcal(mate); } catch (e) { warn('take mate', e); }
         let room = role === 'fish' ? Math.min(parts * (Number(F.landKcalPerPart) || 2500) * skill, carry) : carry;
         const names = {};
         const commonest = only => {
