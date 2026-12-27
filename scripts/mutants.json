@@ -46702,6 +46702,19 @@
      "cmd": "scripts/test-onceaday-scope-b.js"
     }
    ]
+  },
+  {
+   "id": "feast-buff-past-dawn",
+   "area": "food",
+   "why": "The feast buff runs through the dawn it should end at: the morning's strikes still carry the feast multiplier (test-feast-buff G9/G10, checked against the same hit before the feast; w12 2026-12-27).",
+   "file": "src/js/feastBuff.js",
+   "find": "        if (day >= (b.untilDay || 0)) {\n          this.clearFeastBuff(true);",
+   "replace": "        if (day > (b.untilDay || 0)) {\n          this.clearFeastBuff(true);",
+   "checks": [
+    {
+     "cmd": "scripts/test-feast-buff.js"
+    }
+   ]
   }
  ]
 }
