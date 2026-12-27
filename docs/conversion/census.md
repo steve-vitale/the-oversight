@@ -9,7 +9,7 @@ Systems: 187. Reached from the play loop: 88. Classic screens only: 30. Engine o
 | System | File | Reach | Functions the play loop calls | Functions only the classic screens call |
 |---|---|---|---|---|
 | abilityActions | `abilityActions.js` | play-loop | 1/7 | 1 |
-| alienPlayers | `alienPlayers.js` | play-loop | 5/110 | 0 |
+| alienPlayers | `alienPlayers.js` | play-loop | 5/112 | 0 |
 | audio-registry | `audio-registry.js` | classic | 0/6 | 1 |
 | betrayal | `betrayal.js` | classic | 0/72 | 4 |
 | bond-initiation | `bond-initiation.js` | engine | 0/25 | 0 |
@@ -92,7 +92,7 @@ Systems: 187. Reached from the play loop: 88. Classic screens only: 30. Engine o
 | membership | `membership.js` | play-loop | 9/43 | 3 |
 | memdepth | `memdepth.js` | engine | 0/9 | 0 |
 | metaProgression | `metaProgression.js` | classic | 0/34 | 2 |
-| minds | `minds.js` | engine | 0/23 | 0 |
+| minds | `minds.js` | engine | 0/25 | 0 |
 | modifier-pipeline | `engine/modifiers.js` | play-loop | 2/11 | 2 |
 | monsterBehaviors | `monsterBehaviors.js` | engine | 0/2 | 0 |
 | move-anim | `move-anim.js` | play-loop | 1/10 | 8 |
