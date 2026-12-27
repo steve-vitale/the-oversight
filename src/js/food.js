@@ -13,7 +13,7 @@
 //   - preyBoltPreview(a) -> {x, y, dir, edge} | {boxed} | {scatter} | {water} | {spent} | {stuck}: where a struck animal would bolt from where you stand now, by preyReaction's own rule (Track reads it: sense review 2026-12-17 #14)
 //   - carcassToMeat()
 //   - cookFood()
-//   - detoxOf(it) / needsDetox(it) / detoxFood(idx, container): a plant whose data names a detox (bitter manioc) is unprocessed until it is grated and fermented, then pressed and roasted (blind study 1, H)
+//   - detoxOf(it) / needsDetox(it) / detoxFood(idx, container): a plant whose data names a detox (bitter manioc, cassava) is unprocessed until it is grated and fermented, then pressed and roasted (blind study 1, H)
 //   - renderFat()
 //   - pemmicanSets()
 //   - pemmicanPlan()     (per-set picks + honest bar counts, no consumption)
@@ -190,7 +190,7 @@
     mustCook: { p: 0.25, dmg: 8, note: 'raw (it needed cooking)' },
     acornRaw: { p: 0.10, dmg: 5, note: 'raw acorn (white oak is mildest — red oak would be worse)' },
     // UNDETOXED (w11 2026-12-26, the lead's call; agent decision, not Steve's
-    // words): a plant whose data names a detox (bitter manioc)
+    // words): a plant whose data names a detox (bitter manioc, cassava)
     // carries its raw danger until the detox is done; the fire alone does
     // not clear it. The same shape as mustCook. The numbers are B's
     // candidate, judged by the manioc 16 (evidence/2026-12-26/manioc).
@@ -199,7 +199,7 @@
   const RISK_SFX = ' \u26A0\uFE0F Risky raw — cook it.';
   const DETOX_SFX = ' \u26A0\uFE0F Risky raw, and cooking alone will not make it safe: it needs its detox.';
   // applyRawRisk(item, plant): the raw danger an identified plant carries.
-  // A detox in the data (bitter manioc) is the undetoxed risk; no
+  // A detox in the data (bitter manioc, cassava) is the undetoxed risk; no
   // needsCooking, because the fire does not clear it (only detoxFood does).
   // "dangerShows": "learned" in the detox (bitter manioc, which looks
   // exactly like the sweet kind) keeps the danger off the item until the
@@ -215,10 +215,7 @@
     }
     if (MUST_COOK_RE.test(plant.preparation || '')) {
       item.needsCooking = true;
-      // A plant may name its preparation in its own raw note ("rawNote":
-      // cassava, w11 2026-12-26, the lead's call (c)); the marker and the
-      // harm line both read it. The numbers stay mustCook's.
-      item.diseaseRisk = Object.assign({}, RISK.mustCook, plant.rawNote ? { note: plant.rawNote } : {});
+      item.diseaseRisk = Object.assign({}, RISK.mustCook);
       item.prep = (item.prep || '') + RISK_SFX;
       return true;
     }
@@ -2735,34 +2732,109 @@
         (C[it.plantId] = C[it.plantId] || {}).rawHarmKnown = true;
       } catch (e) { console.warn('[food] noteRawHarm', e); }
     },
-    // detoxFood(idx, container): the detox in two steps, as the plant's data
-    // says: grate and set the mash to ferment, then (after its days) press
-    // and roast it into what keeps. -> the item, or null when it cannot.
-    detoxFood(idx, container) {
-      const cont = container || this.prepStash();
-      const it = cont[idx];
+    // detoxKnown(pid): the bearer knows how this plant is prepared: codex L2
+    // or prepKnown, the same bar itemPrepFor uses before it shows a
+    // preparation. A resident's bar is plantKnownBy (what they can teach;
+    // teaching gives the bearer L2). (w11 2026-12-26, the lead's call (b);
+    // agent decision.) Below it the detox does not show ("If you don't
+    // know, it doesn't show.").
+    detoxKnown(pid) {
+      const e = pid && ((this.state.codex || {}).plants || {})[pid];
+      return !!(e && (e.prepKnown || (e.level || 0) >= 2));
+    },
+    // detoxStep(it, opts): THE detox step, one for the bearer and the
+    // village cook alike (the lead's call (b)). Two steps from the plant's
+    // data: grate and set to ferment (startTicks), then once its days have
+    // passed, press and roast (finishTicks) into what keeps. The roast needs
+    // a fire (opts.fire); the ferment does not. Takes no time itself: the
+    // caller pays (the bearer's ticks; the village pot's night costs no
+    // part). -> { step: 'start' | 'finish' | 'wait' | 'nofire' | 'none',
+    // ready, dx }.
+    detoxStep(it, opts) {
+      opts = opts || {};
       const dx = this.detoxOf(it);
-      if (!dx) { this.say('Nothing there needs that.'); return null; }
+      if (!dx) return { step: 'none' };
       const day = this.state.scholar.day || 1;
-      const name = (this.itemDisplayName ? this.itemDisplayName(it) : it.name) || 'It';
       if (it.detoxFrom == null) {
         it.detoxFrom = day;
         it.spoilDay = Math.max(it.spoilDay || 0, day + (dx.days || 2) + 1);
-        this.tickAction(dx.startTicks || 24);
-        this.say(`You peel and grate the ${String(name).toLowerCase()}, and set the mash to ferment. It can be pressed and roasted from day ${day + (dx.days || 2)}.`);
-        return it;
+        return { step: 'start', ready: day + (dx.days || 2), dx };
       }
       const ready = it.detoxFrom + (dx.days || 2);
-      if (day < ready) { this.say(`The mash is still fermenting. It can be pressed and roasted from day ${ready}.`); return null; }
-      this.tickAction(dx.finishTicks || 32);
+      if (day < ready) return { step: 'wait', ready, dx };
+      if (!opts.fire) return { step: 'nofire', ready, dx };
       it.detoxed = true;
       it.foodState = 'preserved';
       it.diseaseRisk = null; // the detox is what clears it
       if (typeof it.prep === 'string') it.prep = it.prep.replace(DETOX_SFX, '');
       it.name = dx.into || it.name;
       it.spoilDay = day + (dx.keepsDays || 30);
+      return { step: 'finish', ready, dx };
+    },
+    // detoxFood(idx, container): the bearer works one detox step (detoxStep),
+    // when they know the preparation. -> the item, or null when it cannot.
+    detoxFood(idx, container) {
+      const cont = container || this.prepStash();
+      const it = cont[idx];
+      const dx = this.detoxOf(it);
+      if (!dx) { this.say('Nothing there needs that.'); return null; }
+      if (!this.detoxKnown(it.plantId)) { this.say('You do not know how this is prepared.'); return null; }
+      const name = (this.itemDisplayName ? this.itemDisplayName(it) : it.name) || 'It';
+      const r = this.detoxStep(it, { fire: !!(this.nearFire && this.nearFire()) });
+      if (r.step === 'start') {
+        this.tickAction(dx.startTicks || 24);
+        this.say(`You peel and grate the ${String(name).toLowerCase()}, and set the mash to ferment. It can be pressed and roasted from day ${r.ready}.`);
+        return it;
+      }
+      if (r.step === 'wait') { this.say(`The mash is still fermenting. It can be pressed and roasted from day ${r.ready}.`); return null; }
+      if (r.step === 'nofire') { this.say('The mash is ready, but roasting it needs a fire.'); return null; }
+      this.tickAction(dx.finishTicks || 32);
       this.say(`You press every drop of juice out of the mash and roast it dry: ${dx.into || 'food'} that keeps for months.`);
       return it;
+    },
+    // villageDetox(v, cookId): the night's cook works the counter's detox
+    // before the pot, the way the pot cooks (the lead's call (b); agent
+    // decision): only a cook at home tonight who knows the plant
+    // (plantKnownBy), through the same detoxStep as the bearer, with the
+    // hearth for the roast. Ready mash is finished first, then fresh roots
+    // are started. Finished food goes to the pantry for tonight's meal. No
+    // work part is spent, as the pot spends none. -> { started, finished }.
+    villageDetox(v, cookId) {
+      const out = { started: 0, finished: 0 };
+      try {
+        if (!v || !cookId) return out;
+        if ((v.away && v.away[cookId]) || (v.sick && v.sick[cookId])) return out;
+        const person = this.getPerson ? this.getPerson(cookId) : null;
+        if (!person || person.dead) return out;
+        const stash = this.prepStash();
+        const fire = !(this.havenHearthCold && this.havenHearthCold());
+        const knows = pid => !!(this.plantKnownBy && this.plantKnownBy(cookId, pid));
+        const done = [], began = [];
+        for (const phase of ['finish', 'start']) {
+          for (let i = stash.length - 1; i >= 0; i--) {
+            const it = stash[i];
+            if (!this.detoxOf(it) || !knows(it.plantId) || (it.units || 0) <= 0) continue;
+            if (this.isSpoiled && this.isSpoiled(it)) continue; // rot is not food; it is not worked
+            if ((phase === 'finish') !== (it.detoxFrom != null)) continue;
+            const r = this.detoxStep(it, { fire });
+            if (r.step === 'finish') {
+              stash.splice(i, 1);
+              (v.pantry = v.pantry || []).push(it);
+              out.finished += it.units || 1; done.push(it.name);
+            } else if (r.step === 'start') {
+              out.started += it.units || 1; began.push((this.itemDisplayName ? this.itemDisplayName(it) : it.name) || 'roots');
+            }
+          }
+        }
+        const cook = this.displayName ? this.displayName(cookId) : 'The cook';
+        if (began.length) this.say(`\uD83C\uDF72 ${cook} grates the ${[...new Set(began)].join(', ').toLowerCase()} and sets it to ferment.`);
+        if (done.length) this.say(`\uD83C\uDF72 ${cook} presses and roasts the fermented mash: ${[...new Set(done)].join(', ')}, into the pantry.`);
+        if (out.started || out.finished) {
+          const c = v.detoxCount = v.detoxCount || { started: 0, finished: 0 };
+          c.started += out.started; c.finished += out.finished;
+        }
+      } catch (e) { console.warn('[food] villageDetox', e); }
+      return out;
     },
     // isUnprocessed: belongs on the counter, not in the pantry.
     isUnprocessed(it) {

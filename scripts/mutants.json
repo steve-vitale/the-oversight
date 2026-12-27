@@ -41337,19 +41337,6 @@
    ]
   },
   {
-   "id": "cassava-warning-names-preparation",
-   "area": "food",
-   "why": "Cassava stays on plain cooking for now (the lead's call (c)), and its raw warning names its preparation from its data (rawNote). Dropping the plant's own note for the general one is the bug; test-manioc-raw.js must see the preparation named.",
-   "file": "src/js/food.js",
-   "find": "      item.diseaseRisk = Object.assign({}, RISK.mustCook, plant.rawNote ? { note: plant.rawNote } : {});",
-   "replace": "      item.diseaseRisk = Object.assign({}, RISK.mustCook);",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-manioc-raw.js"
-    }
-   ]
-  },
-  {
    "id": "burial-no-snapshot",
    "why": "w9 2026-12-26 burial: nobody is named close at the death, so nobody ever wants to bury them",
    "file": "src/js/burial.js",
@@ -41515,6 +41502,84 @@
    "checks": [
     {
      "cmd": "scripts/test-bearer-gift-how.js"
+    }
+   ]
+  },
+  {
+   "id": "village-detox-needs-knowledge",
+   "area": "food",
+   "why": "The village cook works a counter detox only for a plant they know (plantKnownBy). Any cook detoxing is the bug; test-village-detox.js must see the unknowing cook leave it.",
+   "file": "src/js/food.js",
+   "find": "        const knows = pid => !!(this.plantKnownBy && this.plantKnownBy(cookId, pid));",
+   "replace": "        const knows = pid => true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-village-detox.js"
+    }
+   ]
+  },
+  {
+   "id": "village-detox-to-pantry",
+   "area": "food",
+   "why": "Finished detox food leaves the counter for the pantry, where the meal draws it. Leaving it on the counter is the bug; test-village-detox.js must see it.",
+   "file": "src/js/food.js",
+   "find": "              stash.splice(i, 1);\r\n              (v.pantry = v.pantry || []).push(it);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-village-detox.js"
+    }
+   ]
+  },
+  {
+   "id": "village-detox-called-at-meal",
+   "area": "food",
+   "why": "The cook's detox runs at the nightly meal (villageEats). Removing the call leaves every root on the counter; test-village-detox.js must see it.",
+   "file": "src/js/game.js",
+   "find": "      if (this.villageDetox) this.villageDetox(v, cookId);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-village-detox.js"
+    }
+   ]
+  },
+  {
+   "id": "bearer-detox-knowledge-bar",
+   "area": "food",
+   "why": "The bearer's detox is held to the same bar as a resident's: knowing the preparation (L2 or prepKnown). Without it the bearer detoxes at L1; test-village-detox.js must see it.",
+   "file": "src/js/food.js",
+   "find": "      if (!this.detoxKnown(it.plantId)) { this.say('You do not know how this is prepared.'); return null; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-village-detox.js"
+    }
+   ]
+  },
+  {
+   "id": "detox-roast-needs-fire",
+   "area": "food",
+   "why": "The roast step needs a fire (the hearth for the village). Without the check a cold hearth roasts; test-village-detox.js must see it.",
+   "file": "src/js/food.js",
+   "find": "      if (!opts.fire) return { step: 'nofire', ready, dx };",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-village-detox.js"
+    }
+   ]
+  },
+  {
+   "id": "cassava-own-detox",
+   "area": "food",
+   "why": "Cassava follows its own preparation (soak, ferment, roast), worked by the village cook who knows it. test-manioc-raw.js must see it need its detox.",
+   "file": "src/data/plants.json",
+   "find": "    \"id\": \"cassava\",\r\n    \"detox\": {",
+   "replace": "    \"id\": \"cassava\",\r\n    \"detoxOff\": {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-manioc-raw.js"
     }
    ]
   }

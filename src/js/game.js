@@ -36431,6 +36431,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       } catch (e) {}
       v.mealLog = []; // today's co-eating record — company is organic, not scheduled
       const cookId = this.villageCookId(v);
+      // THE COOK WORKS THE COUNTER'S DETOX before the pot (w11 2026-12-26, the
+      // lead's call (b)): a cook at home who knows the plant (food.js villageDetox).
+      if (this.villageDetox) this.villageDetox(v, cookId);
       let totalEat = 0, totalGive = 0, totalDrawn = 0;
       const providers = [];
       let anyStarving = false;
