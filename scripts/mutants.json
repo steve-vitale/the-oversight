@@ -42008,6 +42008,58 @@
      "cmd": "scripts/godpath/test-pack-leftovers.js"
     }
    ]
+  },
+  {
+   "id": "pack-hook-supper-empty",
+   "why": "The pack counter never fills its supper field: the fault it replaced, which two 64s reported as zero.",
+   "find": "E.home.suppers++; E.home.kcal += x;",
+   "replace": "",
+   "area": "measurement",
+   "file": "scripts/pack-hook.js",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-hook.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-hook-supper-road",
+   "why": "The pack counter counts meals on the road as supper at Haven too.",
+   "find": "if (!inMeal && x > 0)",
+   "replace": "if (x > 0)",
+   "area": "measurement",
+   "file": "scripts/pack-hook.js",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-hook.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-hook-lost-all",
+   "why": "The pack counter calls food carried into the next pack thrown away.",
+   "find": "E.lost += had - good;",
+   "replace": "E.lost += had;",
+   "area": "measurement",
+   "file": "scripts/pack-hook.js",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-hook.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-hook-old-build-zero",
+   "why": "The pack counter reads zero suppers, not null, on a build where nobody can eat a pack at home.",
+   "find": "kcal: 0 }, home: null,",
+   "replace": "kcal: 0 }, home: { suppers: 0, kcal: 0 },",
+   "area": "measurement",
+   "file": "scripts/pack-hook.js",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-hook.js"
+    }
+   ]
   }
  ]
 }
