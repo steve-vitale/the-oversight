@@ -19092,6 +19092,58 @@
    ]
   },
   {
+   "id": "spoil-good-food-asks-store",
+   "area": "food",
+   "why": "good food in Haven's pantry has the best preserver worked out for it again, on every look: 40 of 98 profiled seconds in a 32-day playloop run (2026-12-27)",
+   "file": "src/js/villager-learning.js",
+   "find": " && it.spoilDay <= today(this)) { // before its day",
+   "replace": " && true) { // before its day",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-spoil-speed.js"
+    }
+   ]
+  },
+  {
+   "id": "spoil-good-food-asks-pack",
+   "area": "food",
+   "why": "good food in the pack has the bearer's shelf-life bonus worked out for it on every look, though it cannot change the answer",
+   "file": "src/js/food.js",
+   "find": "it.spoilDay === null || it.spoilDay > this.state.scholar.day)) return false;",
+   "replace": "it.spoilDay === null)) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-spoil-speed.js"
+    }
+   ]
+  },
+  {
+   "id": "spoil-shortcut-day-late",
+   "area": "food",
+   "why": "food at its very day counts as good without asking, so it never turns that day whoever is home",
+   "file": "src/js/food.js",
+   "find": "it.spoilDay > this.state.scholar.day)) return false;",
+   "replace": "it.spoilDay >= this.state.scholar.day)) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-spoil-speed.js"
+    }
+   ]
+  },
+  {
+   "id": "spoil-shortcut-forgets-preserver",
+   "area": "food",
+   "why": "pantry food past its day skips Haven's preserver, so what they kept is thrown out",
+   "file": "src/js/villager-learning.js",
+   "find": "it.spoilDay <= today(this)) { // before its day",
+   "replace": "it.spoilDay > today(this)) { // before its day",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-spoil-speed.js"
+    }
+   ]
+  },
+  {
    "id": "instruments-goals-fed-arm-flat-floor",
    "area": "instruments",
    "proves": "food-limits",

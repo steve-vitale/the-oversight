@@ -2868,6 +2868,9 @@
     // spoilDay — the sweep threw away food the eater would still accept,
     // and labels cried rot on good food. One boundary, everywhere.
     isSpoiled(it, bonus) {
+      // Food still inside its own day is good whoever keeps it: keeping only
+      // ever adds days. So nobody's keeping is worked out for it.
+      if ((bonus === undefined || bonus === null) && (!it || it.spoilDay === undefined || it.spoilDay === null || it.spoilDay > this.state.scholar.day)) return false;
       if (bonus === undefined || bonus === null) bonus = this.spoilBonusDays();
       return !!it && it.spoilDay !== undefined && it.spoilDay !== null
         && (it.spoilDay + (bonus || 0)) <= this.state.scholar.day;
