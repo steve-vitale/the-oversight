@@ -6239,7 +6239,7 @@
    "area": "instruments",
    "why": "a misspelt sit rule quietly plays the old one, so an arm compares the old rule with itself",
    "file": "scripts/policies/table-judgment.js",
-   "find": "  if (rule && rule !== 'seen') throw",
+   "find": "  if (rule !== 'seen' && rule !== 'price') throw",
    "replace": "  if (false) throw",
    "checks": [
     {
@@ -39270,6 +39270,84 @@
    ]
   },
   {
+   "id": "kept-line-aside-forgotten",
+   "area": "conversation",
+   "why": "What a talk was about is never the thanks at the end of it.",
+   "file": "src/js/conversation.js",
+   "find": "if (!log[i].aside && this.convoSnippetIsRealBeat",
+   "replace": "if (this.convoSnippetIsRealBeat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kept-lines.js"
+    }
+   ]
+  },
+  {
+   "id": "kept-line-answers",
+   "area": "conversation",
+   "why": "An answer to your move is an aside.",
+   "file": "src/js/conversation.js",
+   "find": "let aside = /^(gq:|nv:|(agree|joke|silence|leave|invite_party)$)/.test(choiceId || '');",
+   "replace": "let aside = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kept-lines.js"
+    }
+   ]
+  },
+  {
+   "id": "kept-line-mood",
+   "area": "conversation",
+   "why": "A change of mood is an aside.",
+   "file": "src/js/conversation.js",
+   "find": "if (hb.aside || hb.winddown || hb.moodBeat || hb.stageDirection || hb.genericFollowup) goonOpts.aside = true;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kept-lines.js"
+    }
+   ]
+  },
+  {
+   "id": "kept-line-outing",
+   "area": "conversation",
+   "why": "An outing is told, not said.",
+   "file": "src/js/betrayal.js",
+   "find": "aside: act !== 'askheard' }, sopts)",
+   "replace": "}, sopts)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kept-lines.js"
+    }
+   ]
+  },
+  {
+   "id": "kept-line-news-out",
+   "area": "conversation",
+   "why": "The end of the news is taken for the news: next time they come back to having nothing more to say.",
+   "file": "src/js/convo-dialogue.js",
+   "find": "this.sayLine(vid, composed, { aside: out })",
+   "replace": "this.sayLine(vid, composed)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kept-lines.js"
+    }
+   ]
+  },
+  {
+   "id": "kept-line-nothing",
+   "area": "conversation",
+   "why": "What they go on to tell you is kept.",
+   "file": "src/js/conversation.js",
+   "find": "c.threadLog.push(aside ?",
+   "replace": "c.threadLog.push(true ?",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kept-lines.js"
+    }
+   ]
+  },
+  {
    "id": "green-talk-by-words",
    "area": "conversation",
    "why": "a word in a line never makes it talk about plants",
@@ -39938,6 +40016,84 @@
    ]
   },
   {
+   "id": "means-what-by-word",
+   "area": "conversation",
+   "why": "A word inside another word is not a mystery.",
+   "file": "src/js/convo-beats.js",
+   "find": "return Object.keys(all).find(k => all[k].some(l => said.includes(l))) || null;",
+   "replace": "return /system|monster|strange|weird|don't understand|why/.test(said.toLowerCase()) ? 'situation' : null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-means-what.js"
+    }
+   ]
+  },
+  {
+   "id": "means-what-any-topic",
+   "area": "conversation",
+   "why": "Asked what something means, they answer about that.",
+   "file": "src/js/conversation.js",
+   "find": "const topic = (left.includes(about) && about) || left[0] || 'situation';",
+   "replace": "const topic = left[0] || 'situation';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-means-what.js"
+    }
+   ]
+  },
+  {
+   "id": "means-what-system-early",
+   "area": "conversation",
+   "why": "Nobody explains the System before it has come.",
+   "file": "src/js/conversation.js",
+   "find": "const topic = (left.includes(about) && about) || left[0] || 'situation';",
+   "replace": "const topic = about || left[0] || 'situation';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-means-what.js"
+    }
+   ]
+  },
+  {
+   "id": "remembered-question-by-words",
+   "area": "conversation",
+   "why": "A person who asks about something you told them can be answered.",
+   "file": "src/js/conversation.js",
+   "find": "this.convoGenericQ(vid, opLine, op && op.asks);",
+   "replace": "this.convoGenericQ(vid, opLine);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-remembered-questions.js"
+    }
+   ]
+  },
+  {
+   "id": "remembered-question-any-kind",
+   "area": "conversation",
+   "why": "Either-or questions are not answered yes or no.",
+   "file": "src/js/conversation.js",
+   "find": "{ kind: asks, q: askedOf(line) }",
+   "replace": "{ kind: 'yn', q: askedOf(line) }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-remembered-questions.js"
+    }
+   ]
+  },
+  {
+   "id": "remembered-question-unmarked",
+   "area": "conversation",
+   "why": "Every remembered line that asks says so.",
+   "file": "src/data/characterGen.json",
+   "find": "\"recallAsks\": {\"a_food\": \"yn\"},",
+   "replace": "\"recallAsks\": {},",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-remembered-questions.js"
+    }
+   ]
+  },
+  {
    "area": "food",
    "checks": [
     {
@@ -40163,8 +40319,8 @@
    "area": "gardens",
    "why": "a resident whose trade works plants no longer counts as one who may sow; test-garden-sow's trade-alone scene must see it",
    "file": "src/js/gardenCultivation.js",
-   "find": "const trade = ['farmer', 'gardener', 'botanist', 'herbalist', 'forager'].some(w => occ.includes(w));",
-   "replace": "const trade = false;",
+   "find": "return ['farmer', 'gardener', 'botanist', 'herbalist', 'forager'].some(w => occ.includes(w));",
+   "replace": "return false;",
    "checks": [
     {
      "cmd": "scripts/test-garden-sow.js"
@@ -43215,6 +43371,435 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-gift-roads-food.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-sow-order-stops-at-empty",
+   "area": "gardens",
+   "why": "one answer for every empty bed also skips the ripe and dead beds after it",
+   "file": "src/js/gardenCultivation.js",
+   "find": "if (this.gardenSowChoice(vid)) return true; } continue; }",
+   "replace": "if (this.gardenSowChoice(vid)) return true; } return false; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-sow-order.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-sow-order-no-seed-sown",
+   "area": "gardens",
+   "why": "the early seed check is lost and a resident sows with no seed",
+   "file": "src/js/gardenCultivation.js",
+   "find": "        const seed = this.gardenSeedFor(vid, pid);\n        if (!seed) continue;\n",
+   "replace": "        const seed = this.gardenSeedFor(vid, pid) || { how: \"none\", labourDays: 0, units: 2 };\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-sow-order.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-sow-order-asks-each-bed",
+   "area": "gardens",
+   "why": "every empty bed asks again (slow: test-synergy-stall 60s to 177s with the seed check)",
+   "file": "src/js/gardenCultivation.js",
+   "find": "if (!asked) { asked = true;",
+   "replace": "if (!asked) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-sow-order.js"
+    }
+   ]
+  },
+  {
+   "id": "bots-sit-on-hidden-price",
+   "area": "instruments",
+   "why": "The bots sit on what a player sees (the seat row), not on a door price printed only after the seat is taken.",
+   "file": "scripts/policies/table-judgment.js",
+   "find": "const DEFAULT_RULE = 'seen';",
+   "replace": "const DEFAULT_RULE = 'price';",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-judgment.js"
+    }
+   ]
+  },
+  {
+   "id": "bots-door-reach-ignores-reads",
+   "area": "instruments",
+   "why": "the bot's door reach stops counting the reads the card shows as met (+2 each), so Feared with one read is seen as near as Beloved with both and a least-short door is misjudged",
+   "file": "scripts/policies/capable.js",
+   "find": "DOOR_CLIMB0[pid] + price + READ_GAIN * met - b.bar",
+   "replace": "DOOR_CLIMB0[pid] + price - b.bar",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-door-reach.js"
+    }
+   ]
+  },
+  {
+   "id": "bots-wait-ignores-lost-veteran",
+   "area": "instruments",
+   "why": "the bot keeps holding a ready Table seat after a veteran dies during the wait, so the endgame's fights keep eating what the price counts (VETGUARD r49)",
+   "file": "scripts/policies/capable.js",
+   "find": "  return v < ctx.capWaitVetPeak;\n",
+   "replace": "  return false;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-wait-vetguard.js"
+    }
+   ]
+  },
+  {
+   "id": "table-seat-read-always-growing",
+   "area": "table",
+   "why": "the seat row says the case is still growing however long the price has stood still, so a player (and the bot) waits through overtime for nothing",
+   "file": "src/js/table.js",
+   "find": "        const growing = !m || best.margin > (m.best | 0) || (day - (m.day | 0)) < span;\n",
+   "replace": "        const growing = true;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-seat-read.js"
+    }
+   ]
+  },
+  {
+   "id": "table-seat-read-never-ticked",
+   "area": "table",
+   "why": "the day's end no longer records the best price, so the read can never say the case stopped growing in play",
+   "file": "src/js/overtime.js",
+   "find": "      try { if (typeof this.tableReadTick === 'function') this.tableReadTick(); } catch (e) { console.warn('table read endDay', e); }\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-seat-read.js"
+    }
+   ]
+  },
+  {
+   "id": "bots-seen-ignores-growing",
+   "area": "instruments",
+   "why": "the seen bot no longer waits while the row says the case is still growing, so it sits before the door can carry (the sit-seen panel's loss)",
+   "file": "scripts/policies/table-judgment.js",
+   "find": "    if (/still growing/.test(line) && !((pv.losses | 0) > 0)) return false;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-judgment.js"
+    }
+   ]
+  },
+  {
+   "id": "table-seat-read-carry-off-by-one",
+   "area": "table",
+   "why": "the seat read says the door would not be moved at the price where the sitting's best answers just carry it (the read and the resolution disagree by one)",
+   "file": "src/js/table.js",
+   "find": "carries: have >= bar0.bar,",
+   "replace": "carries: have > bar0.bar,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-seat-read.js"
+    }
+   ]
+  },
+  {
+   "id": "table-seat-read-skips-reads",
+   "area": "table",
+   "why": "the seat read's walk never plays the door's reads, so it can say a door would not be moved that the run's reads carry",
+   "file": "src/js/table.js",
+   "find": "            if (c.stay) { best = Math.max(best, walk(Ty)); continue; }\n",
+   "replace": "            if (c.stay) continue;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-seat-read.js"
+    }
+   ]
+  },
+  {
+   "id": "table-seat-read-walks-live-run",
+   "area": "table",
+   "why": "the seat read's walk runs on the live run instead of a separate copy, so a door's answers (the Defiant tribute, a villager named away) change the real run each time the row is read",
+   "file": "src/js/table.js",
+   "find": "        this.state = JSON.parse(JSON.stringify(live));\n",
+   "replace": "        this.state = live;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-seat-read.js"
+    }
+   ]
+  },
+  {
+   "id": "table-seat-read-loses-run-functions",
+   "area": "table",
+   "why": "after the seat read the run is replaced by a JSON copy instead of the live object, so what JSON cannot hold (a function kept on the run) is lost and references to the run go stale",
+   "file": "src/js/table.js",
+   "find": "        this.state = live;\n        for (const k of Object.keys(own))",
+   "replace": "        this.state = JSON.parse(JSON.stringify(live));\n        for (const k of Object.keys(own))",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-seat-read.js"
+    }
+   ]
+  },
+  {
+   "id": "adults-only-relay-simile-child",
+   "area": "table",
+   "why": "Adults only: the relay door's light answer said 'the way you'd show a child to bank a fire'; it now says a newcomer, and the adults-only scan must catch the child coming back",
+   "file": "src/data/table-beats.json",
+   "find": "the way you'd show a newcomer to bank a fire",
+   "replace": "the way you'd show a child to bank a fire",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-pods-adults-only.js"
+    }
+   ]
+  },
+  {
+   "id": "adults-only-belladonna-children-die",
+   "area": "table",
+   "why": "Adults only: belladonna's warning said 'which is why children die of it'; it now warns of a small or weak body, and the adults-only scan must catch the children coming back",
+   "file": "src/data/plants.json",
+   "find": "a few berries can kill a small or weak body. Sweet-tasting, which is what makes it so easy to eat too many.",
+   "replace": "a few berries can kill. Sweet-tasting, which is why children die of it.",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-pods-adults-only.js"
+    }
+   ]
+  },
+  {
+   "id": "adults-only-ginkgo-children-fewer",
+   "area": "table",
+   "why": "Adults only: the ginkgo limit said 'about 10 nuts a day for adults; children far fewer'; it now says a small handful, fewer for a small or weak body, and the scan must catch the children coming back",
+   "file": "src/data/plants.json",
+   "find": "Limit: a small handful a day, and fewer for a small or weak body.",
+   "replace": "Limit: about 10 nuts a day for adults; children far fewer.",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-pods-adults-only.js"
+    }
+   ]
+  },
+  {
+   "id": "adults-only-crossing-guard-their-kids",
+   "area": "table",
+   "why": "Adults only: the crossing guard's backstory said the neighborhood kids 'brought their own kids'; it is now past and about grown neighbors, and the scan must catch the kids coming back",
+   "file": "src/data/characterGen.json",
+   "find": "The ones {first} walked across grew up, and came back to wave at {them} on their way to work.",
+   "replace": "The neighborhood kids grew up and brought their own kids to {them}.",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-pods-adults-only.js"
+    }
+   ]
+  },
+  {
+   "id": "adults-only-lily-pad-holds-child",
+   "area": "table",
+   "why": "Adults only: the giant water lily's leaves were 'wide enough to hold a child'; the measure is now a curled-up person, and the adults-only scan must catch the child coming back",
+   "file": "src/data/plants.json",
+   "find": "some wide enough to hold a curled-up person",
+   "replace": "some wide enough to hold a child",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-pods-adults-only.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-saving-nobody-knows",
+   "area": "gardens",
+   "why": "the technique does nothing again: nobody holds seed back",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      if (!pid || !this.knowsSeedSaving(vid)) return 0;",
+   "replace": "      return 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-saving-everyone-knows",
+   "area": "gardens",
+   "why": "anybody keeps seed, whatever their work was",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      if (!pid || !this.knowsSeedSaving(vid)) return 0;",
+   "replace": "      if (!pid) return 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-saving-free-seed",
+   "area": "gardens",
+   "why": "a resident's kept seed is extra, not taken out of the food",
+   "file": "src/js/game.js",
+   "find": "(grew > 0 ? (grew - seed) / grew : 1));\n",
+   "replace": "1);\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-saving-bearer-free-seed",
+   "area": "gardens",
+   "why": "the bearer's kept seed is extra, not taken out of the food",
+   "file": "src/js/game.js",
+   "find": "        const units = grew - seed;",
+   "replace": "        const units = grew;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-saving-not-spent",
+   "area": "gardens",
+   "why": "sowing leaves the dry seed at Haven",
+   "file": "src/js/gardenCultivation.js",
+   "find": "        store[pid] = (store[pid] || 0) - took;",
+   "replace": "        store[pid] = store[pid] || 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-saving-codex-unread",
+   "area": "gardens",
+   "why": "a farming village's codex teaches seed saving and nothing reads it",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      return vid === this.villagerId && !!((this.state.codex || {}).techniques || {}).seed_saving;",
+   "replace": "      return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-saving-silent",
+   "area": "gardens",
+   "why": "a harvest is short and nobody says why",
+   "file": "src/js/game.js",
+   "find": "${this.plantCalledName(p.pid)} held back to dry for seed.`",
+   "replace": "${this.plantCalledName(p.pid)}.`",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-saving-past-the-cold",
+   "area": "gardens",
+   "why": "dry seed gets round the winter sowing rule",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      if (!this.gardenSowSeasonGate(vid).ok) return null; // the cold: glass and magic or no sowing\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-packet-before-frost",
+   "area": "gardens",
+   "why": "the packet sows with the cold still to come",
+   "file": "src/js/game.js",
+   "find": "held.filter(h => h.from === 'packet' && this.gardenPastFrost(h.pid))",
+   "replace": "held.filter(h => h.from === 'packet')",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-vault-eaten-sows",
+   "area": "gardens",
+   "why": "seed eaten in a hunger winter is sown afterwards",
+   "file": "src/js/gardenCultivation.js",
+   "find": "        if (!ids.has(id) || u.eaten) continue;",
+   "replace": "        if (!ids.has(id)) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-packet-unknown-worth",
+   "area": "gardens",
+   "why": "the seed packet tells a player who does not know the plant what it would feed",
+   "file": "src/js/game.js",
+   "find": "${o.guided || o.unknown || o.notFood ?",
+   "replace": "${o.guided || o.notFood ?",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-saving-partial-regrows",
+   "area": "gardens",
+   "why": "a bed picked in part grows its kept seed again",
+   "file": "src/js/game.js",
+   "find": "p.pickedUnits = (p.pickedUnits || 0) + n + seed;",
+   "replace": "p.pickedUnits = (p.pickedUnits || 0) + n;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-saving-dry-not-offered",
+   "area": "gardens",
+   "why": "the bearer is never offered Haven's dry seed",
+   "file": "src/js/game.js",
+   "find": "if (this.seedYouKnow(pid)) extra.push({ pid, from: 'dry', units: store[pid] });",
+   "replace": "{}",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-saving-pack-food-first",
+   "area": "gardens",
+   "why": "food in the pack is sown while dry seed of the same crop sits at Haven",
+   "file": "src/js/game.js",
+   "find": "            if (inPack >= 0) opts.splice(inPack, 1);",
+   "replace": "            if (inPack >= 0) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-saving-small-harvest",
+   "area": "gardens",
+   "why": "half of a two-unit harvest is held back",
+   "file": "src/js/gardenCultivation.js",
+   "find": "Math.floor(units || 0) - 2));",
+   "replace": "Math.floor(units || 0) - 1));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
     }
    ]
   },

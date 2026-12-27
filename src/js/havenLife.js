@@ -807,6 +807,8 @@
           let sub = `A ${tp.seat} seat today; ${nd ? nd + (nd === 1 ? ' door' : ' doors') + ' open' : 'no door open yet'}`;
           if (tp.overtime) sub += `; overtime ×${tp.overtime}, standing −${tp.standingCost}`;
           if (tp.key) sub += '; the key is yours';
+          // THE SEAT READ (2026-12-26): what sitting today and waiting would do, in words (table.js tableSeatRead).
+          if (tp.read) sub += '. ' + tp.read;
           out.push({ id: 'table:seat', group: 'table', label: 'Take your seat at the Table', sub, ok: !!tp.ready, why: tp.why || '' });
         }
       } catch (e) { console.warn('[havenLife] table', e && e.message); }

@@ -443,7 +443,7 @@ async function probe({ seed, policyName, days, arm }) {
   for (const a of (G.data.abilities || [])) abilityDefs[a.id] = { path: a.path || null, lane: a.lane || null, actions: (a.actions || []).length };
   const heard = (() => { let n = 0; for (const list of Object.values(G.state.placeGains || {})) for (const r of (list || [])) if (r && r.who && r.who !== G.villagerId && r.heard) n++; return n; })();
   const out = {
-    seed, policy: policyName, arm, days, sitRule: process.env.TABLE_SIT_RULE || 'price',
+    seed, policy: policyName, arm, days, sitRule: process.env.TABLE_SIT_RULE || require('./policies/table-judgment.js').DEFAULT_RULE,
     day: G.state.scholar.day, over: runOutcome(G).over, won: runOutcome(G).won,
     alive, startRoster: A.startRoster, maxRoster: A.maxRoster, communityLost: alive === 0 || villageLost, aliveRaw, runEnd: runEnd ? (runEnd.reason + (runEnd.why ? ':' + runEnd.why : '')) : null,
     // A Haven lost to famine: its people scattered after the shared stores
