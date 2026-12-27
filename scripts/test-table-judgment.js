@@ -72,14 +72,14 @@ ok(withEnv({ TABLE_SIT_RULE: 'price', TABLE_JUDGE: '0', TABLE_LATE_SIT: '0' }, (
 
   // THE SEAT READ (the lead, 2026-12-26): when the row carries the read
   // (table.js tableSeatRead), the seen bot reads those words only.
-  const HEAR = 'Today the table would hear you out.', EITHER = 'Today it could go either way.', NOT = 'Today the table would not be moved.';
+  const HEAR = 'Today the table would hear you out.', NOT = 'Today the table would not be moved.';
   const GROW = ' Your case is still growing.', STOP = ' Your case has stopped growing; waiting only costs.';
   g = seen();
-  ok(sits(g, 40, { seat: 'full', read: EITHER + GROW }) === false, 'read: a full seat waits while the case is still growing (no price read)');
+  ok(sits(g, 40, { seat: 'full', read: NOT + GROW }) === false, 'read: a full seat waits while the case is still growing (no price read)');
   g = seen();
   ok(sits(g, 40 + 3 * STALL_DAYS, { read: NOT + GROW }) === false, 'read: a lesser seat waits past the stall while the case is still growing');
   g = seen();
-  ok(sits(g, 40, { read: EITHER + STOP }) === true && (g = seen(), sits(g, 40, { read: NOT + STOP })) === true, 'read: stopped growing, the bot sits with what it has');
+  ok(sits(g, 40, { read: NOT + STOP }) === true, 'read: stopped growing, the bot sits with what it has');
   g = seen();
   ok(sits(g, 40, { read: HEAR + GROW }) === true, 'read: the table would hear it out, so it sits now');
   g = seen();
@@ -87,7 +87,7 @@ ok(withEnv({ TABLE_SIT_RULE: 'price', TABLE_JUDGE: '0', TABLE_LATE_SIT: '0' }, (
   g = seen();
   ok(sits(g, 40, { read: HEAR + GROW, doors: [] }) === false, 'read: no door open, still no sit');
   g = seen();
-  Object.assign(g.row, { seat: 'full', read: EITHER + GROW });
+  Object.assign(g.row, { seat: 'full', read: NOT + GROW });
   const ctl = withEnv({ TABLE_SIT_RULE: 'seen', TABLE_SEEN_READ: '0' }, () => priceReady(g));
   ok(ctl === true, 'control: with the read ignored (TABLE_SEEN_READ=0) the same full seat is taken on sight');
 }

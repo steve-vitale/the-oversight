@@ -9,8 +9,8 @@ SCENES['table-seat-read'] = async (P, ok) => {
   // PREPARED (test-table-entry's rig, in the page): day 100, the System come,
   // the Table set and a lesser seat earned (deeds, contests, crises, the
   // ladder); the evening at Haven with nothing pending. The door's price is
-  // held at half the bar (the read must follow it), and the run's last rise
-  // in price is today.
+  // held low (the read must follow the sitting's own resolution: this door
+  // would not carry), and the run's last rise is today.
   const set = await P.prep(G => {
     const s = G.state.scholar, v = G.state.village, pg = G.progState();
     if (G.state.journey) G.journeyEnd();
@@ -27,9 +27,10 @@ SCENES['table-seat-read'] = async (P, ok) => {
     G.playerTracks().field.xp = 12 * half + G._ladderLean(G.villagerId, 'field', 'player');
     const add = G.data.tableBeats.price.barAdd | 0;
     const real = G.tablePrice.bind(G);
-    window.__open = Math.ceil(add / 2);
+    window.__open = 0;
     G.tablePrice = id => Object.assign({}, real(id), { open: window.__open });
-    pg.tableReadMark = { best: window.__open, day: 100 };
+    G._seatReachCache = null;
+    pg.tableReadMark = { best: G.tableSeatBest().margin, day: 100 };
     const pv = G.tablePreview();
     return { pv, span: G.overtimeInterval() };
   });
@@ -45,17 +46,24 @@ SCENES['table-seat-read'] = async (P, ok) => {
   });
   const near = await row();
   const readOf = r => ((r && r.sub) || '').split('. ').slice(1).join('. ');
-  ok('the seat row says it could go either way, and that the case is still growing', !!near && /Today it could go either way\. Your case is still growing\./.test(near.sub), near);
+  ok('the seat row says the table would not be moved, and that the case is still growing', !!near && /Today the table would not be moved\. Your case is still growing\./.test(near.sub), near);
   ok('the read has no number and names no term of the price', !!near && !/\d/.test(readOf(near)) && !/standing|veteran|kill|synerg|discover|practice|keepsake|bearer|people|price/i.test(readOf(near)), readOf(near));
   ok('the row is whole and on the screen', !!near && near.top >= 0 && near.bottom <= near.inner && !near.cut, near);
   console.log('     shot ' + await P.shot('table-seat-read-near-' + (near ? near.inner : 0)));
   // PREPARED: a full overtime span has passed with no rise in price.
-  await P.prep((G, a) => { const pg = G.progState(); G.state.scholar.day = 100 + a.span; pg.tableReadMark = { best: window.__open, day: 100 }; return true; }, { span: set.span });
+  await P.prep((G, a) => { const pg = G.progState(); G.state.scholar.day = 100 + a.span; G._seatReachCache = null; pg.tableReadMark = { best: G.tableSeatBest().margin, day: 100 }; return true; }, { span: set.span });
   if (!(await row())) await P.tap('[data-pl-line="table"]');
   const stop = await row();
   ok('after a span with no rise, the row says the case has stopped growing', !!stop && /Your case has stopped growing; waiting only costs\./.test(stop.sub), stop);
   ok('still whole and on the screen', !!stop && stop.top >= 0 && stop.bottom <= stop.inner && !stop.cut, stop);
   console.log('     shot ' + await P.shot('table-seat-read-stopped-' + (stop ? stop.inner : 0)));
+  // PREPARED: the price raised past what the best door needs; the read must
+  // now say the table would hear you out (the sitting's own reach).
+  const up = await P.prep(G => { window.__open = 20; G._seatReachCache = null; const b = G.tableSeatBest(); return { carries: b && b.carries }; });
+  if (!(await row())) await P.tap('[data-pl-line="table"]');
+  const hear = await row();
+  ok('with a price that carries, the row says the table would hear you out', !!up && up.carries && !!hear && /Today the table would hear you out\./.test(hear.sub), { up, hear });
+  ok('whole and on the screen', !!hear && hear.top >= 0 && hear.bottom <= hear.inner && !hear.cut, hear);
   // The seat is still taken from the row, by touch.
   await P.tap('[data-plh-gather="table:seat"]'); await P.sheets();
   const after = await P.page.evaluate(() => ({ text: document.body.innerText.slice(0, 600), table: !!document.querySelector('.pl-table'), choices: !!(Scattering.Game.state.scholar.tableChoices || {}).options, phase: (Scattering.Game.tableState() || {}).phase || null }));

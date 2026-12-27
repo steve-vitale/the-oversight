@@ -41562,7 +41562,7 @@
    "area": "table",
    "why": "the seat row says the case is still growing however long the price has stood still, so a player (and the bot) waits through overtime for nothing",
    "file": "src/js/table.js",
-   "find": "        const growing = !m || best > (m.best | 0) || (day - (m.day | 0)) < span;\n",
+   "find": "        const growing = !m || best.margin > (m.best | 0) || (day - (m.day | 0)) < span;\n",
    "replace": "        const growing = true;\n",
    "checks": [
     {
@@ -41593,6 +41593,32 @@
    "checks": [
     {
      "cmd": "scripts/test-table-judgment.js"
+    }
+   ]
+  },
+  {
+   "id": "table-seat-read-carry-off-by-one",
+   "area": "table",
+   "why": "the seat read says the door would not be moved at the price where the sitting's best answers just carry it (the read and the resolution disagree by one)",
+   "file": "src/js/table.js",
+   "find": "carries: have >= bar0.bar,",
+   "replace": "carries: have > bar0.bar,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-seat-read.js"
+    }
+   ]
+  },
+  {
+   "id": "table-seat-read-skips-reads",
+   "area": "table",
+   "why": "the seat read's walk never plays the door's reads, so it can say a door would not be moved that the run's reads carry",
+   "file": "src/js/table.js",
+   "find": "            if (c.stay) { best = Math.max(best, walk(Ty)); continue; }\n",
+   "replace": "            if (c.stay) continue;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-seat-read.js"
     }
    ]
   }
