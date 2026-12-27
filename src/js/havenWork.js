@@ -11,6 +11,7 @@
 //   - toolsFactor() -> 1 down to 1 - mend.slowMax as wear goes unmended
 //   - havenStoresDays() -> {water, wood} days at today's use
 //   - havenWaterRead() -> {litres, capL, days, rationed, digWhy, text}: the stores panel's water line
+//   - havenSiegeSeen() -> the wave-4+ beast Haven sees on the ground it watches while not mustered, or null
 //   - havenWoodlotOpen() -> true unless a muster holds and the monster is within the yard's reach (the woodlot is Haven's yard)
 //   - havenFuelLogs() -> logs' worth Haven can burn: the woodpile, the stash's logs, its branches three to a log
 //   - havenBurnLogs(n) -> {logs, pile, stash, branches}: burns the pile first, then the stash's logs, then its branches
@@ -43,6 +44,7 @@
 //   - haven_fuel: Haven's fuel is the woodpile, then the logs and branches in the hall's stash (ported from wayfarers.js _wfWood/_wfTakeWood and the field fire's feedFuel, a branch a third of a log); the hearth's boiling and the fires burn from it, so logs a bearer sets in the stash reach the hearth (code: havenFuelLogs, havenBurnLogs, havenUpkeepDay; game.js hearthBoil; storage.js donateMaterial)
 //   - yard_ask_said: under a muster with the monster within the yard's reach no ask is taken silently: a yard ask (migration.json muster.yardTasks) is blocked on the card with the reason and refused by assignTask, and a wood ask (muster.woodlotTasks) is taken with the reason said, worked only by a crew whose nerve takes them out; the ask row says which (code: havenYardHold, havenYardHeld; havenLife.js havenPersonActs; game.js assignTask; shelter.js musterPlan)
 //   - hall_cup: at the hall meal the bearer drinks clean cistern water, a litre for each 50 hydration short, none at 95 or more, never more than the cistern holds; no bottle is handed over (code: game.js hallCup, villageMeal)
+//   - laid_in_on_sight: a Haven that sees a wave-4+ beast on the ground it watches (shelter.js musterWatchReach, the muster's stand-down reach) lays in fire.musterKeepDays of wood while the woodlot is open, before any muster, as a mustered Haven does; while it lays in for a siege the wood goes ahead of the mending, since the pile cannot be fed once the beast is within the yard's reach (w6's find, 2026-12-27: every fireless night on two seeds came in a siege the pile had not been laid in for) (code: havenUpkeepDay, havenSiegeSeen)
 //   - each_job_matters: wood feeds the hearth and the boiling, a cold night without it hurts in a cold season; mending holds work speed; the cistern and the carriers cut hauling (code: havenUpkeepDay, toolsFactor, waterCarryL)
 // consumes:
 //   - worldMonsters(), musterYardOpen(), musterCfg(), musterKnown() (shelter.js, when present), stashState(), FIRE_BRANCH_TICKS, FIRE_BURN_TICKS, articlePhrase(), pluralize(), curveAt(), isLeanSeason(), season(), seasonWaterFactor(), npcIds(), vpOf(), npcGoal(), isSheltered(), havenHungerLevel(), say(), playerAtHaven(), displayName(), creditDeed()
@@ -229,6 +231,14 @@
     // yard's reach. shelter.js musterYardOpen is that rule; until it is on
     // this tree the same test is made here (a wave-4+ monster within
     // migration.json muster.yardReach of Haven).
+    // A wave-4+ beast on the ground Haven watches (the muster's stand-down
+    // reach), seen before any muster: what havenUpkeepDay lays in wood for.
+    havenSiegeSeen() {
+      const v = this.state.village || {};
+      if (v.shelterMustered || !this.shelterThreatNearHaven) return null;
+      const reach = this.musterWatchReach ? this.musterWatchReach() : 3;
+      try { return this.shelterThreatNearHaven(reach) || null; } catch (e) { console.warn('[havenWork] siege seen', e); return null; }
+    },
     havenWoodlotOpen() {
       const v = this.state.village || {};
       if (!v.shelterMustered) return true;
@@ -478,7 +488,12 @@
       // they still can, a mustered Haven lays in wood for a siege.
       const mustered = !!v.shelterMustered;
       const yardOpen = this.havenWoodlotOpen();
-      const keep = mustered && yardOpen ? (f.musterKeepDays || f.keepDays || 3) : (f.keepDays || 3);
+      // LAID IN ON SIGHT (w12 2026-12-27): a beast seen on the ground Haven
+      // watches, before any muster, is laid in for the same way.
+      const seen = !mustered && yardOpen && !!this.havenSiegeSeen();
+      const siege = (mustered || seen) && yardOpen;
+      out.siege = siege ? (mustered ? 'muster' : 'seen') : null;
+      const keep = siege ? (f.musterKeepDays || f.keepDays || 3) : (f.keepDays || 3);
       const woodWant = Math.max(0, Math.ceil(burn * keep + boilNeed - (v.wood || 0)));
       const [clo, chi] = cut.logsPerWorkerDay || [10, 16];
       let woodJobs = woodWant > 0 ? Math.ceil(woodWant / ((clo + chi) / 2)) : 0;
@@ -497,7 +512,9 @@
       let hungry = false;
       try { hungry = !!(this.havenHungerLevel && this.havenHungerLevel() > 0); } catch (e) { console.warn('[havenWork] hunger', e); }
       out.hungry = hungry;
-      const woodFirst = cold || fuelShort;
+      // Laying in for a siege, the wood goes ahead of the mending: the pile
+      // cannot be fed once the beast is within the yard's reach.
+      const woodFirst = cold || fuelShort || siege;
       if (woodFirst) for (let i = 0; i < woodJobs; i++) jobs.push('wood');
       for (let i = 0; i < mendJobs; i++) jobs.push('mend');
       if (!woodFirst) for (let i = 0; i < woodJobs; i++) jobs.push('wood');
