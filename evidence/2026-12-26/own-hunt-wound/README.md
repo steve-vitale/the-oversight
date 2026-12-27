@@ -2,17 +2,21 @@
 
 Terms only; nothing has run. The 16 waits for the lead to lift the sim hold.
 
-The change, 381b390dd0: a hunt someone chose for themselves now wounds them
+The main change, 381b390dd0: a hunt someone chose for themselves now wounds them
 by the same rule as an asked hunt (huntWoundHome: huntDutyWound, then
 hurtVillager). Before it, only an asked hunt could. Villagers who were never
 hurt now can be, so it is measured before it is read as safe.
 
 ## Arms
 
-- Base 04cd1281fe, candidate 381b390dd0 (the hunt change alone). The encounter
-  change (27e6600afd, 2179b3858a) moves outcomes only for a bearer wearing a
-  Phase Shawl and is not in the arm. A change from fault (2) to a damage path
-  gets its own arm.
+- Base 04cd1281fe, candidate the branch head (amended 2026-12-26, the lead's
+  call, before any run). The head holds the hunt change (381b390dd0), the
+  dropped-wound fix (a810effa1a: a fight's wound that a deed heal from no
+  health entry made stale now lands) and the encounter change (27e6600afd,
+  2179b3858a). The dropped-wound fix is rare and goes the same way, wounds
+  that should land now do, so it is folded in rather than given a third arm.
+  The encounter change moves outcomes only for a bearer wearing a Phase Shawl.
+  The candidate's exact hash is written here when the runs start.
 - Each arm runs from a `git archive` copy. The bot files are the same bytes in
   both: scripts/sim-harness.js and scripts/policies/ are copied from the base
   tree into both copies.
