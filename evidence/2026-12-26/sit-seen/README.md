@@ -93,11 +93,13 @@ not zero.)
 
 ### (b) and (c) on top: the door changes, the outcome does not
 
-- (b) moves the door on 6 capable runs and 4 playloop runs, always to the
-  door nearer its bar (for example capable 75801 Feared 14 of 17 -> Beloved
-  18 of 19; playloop 75807 Witness 16 of 18 -> Beloved 18 of 19). None of
-  them carries: every changed door still closes 1-3 short, so wins, days
-  and resident-days are identical to A.
+- (b) moves the door on 5 capable runs and 5 playloop runs. On the
+  losing runs it is always the door nearer its bar (capable 75801, 75803,
+  75807, 75809 Feared -> Beloved, 18 of 19 at best; 75805 Indispensable 11
+  of 21 -> Beloved 10 of 19; playloop 75807, 75808 Witness 16 of 18 ->
+  Beloved 18 of 19), and none of them carries. On the winning runs
+  (playloop 75804, 75809, 75812) both doors carry. So wins, days and
+  resident-days are identical to A.
 - (c) has no effect on these seeds: veterans at sit and at end are
   identical to A, so no wait was ended by a death. It refuses no fight, so
   it cannot have made the bot avoid the seat's fights; the panel gives no
