@@ -45415,6 +45415,123 @@
      "cmd": "scripts/godpath/test-hunt-read.js"
     }
    ]
+  },
+  {
+   "id": "wf-wound-before-fall",
+   "area": "words",
+   "why": "A bleed that kills says 'is losing blood' before 'falls' and the grave (w15's list). Putting the tick line back after the fall is the old order; test-wording-faults.js must see it.",
+   "file": "src/js/statusEffects.js",
+   "find": "                self.say(self.seFill(def.tickText || '{name} {verb} hurting. (-{n} HP)', target, { n: n }));\r\n                if (target.hp <= 0 && target.alive && !self.tbWouldFall(target)) {\r\n                  // KILLER NAMED (Lead 2026-12-18): a bleed that finishes\r\n                  // someone was put there by st.by, the fighter who applied it.\r\n                  var byPerson = null;\r\n                  try { byPerson = (st.by && self.tbPersonOf) ? self.tbPersonOf(st.by, null) : null; } catch (eB) { console.warn('[status] tick killer', eB); }\r\n                  if (!self.tbPersonFalls(target, { byPerson: byPerson })) target.alive = false;\r\n                  if ((target.kind === 'hostile' || target.kind === 'kneeling') && target.villagerId && !target.alienPid) self.tbHostileFalls(target, byPerson);\r\n                  // TRIGGER BUS: a status tick dropped them — credit whoever applied it.\r\n                  try { if (st.by && self.trig) self.trig('onKill', { actor: st.by, target: target, amount: n, label: st.id, statusId: st.id }); }\r\n                  catch (e4) { console.warn('[status] tick onKill', e4); }\r\n                  try { if (self.inCombat && self.inCombat()) self.tbEndCheck(); } catch (e3) {}\r\n                }\r\n",
+   "replace": "                if (target.hp <= 0 && target.alive && !self.tbWouldFall(target)) {\r\n                  // KILLER NAMED (Lead 2026-12-18): a bleed that finishes\r\n                  // someone was put there by st.by, the fighter who applied it.\r\n                  var byPerson = null;\r\n                  try { byPerson = (st.by && self.tbPersonOf) ? self.tbPersonOf(st.by, null) : null; } catch (eB) { console.warn('[status] tick killer', eB); }\r\n                  if (!self.tbPersonFalls(target, { byPerson: byPerson })) target.alive = false;\r\n                  if ((target.kind === 'hostile' || target.kind === 'kneeling') && target.villagerId && !target.alienPid) self.tbHostileFalls(target, byPerson);\r\n                  // TRIGGER BUS: a status tick dropped them — credit whoever applied it.\r\n                  try { if (st.by && self.trig) self.trig('onKill', { actor: st.by, target: target, amount: n, label: st.id, statusId: st.id }); }\r\n                  catch (e4) { console.warn('[status] tick onKill', e4); }\r\n                  try { if (self.inCombat && self.inCombat()) self.tbEndCheck(); } catch (e3) {}\r\n                }\r\n                self.say(self.seFill(def.tickText || '{name} {verb} hurting. (-{n} HP)', target, { n: n }));\r\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wording-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "wf-person-they",
+   "area": "words",
+   "why": "A person on the fight card is 'they' ('They watch you.'), never 'It watches you' (w15's list). Without the person branch the card speaks of a person as a beast.",
+   "file": "src/js/playloop-fight.js",
+   "find": "    if (f.person && !t) {",
+   "replace": "    if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wording-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "wf-person-no-feel",
+   "area": "words",
+   "why": "A person has no beast's feel on the card (monsterThreatSense read an empty mdef as 'it feels skittish').",
+   "file": "src/js/fightChoices.js",
+   "find": "        feel: m.kind !== 'hostile' && G.monsterThreatSense ? G.monsterThreatSense(m.mdef || {}) : null,",
+   "replace": "        feel: G.monsterThreatSense ? G.monsterThreatSense(m.mdef || {}) : null,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wording-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "wf-stun-not-call",
+   "area": "words",
+   "why": "Only the warranty caller's connect (onLineBy) is a call; any other stun on a friend reads as a stun, not 'is on the line' (w15's list).",
+   "file": "src/js/game.js",
+   "find": "      const onLine = !!v.onLineBy;",
+   "replace": "      const onLine = true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wording-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "wf-predator-no-bolt",
+   "area": "words",
+   "why": "The land's predator does not bolt on a clean miss: it is still there, and answers (encMissReact). It said \"bolts\" first (w15's list); test-wording-faults.js must see it.",
+   "file": "src/js/encounters.js",
+   "find": "    var missVerb = this.isRegionPredator(a.id) ? ' is still there. (-100 kcal)'",
+   "replace": "    var missVerb = false ? ' is still there. (-100 kcal)'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wording-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "wf-hunt-trip-words",
+   "area": "words",
+   "why": "A hunter's or a fisher's food trip says 'heads out to hunt' / 'to fish', not 'heads out to forage' (w15's list).",
+   "file": "src/js/villager-objectives.js",
+   "find": "        var fvRole = obj.purpose === 'forage' && (obj.foodRole === 'hunt' || obj.foodRole === 'fish') ? obj.foodRole : null;",
+   "replace": "        var fvRole = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wording-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "wf-call-marks-line",
+   "area": "words",
+   "why": "The warranty caller's connect marks the friend on the line (onLineBy); without the mark a real call reads as any stun. test-wording-faults.js drives a real pitch onto a dialed friend.",
+   "file": "src/js/game.js",
+   "find": "              t.stunned = Math.max(t.stunned || 0, 1); t.onLineBy = m.key;",
+   "replace": "              t.stunned = Math.max(t.stunned || 0, 1);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wording-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "wf-predator-subject",
+   "area": "words",
+   "why": "An unseen predator is 'It' as a subject, never its glimpse ('Stripes resolving out of the bamboo is ON you'); known, it is its description.",
+   "file": "src/js/encounters.js",
+   "find": "    if (!a || !this.encAnimalKnown || !this.encAnimalKnown(a.id)) return mid ? 'it' : 'It';",
+   "replace": "    if (!a) return mid ? 'it' : 'It';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wording-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "wf-glimpse-subject-prey",
+   "area": "words",
+   "why": "The prey's own reaction (food.js preyReaction) names an unseen animal 'It', not its glimpse ('A large brown quadruped, white tail raised in alarm explodes away').",
+   "file": "src/js/food.js",
+   "find": "      const cap = this.encWho ? this.encWho(a, label) : label; // \"It\" until known (encounters.js encWho)",
+   "replace": "      const cap = (this.encCap ? this.encCap(label) : label);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wording-faults.js"
+    }
+   ]
   }
  ]
 }
