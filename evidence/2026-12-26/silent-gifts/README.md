@@ -38,3 +38,24 @@ row of its own:
 The arms use the same bot files. `sg1` is 5f7e2fc2af; this note changes no code.
 Before it is reported, the branch is joined with the then lead/next and quick
 runs there.
+
+## Amended before the first run: played to day 125 and past it
+
+The lead asked for this on 2026-12-26. A run that stops early cannot tell a lost
+win from a late one, and the bots sit at the Table on day 125 whatever the price.
+So every run is played for **130 played days, not 120**. The calendar runs ahead
+of played days, never behind, so each run that is still going reaches day 125
+with time to finish. Nothing had been run when this was written. Arms, seeds,
+bots and the stop rule are unchanged.
+
+Rows added, both arms:
+
+- the calendar day of each win, so late ones are seen as late;
+- for each run with no win: whether the seat was there, how many doors stood
+  open, and how far the best one was from the price the bots wait for;
+- food packed, carried over, thrown away, and eaten at home out of a pack, from
+  scripts/pack-hook.js (agent/w6-pack-counter). Neither arm holds
+  the pack change, so eating a pack at home reads null, not zero.
+
+The bots read that price before a player could see it (docs/EVALUATION.md, The
+Table seat). Wins are a watched number here, not a verdict.
