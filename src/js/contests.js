@@ -5224,8 +5224,7 @@
     this.state.arenaContest = { contestId: ac.contestId, waves: beasts, waveIdx: 0 };
     log.push(`arena: ${beasts.length} wave(s)`);
     try {
-      this.startCombat(beasts[0]);
-      this._cxArenaLean(ac);
+      this.startCombat(beasts[0], { atGate: () => this._cxArenaLean(ac) });
     } catch (e) {
       // startCombat throws loudly on unknown ids — fail loudly, unsuspend.
       this.state.arenaContest = null;
@@ -5276,7 +5275,7 @@
         this.sysSay(beastLeft ? `📺 WAVE ${wn}. The gate opens again. The System has sent one it trusts to stay.` : `📺 WAVE ${wn}. The gate opens again. What comes out has seen the corpses and learned nothing, which is worse.`);
         ac.arenaSuspended = true;
         this.state.arenaContest = arc;
-        try { this.startCombat(arc.waves[arc.waveIdx]); this._cxArenaLean(ac); }
+        try { this.startCombat(arc.waves[arc.waveIdx], { atGate: () => this._cxArenaLean(ac) }); }
         catch (e) {
           this.state.arenaContest = null;
           ac.arenaSuspended = false;

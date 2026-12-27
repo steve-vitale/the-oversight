@@ -272,15 +272,27 @@ const plainWhy = l => /\([^()]{8,}\)$/.test(l) && !/\d|\blevel|\+\)$/i.test(l.sl
   T.ok('the Moot: the Voice leans on the player standing', mb1 > mb0, mb0 + ' -> ' + mb1);
   T.ok('control: no godhood, no lean', Game._cxPlayerLean(dropC) === 0 && Game.contestPlayable(dropC)[0]._meter.base === base0);
   // arena: the beast starts hurt
-  fresh(Game); Game.state.scholar.health = Game.maxHealth();
-  Game.state.scholar.godhood = { active: ['one_person_army'] };
-  open(Game, 'pit'); ac = Game.state.activeContest;
-  Game.contestChoose(2); // Nothing
-  Game.contestChoose(0); // Enter the pit
-  const mf = Game.tbfight && Game.tbfight.fighters.find(f => f.kind === 'monster');
-  T.ok('arena: the One-Person Army\'s beast comes through the gate already hurt', !!mf && mf.hp < mf.maxHp, mf ? mf.hp + '/' + mf.maxHp : 'no fight');
-  try { Game.tbEnd('fled'); } catch (e) { Game.tbfight = null; }
-  Game.state.activeContest = null; Game.state.arenaContest = null;
+  // Read as it comes in, before anyone moves: whoever stands with the player
+  // may put it down before the player's first turn (a spear counts for them
+  // since 2026-12-27), and by then the hurt must already be there.
+  const atGate = active => {
+    fresh(Game); Game.state.scholar.health = Game.maxHealth();
+    Game.state.scholar.godhood = active;
+    open(Game, 'pit'); ac = Game.state.activeContest;
+    let seen = null;
+    const begin = Game.tbBeginTurn;
+    Game.tbBeginTurn = function () { if (!seen && this.tbfight) { const m = this.tbfight.fighters.find(f => f.kind === 'monster'); if (m) seen = { hp: m.hp, maxHp: m.maxHp }; } return begin.apply(this, arguments); };
+    Game.contestChoose(2); // Nothing
+    Game.contestChoose(0); // Enter the pit
+    Game.tbBeginTurn = begin;
+    try { if (Game.tbfight) Game.tbEnd('fled'); } catch (e) { Game.tbfight = null; }
+    Game.state.activeContest = null; Game.state.arenaContest = null;
+    return seen;
+  };
+  const mf = atGate({ active: ['one_person_army'] });
+  T.ok('arena: the One-Person Army\'s beast comes through the gate already hurt, before anyone has moved', !!mf && mf.hp < mf.maxHp, mf ? mf.hp + '/' + mf.maxHp : 'no fight');
+  const plain = atGate(null);
+  T.ok('control: without godhood the beast comes in whole', !!plain && plain.hp === plain.maxHp, plain ? plain.hp + '/' + plain.maxHp : 'no fight');
   Game.state.scholar.godhood = null;
 
   T.section('F. saves load mid-contest');

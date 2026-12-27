@@ -49917,6 +49917,19 @@
      "cmd": "scripts/godpath/test-villager-magic.js"
     }
    ]
+  },
+  {
+   "id": "arena-lean-after-the-first-blows",
+   "area": "contests",
+   "why": "The god lean on an arena beast lands as it comes in, before anyone moves, not after the opening turns.",
+   "file": "src/js/contests.js",
+   "find": "this.startCombat(beasts[0], { atGate: () => this._cxArenaLean(ac) });",
+   "replace": "this.startCombat(beasts[0]); this._cxArenaLean(ac);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-challenge-options.js"
+    }
+   ]
   }
  ]
 }
