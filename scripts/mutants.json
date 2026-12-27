@@ -42554,6 +42554,110 @@
      "cmd": "scripts/test-fight-choice-rules.js"
     }
    ]
+  },
+  {
+   "id": "own-hunt-never-wounds",
+   "why": "w9 2026-12-26 a hunt people chose for themselves would never wound them, whatever they met",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "const hurtBy = away.askedHunt ? this.askedHuntHome(rid, _fCatch) : this.huntWoundHome(rid, _fCatch);",
+   "replace": "const hurtBy = away.askedHunt ? this.askedHuntHome(rid, _fCatch) : 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-own-hunt-wound.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-wound-past-gear",
+   "why": "w9 2026-12-26 a hunt's wound would be written straight to health, past worn gear",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "this.hurtVillager(vid, dmg, 'hunting');",
+   "replace": "v.health[vid] = Math.max(0, was - dmg);",
+   "checks": [
+    {
+     "cmd": "scripts/test-own-hunt-wound.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-wound-says-raw",
+   "why": "w9 2026-12-26 the words of a hunt's wound would name the blow, not what landed",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "return Math.max(0, was - now);",
+   "replace": "return dmg;",
+   "checks": [
+    {
+     "cmd": "scripts/test-own-hunt-wound.js"
+    }
+   ]
+  },
+  {
+   "id": "encounter-blow-direct",
+   "why": "w9 2026-12-26 an animal's blow in an encounter would write the bearer's health directly, past worn gear",
+   "file": "src/js/encounters.js",
+   "area": "combat",
+   "find": "this.addHealth(-n, { rng: Math.random, scene: 'encounter' });",
+   "replace": "s.health = Math.max(0, was - n);",
+   "checks": [
+    {
+     "cmd": "scripts/test-encounter-blows.js"
+    }
+   ]
+  },
+  {
+   "id": "encounter-blow-says-raw",
+   "why": "w9 2026-12-26 the words of an encounter blow would name the blow, not what landed",
+   "file": "src/js/encounters.js",
+   "area": "combat",
+   "find": "return Math.max(0, was - (s.health || 0));",
+   "replace": "this.addHealth(-n, { rng: Math.random, scene: 'encounter' }) && 0; return n;",
+   "checks": [
+    {
+     "cmd": "scripts/test-encounter-blows.js"
+    }
+   ]
+  },
+  {
+   "id": "encounter-territorial-unrouted",
+   "why": "w9 2026-12-26 a territorial animal's answer to a miss would not hurt at all",
+   "file": "src/js/encounters.js",
+   "area": "combat",
+   "find": "wd = this.encHurt(wd); // through addHealth: worn gear can turn it",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-encounter-blows.js"
+    }
+   ]
+  },
+  {
+   "id": "deed-heal-unset-unseen",
+   "why": "w9 2026-12-26 a deed heal from no health entry would go unseen, and the fight's wound would be refused as stale",
+   "file": "src/js/fieldFights.js",
+   "area": "combat",
+   "find": "          if (_hBefore === undefined) _hBefore = vHpStart;\r\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unset-health-settlement.js"
+    }
+   ]
+  },
+  {
+   "id": "encounter-maul-direct",
+   "why": "w9 2026-12-26 the predator's maul in huntAnimal would take health directly, past a worn shawl, while its words named the blow",
+   "file": "src/js/encounters.js",
+   "area": "combat",
+   "find": "      maulDmg = this.encHurt(maulDmg); // through addHealth: worn gear can turn it",
+   "replace": "      s.health = Math.max(0, s.health - maulDmg);",
+   "checks": [
+    {
+     "cmd": "scripts/test-encounter-blows.js"
+    }
+   ]
   }
  ]
 }
