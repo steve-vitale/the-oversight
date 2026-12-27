@@ -810,14 +810,14 @@
         });
       }
       if (hasAb('purify')) {
-        var poisoned = (s.poisons || []).length > 0;
-        var pfAvail = poisoned && s.purifyDay !== s.day;
+        var pr = self.purifyReach(), pfDoes = [pr.self ? 'the poison in you' : '', pr.creek ? 'the creek water in you' : '', pr.beside ? (pr.beside.creek ? 'the creek water in ' : 'the poison in ') + pr.beside.name : '', pr.bottles ? 'the creek water you carry' : '', pr.cistern ? 'the creek water in the cistern' : ''].filter(Boolean);
+        var pfAvail = pfDoes.length > 0 && s.purifyDay !== s.day;
         out.push({
           abilityId: 'purify', actionId: null, id: 'purify',
           target: 'self', name: 'Purify',
-          desc: 'Use magic to remove poison. Once per day.',
+          desc: 'Use magic to clear ' + (pfDoes.length ? pfDoes.join(', and ') : 'poison') + '. Once per day.',
           available: pfAvail,
-          why: pfAvail ? null : (!poisoned ? 'Not poisoned.' : 'Used today.')
+          why: pfAvail ? null : (!pfDoes.length ? 'Nothing here to clear.' : 'Used today.')
         });
       }
       if (hasAb('compost_king')) {
