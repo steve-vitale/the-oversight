@@ -196,15 +196,15 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
       T.ok('nothing raised, it lands at its lightest, every time', down.length === 1 && down[0] === lo, JSON.stringify(down));
       T.ok('already raised, at its hardest, every time', up.length === 1 && up[0] === hi, JSON.stringify(up));
       scene('editor', 100); const a = card();
-      T.ok('the card says nothing is raised, and does not say it would finish you', /not raised, so its lightest/.test(a.promise) && !/finish/.test(a.promise) && a.check.finishes === false, a.promise);
+      T.ok('the card says nothing is raised, and does not say it would finish you', /not raised, so its lightest/.test(a.promise) && !/would die/.test(a.promise) && a.check.finishes === false, a.promise);
       scene('editor', 100, { up: true }); const b = card();
-      T.ok('the same health with its attack up: the card says that would finish you', /free blow, raised, so its hardest/.test(b.promise) && /would finish you/.test(b.promise) && b.check.finishes === true, b.promise);
+      T.ok('the same health with its attack up: the card says that would finish you', /free blow, raised, so its hardest/.test(b.promise) && /You would die/.test(b.promise) && b.check.finishes === true, b.promise);
       scene('editor', 35); const c = card();
-      T.ok('at 35 health the card says so before you press it', /would finish you/.test(c.promise) && !/You get clear\./.test(c.promise), c.promise);
+      T.ok('at 35 health the card says so before you press it', /You would die/.test(c.promise) && !/You get clear\./.test(c.promise), c.promise);
       scene('hushwolf', 35); const d = card();
-      T.ok('control: a wolf at 35 health would not', !/finish/.test(d.promise) && d.check.blows.length === 1, d.promise);
+      T.ok('control: a wolf at 35 health would not', !/would die/.test(d.promise) && d.check.blows.length === 1, d.promise);
       felt = false; scene('editor', 35); const e = card();
-      T.ok('never felt it: the card says you do not know, and not that it kills', /Not yet felt/.test(e.promise) && !/finish/.test(e.promise) && e.check.finishes === false, e.promise);
+      T.ok('never felt it: the card says you do not know, and not that it kills', /Not yet felt/.test(e.promise) && !/would die/.test(e.promise) && e.check.finishes === false, e.promise);
     } finally { G.encTelegraphKnown = known0; }
     // The word is kept: what it says would finish you does.
     G.encTelegraphKnown = () => true;

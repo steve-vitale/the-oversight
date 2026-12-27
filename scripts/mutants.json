@@ -2139,8 +2139,8 @@
    "area": "combat",
    "why": "the card drops the signature's pinned lines (the focus group's ratings, a trial's charge, what the redactor points at), so a choice player cannot see what the grid pins",
    "file": "src/js/fightChoices.js",
-   "find": ", signs: sigSigns(R) };",
-   "replace": ", signs: [] };",
+   "find": ", signs: packSign(R).concat(sigSigns(R)) };",
+   "replace": ", signs: packSign(R) };",
    "checks": [
     {
      "cmd": "scripts/test-fight-choice-rules.js"
@@ -33639,7 +33639,7 @@
    "area": "journeys",
    "why": "Haven hears of a death away only when word comes home.",
    "file": "src/js/corpses.js",
-   "find": "      if (!(v.roster || []).includes(vid)) return true;\r\n",
+   "find": "      if (!this.deathOnRoster(vid)) return true;\r\n",
    "replace": "      return true;\r\n",
    "checks": [
     {
@@ -41374,7 +41374,7 @@
    "why": "w9 2026-12-26 burial: nobody is named close at the death, so nobody ever wants to bury them",
    "file": "src/js/burial.js",
    "area": "brain",
-   "find": "    try { G.burialSnapshot(corpse); } catch (e) { warn('snapshot', e); }\n",
+   "find": "    try { G.burialSnapshot(corpse, opts); } catch (e) { warn('snapshot', e); }",
    "replace": "",
    "checks": [
     {
@@ -41919,6 +41919,357 @@
    ]
   },
   {
+   "id": "fallen-in-fight-unmarked",
+   "why": "w9 2026-12-26 fallen in a fight: one who falls in a fight is not marked as Haven's before the death is registered, so Haven knows a death out on the land at once",
+   "file": "src/js/game.js",
+   "area": "brain",
+   "find": "      this._fellJust = { vid: t.villagerId, day: this.state.scholar.day };",
+   "replace": "      this._fellJust = null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-fallen-in-fight.js"
+    }
+   ]
+  },
+  {
+   "id": "death-on-roster-roster-only",
+   "why": "w9 2026-12-26 fallen in a fight: the death record reads only the roster, missing one who just fell in a fight",
+   "file": "src/js/corpses.js",
+   "area": "brain",
+   "find": "      return !!(f && f.vid === vid && f.day === ((this.state.scholar || {}).day || 0));",
+   "replace": "      return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-fallen-in-fight.js"
+    }
+   ]
+  },
+  {
+   "id": "burial-fallen-roster-only",
+   "why": "w9 2026-12-26 fallen in a fight: nobody is named to bury one who fell in a fight",
+   "file": "src/js/burial.js",
+   "area": "brain",
+   "find": "!(G.deathOnRoster ? G.deathOnRoster(vid) : (v.roster || []).includes(vid))",
+   "replace": "!(v.roster || []).includes(vid)",
+   "checks": [
+    {
+     "cmd": "scripts/test-fallen-in-fight.js"
+    }
+   ]
+  },
+  {
+   "id": "burial-haven-same-day",
+   "why": "w9 2026-12-26 burial at Haven: a body at Haven would be buried the same day, not the next morning",
+   "file": "src/js/burial.js",
+   "area": "brain",
+   "find": "        if (!p || !p.atHaven || p.state !== 'open' || d <= p.day) continue;",
+   "replace": "        if (!p || !p.atHaven || p.state !== 'open' || d < p.day) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/test-burial.js"
+    }
+   ]
+  },
+  {
+   "id": "burial-haven-no-work-part",
+   "why": "w9 2026-12-26 burial at Haven: the burial at Haven would cost nobody a work part",
+   "file": "src/js/burial.js",
+   "area": "brain",
+   "find": "          o.kind = 'HAVEN_CHORE'; o.purpose = 'chore'; o.indoor = true; o.state = 'indoor';\r\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-burial.js"
+    }
+   ]
+  },
+  {
+   "id": "burial-haven-bearer-planned",
+   "why": "w9 2026-12-26 burial at Haven: the bearer's body would be buried by mourners, not left as the successor's act",
+   "file": "src/js/burial.js",
+   "area": "brain",
+   "find": "      if (opts && opts.player) return null; // the bearer stays the successor's act\r\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-burial.js"
+    }
+   ]
+  },
+  {
+   "id": "burial-haven-nobody-digs",
+   "why": "w9 2026-12-26 burial at Haven: nobody would bury a body at Haven",
+   "file": "src/js/burial.js",
+   "area": "brain",
+   "find": "      G._burialAtHome();\r\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-burial.js"
+    }
+   ]
+  },
+  {
+   "id": "their-fight-our-deed",
+   "area": "table",
+   "why": "Another haven's party that fights a kind over held ground and gets away must not count as Haven having faced it. test-whose-fight must see our deeds and the seat stay as they were.",
+   "file": "src/js/progression.js",
+   "find": "const theirs = String(args[0]).startsWith('aid:');",
+   "replace": "const theirs = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-whose-fight.js"
+    }
+   ]
+  },
+  {
+   "id": "always-says-you",
+   "why": "With company the blow goes for whoever is nearest, not always the bearer.",
+   "file": "src/js/fightChoices.js",
+   "area": "combat",
+   "find": "{ o = near(); closest = true; }",
+   "replace": "{ o = R.p; closest = true; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-tell-whom.js"
+    }
+   ]
+  },
+  {
+   "id": "held-blow-names-the-nearest",
+   "why": "A blow held on one person names that person.",
+   "file": "src/js/fightChoices.js",
+   "area": "combat",
+   "find": "if (tg.kind === 'direct') o = G.tbFighter(tg.targetKey);",
+   "replace": "if (tg.kind === 'direct') o = near();",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-tell-whom.js"
+    }
+   ]
+  },
+  {
+   "id": "names-before-you-know",
+   "why": "A blow not yet known names nobody.",
+   "file": "src/js/fightChoices.js",
+   "area": "combat",
+   "find": "!R.allies.length || !known(m) || sweeping(tg)",
+   "replace": "!R.allies.length || sweeping(tg)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-tell-whom.js"
+    }
+   ]
+  },
+  {
+   "id": "sweep-names-somebody",
+   "why": "A sweeping beam with company makes no claim.",
+   "file": "src/js/fightChoices.js",
+   "area": "combat",
+   "find": "!known(m) || sweeping(tg) || tg.unavoidable) return null;\n    const type = (tg.pattern || {}).type, near",
+   "replace": "!known(m) || tg.unavoidable) return null;\n    const type = 'single', near",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-tell-whom.js"
+    }
+   ]
+  },
+  {
+   "id": "nearest-said-as-settled",
+   "why": "The nearest can change with a step: the line says just now.",
+   "file": "src/js/playloop-fight.js",
+   "area": "combat",
+   "find": "` for whoever is closest: ${t.goes.who}, just now`",
+   "replace": "` for whoever is closest: ${t.goes.who}`",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-tell-whom.js"
+    }
+   ]
+  },
+  {
+   "id": "every-wolf-says-it",
+   "why": "w14 2026-12-26: a pack warns about the one standing apart once a round, not once for each animal",
+   "file": "src/js/partyTactics.js",
+   "area": "words",
+   "find": "!m.tactFocusSaid && warned[m.mdef.id] !== f.round",
+   "replace": "!m.tactFocusSaid",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reunion-pack.js"
+    }
+   ]
+  },
+  {
+   "id": "straggler-warned-every-round",
+   "why": "w14 2026-12-26: said once, the same warning is not said again on the rounds after",
+   "file": "src/js/partyTactics.js",
+   "area": "words",
+   "find": "!m.tactFocusSaid && warned[m.mdef.id] !== f.round",
+   "replace": "warned[m.mdef.id] !== f.round",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reunion-pack.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-sign-not-shown",
+   "why": "w14 2026-12-26: while a pack is set on whoever stands apart the card says so; the spoken warning is covered by other lines",
+   "file": "src/js/fightChoices.js",
+   "area": "words",
+   "find": "signs: packSign(R).concat(sigSigns(R)) }",
+   "replace": "signs: sigSigns(R) }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reunion-pack.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-sign-stays",
+   "why": "w14 2026-12-26: the sign goes as soon as they are together again, not when the pack next takes a turn",
+   "file": "src/js/fightChoices.js",
+   "area": "words",
+   "find": "const o = G.tbIsolatedFighter ? G.tbIsolatedFighter() : null;",
+   "replace": "const o = G.tbFighter((R.f.fighters.find(m => m.packFocusKey) || {}).packFocusKey);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reunion-pack.js"
+    }
+   ]
+  },
+  {
+   "id": "beside-stays-under-more",
+   "why": "w14 2026-12-26: when the pack's sign names you, the step back beside one of yours is up front",
+   "file": "src/js/playloop-fight.js",
+   "area": "words",
+   "find": "if (together && together.check && together.check.apart) main.push(together);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reunion-pack.js"
+    }
+   ]
+  },
+  {
+   "id": "beside-up-front-for-a-friend",
+   "why": "w14 2026-12-26: only while it is you who stands apart, not whenever the pack is on somebody",
+   "file": "src/js/fightChoices.js",
+   "area": "words",
+   "find": "apart: packOn(R) === p }",
+   "replace": "apart: !!packOn(R) }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reunion-pack.js"
+    }
+   ]
+  },
+  {
+   "id": "crew-leave-line-too-long",
+   "area": "combat",
+   "why": "Leaving the Finale's crew is read whole on the phone, with two of the three badly hurt and in reach",
+   "file": "src/js/titans.js",
+   "find": "return 'The assault ends. Still to face: '",
+   "replace": "return 'The assault ends here; your blades fall back with you. Still to face: '",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-promise-lines.js"
+    }
+   ]
+  },
+  {
+   "id": "counter-bite-gives-fever",
+   "area": "food",
+   "why": "The counter bite is the same food as the pack's and goes through the same contractDisease path; without it the counter takes the harm but never the fever. test-fever-once.js must see the fever.",
+   "file": "src/js/food.js",
+   "find": "        this.contractDisease('disease', { source: 'the ' + it.name });\r\n        this.say(`The ${it.name} was ${it.diseaseRisk.note || 'risky'}. (-${damage} health)`);",
+   "replace": "        this.say(`The ${it.name} was ${it.diseaseRisk.note || 'risky'}. (-${damage} health)`);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fever-once.js"
+    }
+   ]
+  },
+  {
+   "id": "corpse-burial-no-false-fever",
+   "area": "food",
+   "why": "Burying the dead harms but models no disease; its line must not promise a fever. test-fever-once.js must see the promise put back.",
+   "file": "src/js/corpses.js",
+   "find": "and it cost you. (-${damage} health)`);",
+   "replace": "and it cost you. Fever by nightfall. (-${damage} health)`);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fever-once.js"
+    }
+   ]
+  },
+  {
+   "id": "corpse-handling-no-false-fever",
+   "area": "food",
+   "why": "Handling remains harms but models no disease; its line must not promise a fever. test-fever-once.js must see the promise put back (first handling).",
+   "file": "src/js/corpses.js",
+   "find": "handling doses you by how far gone they are; no roll.\n      if (!c.ash && this.exposeBody('scholar', 'rot', st.diseaseP)) {\n        const hpBefore = s.health == null ? 100 : s.health;\n        this.addHealth(-st.diseaseDmg);\n        const damage = Math.max(0, hpBefore - s.health);\n        this.say(`Handling the ${st.id} remains was a mistake. (-${damage} health)`);",
+   "replace": "handling doses you by how far gone they are; no roll.\n      if (!c.ash && this.exposeBody('scholar', 'rot', st.diseaseP)) {\n        const hpBefore = s.health == null ? 100 : s.health;\n        this.addHealth(-st.diseaseDmg);\n        const damage = Math.max(0, hpBefore - s.health);\n        this.say(`Handling the ${st.id} remains was a mistake. Fever by nightfall. (-${damage} health)`);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fever-once.js"
+    }
+   ]
+  },
+  {
+   "id": "root-forms-cook-as-tuber",
+   "area": "food",
+   "why": "The root, tubers and corm forms cook as tuber, mapped in data (cooking.json plantClasses). Dropping a root's entry lets it fall through to leaf greens; test-cook-class-forms.js must see it.",
+   "file": "src/data/cooking.json",
+   "find": "\"kudzu_root\":\"tuber\"",
+   "replace": "\"kudzu_root_off\":\"tuber\"",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cook-class-forms.js"
+    }
+   ]
+  },
+  {
+   "id": "root-forms-corm-as-tuber",
+   "area": "food",
+   "why": "The corm form (Chinese water chestnut) cooks as tuber, not greens. test-cook-class-forms.js must see it fall through.",
+   "file": "src/data/cooking.json",
+   "find": "\"chinese_water_chestnut\":\"tuber\"",
+   "replace": "\"chinese_water_chestnut\":\"greens\"",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cook-class-forms.js"
+    }
+   ]
+  },
+  {
+   "id": "form-classes-fruit-not-greens",
+   "area": "food",
+   "why": "A fruit-form plant (mango) cooks as fruit, mapped in data (cooking.json plantClasses). Dropping its entry lets it fall to greens; test-cook-class-forms.js must see it.",
+   "file": "src/data/cooking.json",
+   "find": "\"mango\":\"fruit\"",
+   "replace": "\"mango_off\":\"fruit\"",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cook-class-forms.js"
+    }
+   ]
+  },
+  {
+   "id": "form-classes-legume-not-greens",
+   "area": "food",
+   "why": "A legume-form plant (chickpea) cooks as grain_legume, mapped in data. Dropping its entry lets it fall to greens; test-cook-class-forms.js must see it.",
+   "file": "src/data/cooking.json",
+   "find": "\"chickpea\":\"grain_legume\"",
+   "replace": "\"chickpea_off\":\"grain_legume\"",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cook-class-forms.js"
+    }
+   ]
+  },
+  {
    "id": "free-blow-rolled",
    "area": "combat",
    "why": "how hard the blow at a leaver's back lands is a die again, not what the player can see",
@@ -41936,7 +42287,7 @@
    "area": "combat",
    "why": "the card does not say that leaving would finish you",
    "file": "src/js/fightChoices.js",
-   "find": "if (e.finishes) bits.push('That would finish you.');",
+   "find": "if (e.finishes) bits.push('You would die.');",
    "replace": "if (e.finishes) bits.push('');",
    "checks": [
     {

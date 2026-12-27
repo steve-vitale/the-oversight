@@ -193,7 +193,7 @@ reachable, but through the old screens.
 4. **Running is played and has a price, and the price is what you carry.**
    - Run with the haul: slower, so it may catch you.
    - Drop the pack: get clear, but lose the day's take.
-   - Turning your back within reach gives it a free blow: at its hardest with its attack already raised, at its lightest with nothing raised, never a die. Once you have felt its blow the card says when that would finish you.
+   - Turning your back within reach gives it a free blow: at its hardest with its attack already raised, at its lightest with nothing raised, never a die. Once you have felt its blow the card says when you would die of it.
    - Cover breaks off a monster that hunts by sight. Water or scent breaks
      off others, each by its own nature.
 5. **A forced fight still has a way out, with a cost.** For example: the
