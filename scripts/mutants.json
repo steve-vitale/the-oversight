@@ -41995,6 +41995,32 @@
      "cmd": "scripts/godpath/test-wording-faults.js"
     }
    ]
+  },
+  {
+   "id": "wf-call-marks-line",
+   "area": "words",
+   "why": "The warranty caller's connect marks the friend on the line (onLineBy); without the mark a real call reads as any stun. test-wording-faults.js drives a real pitch onto a dialed friend.",
+   "file": "src/js/game.js",
+   "find": "              t.stunned = Math.max(t.stunned || 0, 1); t.onLineBy = m.key;",
+   "replace": "              t.stunned = Math.max(t.stunned || 0, 1);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wording-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "wf-predator-subject",
+   "area": "words",
+   "why": "An unseen predator is 'It' as a subject, never its glimpse ('Stripes resolving out of the bamboo is ON you'); known, it is its description.",
+   "file": "src/js/encounters.js",
+   "find": "    if (!a || !this.encAnimalKnown || !this.encAnimalKnown(a.id)) return 'It';",
+   "replace": "    if (!a) return 'It';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wording-faults.js"
+    }
+   ]
   }
  ]
 }

@@ -339,6 +339,14 @@
     s = String(s || '');
     return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
   };
+  // encPredatorWho(a): the land's predator as the subject of a sentence. Once
+  // known it is its description ("An enormous orange-and-black striped cat");
+  // unseen for what it is, its sight line is a glimpse, not a noun, so it is
+  // "It" ("Stripes resolving out of the bamboo is ON you": w11 2026-12-26).
+  G.encPredatorWho = function (a) {
+    if (!a || !this.encAnimalKnown || !this.encAnimalKnown(a.id)) return 'It';
+    return this.encCap(this.encAnimalLabel(a));
+  };
   // Playing-dead / treed animals read differently on the grid and in popups.
   // Honest perception, not knowledge: anyone can see it's limp or up a tree.
   var _origEncAnimalLabel = G.encAnimalLabel;
@@ -2261,7 +2269,7 @@
       var bDmg = 6 + Math.floor(Math.random() * 8);
       try { s.health = Math.max(0, (s.health == null ? 100 : s.health) - bDmg); } catch (e) {}
       a.pstate = 'advancing'; a.aware = 1;
-      this.feedback(this.encCap(this.encAnimalLabel(a)) + ' does not run. It ROARS — the sound goes through your ribs — and comes at you. (-' + bDmg + ' HP) This is a fight now.');
+      this.feedback(this.encPredatorWho(a) + ' does not run. It ROARS — the sound goes through your ribs — and comes at you. (-' + bDmg + ' HP) This is a fight now.');
       try { this.audioEvent('animalBite'); } catch (e) {}
       return false; // stays — animalTurn runs, and the bear is still here
     }
@@ -2623,7 +2631,7 @@
       // REGIONS (lane D 2026-11-15): the maul names the land's own predator.
       // It said "The bear" everywhere, tiger and jaguar included.
       var maulWho = 'It';
-      try { maulWho = this.encCap(this.encAnimalLabel(a)); } catch (e) { console.warn('[maul] label', e); }
+      try { maulWho = this.encPredatorWho(a); } catch (e) { console.warn('[maul] label', e); }
       var maulMass = /bear/.test(String(a.id || '')) ? 'four hundred pounds' : 'all that weight';
       this.feedback(maulMethod === 'bow'
         ? 'It closes the distance before your shot lands — claws rake across your arm as you loose. (-' + maulDmg + ' HP) Too close for a bow.'
@@ -2744,7 +2752,7 @@
       : (this.isRegionPredator && this.isRegionPredator(animal.id))
       ? ' turns its head toward you. (-100 kcal)'
       : ' bolts. (-100 kcal)';
-    this.feedback('Missed! ' + this.encCap(label) + missVerb);
+    this.feedback('Missed! ' + (this.isRegionPredator && this.isRegionPredator(animal.id) ? this.encPredatorWho(a) : this.encCap(label)) + missVerb);
     try { this.audioEvent('animalBolt'); } catch (e) {}
     this.encHuntPracticed('strike'); // a clean miss still teaches
     var mEnded = this.encMissReact(a, animal);

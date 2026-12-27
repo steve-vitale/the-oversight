@@ -6,7 +6,9 @@
 //   1. a bleed that kills said "falls" and the grave before "is losing blood"
 //   2. the fight card said "It watches you · it feels skittish" about a person
 //   3. any stun on a friend read "is on the line" (the warranty caller's call)
-//   4. a tiger "bolts" on a clean miss, then "does not run"
+//   4. a tiger "bolts" on a clean miss, then "does not run"; and an unseen
+//      predator's glimpse was the sentence's subject ("Stripes resolving out
+//      of the bamboo is ON you"): it is "It" until known
 //   5. a hunter's or fisher's food trip said "heads out to forage"
 // (6, "An amur tiger" lower-cased, was not found: no source, no change. 7, the
 // long dawn list, is a screen: scripts/screen-truth/w11-dawn-long-list.js.)
@@ -71,10 +73,23 @@ const K = require('./lib'), T = K.reporter('wording faults');
     const stun = turn(() => { G.applyStatus(v, 'stun', { turns: 1, source: 'a blow', silent: true }); });
     T.ok('(control: the stun took the turn)', /loses the turn/.test(stun) && !((v.stunned || 0) > 0), stun);
     T.ok('a blow\'s stun is not a phone call', !/on the line/.test(stun) && /reels, and loses the turn/.test(stun), stun);
-    // PREPARED: the field the caller's connect sets (game.js, the wrong number).
-    const call = turn(() => { v.stunned = 1; v.onLineBy = 'm_0'; });
-    T.ok('the caller\'s call still is one', /is on the line/.test(call), call);
-    T.ok('and the call ends with the turn it took', !v.onLineBy, v.onLineBy);
+    G.tbEnd('fled');
+    // A real call: the warranty caller dialed this friend (the wrong number),
+    // and its pitch lands on them. PREPARED: the dial is set to them and they
+    // stand beside it, so the pitch connects on its first turn.
+    K.newRun(G);
+    const m = K.fight(G, 'warranty_caller', { party: true, mx: 6, my: 4 });
+    const w = G.tbfight.fighters.find(x => x.kind === 'villager');
+    w.mx = 5; w.my = 4; w.hp = w.maxHp = 200;
+    m.beamPhase = 'pitch'; m.wcDialKey = w.key; m.wcLastHp = m.hp;
+    let L = K.captureSays(G); G.tbMonsterTurn(m); L.restore();
+    const rang = L.join(' / ');
+    T.ok('(prepared: the pitch connected with the friend)', /is on the line — the voice won't stop\. Hit the caller/.test(rang) && (w.stunned || 0) > 0, rang);
+    T.ok('the call marks who is on the line, and by whom', w.onLineBy === m.key, w.onLineBy);
+    L = K.captureSays(G); G.tbVillagerTurn(w); L.restore();
+    const call = L.join(' / ');
+    T.ok('their turn goes to the call', /is on the line — the voice won't stop, and they can't hang up/.test(call), call);
+    T.ok('and the call ends with the turn it took', !w.onLineBy, w.onLineBy);
     G.tbEnd('fled');
   }
 
@@ -98,6 +113,13 @@ const K = require('./lib'), T = K.reporter('wording faults');
     T.ok('(prepared: the tiger is the land\'s predator, missed clean)', G.isRegionPredator('amur_tiger') && tiger.length > 0, tiger[0]);
     T.ok('a clean miss at it never says "bolts"', tiger.length > 0 && tiger.every(t => !/bolts/.test(t)), tiger[0]);
     T.ok('it stays, and says so once', tiger.length > 0 && tiger.every(t => /does not run/.test(t)), tiger[0]);
+    T.ok('unseen for what it is, it is "It": never its glimpse as a subject', tiger.every(t => /\bIt is ON you\b/.test(t) || !/ON you/.test(t)) && tiger.every(t => /Missed! It turns/.test(t) && /\bIt does not run\b/.test(t)) && tiger.every(t => !/Stripes resolving[^/]* (is|does|turns)\b/.test(t)), tiger[0]);
+    T.ok('(control: the maul came at close range)', tiger.some(t => /ON you/.test(t)), tiger[0]);
+    const known0 = G.encAnimalKnown;
+    G.encAnimalKnown = function (id) { return id === 'amur_tiger' ? true : known0.apply(this, arguments); }; // PREPARED: the tiger known
+    const knownT = strikes('east_asia', 'amur_tiger', /^Missed!/);
+    G.encAnimalKnown = known0;
+    T.ok('known, it is its own description', knownT.length > 0 && knownT.every(t => /Missed! An enormous orange-and-black striped cat/.test(t)), knownT[0]);
     const prey = strikes('na_eastern_woodlands', 'white_tailed_deer', /^Missed!/);
     T.ok('control: prey still bolts on a clean miss', prey.length > 0 && prey.every(t => /Missed! .* bolts\./.test(t)), prey[0]);
     G.feedback = fb;
