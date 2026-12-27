@@ -51801,6 +51801,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (m.mdef && m.mdef.pack > 1) {
         const packmates = f.fighters.filter(x => x.kind === 'monster' && x.alive && !x.fled && x.mdef && x.mdef.id === m.mdef.id && x.key !== m.key);
         if (packmates.length) {
+          // A pack step never takes it out of what its own blow reaches (w8 2026-12-27):
+          // regrouping on the laggards held a Choir Toad four squares off, croaking at
+          // nothing, round after round. Within reach it stays within; short of it, no
+          // step takes it further off.
+          const pp = this.tbFighter('p'), reach = this.encWantRange(m, pat);
+          const gap0 = pp ? this.tbBlowGap(m, pp) : 0;
+          const keepsClose = (x, y) => !pp || this.tbBlowGap(Object.assign({}, m, { mx: x, my: y }), pp) <= Math.max(reach, gap0);
           const cx = packmates.reduce((s, x) => s + x.mx, 0) / packmates.length;
           const cy = packmates.reduce((s, x) => s + x.my, 0) / packmates.length;
           const distToPack = Math.max(Math.abs(m.mx - cx), Math.abs(m.my - cy));
@@ -51809,7 +51816,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             // Too far from pack — step toward centroid
             const dx = Math.sign(cx - m.mx), dy = Math.sign(cy - m.my);
             const nx = m.mx + dx, ny = m.my + dy;
-            if (nx >= 0 && nx <= this.tbGridMax() && ny >= 0 && ny <= this.tbGridMax() && !this.tbBlocked(nx, ny)) {
+            if (nx >= 0 && nx <= this.tbGridMax() && ny >= 0 && ny <= this.tbGridMax() && !this.tbBlocked(nx, ny) && keepsClose(nx, ny)) {
               m.mx = nx; m.my = ny;
             }
           } else if (p && Math.max(Math.abs(m.mx - p.mx), Math.abs(m.my - p.my)) <= 3) {
@@ -51822,6 +51829,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               if (nx < 0 || nx > this.tbGridMax() || ny < 0 || ny > this.tbGridMax()) continue;
               if (this.tbBlocked(nx, ny)) continue;
               if (occupied.has(nx + ',' + ny)) continue;
+              if (!keepsClose(nx, ny)) continue;
               // Prefer tiles adjacent to player but not too close to packmates
               const dPlayer = Math.max(Math.abs(nx - p.mx), Math.abs(ny - p.my));
               const dPack = Math.min(...packmates.map(x => Math.max(Math.abs(nx - x.mx), Math.abs(ny - x.my))));
