@@ -20,6 +20,7 @@
 //   - codexDeathSync()
 //   - deathPlaceOf(vid) -> {x, y, mx, my, how} | null: where a person really was when they died (the bearer's tile, with the bearer, or their own map node); null when nothing places them (w9 2026-12-25)
 //   - deathNewsOf(vid) / havenKnowsDeath(vid) / bearerKnowsDeath(vid) / deathsUnknownToBearer() / deathMournDay(c): who knows a death yet; no record means both know (w9 2026-12-25)
+//   - deathOnRoster(vid) -> true when the dead were one of Haven's at their death: on the roster, or just off it, fallen in a fight this day (game.js tbVillagerFalls)
 //   - deathNewsOpen(corpse, opts) -> true when Haven knows at once; deathNewsTick(): each part, word moves with people (carriers home, the bearer home, the body found, overdue, given up)
 //   - pantryDaysShown(): the stores header counting the dead the bearer does not know of as mouths still fed
 //   - unheardDraw(): the kcal a day set aside for those dead, shared by the forecast and the pantry trend
@@ -33,6 +34,7 @@
 //   - kill_xp_once: registerDeath calls harvestKill (tracks.js) once per death, after the double-death guard, so a person killed by a person pays the killer once (code: registerDeath, Steve 2026-12-18)
 //   - a_body_lies_where_they_fell: a person's corpse lies where they really were when they died: the bearer's own tile, the bearer's tile for anyone travelling with them, otherwise their own map node (village.nodePos; Haven when they never left). A death site that knows better passes opts.node (raids at another fire, the arena under the bearer). Nothing places them: warned, then laid at the bearer's tile as before (code: deathPlaceOf, registerDeath; the lead's call 2026-12-25)
 //   - those_beside_you_tell_you: a death among the people travelling with the bearer (party and followers), or seen by one of them, is told to the bearer at once and known; villager-kind dead count (code: partyDeathNotify, corpseIsPerson)
+//   - fallen_in_a_fight_too: one of Haven's who falls in a fight leaves the roster just before the death is registered; the death's record is opened for them all the same, so a death out on the land is not known at Haven at once (code: deathOnRoster, deathNewsOpen; the lead's call 2026-12-26)
 //   - word_comes_home_with_people: a death away from Haven (or at Haven while the bearer is out) is heard by Haven only when someone who knows it is at Haven: a witness or companion who saw it, the bearer, or whoever came on the body; otherwise, past the errand's own length (data: tracks.json deathNews), Haven worries and then gives them up. Until Haven hears, no grief, no death gossip, no first grave, no expedition death row (code: deathNewsOpen, deathNewsTick, _dnHear; the lead's call 2026-12-25, ours under "If you don't know, it doesn't show")
 //   - the_screen_shows_what_the_bearer_knows: the headcount, the People list (as away), the roll, the stores header, the codex page and the departure line show a death only once the bearer saw it, found the body or was told; the bearer is told at the fire when Haven hears with them there or when they come home after; the first grave fires when both know (code: bearerKnowsDeath, _dnBearerLearns, _dnGrave)
 //   - truth_ends_runs: who is alive for the mechanics, and every end condition, is the real roster; only displays and the village's reactions wait (code: registerDeath, removeVillager unchanged)
@@ -516,7 +518,7 @@
         const hpBefore = s.health == null ? 100 : s.health;
         this.addHealth(-st.diseaseDmg);
         const damage = Math.max(0, hpBefore - s.health);
-        this.say(`Handling the ${st.id} remains was a mistake. Fever by nightfall. (-${damage} health)`);
+        this.say(`Handling the ${st.id} remains was a mistake. (-${damage} health)`);
       }
       // WITNESSES: looting a fresh person-corpse where others can see.
       // ASH (Steve 2026-10-09): pocketing a phoenix victim's gear is theft
@@ -835,7 +837,7 @@
         const hpBefore = s.health == null ? 100 : s.health;
         this.addHealth(-st.diseaseDmg);
         const damage = Math.max(0, hpBefore - s.health);
-        this.say(`Handling the ${st.id} remains was a mistake. Fever by nightfall. (-${damage} health)`);
+        this.say(`Handling the ${st.id} remains was a mistake. (-${damage} health)`);
       }
 
       // voice: what it felt like
@@ -983,7 +985,7 @@
         const hpBefore = s.health == null ? 100 : s.health;
         this.addHealth(-st.diseaseDmg);
         const damage = Math.max(0, hpBefore - s.health);
-        this.say(`Burying the ${st.id} dead was honest work, and it cost you. Fever by nightfall. (-${damage} health)`);
+        this.say(`Burying the ${st.id} dead was honest work, and it cost you. (-${damage} health)`);
       }
       this.say(`You bury ${who}. A marker, of sorts. The village will know where. (+${trauma} trauma)`);
       // GRAVE GOODS, NAMED (journey-succession r22 2026-10-17): the unlooted
@@ -1098,6 +1100,15 @@
     _dnNow() { return (((this.state.scholar || {}).day || 0) * 4) + (this.dayPart || 0); },
     _dnCfg() { return ((this.data && this.data.tracks) || {}).deathNews || { overdueOver: 0.5, overdueMinParts: 2, giveUpOver: 2, giveUpMinParts: 16 }; },
     _dnCorpse(rec) { return (this.corpses() || []).find(c => c && c.id === rec.cid) || null; },
+    // deathOnRoster(vid): one of Haven's at their death. Most deaths are
+    // registered before they leave the roster; one who fell in a fight left
+    // it a moment before (game.js tbVillagerFalls marks them, this day).
+    deathOnRoster(vid) {
+      const v = this.state.village || {};
+      if ((v.roster || []).includes(vid)) return true;
+      const f = this._fellJust;
+      return !!(f && f.vid === vid && f.day === ((this.state.scholar || {}).day || 0));
+    },
     // deathNewsOpen(corpse, opts) -> true when Haven knows at once. Called
     // from registerDeath before removeVillager, so their errand is still on
     // record (village.away) and those beside the bearer are still listed.
@@ -1107,7 +1118,7 @@
       const vid = corpse.villagerId;
       if (!vid || vid === this.villagerId || opts.player) return true;
       const v = this.state.village || {};
-      if (!(v.roster || []).includes(vid)) return true;
+      if (!this.deathOnRoster(vid)) return true;
       if (corpse.cause === 'contest') return true; // on air: everyone watched it
       const hv = { x: v.px != null ? v.px : 4, y: v.py != null ? v.py : 4 };
       const bt = { x: this.map.px, y: this.map.py };

@@ -14112,8 +14112,13 @@
   // A food bill ('(−156 kcal — food becomes fear aura.)', foodPower.js) is
   // said after the action it paid for. Alone it took the whole box and hid
   // what the action did: the beat before it is shown with the bill attached.
+  // The round's call ('ROUND 2!', game.js tbRoundWrap) is said after the last
+  // blow of the round before, and hid it the same way: that beat keeps the box,
+  // and the round has its own place at the end of the foe line. A round in
+  // which nothing was said shows the call.
   function latestBeat(stream) {
     const bill = /^\([−-]\d+ kcal — food becomes [^)]*\.\)$/;
+    const round = /^📺 SYSTEM: "ROUND \d+!"$/, opening = /ROUND \d+( — FIGHT)?!"$/;
     const beats = [];
     for (let i = (stream || []).length - 1; i >= 0 && beats.length < 2; i--) {
       const e = stream[i];
@@ -14123,6 +14128,12 @@
       if (!beats.length) {
         // foodPower tags a bill with the action's own first line (billFor).
         if (bill.test(String(t).trim()) && e && e.billFor) return e.billFor + ' ' + t;
+        if (round.test(String(t).trim())) {
+          // A call or the fight's opening just before it: nothing was said.
+          const said = stream.slice(0, i).filter(x => { const sf = (x && typeof x === 'object') ? (x.surface || 'narration') : 'narration'; return sf === 'narration' || sf === 'feedback'; });
+          const prev = said[said.length - 1], was = String((prev && typeof prev === 'object' ? prev.text : prev) || '').trim();
+          return was && !opening.test(was) ? latestBeat(said) : t;
+        }
         beats.push(t); if (!bill.test(String(t).trim())) break;
       }
       else if (!bill.test(String(t).trim())) beats.push(t);
@@ -18775,7 +18786,7 @@
     // life-and-death info — the phoenix beats need you to SEE who's hurt.
     // Rendered only when allies are actually in the fight.
     const _allyStrip = (Game.allyStripHTML ? Game.allyStripHTML() : '') || '';
-    return `<div class="combat-enemies" style="font-size:12px;opacity:.85;margin:0 6px 4px">${enemyLine}</div><div class="combat-turn-status" role="status">Your turn · ${p.moveLeft || 0} move · ${p.acted ? 0 : 1} action</div>` +
+    return `<div class="combat-enemies" style="font-size:12px;opacity:.85;margin:0 6px 4px">${enemyLine}<span class="fight-round">Round ${tf.round || 1}</span></div><div class="combat-turn-status" role="status">Your turn · ${p.moveLeft || 0} move · ${p.acted ? 0 : 1} action</div>` +
     (_allyStrip ? `<div class="combat-allies" style="font-size:12px;opacity:.9;margin:0 6px 4px">${_allyStrip}</div>` : '') +
     `<div class="selfbar">
       <button class="self-btn" id="c-strike" title="${esc(wname)} — range ${wrange}" ${(!adj.length || p.acted) ? 'disabled' : ''}>⚔ ${noAmmo ? `No ${esc(/s$/.test(ew.ammo) ? ew.ammo : ew.ammo + 's')}` : 'Strike'}${adj.length > 1 ? '…' : ''}</button>
