@@ -37,10 +37,10 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 12;
   const press = () => { const a = G.activatableAbilities().find(x => x.id === 'purify'); return a && a.available ? (G.activateAbility('purify'), a) : a; };
 
   T.section('A villager at Haven, and no wood');
-  fresh(3, 90, 0); { const p = people(); G.purifyDay();
+  fresh(3, 90, 0); { G.purifyDay();
     T.ok('the third depth clears a cartload of the creek water, no more', v.water.clean === 60 && v.water.dirty === 30, JSON.stringify(v.water));
     T.ok('for one price of a use', paid().length === 1 && paid()[0].kcal === G.abilityKcalCost('purify', null, id) && paid()[0].kcal > 0 && G.burnOwed(id) === paid()[0].kcal, JSON.stringify(paid()));
-    G.purifyDay(); T.ok('once a day', v.water.dirty === 30 && paid().length === 1);
+    v.water.clean = 0; G.purifyDay(); T.ok('once a day, though they would drink creek water again', v.water.dirty === 30 && paid().length === 1);
     T.ok('Haven can see it was done, and it is not named', said.some(x => /cistern/.test(x)) && !said.some(x => /purify/i.test(x)), said.join(' | ')); }
   fresh(3, 400, 0); for (let i = 0; i < 6; i++) night();
   T.ok('six nights of creek water make nobody sick', rot() === 0, JSON.stringify(v.sick));
@@ -50,6 +50,8 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 12;
   T.ok('control: the second depth does not reach the cistern', v.water.dirty === 400 && !paid().length);
   fresh(3, 90, 40); night();
   T.ok('with wood in the pile the fire does it and the gift is not spent', !paid().length && v.water.dirty === 0, JSON.stringify(v.water));
+  fresh(3, 40, 1); { const fire = G.hearthCanBoil().litres; G.purifyDay();
+    T.ok('with a little wood, the fire keeps its share and the gift does the rest', fire > 0 && fire < 2 * (people() - 1) && v.water.dirty === fire && v.water.clean === 40 - fire, JSON.stringify([fire, v.water])); }
   fresh(3, 90, 0); v.water.clean = 200; G.purifyDay();
   T.ok('nor when there is clean water enough for tonight', !paid().length && v.water.dirty === 90);
   fresh(3, 0, 0); G.purifyDay(); T.ok('an empty cistern: nothing cleared, nothing paid', !paid().length && v.water.clean === 0);
