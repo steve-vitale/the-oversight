@@ -7348,10 +7348,23 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         try { const p = this.getPerson(vid); if (p) this.grantFoodXpCredit(p, 'butcher', 1); } catch (eP) { console.warn('[hunt] practice', eP); }
       }
       if (ids.length) { try { const m = this.stashState().materials; m.hide = (m.hide || 0) + 1; } catch (eH) { console.warn('[hunt] hide', eH); } }
+      return this.huntWoundHome(vid, got);
+    },
+    // huntWoundHome(vid, got) -> health they lost: a hunt goes wrong by what
+    // they closed with (huntDutyWound), a hunt they chose or one you asked
+    // for (w9 2026-12-26: a hunt people chose for themselves never wounded
+    // them, whatever they met). The wound goes through hurtVillager, so worn
+    // gear can turn it; the return is what they actually lost, for the words.
+    huntWoundHome(vid, got) {
+      const ids = (got && got.ids) || [];
       const temp = ((this.vpOf && this.vpOf(vid)) || {}).personality;
       const dmg = Math.max(0, ...((got && got.faced) || []).map(aid => this.huntDutyWound({ faced: aid, kcal: ids.includes(aid) ? 1 : 0, gear: got.gear }, this.villagerCompetence(vid, 'hunt'), (temp && temp.temperament) || 'steady')));
-      if (dmg > 0) this.hurtVillager(vid, dmg, 'hunting');
-      return dmg;
+      if (!(dmg > 0)) return 0;
+      const v = this.state.village || {}, h0 = v.health || {}, was = h0[vid] !== undefined ? h0[vid] : 100;
+      this.hurtVillager(vid, dmg, 'hunting');
+      const h1 = v.health || {}, alive = (v.roster || []).includes(vid);
+      const now = h1[vid] !== undefined ? h1[vid] : (alive ? was : 0);
+      return Math.max(0, was - now);
     },
     // huntRiskRead(vid) -> {hp, words} | null: what an asked hunt could cost
     // this person, for the card where you ask, before you do. The causes of
@@ -19017,8 +19030,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
                 this.noteFoodWork(rid, _fCatch.role || 'gather', kcal);
               }
               try { if (_wfOn && _fCatch && this.noteFoodReturn) this.noteFoodReturn(rid, _fCatch.role || 'gather', _fCatch.worth != null ? _fCatch.worth : _fBase, Math.min(partsAway, away.duration || partsAway)); } catch (eR) { console.warn('[workFood] return', eR); }
-              if (away.askedHunt && _fCatch && _fCatch.role === 'hunt') {
-                const hurtBy = this.askedHuntHome(rid, _fCatch);
+              // A hunt of their own can hurt them as an asked one does (huntWoundHome).
+              if (_fCatch && _fCatch.role === 'hunt') {
+                const hurtBy = away.askedHunt ? this.askedHuntHome(rid, _fCatch) : this.huntWoundHome(rid, _fCatch);
                 if (hurtBy > 0) this.say(`🏹 ${first} got hurt on the hunt (-${hurtBy} health). The wild charges interest.`);
               }
               // A hunt taken on as a duty brings the hide and the practice home
