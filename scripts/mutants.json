@@ -19092,6 +19092,45 @@
    ]
   },
   {
+   "id": "harness-starts-git-each-load",
+   "area": "instruments",
+   "why": "every game load starts a git process again to name the commit: 0.4 of about 1.1 seconds, in nearly every test",
+   "file": "scripts/sim-harness.js",
+   "find": "  if (head) return head;",
+   "replace": "  if (false) return head;",
+   "checks": [
+    {
+     "cmd": "scripts/test-git-head.js"
+    }
+   ]
+  },
+  {
+   "id": "harness-commit-from-stale-pack",
+   "area": "instruments",
+   "why": "a branch that moved on after git packed it is named by its old commit, so a run's record points at code it did not run",
+   "file": "scripts/lib/git-head.js",
+   "find": "  if (loose) return",
+   "replace": "  if (loose && !read(path.join(shared, 'packed-refs'))) return",
+   "checks": [
+    {
+     "cmd": "scripts/test-git-head.js"
+    }
+   ]
+  },
+  {
+   "id": "harness-commit-worktree-main",
+   "area": "instruments",
+   "why": "a worktree on a branch kept in the shared folder is not found there, so its load asks git every time",
+   "file": "scripts/lib/git-head.js",
+   "find": "shared = common ? path.resolve(dir, common) : dir;",
+   "replace": "shared = dir;",
+   "checks": [
+    {
+     "cmd": "scripts/test-git-head.js"
+    }
+   ]
+  },
+  {
    "id": "instruments-goals-fed-arm-flat-floor",
    "area": "instruments",
    "proves": "food-limits",
