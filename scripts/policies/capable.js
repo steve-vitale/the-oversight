@@ -55,6 +55,7 @@
 const C = require(process.env.COMPETENT_PIN === 'r127' ? './competent-r127' : './competent');
 const AMMO = require('./ammo-stock');
 const FR = require('./freezing-read');
+const FA = require('./fuel-ahead');
 const {conversationDiagnostics}=require('./conversation-pages');
 const { leadfeast } = require('./feastscale');
 const { harmScore } = require('./risk-aware');
@@ -2033,6 +2034,10 @@ const capable = Object.assign({}, BASE, {
     // The sleep button says "A freezing night": home, a tent or a fire that
     // lasts, as a player would (freezing-read.js, w9 2026-12-27).
     try { FR.answerFreezingNight(Game, ctx); } catch (e) { note(ctx, 'freezing: ' + e.message); }
+    // Home with the stores reading under two nights of wood: the pack's
+    // branches and logs go in the stash, where the hearth burns them
+    // (fuel-ahead.js).
+    try { FA.stashForHearth(Game, ctx); } catch (e) { note(ctx, 'hearth fuel: ' + e.message); }
   },
   fight(Game, ctx) {
     const f0 = Game.tbfight, p0 = f0 && !f0.over ? Game.tbFighter('p') : null, hp0 = p0 ? (p0.hp || 0) : null;

@@ -43,6 +43,7 @@ const SC = require('./scatter-seek');
 const KS = require('./knack-sheet');
 const { answerDepth } = require('./depth-choice');
 const AMMO = require('./ammo-stock');
+const FA = require('./fuel-ahead');
 
 // The play loop's own choices: nothing else is reached on Game.
 const SURFACE = [
@@ -55,6 +56,8 @@ const SURFACE = [
   'scatterActive', 'scatterOutlook',
   'placeSkillActions', 'placeSkillDo', 'heldHereActions', 'heldAct', 'heldRouteNote', 'fieldRead', 'fieldChoices', 'fieldDo',
   'feedGate', 'feedOptions', 'feedIt', 'hardSeasonAhead', 'feedHeadroomKcal',
+  // The home screen's stores line ("wood for ...", havenStoresDays): read only.
+  'havenStoresDays',
   'fightInPlace', 'fightChoices', 'fightChoose',
   // Haven's life in the evening form (havenLife.js, C12/C13), the field's
   // snares and stashes (fieldStores.js, C8), the Table's own screen.
@@ -740,8 +743,52 @@ function workPlace(P, ctx, kind) {
       if (label === 'Search' || label === 'Fish') break;
     }
   }
+  acted += hearthWood(P, ctx, turn);
   water(P, ctx);
   return acted;
+}
+// FIREWOOD FOR THE HEARTH (w9 2026-12-27, the lead's order: fuel before a
+// freezing night; fuel-ahead.js). The home screen's stores line reads under
+// two nights of wood (the game's own hearth warning comes at two): a cold
+// hall is coming on the next night that freezes. Out at a place with trees,
+// the bearer presses Gather fallen ("Firewood") a few times before turning
+// home, and at home the branches and logs go in the stash, where the hearth
+// burns them (stashHearthWood). PL_NOFIREWOOD=1 is the old bot.
+function hearthWood(P, ctx, turn) {
+  if (process.env.PL_NOFIREWOOD || !FA.hearthShort(P)) return 0;
+  const st = FA.store(ctx), s = P.st().scholar;
+  const branches = () => (s.inventory || []).filter(i => i && i.material === 'branch').reduce((t, i) => t + (i.units || 0), 0);
+  let n = 0;
+  for (let t = 0; t < FA.OUT_GATHERS; t++) {
+    if (P.over() || P.inCombat() || P.part() >= turn || monsterOnYou(P)) break;
+    const a = (P.areaActions() || []).find(x => x.label === 'Gather fallen');
+    if (!a) { if (!t) bump(ctx, 'plFirewoodNoTree'); break; }
+    const b0 = branches();
+    if (!P.areaPrepare(a.cx, a.cy)) break;
+    const r = P.areaDo(a.cx, a.cy, a.raw || a.label);
+    if (!r || !r.ok) break;
+    const got = branches() - b0;
+    if (!(got > 0)) break;
+    n++; st.outGathers++; st.outBranches += got;
+  }
+  if (n) bump(ctx, 'plFirewoodPlaces');
+  return n;
+}
+function stashHearthWood(P, ctx) {
+  if (process.env.PL_NOFIREWOOD || !FA.hearthShort(P) || P.over() || P.inCombat() || !P.journeyAtHome()) return 0;
+  const st = FA.store(ctx), s = P.st().scholar;
+  st.hearthShort++;
+  const keep = process.env.AMMO_STOCK === '0' ? {} : ammoKeep(P);
+  const count = (mat) => (s.inventory || []).filter(i => i && (i.material === mat || i.itemId === mat || i.id === mat)).reduce((t, i) => t + (i.units || 0), 0);
+  let n = 0;
+  for (const mat of ['wood', 'branch']) {
+    const have = count(mat), give = have - (keep[mat] || 0);
+    if (!(give > 0)) continue;
+    P.donateMaterial(mat, give);
+    const gone = have - count(mat);
+    if (gone > 0) { n++; st.stashed++; if (mat === 'wood') st.stashedLogs += gone; else st.stashedBranches += gone; }
+  }
+  return n;
 }
 // A hunt, played move by move from the place's choices: read what the
 // animal is doing and answer it as a hunter would on the grid. Calm and in
@@ -1264,6 +1311,7 @@ function finishAtHome(P, ctx) {
   useSkills(P, ctx, 'home');
   counterHome(P, ctx);
   stashHome(P, ctx);
+  stashHearthWood(P, ctx);
 }
 // Home with the pack chip past half: the pack's materials (sticks,
 // branches, bark, vine, fibre) go into the hall's stash with the pack
@@ -2919,4 +2967,4 @@ function playloopSummary(ctx) {
   return out;
 }
 
-module.exports = { playloop, playloopSummary, SURFACE, skills: { SKILL_WHEN, useSkills }, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut, safeKind, fellThere, groundClosed }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, averse: { averse, averseRun, choiceFight }, staff: { staffHaven, askThroughCard, sendHomeWhenOffered, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, strand: { strandWatch, surface }, held: { handleHeld, scoutReason }, knack: { answerKnack }, links: { linkAnswer, courtAtFire }, sense: { debtComfort, DEBT_NIGHTS, DEBT_DAYS, readyUsable, readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, foodAskPick, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered, spotSeen, spotNothing, workPlace } };
+module.exports = { playloop, playloopSummary, SURFACE, fuel: { hearthWood, stashHearthWood, workPlace, finishAtHome }, skills: { SKILL_WHEN, useSkills }, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut, safeKind, fellThere, groundClosed }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, averse: { averse, averseRun, choiceFight }, staff: { staffHaven, askThroughCard, sendHomeWhenOffered, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, strand: { strandWatch, surface }, held: { handleHeld, scoutReason }, knack: { answerKnack }, links: { linkAnswer, courtAtFire }, sense: { debtComfort, DEBT_NIGHTS, DEBT_DAYS, readyUsable, readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, foodAskPick, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered, spotSeen, spotNothing, workPlace } };
