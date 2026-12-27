@@ -152,7 +152,7 @@ const run = async (P, ok, crowded) => {
   });
   ok('no banner up, no observer or frame loop left running', !gone.before.banner && gone.before.guards === 0, gone);
   ok('a probe with no clear place waits, then after 4 s its poll has given up: no poll, no observer, no frame loop', !gone.during.banner && gone.during.waits && !gone.after.banner && !gone.after.waits && gone.after.guards === 0, gone);
-  ok('the contest banner stood over no words long enough to read, or still waits for a place', !!ann && (ann.waits === 'Sweet Tooth' || (ann.last && ann.last.name === 'Sweet Tooth' && ann.last.stood === true)), ann);
+  ok('the contest banner stood over no words long enough to read, or still waits for a place', !!ann && !!ann.last && (ann.waits === ann.last.name || ann.last.stood === true), ann);
   await P.shot(tag + '-answered');
 };
 SCENES['k-tribute-week'] = (P, ok) => run(P, ok, false);

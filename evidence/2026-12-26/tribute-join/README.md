@@ -109,3 +109,18 @@ Quick on 539b3bbd6d (`check.js --quick --jobs 1`): 798 passed, 5 failed in 3805 
 - Four are the known stale proofs: measurement-comparison, measurement-proof-update, measurement-workflow and phone-frame-proof.
 - The fifth was real. test-mutation-catalog rejected the 4 banner mutants because their area, "screen", does not exist in mutation-standard.json.
 - They are now in "contests", whose name pattern matches their ids. Run alone, test-mutation-catalog passes 15 of 15.
+
+### Join with lead/next 1afec8f6cb (2026-12-27)
+
+Merge 2a59193598 resolved these conflicts:
+- game.js: the meal fold, then lead/next's guts loop.
+- mutants.json: lead/next's catalog, plus 45 of ours and the two retargets.
+- The census and ONTOLOGY, regenerated.
+
+After the join the game announces "The Iron Pantry" where it had announced "Sweet Tooth". The scene had named the contest, so its stood-or-waits check now reads the announced name from the banner itself (`ann.waits === ann.last.name`, or the banner stood). Both scenes pass 53/0 at 390x736 and 390x844.
+
+Quick on 2a59193598: 806 passed, 10 failed.
+- Four are the known stale proofs: measurement-comparison, measurement-proof-update, measurement-workflow and phone-frame-proof.
+- Four fail the same way on plain lead/next 1afec8f6cb, each run there alone: defer-chore (one step south), garden-cultivation (a known farmer sows an authored crop), survival-gift-causes (stash armfuls) and combat-social-duty-dawn.
+- test-mutation-catalog fails on lead/next's own work-food-water-half-day mutant. Its find text is not in villager-objectives.js on lead/next either.
+- test-synergy-stall ran past the 120 s limit. Run alone, it passes.
