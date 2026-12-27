@@ -1,12 +1,12 @@
 # readgb.py <dir> <from> <to>: going back's panel by its committed terms. Written 2026-12-26 before any counted result was opened.
 # Shared window as goals-eval.js pairWindow. 95% intervals, pairs resampled. Refuses an incomplete set.
 import json,sys,random,collections
-D='D:/owtmp/w14/gap/gb/'+sys.argv[1]+'/';S=range(int(sys.argv[2]),int(sys.argv[3])+1)
+D='D:/owtmp/w14/gap/gb2/'+sys.argv[1]+'/';S=range(int(sys.argv[2]),int(sys.argv[3])+1)
 def L(a,s):
     p=D+'%s-capable-%d'%(a,s);rows=lambda e:[json.loads(l) for l in open(p+e,encoding='utf8') if l.strip()]
     j=json.load(open(p+'.json',encoding='utf8'))[0];d=rows('.days')[-1];end=d.get('runEnd');end=end.get('reason','') if isinstance(end,dict) else str(end or '')
     won=bool(d['won']) or end.startswith('table-won');b=d['residentsByDay']
-    return dict(j=j,b=b,won=won,end=len(b) if won or not d['over'] else 180,idle=rows('.idle'),gone=rows('.gone'),cnt=rows('.cnt'),fights=rows('.fights'))
+    return dict(j=j,b=b,won=won,end=len(b) if won or not d['over'] else 180,idle=rows('.idle'),gone=rows('.gone'),cnt=rows('.cnt') if __import__('os').path.exists(p+'.cnt') else [],fights=rows('.fights'))
 P=[]
 for s in S:
     try:P.append((s,L('base',s),L('use',s)))
