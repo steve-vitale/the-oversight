@@ -109,3 +109,17 @@ Cause-based, no dice, no new numbers:
 - Reading: no pass mark. Wins, losses or resident-days moving either way
   prompt investigation. A death from cold of someone above 15 HP at dusk,
   or a rise in Havens lost, is a defect to trace before any verdict.
+
+## Terms as run (amended before any run, the lead's decision 2026-12-27)
+
+- Base 0a90c60774 (lead/next). Candidate 9c9b08e31a: P2 as proposed; P1
+  with the floor kept (every cold route through hurtVillager / addHealth
+  with the cause 'cold' and minHealth 1). Cold still cannot kill, so deaths
+  named 'cold' are expected to be 0. Removing the floor is Steve's question.
+- Otherwise as written above. Added measures:
+  - floor saves (a cold hit stopped by the floor that would otherwise have
+    taken someone below 1 HP), for residents and the bearer: the size of
+    Steve's question;
+  - fireless nights split by "freezes by dawn" and by "season labelled
+    cold";
+  - the bearer's cold lines on screen.
