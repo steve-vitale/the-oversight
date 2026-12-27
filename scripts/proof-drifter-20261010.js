@@ -161,17 +161,30 @@ async function main() {
   const oSpawn = Game.spawnWorldMonster;
   Game.spawnWorldMonster = function (...a) { const m = oSpawn.apply(this, a); if (m) born.add(m); return m; };
   const follower = Game.spawnWorldMonster(mdef, ax, ay, {});
+  // A follower can die on the way: the world's own villagers hunt (seed
+  // 20261010 since the death-news merge 2599c460df: a resident kills it in
+  // resolveWildMonsterEncounter on the sixth crossing). That is a death,
+  // not a duplication; it must go through removeWorldMonster, once, and
+  // the object must never come back.
+  let removed = 0, back = false, maxCount = 0;
+  const oRemove = Game.removeWorldMonster;
+  Game.removeWorldMonster = function (m) { if (m === follower) removed++; return oRemove.apply(this, arguments); };
   // hop A->B->A 8 times; follower (follows:true) chases each crossing.
   // Count the FOLLOWER OBJECT (identity), not ambient world spawns — the
-  // world living (wanderer/maintenance spawns on distant tiles) is not duplication.
+  // world living (wanderer/maintenance spawns on distant tiles) is not
+  // duplication. Counted after every crossing, not only at the end.
   for (let i = 0; i < 8; i++) {
     Game.travelTo(i % 2 === 0 ? bx : ax, i % 2 === 0 ? by : ay, true);
+    const n = Game.worldMonsters().filter(m => m === follower).length;
+    maxCount = Math.max(maxCount, n);
+    if (removed && n) back = true;
     if (Game.over) break;
   }
+  Game.removeWorldMonster = oRemove;
   const followersAlive = Game.worldMonsters().filter(m => m === follower).length;
   Game.spawnWorldMonster = oSpawn;
   const unborn = Game.worldMonsters().filter(m => m.id === 'hushwolf' && !born.has(m)).length;
-  check(followersAlive === 1, 'A7: follower object never duplicates across crossings', `identity-count=${followersAlive}`);
+  check(maxCount <= 1 && followersAlive === (removed ? 0 : 1) && removed <= 1 && !back, 'A7: follower object never duplicates across crossings', `identity-count=${followersAlive} max=${maxCount} removed=${removed} back=${back}`);
   check(unborn === 0, 'A7: no hushwolf exists that nothing spawned', `copies=${unborn}`);
   // no two monsters share a tile
   const seen = {};
