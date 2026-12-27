@@ -32,26 +32,37 @@ Every one was settled once. The line fight never lost and nearly always killed e
 on the board, being outnumbered matters. The bearer here is the worst case: no weapon, no
 running, no kiting, no ability.
 
-## The paired 16: terms, written before any of these runs
+Outnumbered eight to four being deadly is by design (the lead: "a fight, a hard one"). The card
+says how many came before you choose.
+
+## The paired 16, prepared raids: terms, written before any of these runs
+
+A neighbour does not raid a hale Haven (OPEN-QUESTIONS, w8), and two pilots on seed 90301 met no
+village raid. So the raids here are PREPARED, the same in both arms (the lead's choice, 2026-12-27).
+These runs say what a raid does to a run; they say nothing about how often one comes.
 
 - Arms: `base` = the parent (ce6563abc9: people join + sent-away fix), `board` = this change.
   One frozen tree; the base arm reads its own copies of the files that differ.
 - Bots: capable and playloop, 125 days, SIM_LANDING=varied, seeds 90401-90416, one run each. 64 runs.
-- One rule for a raid, the same for both bots and both arms, only when the bearer is at Haven:
-  fight with 60 health or more, two or more free to come, and with the bearer at least as many
-  as the band; else hold if the line the card counts is as many; else pay. It replaces playloop's
-  own answer, and gives capable one. It is there to make fights happen, not to play well, so
-  neither arm's level is the usual bot's.
-- Read once, when all 64 are in. In this order:
-  1. Exposure: raids that came, how each was answered, fights in each arm. Under 10 fights in the
-     board arm for a bot, that bot's row says nothing about raid fights, whatever it reads.
-  2. What a fight did: how it ended, rounds, the bearer's health before and after, bearers who died
-     in one, Haven's dead and hurt, theirs dead, run and given up, food lost.
-  3. Clear harm: the paired 95% interval (board minus base) wholly on the bad side for
-     resident-days or lost Havens. That stops it; anything else does not, by itself.
-  4. Wins, told either way, never a verdict.
-- Any fight that never ends, or is settled twice or not at all, is a fault and stops it.
-
-The runs have not been started. Two pilots on seed 90301 (one a bot, outside the terms) met no
-village raid at all, and an older note (OPEN-QUESTIONS, w8) says a hale Haven is not raided by
-neighbours. Under these terms the 16 would most likely have nothing to read.
+- The raids (hook7.js stage): on or after days 30, 50, 75 and 100, bands of 3, 4, 5 and 8, from the
+  nearest neighbour that has that many adults: champion, leader, then the rest in roster order.
+  A champion the village names but has no roster line for still leads and counts as one of the band.
+  (Two pilots, seed 90301: on day 25 the bots get no turn between that dawn and the next, so the
+  first raid, first set for day 25, went unanswered in all four runs. It moved to day 30.)
+  Each waits up to 10 days for a day that starts with the bearer at Haven, then comes anyway. The
+  game's own function stages it, so the demand, the message and the card are the game's.
+- The bots' answer (hook7.js rule), one rule for both bots and both arms, from what the card and the
+  people at home show, only when the bearer is at Haven: fight with 60 health or more, two or more
+  free to come, and with the bearer at least as many as the band; else hold if Haven's line is as many
+  as the band; else pay. It replaces playloop's own answer and gives capable one. Neither arm's level
+  is the usual bot's.
+- Read once, when all 64 are in (readr.js), in this order:
+  1. Exposure: raids, and give / hold / fight per arm and band size. Under 10 board fights for a bot,
+     that bot's row says nothing about them.
+  2. The fights: ending, rounds, bearer health, bearers who died, Haven's dead and hurt, theirs dead,
+     run and given up, food.
+  3. Resident-days from the first raid on, and over the whole shared window.
+  4. Clear harm: the paired 95% interval (board minus base) wholly on the bad side for resident-days
+     (whole window) or lost Havens. That stops it; nothing else does by itself.
+  5. Wins, told either way, never a verdict.
+- A fight that never ends, or is settled twice or not at all, is a fault and stops it.

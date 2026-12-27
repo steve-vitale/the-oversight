@@ -48,8 +48,30 @@ H.loadGame = async function () {
   // The capable bot has no answer of its own: the rule, each morning, when at Haven.
   const C = require(path.join(ROOT, 'scripts/policies/capable.js')); const cap = C.capable || C, d0 = cap.daily;
   cap.daily = function (Gm, ctx) { if (Gm.state.pendingRaidDefense && home(Gm) && !Gm.inCombat() && !Gm.over) { try { Gm.answerRaidDefense('rule'); } catch (e) { L.push({ error: String(e && e.stack || e).slice(0, 300) }); } if (Gm.inCombat()) return; } return d0.apply(this, arguments); };
+  // THE PREPARED RAIDS (both arms): on or after each day below, at that day's turn, a band of
+  // that size from the nearest neighbour that has it: its champion and leader, then its adults
+  // in roster order. (A champion the village names but has no roster line for still leads, as in
+  // the game, and counts as one of the band.) It waits up to 10 days for a day that starts with the bearer at Haven and
+  // nothing else at the treeline, then comes anyway. Staged by the game's own function.
+  const PLAN = [[30, 3], [50, 4], [75, 5], [100, 8]], f1 = n => String(n || '').split(' ')[0];
+  const stage = () => {
+    const next = PLAN[0], s = G.state.scholar, v = G.state.village || {}; if (!next || G.over || day() < next[0]) return;
+    if (G.state.pendingRaidDefense || G.inCombat() || (G.scatterActive && G.scatterActive())) return;
+    if (!home(G) && day() < next[0] + 10) return;
+    const near = o => Math.max(Math.abs((o.x == null ? 4 : o.x) - (v.px == null ? 4 : v.px)), Math.abs((o.y == null ? 4 : o.y) - (v.py == null ? 4 : v.py)));
+    const all = (G.state.otherVillages || []).filter(o => o && !o.extinct && Array.isArray(o.roster)).sort((x, y) => near(x) - near(y) || (x.id < y.id ? -1 : 1));
+    for (const o of all) {
+      const up = o.roster.filter(p => p && p.alive !== false && p.age >= 18 && p.age <= 60); if (up.length < next[1]) continue;
+      const fc = G.ensureFaces(o), is = f => up.find(p => f1(p.name) === f1((fc[f] || {}).name)), band = [...new Set([is('champion'), is('leader')].filter(Boolean).concat(up))].slice(0, next[1] - (is('champion') ? 0 : 1));
+      const was = G.villageRaidParty; G.villageRaidParty = () => band.map(p => ({ id: p.id, name: p.name, temperament: p.temperament || null }));
+      try { G._vaStageRaidDefense(o); } finally { G.villageRaidParty = was; }
+      if (G.state.pendingRaidDefense) { PLAN.shift(); const e = L[L.length - 1]; if (e && e.raid != null) { e.prepared = next[0]; e.onRoster = !!is('champion'); } }
+      return;
+    }
+    PLAN.shift(); L.push({ noBand: day(), size: next[1] });
+  };
   // Fights with raiders left hanging, and unanswered raids.
-  const va = G.villageAgencyDaily; G.villageAgencyDaily = function () { const pr = this.state.pendingRaidDefense, o = va.apply(this, arguments); if (pr && !this.state.pendingRaidDefense) L.push({ unanswered: day(), home: home(this) }); return o; };
+  const va = G.villageAgencyDaily; G.villageAgencyDaily = function () { const pr = this.state.pendingRaidDefense, o = va.apply(this, arguments); if (pr && !this.state.pendingRaidDefense) L.push({ unanswered: day(), home: home(this) }); stage(); return o; };
   process.on('exit', () => { if (cur) { delete cur.fight; L.push(Object.assign(cur, { end: 'open at the end' })); } L.unshift({ swapped }); fs.writeFileSync(process.env.DOUT, L.map(x => JSON.stringify(x)).join('\n') + '\n'); });
   return r;
 };
