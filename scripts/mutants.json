@@ -45818,6 +45818,32 @@
      "cmd": "scripts/godpath/test-w5seek-first.js"
     }
    ]
+  },
+  {
+   "id": "silent-grace-staged",
+   "area": "combat",
+   "why": "A silent weapon's first miss from range does not spook the prey (staged as a miss by a spent tally).",
+   "file": "src/js/encounters.js",
+   "find": "var silentShot = !!(w && w.silent && dist >= 2 && !a._silentShotUsed && a.pstate !== 'winded');",
+   "replace": "var silentShot = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-weapon-identity.js"
+    }
+   ]
+  },
+  {
+   "id": "thief-drops-when-struck",
+   "area": "combat",
+   "why": "A thief struck while it bolts with your gear drops it (the cause the alone staging sets aside).",
+   "file": "src/js/game.js",
+   "find": "        if (ph === 'bolt' && m.stolen) {",
+   "replace": "        if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cell-action-handoff.js"
+    }
+   ]
   }
  ]
 }
