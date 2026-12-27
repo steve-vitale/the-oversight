@@ -131,6 +131,11 @@ const KNOWN_CROSS = ['iron_stomach', 'purify', 'battlefield_grace', 'adrenaline_
   fresh();
   const herd = G.data.animals.filter(a => a.herd).map(a => a.id);
   T.ok('herd animals are marked in animals.json', herd.length >= 5 && herd.includes('bison'), herd.join());
+  // Lead 2026-12-26 (agent decision): pronghorn and warthog live in herds and sounders; wild boar stays unmarked for now.
+  T.ok('pronghorn and warthog are herd animals; wild boar is not, yet', herd.includes('pronghorn') && herd.includes('warthog') && !herd.includes('wild_boar'));
+  const faunaIds = new Set((G.data.regions || []).flatMap(r => [].concat(((r.fauna || {}).animals) || [], ((r.fauna || {}).add) || [])));
+  const herdNowhere = herd.filter(id => !faunaIds.has(id));
+  T.ok('every herd animal lives in some region\'s fauna, so somebody can meet it', faunaIds.size > 50 && !herdNowhere.length, herdNowhere.join());
   const t = G.playerTile(), bison = G.data.animals.find(a => a.id === 'bison');
   t.type = bison.biomes[0]; t.wildlife = { bison: 4 }; s.animal = null;
   const R = Math.random; Math.random = () => 0.1; try { G.checkAnimals(); } finally { Math.random = R; }
@@ -166,6 +171,31 @@ const KNOWN_CROSS = ['iron_stomach', 'purify', 'battlefield_grace', 'adrenaline_
     G.state.herdMet = { [who]: s.day - 1 }; pk = G.pantryKcal(); G.trig('onDayTick', { day: s.day + 0, listeners: [who] });
     return haven === 0 && G.pantryKcal() - pk === k;
   })());
+
+  T.section('a villager\'s skill turned: seen to have changed');
+  // giftTurnsSeen's skill branch: what the bearer sees in a villager whose
+  // skill turned at its top (evolutions.json felt), told once.
+  const seenLines = (fn) => said(fn).filter(l => /\S/.test(String(l)));
+  const feltOf = (vid) => { const r = Object.values(((v.npcSkillEvo || {})[vid]) || {})[0]; const e = r && G.data.evolutions.evolutions.find(x => x.id === r.evo); return e && e.felt ? e.felt.split('{name}').map(x => x.trim()).filter(Boolean) : null; };
+  const saysFelt = (lines, parts) => !!parts && lines.some(l => parts.every(p => String(l).includes(p)));
+  fresh();
+  const stHome = v.roster.find(i => i !== G.villagerId), stAway = v.roster.find(i => i !== G.villagerId && i !== stHome);
+  const atH = G.playerAtHaven;
+  G.playerAtHaven = () => true;
+  const homeSaid = seenLines(() => G.npcSkillTopsOut(stHome, 'mediate'));
+  const homeFelt = feltOf(stHome);
+  T.ok('a villager whose skill turns with the bearer at Haven is seen to have changed', !!homeFelt && saysFelt(homeSaid, homeFelt), JSON.stringify(homeSaid));
+  G.playerAtHaven = () => false;
+  const awaySaid = seenLines(() => G.npcSkillTopsOut(stAway, 'mediate'));
+  const awayFelt = feltOf(stAway);
+  T.ok('control: away from Haven nobody sees it happen', !!awayFelt && !saysFelt(awaySaid, awayFelt) && Object.values(v.npcSkillEvo[stAway])[0].untold === 1, JSON.stringify(awaySaid));
+  G.playerAtHaven = atH;
+  const laterSaid = seenLines(() => G.giftTurnsSeen(stAway));
+  T.ok('...back with them, the change is seen', saysFelt(laterSaid, awayFelt), JSON.stringify(laterSaid));
+  const againSaid = seenLines(() => G.giftTurnsSeen(stAway));
+  T.ok('...once', !saysFelt(againSaid, awayFelt));
+  const plain = v.roster.find(i => i !== G.villagerId && i !== stHome && i !== stAway);
+  T.ok('control: someone whose skill has not turned shows no change', !plain || !seenLines(() => G.giftTurnsSeen(plain)).length);
 
   T.section('beast calm learns from the herd');
   // Lead 2026-12-26: a day a Beast Calm holder meets a herd counts as use,

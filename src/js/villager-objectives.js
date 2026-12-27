@@ -13,6 +13,7 @@
 //   - objResourceSee(vid)
 //   - objMaybeDepart(rid, node, atHaven, hx, hy)
 //   - objPostRead(rid, o) -> null | {post: 'medic'|'keeper', hold, why, low, loss, gain, cover?, left?, patient?}: whether the Haven medic's or garden keeper's post keeps them home today, the trip o in mind weighed against the work waiting that they know of
+//   - objWaterRun(vid, o, hx, hy, maxD) -> 'known'|'search': a water run goes to the nearest water the person knows within a day's walk (vbrainNearestWater, vbrainWaterReach), there and back a part per ring each way; none known, a search; no draw. objReturnEffect brings home only water they stood on (away.waterFound), and says why when none
 //   - objPostTrip(rid, o) -> {parts, days, gain}: the trip they have in mind, its length and expected food
 //   - objPostMedicLoss(rid, trip, care) -> {loss, left, fever}: the medic's known patients, in their lost work food
 //   - objPostBedLoss(rid, trip, care) -> {loss}: the keeper's known beds, in food lost while they are out
@@ -21,6 +22,9 @@
 //   - objPostCoverYes(rid, cid, patient) -> boolean: their answer (a bond of 50+ with the one asking or the one who would be left, or a warm or gentle temper)
 //   - objPostCoverTake(rid, post) -> undefined: the one who said yes keeps the post today (v.postCover)
 //   - objPostChore(o, post, hx, hy) -> o: a day kept at a post (held medic or keeper, or their cover): the parts until evening at the post's own work, never a roll
+//   - objDeferChore(o, hx, hy) -> o: a trip given up for the day (the medicine errand deferred, the danger read's defer, a tighten that cannot shrink): the parts until evening, as objPostChore, at the chore Haven is short of (objShortChore), never a roll
+//   - objShortChore() -> 'build'|'cook'|'fire': the bins when Haven is building them, the racks when fresh food is in and nobody is at them (work food on), else the fire
+//   - objTightenTile(rid, o, hx, hy) -> {x, y}: a tightened trip's one step out: the best near ground the person knows (villager-brain vbrainNearBest), else the step the way they were heading
 //   - objPostCovering(vid) -> {day, post, for} | null: today's cover this person agreed to
 //   - objPostLeft(rid, post) -> undefined: a day out from the post, counted and said once a spell where Haven would know; the one a medic leaves hurt remembers it
 //   - objPostHeld(rid) -> undefined: a held day ends the spell
@@ -422,11 +426,7 @@
         } else if (v.medDepartRetry[vid]) delete v.medDepartRetry[vid];
       } catch (e) {}
       if (playerAtHaven) { try { this.say(voice); } catch (e) {} }
-      o.kind = 'HAVEN_CHORE'; o.purpose = 'chore'; o.indoor = true; o.state = 'indoor';
-      o.tx = hx; o.ty = hy; o.tightness = 0; o.partsLeft = 2 + Math.floor(R() * 2);
-      o.chore = pick(['fire', 'repair', 'sweep', 'cook']);
-      o.targetVid = null; o.companion = null;
-      return o;
+      return this.objDeferChore(o, hx, hy);
     },
     // Align guard for finishLottery: 'protected' (soft override
     // skipped), 'converted' (hard override converted + fate +
@@ -910,6 +910,24 @@
       // takes the HAUL objective directly. mapmemHaulCandidate still
       // enforces feasibility, range, and the no-dogpile cap; objDanger
       // still gates the actual departure.
+      // BURIAL (w9 2026-12-26, the lead's call): someone close to a person who
+      // died out on the land, who knows where the body lies, goes to bury
+      // them (burial.js burialPick: they weigh grief, the danger as they know
+      // it and, when asked to wait, their trust). A walk beside the bearer
+      // holds them at the door.
+      var _bury = null;
+      try { _bury = this.burialPick ? this.burialPick(vid, hx, hy) : null; } catch (eB) { console.warn('[objectives] burial pick', eB && eB.message); }
+      if (_bury && _bury.hold) {
+        o.kind = 'HAVEN_CHORE'; o.purpose = 'chore'; o.indoor = true; o.state = 'indoor';
+        o.tx = hx; o.ty = hy; o.tightness = 0; o.partsLeft = 1; o.chore = 'fire';
+        o.targetVid = null; o.companion = null;
+        return o;
+      }
+      if (_bury) {
+        for (var _bk in _bury) o[_bk] = _bury[_bk];
+        try { if (typeof this.vbrainLogGate === 'function') this.vbrainLogGate(vid, 'BURY', 'grief', { dead: _bury.buryDead }); } catch (e) {}
+        return o;
+      }
       var freshHaul = null;
       try { freshHaul = this.mapmemHaulCandidate ? this.mapmemHaulCandidate(vid, hx, hy) : null; } catch (e) {}
       if (freshHaul && this.objFreshKillUnrevealed(freshHaul.ref)) {
@@ -1487,7 +1505,7 @@
           else ffCStats.carePicks = (ffCStats.carePicks || 0) + 1;
         } catch (e) {}
       }
-      o.companion = null; o.indoor = false; o.state = 'ready';
+      o.companion = null; o.indoor = false; o.state = 'ready'; o.waterSearch = false;
       // OVE-36: core materialization draws stay on `chosen`; then align the
       // live objective to the dawn commitment when an aimed override won.
       var finishLottery = function (obj) {
@@ -1539,16 +1557,16 @@
         else { var _fr = R(); dist = Math.max(1, Math.min(maxD, (_thin ? 2 : 1) + Math.floor(_fr * 2))); }
         o.partsLeft = 2 + Math.floor(R() * 3); o.tightness = dist;
       } else if (chosen.kind === 'WATER') {
-        o.purpose = 'water'; dist = Math.min(1 + Math.floor(R() * 2), Math.max(1, maxD));
-        // DESIGNCALL 7 (2026-10-16): a parched cistern (< half a day's supply)
-        // means the near creek is picked over — the water run ranges farther
-        // out, like foragers do when the near grounds are thin.
-        if (waterDays < 0.5) dist = Math.max(1, Math.min(maxD, 2 + Math.floor(R() * 3)));
-        o.partsLeft = 2 + Math.floor(R() * 2) + (waterDays < 0.5 ? 1 : 0); o.tightness = dist;
-        // A WATER RUN IS AN ERRAND (work food, 2026-12-17): a walk to the
-        // creek and back with full containers takes a part of the day for
-        // each tile out, not a drawn half-day or more.
-        if (this.workFoodOn && this.workFoodOn()) o.partsLeft = Math.max(1, dist);
+        // WATER THEY KNOW (w12 2026-12-26, the lead's water spec; Steve: very
+        // few things dice-driven). The run goes to the nearest water this
+        // person knows (villager-brain vbrainNearestWater: their own and told
+        // places, never the true map) within their range, and takes the walk
+        // there and back: a part of the day for each ring out and each ring
+        // home. No drawn distance or time. Knowing no water in reach, the run
+        // is a search over the ground they know least (the spatial sense
+        // below), and the door line says so.
+        if (this.objWaterRun(vid, o, hx, hy, maxD) === 'known') return finishLottery(o);
+        dist = o.tightness;
       } else if (chosen.kind === 'TRAPS') {
         o.purpose = 'traps'; dist = Math.min(1 + Math.floor(R() * 2), Math.max(1, maxD));
         o.partsLeft = 2 + Math.floor(R() * 2); o.tightness = dist;
@@ -1626,6 +1644,14 @@
       } catch (e) { console.warn('[objectives] spatial target', e); spot = null; }
       if (spot) {
         o.tx = spot.tx; o.ty = spot.ty; o.tightness = spot.dist; o.where = spot.why || null;
+        if (o.waterSearch) { o.partsLeft = 2 * Math.max(1, spot.dist); o.where = 'looking for water'; }
+      } else if (o.waterSearch) {
+        // no sense of the ground to search by: no search today; the day at
+        // the fire instead (the parts until evening, as objPostChore)
+        var _wdp = this.dayPart || 0;
+        o.kind = 'HAVEN_CHORE'; o.purpose = 'chore'; o.indoor = true; o.state = 'indoor';
+        o.tx = hx; o.ty = hy; o.tightness = 0; o.partsLeft = _wdp < 3 ? 3 - _wdp : 1; o.chore = 'fire';
+        o.targetVid = null; o.companion = null; o.waterSearch = false;
       } else {
         var d = pick(DIRS8);
         o.tx = clampN(hx + d[0] * dist);
@@ -2405,6 +2431,9 @@
         nx: obj.tx, ny: obj.ty, purpose: obj.purpose,
         sinceDay: s.day, sincePart: this.dayPart, duration: obj.partsLeft,
       };
+      // A water run brings home only what it finds: objAwayStep marks the
+      // water they stand on (waterFound); objReturnEffect reads it.
+      if (obj.purpose === 'water') { v.away[vid].waterRun = obj.waterSearch ? 'search' : 'known'; }
       // WHAT THEY SAID AT THE DOOR: kept with the trip when someone who stays
       // behind was there to hear it (betrayal.js mootDue reads it).
       var _told = this.tripSaid(vid, obj);
@@ -2480,6 +2509,8 @@
         while (this._fvDepartUsed[fvIdx] && fvGuard < fvPool.length) { fvIdx = (fvIdx + 1) % fvPool.length; fvGuard++; }
         this._fvDepartUsed[fvIdx] = 1;
         purposeLine = (obj.purpose === 'water' ? 'heads out for water. ' : 'heads out to forage. ') + fvPool[fvIdx];
+        // knowing no water near, the run is a search, and they say so
+        if (obj.purpose === 'water' && obj.waterSearch) purposeLine = 'heads out to look for water. "Nobody knows any near. I\'ll find some."';
       } else {
         purposeLine = {
         forage: 'heads out to forage. "Back ' + _back + '. Probably."',
@@ -2497,6 +2528,8 @@
         // the beast the way the village knows it (monsterDisplayName:
         // descriptor or village name, never the true name pre-System).
         medsupply: 'heads for the old ruin they know — fever in the hall and the pharmacy bare. "If there\'s medicine left out there, I\'ll find it."',
+        // BURIAL (burial.js): the dead named the way this person calls them.
+        bury: 'takes a spade and goes to bury ' + (function () { try { return this.callName ? this.callName(obj.buryDead) : 'the dead'; } catch (e) { return 'the dead'; } }.call(this)) + ' where they fell.',
         hunt: 'sets out to hunt ' + (function () { try { var _mn = this.monsterDisplayName ? this.monsterDisplayName(obj.huntMid) : 'the beast'; return this.articlePhrase ? this.articlePhrase(_mn) : _mn; } catch (e) { return 'the beast'; } }.call(this)) + '. "It was there. Going back for it."',
       }[obj.purpose] || 'heads out.';
       }
@@ -2631,6 +2664,12 @@
           return;
         }
       } catch (e) { console.warn('[objectives] garden keeper stays', e && e.message); }
+      // BURIAL: they weighed the ground themselves (burialWeigh), as they
+      // know it; the heal gate in objDepart still sits the hurt out.
+      if (o.kind === 'BURY') {
+        if (this.objDepart(rid, o, hx, hy, playerAtHaven)) { try { if (this._burialDeparted) this._burialDeparted(rid, o); } catch (eB) { console.warn('[objectives] burial depart', eB && eB.message); } }
+        return;
+      }
       var dg = this.objDanger(rid, o.tx, o.ty, hx, hy);
       if (dg.verdict === 'go') {
         // RALLY-GUARD (win-drives 2026-11-03, Drive 1): the danger check
@@ -2694,11 +2733,9 @@
       } else if (dg.verdict === 'tighten') {
         this.objTightenOrDefer(rid, o, hx, hy, playerAtHaven);
       } else {
-        // defer: stay home, take indoor work instead
-        o.kind = 'HAVEN_CHORE'; o.purpose = 'chore'; o.indoor = true; o.state = 'indoor';
-        o.tx = hx; o.ty = hy; o.tightness = 0; o.partsLeft = 2 + Math.floor(R() * 2);
-        o.chore = pick(['fire', 'repair', 'sweep', 'cook']);
-        o.targetVid = null; o.companion = null;
+        // defer: stay home, take indoor work instead (the chore Haven is
+        // short of, until evening: objDeferChore)
+        this.objDeferChore(o, hx, hy);
       }
     },
     // objPostRead(rid, o) -> null, or {post: 'medic'|'keeper', hold, why, low,
@@ -2781,6 +2818,80 @@
       o.chore = post === 'keeper' ? 'garden' : 'fire';
       o.targetVid = null; o.companion = null;
       return o;
+    },
+    // objWaterRun(vid, o, hx, hy, maxD) -> 'known'|'search': the water run
+    // they set out on (w12 2026-12-26). Known water in their range: its
+    // place, its rings, and the walk there and back (a part of the day per
+    // ring each way). None known: a search within a day's walk, the place
+    // left to the spatial sense (objPick), and o.waterSearch for the door
+    // line and the trip record. No draw.
+    objWaterRun(vid, o, hx, hy, maxD) {
+      o.purpose = 'water'; o.waterSearch = false;
+      // a day's walk, not their ranging (the lead's call (b), w12 2026-12-26)
+      if (this.vbrainWaterReach) maxD = this.vbrainWaterReach(vid);
+      var wk = null;
+      // known water as far as the wild ring: past a day's walk it is a long trip
+      try { wk = this.vbrainNearestWater ? this.vbrainNearestWater(vid, hx, hy, this.vbrainWaterKnownReach ? this.vbrainWaterKnownReach() : Math.max(1, maxD)) : null; } catch (eWK) { console.warn('[objectives] known water', eWK); }
+      if (wk) {
+        var d = Math.max(1, wk.dist);
+        o.tx = wk.x; o.ty = wk.y; o.tightness = d; o.partsLeft = 2 * d;
+        o.where = 'the ' + wk.terrain + ' they know';
+        return 'known';
+      }
+      var r = Math.max(1, maxD);
+      o.tightness = r; o.partsLeft = 2 * r; o.waterSearch = true; o.where = 'looking for water';
+      return 'search';
+    },
+    // objDeferChore(o, hx, hy): a trip given up for the day, as one rule
+    // with objPostChore (the lead, 2026-12-26): the parts left until evening
+    // at the chore Haven is short of. Not a roll (Steve: very few things
+    // dice-driven).
+    objDeferChore(o, hx, hy) {
+      var dp = 0;
+      try { dp = this.dayPart || 0; } catch (e) { console.warn('[objectives] defer chore part', e && e.message); }
+      o.kind = 'HAVEN_CHORE'; o.purpose = 'chore'; o.indoor = true; o.state = 'indoor';
+      o.tx = hx; o.ty = hy; o.tightness = 0; o.partsLeft = dp < 3 ? 3 - dp : 1;
+      o.chore = this.objShortChore();
+      o.targetVid = null; o.companion = null;
+      return o;
+    },
+    // objShortChore(): the work at home that Haven is short of, by what is
+    // true there: the bigger bins while they are being built (each part is
+    // a part of that work), the smoke racks when fresh food is in and nobody
+    // is at them (work food on; homeCookDay), else the fire.
+    objShortChore() {
+      try { if (this.storageBuildActive && this.storageBuildActive()) return 'build'; } catch (e) { console.warn('[objectives] short chore build', e && e.message); }
+      try {
+        if (this.workFoodOn && this.workFoodOn()) {
+          var fresh = this.pantryFreshKcal ? this.pantryFreshKcal() : 0;
+          if (fresh > 0) {
+            var v = this.state.village || {}, cooks = 0;
+            for (var i = 0; i < (v.roster || []).length; i++) { var ob = (v.objectives || {})[v.roster[i]]; if (ob && ob.kind === 'HAVEN_CHORE' && ob.chore === 'cook' && ob.state === 'indoor') cooks++; }
+            if (!cooks) return 'cook';
+          }
+        }
+      } catch (e) { console.warn('[objectives] short chore cook', e && e.message); }
+      return 'fire';
+    },
+    // objTightenTile(rid, o, hx, hy): a tightened trip's one step out
+    // (orthogonal: the promise is exactly one node). The best near ground
+    // this person knows for the work (vbrainNearBest: their own and told
+    // places, never the true map); equal ground, or no brain, the step the
+    // way they were heading (o.tx, o.ty before the leash).
+    objTightenTile(rid, o, hx, hy) {
+      var toward = (o && o.tx != null && o.ty != null && (o.tx !== hx || o.ty !== hy)) ? { x: o.tx, y: o.ty } : null;
+      var purpose = o.kind === 'WATER' ? 'water' : (o.kind === 'FORAGE' && o.foodRole === 'fish') ? 'water' : (o.kind === 'FORAGE' && o.foodRole === 'hunt' && this.workFoodOn && this.workFoodOn()) ? 'hunt' : 'forage';
+      var best = null;
+      try { best = this.vbrainNearBest ? this.vbrainNearBest(rid, purpose, hx, hy, toward) : null; } catch (e) { console.warn('[objectives] tighten tile', e && e.message); }
+      if (best) return { x: best.tx, y: best.ty };
+      var dx = 1, dy = 0;
+      if (toward) {
+        var ax = toward.x - hx, ay = toward.y - hy;
+        if (Math.abs(ay) > Math.abs(ax)) { dx = 0; dy = Math.sign(ay); } else { dx = Math.sign(ax) || 1; dy = 0; }
+      }
+      var x = clampN(hx + dx), y = clampN(hy + dy);
+      if (x === hx && y === hy) { x = clampN(hx - dx); y = clampN(hy - dy); }
+      return { x: x, y: y };
     },
     // objPostTrip(rid, o) -> {parts, days, gain}: the trip they have in mind.
     objPostTrip(rid, o) {
@@ -3004,20 +3115,37 @@
       // TIGHTEN: only accept a short nearby errand. FORAGE/WATER/TRAPS can
       // shrink to 1 node and a short clock; EXPLORE and far VISITs defer.
       var ok = (o.kind === 'FORAGE' || o.kind === 'WATER' || o.kind === 'TRAPS');
+      // A SHORT WATER RUN STILL GOES TO WATER (w12 2026-12-26, the 5-day
+      // probe: a tightened run went to a drawn neighbour, dry ground, and
+      // came back saying the water they knew was dry): the water they know
+      // a ring out, or a search of the ring by their sense of the ground;
+      // the ring all known dry, it waits at Haven. No draw.
+      if (o.kind === 'WATER' && this.vbrainNearestWater) {
+        var wk1 = null, sp1 = null;
+        try { wk1 = this.vbrainNearestWater(rid, hx, hy, 1); } catch (eT1) { console.warn('[objectives] short water', eT1); }
+        if (!wk1) { try { sp1 = this.vbrainSpatialTarget ? this.vbrainSpatialTarget(rid, 'water', hx, hy, 1) : null; } catch (eT2) { console.warn('[objectives] short search', eT2); } }
+        if (sp1) { try { var _p1 = this.vbrainPlaceAt ? this.vbrainPlaceAt(rid, sp1.tx, sp1.ty) : null; if (_p1 && _p1.terrain && !this.vbrainIsWaterGround(_p1.terrain)) sp1 = null; } catch (eT3) { console.warn('[objectives] short dry', eT3); } }
+        if (wk1 || sp1) {
+          o.tx = wk1 ? wk1.x : sp1.tx; o.ty = wk1 ? wk1.y : sp1.ty;
+          o.waterSearch = !wk1; o.where = wk1 ? 'the ' + wk1.terrain + ' they know' : 'looking for water';
+          o.tightness = 1; o.partsLeft = 2; o.state = 'ready'; o.tightened = true;
+          this.objDepart(rid, o, hx, hy, playerAtHaven);
+          return;
+        }
+        ok = false;
+      }
       if (ok) {
         // orthogonal only: a tightened trip is EXACTLY 1 node out, never a
         // diagonal 2. (DIRS8 diagonals would break the promise.)
-        var d = pick([[1, 0], [-1, 0], [0, 1], [0, -1]]);
-        o.tx = clampN(hx + d[0]); o.ty = clampN(hy + d[1]);
-        if (o.tx === hx && o.ty === hy) o.tx = clampN(hx + 1);
+        // where: the best near ground they know, else the way they were
+        // heading (objTightenTile; no roll)
+        var tt = this.objTightenTile(rid, o, hx, hy);
+        o.tx = tt.x; o.ty = tt.y;
         o.tightness = 1; o.partsLeft = Math.min(o.partsLeft, 2);
         o.state = 'ready'; o.tightened = true; // short leash: no meandering out
         this.objDepart(rid, o, hx, hy, playerAtHaven);
       } else {
-        o.kind = 'HAVEN_CHORE'; o.purpose = 'chore'; o.indoor = true; o.state = 'indoor';
-        o.tx = hx; o.ty = hy; o.tightness = 0; o.partsLeft = 2 + Math.floor(R() * 2);
-        o.chore = pick(['fire', 'repair', 'sweep', 'cook']);
-        o.targetVid = null; o.companion = null;
+        this.objDeferChore(o, hx, hy);
       }
     },
 
@@ -3039,6 +3167,8 @@
       if (returning) { tx = hx; ty = hy; } // objective done or lost: head home; the base return clock brings them in
       var nx = node.nx, ny = node.ny;
       var leashed = !!(o && o.tightened); // danger-tightened: short leash, no meander
+      // a run to water they know walks the way they know, straight there (no meander)
+      if (away && away.waterRun === 'known') leashed = true;
       var ox = nx, oy = ny; // pre-step position (for the tightness guard)
       if (nx !== tx || ny !== ty) {
         // BEYOND-BOARD GUARD (fixall-map slice 2, narrowed after the
@@ -3139,6 +3269,10 @@
       if (o && o.state === 'out' && o.kind === 'HAUL' && nx === o.tx && ny === o.ty) {
         try { this.mapmemHaulAt(rid); } catch (e) { o.state = 'returning'; }
       }
+      // BURY arrival: at the body, they bury it where it lies (burial.js).
+      if (o && o.state === 'out' && o.kind === 'BURY' && nx === o.tx && ny === o.ty) {
+        try { this.burialDigAt(rid); } catch (e) { console.warn('[objectives] burial dig', e && e.message); o.state = 'returning'; }
+      }
       // MEDSUPPLY arrival: at their known ruin — search the cupboards
       // for medicine, then head home with whatever there was.
       if (o && o.state === 'out' && o.kind === 'MEDSUPPLY' && nx === o.tx && ny === o.ty) {
@@ -3183,6 +3317,27 @@
       try { _firstWalk = !!(this.vbrainPlaceVisits && !(nx === hx && ny === hy) && this.vbrainPlaceVisits(rid, nx, ny) === 0); }
       catch (eF) { console.warn('[objectives] first walk', eF); }
       try { if (this.vbrainNotePlace) this.vbrainNotePlace(rid, nx, ny); } catch (e) { console.warn('[objectives] note place', e); }
+      // a water run: standing on water is where the containers are filled
+      try {
+        if (away && away.waterRun) {
+          if (nx === away.nx && ny === away.ny) away.waterReached = true;
+          // WATER PAST THE BOARD (w12 2026-12-26): a walker's steps stop at
+          // the board's edge (npcSetNode); a known run to water beyond it
+          // walks the rest off the board, its days paid by the trip's parts.
+          // At the edge toward it they reach it, and fill there if it is water.
+          var _off = away.nx < 0 || away.nx > 8 || away.ny < 0 || away.ny > 8;
+          if (_off && away.waterRun === 'known' && !away.waterReached && nx === clampN(away.nx) && ny === clampN(away.ny)) {
+            away.waterReached = true;
+            var _ft = this.tileAt ? this.tileAt(away.nx, away.ny) : null;
+            try { if (this.vbrainNotePlace) this.vbrainNotePlace(rid, away.nx, away.ny); } catch (eFN) { console.warn('[objectives] far place', eFN); }
+            if (_ft && this.vbrainIsWaterGround(_ft.type)) away.waterFound = { x: away.nx, y: away.ny, terrain: _ft.type };
+          }
+          var _wt = this.tileAt ? this.tileAt(nx, ny) : null;
+          if (!away.waterFound && _wt && this.vbrainIsWaterGround && this.vbrainIsWaterGround(_wt.type)) away.waterFound = { x: nx, y: ny, terrain: _wt.type };
+          // looked at for water and dry: told at the hearth (vbrainHallWater)
+          if (_wt && !this.vbrainIsWaterGround(_wt.type) && this.vbrainNoteWaterLook) this.vbrainNoteWaterLook(rid, nx, ny);
+        }
+      } catch (eWF) { console.warn('[objectives] water found', eWF); }
       if (_firstWalk) { try { if (this.creditDeed) this.creditDeed(rid, 'discovery'); } catch (eD) { console.warn('[tracks] errand discovery deed', eD); } }
 
       // co-location: run into someone out here. Sometimes the village hears.
@@ -3532,7 +3687,7 @@
     // ---------- 6. RETURN EFFECTS for the new purposes ----------
     // The base return block handles forage/explore/leave; these extend it.
     // Called from the base return path (surgical hook in npcNodeTravel).
-    objReturnEffect(vid, purpose) {
+    objReturnEffect(vid, purpose, away) {
       var v = this.state.village;
       var nm = 'Someone';
       try { nm = this.displayName(vid); } catch (e) {}
@@ -3547,16 +3702,30 @@
         var comp = 1;
         try { comp = this.villagerCompetence ? this.villagerCompetence(vid, 'water') : 1; } catch (e) { console.warn('[havenWork] competence', e); }
         var carry = this.waterCarryL ? this.waterCarryL(vid, comp) : 12;
+        // NO WATER, NONE HOME (w12 2026-12-26): a run that never stood on
+        // water brings none, and the line says why: they never reached the
+        // water they knew, or they looked and found none in reach. The ground
+        // they walked is in their memory now as the dry ground it is
+        // (objAwayStep's vbrainNotePlace), so they do not go back to it for
+        // water. A trip from before this rule (no waterRun) is as it was.
+        if (away && away.waterRun && !away.waterFound) {
+          if (playerAtHaven) this.say(away.waterRun === 'search'
+            ? `💧 ${nm} is back with no water. They looked, and found none in reach.`
+            : away.waterReached ? `💧 ${nm} is back with no water. Where they knew of water there was only dry ground.`
+              : `💧 ${nm} is back with no water. They never reached the water they knew.`);
+          try { this.tele('water_run_dry', { vid: vid, run: away.waterRun }); } catch (eT) { console.warn('[objectives] dry run tele', eT); }
+          carry = 0;
+        }
         var room = this.cisternRoomL ? this.cisternRoomL() : carry;
         var n = Math.min(carry, room);
         v.water = v.water || { clean: 0, dirty: 0 };
         v.water.dirty = (v.water.dirty || 0) + n;
         // A full cistern pours nothing in: the water goes to the cook pot
         // and the wash tubs, and the line says so (2026-12-18).
-        if (playerAtHaven) this.say(n >= carry ? `💧 ${nm} is back from the creek with ${n}L for the hearth to boil.`
+        if (playerAtHaven && carry > 0) this.say(n >= carry ? `💧 ${nm} is back from the creek with ${n}L for the hearth to boil.`
           : n <= 0 ? `💧 ${nm} is back from the creek with ${carry}L, but the cistern is full: none goes in, and it goes to the cook pot and the wash tubs.`
           : `💧 ${nm} is back from the creek with ${carry}L; the cistern takes ${n}L, and the rest goes to the cook pot and the wash tubs.`);
-        try { this.bumpTrust(vid, 1, 'hauled creek water home'); } catch (e) { console.warn('[villager-objectives] bumpTrust', e); }
+        if (carry > 0) { try { this.bumpTrust(vid, 1, 'hauled creek water home'); } catch (e) { console.warn('[villager-objectives] bumpTrust', e); } }
         // WORK FOOD: a water run is real work for Haven (pulling weight), so
         // the one who gathers water is never read as idle for bringing no food.
         try {

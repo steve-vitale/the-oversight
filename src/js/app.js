@@ -14112,8 +14112,13 @@
   // A food bill ('(−156 kcal — food becomes fear aura.)', foodPower.js) is
   // said after the action it paid for. Alone it took the whole box and hid
   // what the action did: the beat before it is shown with the bill attached.
+  // The round's call ('ROUND 2!', game.js tbRoundWrap) is said after the last
+  // blow of the round before, and hid it the same way: that beat keeps the box,
+  // and the round has its own place at the end of the foe line. A round in
+  // which nothing was said shows the call.
   function latestBeat(stream) {
     const bill = /^\([−-]\d+ kcal — food becomes [^)]*\.\)$/;
+    const round = /^📺 SYSTEM: "ROUND \d+!"$/, opening = /ROUND \d+( — FIGHT)?!"$/;
     const beats = [];
     for (let i = (stream || []).length - 1; i >= 0 && beats.length < 2; i--) {
       const e = stream[i];
@@ -14123,6 +14128,12 @@
       if (!beats.length) {
         // foodPower tags a bill with the action's own first line (billFor).
         if (bill.test(String(t).trim()) && e && e.billFor) return e.billFor + ' ' + t;
+        if (round.test(String(t).trim())) {
+          // A call or the fight's opening just before it: nothing was said.
+          const said = stream.slice(0, i).filter(x => { const sf = (x && typeof x === 'object') ? (x.surface || 'narration') : 'narration'; return sf === 'narration' || sf === 'feedback'; });
+          const prev = said[said.length - 1], was = String((prev && typeof prev === 'object' ? prev.text : prev) || '').trim();
+          return was && !opening.test(was) ? latestBeat(said) : t;
+        }
         beats.push(t); if (!bill.test(String(t).trim())) break;
       }
       else if (!bill.test(String(t).trim())) beats.push(t);
@@ -18285,7 +18296,7 @@
           const away = Game.awayMembers().length;
           const apps = (m.applications || []).map(a => {
             const j = Game.judgeApplication(a);
-            return `<p class="small">📨 <b>${a.name}</b>${a.fromVillageName ? ' <span style="opacity:.8">of ' + a.fromVillageName + '</span>' : ''} — ${a.formerOccupation || 'drifter'} · "${a.reason}"<br><span style="opacity:.8">${j.reasons.join(' ')}</span><br><button class="btn sm" data-mship-accept="${a.id}">Accept</button> <button class="btn sm ghost" data-mship-refuse="${a.id}">Turn away</button></p>`;
+            return `<p class="small">📨 <b>${a.name}</b>${a.fromVillageName ? ' <span style="opacity:.8">of ' + a.fromVillageName + '</span>' : ''} — ${a.formerOccupation || 'drifter'} · "${a.reason}"<br><span style="opacity:.8">${j.reasons.join(' ')}${Game.fireWaitSays ? ' ' + esc(Game.fireWaitSays(a.heard == null ? null : a.heard, 'They')) : ''}</span><br><button class="btn sm" data-mship-accept="${a.id}">Accept</button> <button class="btn sm ghost" data-mship-refuse="${a.id}">Turn away</button></p>`;
           }).join('');
           const ben = Game.memberBenefits ? Game.memberBenefits().map(b => String(b.label).split(' — ')[0]).join(' · ') : '';
           return `<p class="small" style="margin-top:6px"><b>🏠 Membership:</b> ${gs.used}/${gs.housing} housed${away ? ' · ' + away + ' away (still ours — no check-ins)' : ''}${gs.room <= 0 ? ' · ⚠ FULL' : ''}${ben ? `<br><span style="opacity:.8">Membership means: ${esc(ben)}</span>` : ''}</p>
@@ -18775,7 +18786,7 @@
     // life-and-death info — the phoenix beats need you to SEE who's hurt.
     // Rendered only when allies are actually in the fight.
     const _allyStrip = (Game.allyStripHTML ? Game.allyStripHTML() : '') || '';
-    return `<div class="combat-enemies" style="font-size:12px;opacity:.85;margin:0 6px 4px">${enemyLine}</div><div class="combat-turn-status" role="status">Your turn · ${p.moveLeft || 0} move · ${p.acted ? 0 : 1} action</div>` +
+    return `<div class="combat-enemies" style="font-size:12px;opacity:.85;margin:0 6px 4px">${enemyLine}<span class="fight-round">Round ${tf.round || 1}</span></div><div class="combat-turn-status" role="status">Your turn · ${p.moveLeft || 0} move · ${p.acted ? 0 : 1} action</div>` +
     (_allyStrip ? `<div class="combat-allies" style="font-size:12px;opacity:.9;margin:0 6px 4px">${_allyStrip}</div>` : '') +
     `<div class="selfbar">
       <button class="self-btn" id="c-strike" title="${esc(wname)} — range ${wrange}" ${(!adj.length || p.acted) ? 'disabled' : ''}>⚔ ${noAmmo ? `No ${esc(/s$/.test(ew.ammo) ? ew.ammo : ew.ammo + 's')}` : 'Strike'}${adj.length > 1 ? '…' : ''}</button>
@@ -19552,8 +19563,15 @@
             for (let _mfi = 0; _mfi < tbf.fighters.length; _mfi++) {
               if (drawn) break;
               const mf = tbf.fighters[_mfi];
-              if (mf.kind !== 'monster' && mf.kind !== 'hostile') continue;
+              if (mf.kind !== 'monster' && mf.kind !== 'hostile' && mf.kind !== 'kneeling') continue;
               if (!mf.alive || mf.fled) continue;
+              // Somebody who has given up is still there, on the ground (party.js tbKneel).
+              if (mf.kind === 'kneeling') {
+                if (mf.mx !== cx || mf.my !== cy) continue;
+                const _kn = Game.state.systemArrived || Game.nameKnown(mf.villagerId) ? String(mf.name || '').split(' ')[0] : '';
+                g = `<span class="vent" data-ent="kneel:${esc(mf.key)}" role="img" aria-label="${esc(_kn || 'someone')}, on their knees"><span class="vtoken">🧎</span>${_kn ? `<span class="vname">${esc(_kn)}</span>` : ''}</span>`;
+                cls += ' villager'; drawn = true; break;
+              }
               // MULTI-TILE (Steve 2026-10-06): check all occupied tiles.
               const _msz = Game.fighterSize(mf);
               let _onTile = false;
@@ -19609,12 +19627,12 @@
               if (mf.villagerId) {
                 const _pp = Game.getPerson(mf.villagerId), _pk = Game.state.systemArrived || Game.nameKnown(mf.villagerId);
                 const _pf = Game.displayName(mf.villagerId);
-                g = `<span class="vent" data-ent="creature:${esc(_hkey)}" role="img" aria-label="${esc(_pf)}, against you, ${esc(heldWords(mf))}"><span class="vtoken">${villagerSpriteHtml(_pp) || '🧍'}</span>${heldInFight(mf.key)}${_pk ? `<span class="vname">${esc(String(_pf).split(' ')[0])}</span>` : ''}</span>`;
+                g = `<span class="vent" data-ent="creature:${esc(_hkey)}" role="img" aria-label="${esc(_pf)}, against you, ${esc(heldWords(mf))}"><span class="vtoken">${villagerSpriteHtml(_pp) || '🧍'}</span>${heldInFight(mf.key)}${_pk ? `<span class="vname">${esc(String(_pf).split(' ')[0])}</span>` : ''}${mf._running ? '<span class="preybadge" style="display:block;font-size:12px;line-height:1;margin-top:-3px">💨</span>' : ''}</span>`;
                 cls += ' villager creature';
                 if (tbf.actingKey === mf.key) cls += ' acting';
                 drawn = true; break;
               }
-              g = `<span data-ent="creature:${esc(_hkey)}"${_bufDim}${_msz > 1 ? ' class="ent-multi"' : ''}>${_sprInner}</span>`;
+              g = `<span data-ent="creature:${esc(_hkey)}"${_bufDim}${_msz > 1 ? ' class="ent-multi"' : ''}>${_sprInner}${mf._running ? '<span class="preybadge" style="display:block;font-size:12px;line-height:1;margin-top:-3px">💨</span>' : ''}</span>`;
               cls += ' creature';
               if (tbf.actingKey === mf.key) cls += ' acting';
               // TITAN FIGHT (Steve 2026-10-11): mark titan cells for ant-vs-titan scaling
