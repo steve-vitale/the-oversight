@@ -645,6 +645,7 @@
       // the fire's care is days away. (villagerHealCheck above only sees
       // wound HP.)
       try { if ((this.state.village.sick || {})[vid]) return; } catch (e) {}
+      if (this.caseHolds && this.caseHolds(vid)) return; // named in a case, and staying for it (betrayal.js)
       var maxD = this.npcMaxDist(vid);
       if (maxD < 1) return;
       // BOW (sim-bowopen-a, finding #2544): the launched party opens

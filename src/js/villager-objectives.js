@@ -2397,6 +2397,8 @@
       // home (foodStore.js dutyFood, foodTripHaul); never a second day.
       var _dt = obj.purpose === 'forage' && this.workFoodOn && this.workFoodOn() ? (v.dutyTrip || {})[vid] : null;
       if (_dt && _dt.day !== s.day) _dt = null;
+      // Named in a case and staying for it (betrayal.js caseHolds): not somebody's companion either.
+      if (!_dt && this.caseHolds && this.objCaseTrip(obj) && this.caseHolds(vid)) return false;
       var _rest = null;
       if (_dt && _dt.left > 0 && _dt.got && _dt.role === (obj.foodRole || 'gather')) {
         _rest = { kcal: _dt.kcal * _dt.left / _dt.parts, parts: _dt.left, got: _dt.got };
@@ -2423,6 +2425,7 @@
         nx: obj.tx, ny: obj.ty, purpose: obj.purpose,
         sinceDay: s.day, sincePart: this.dayPart, duration: obj.partsLeft,
       };
+      if (_dt) v.away[vid].asked = true; // sent, not their own choice of day
       // WHAT THEY SAID AT THE DOOR: kept with the trip when someone who stays
       // behind was there to hear it (betrayal.js mootDue reads it).
       var _told = this.tripSaid(vid, obj);
@@ -2598,6 +2601,9 @@
           return;
         }
       } catch (e) {}
+      // NAMED IN A CASE, AND STAYING FOR IT (w16 2026-12-26): work at Haven, not a
+      // trip of their own. A day they were asked for, water and medicine go on.
+      if (this.caseHolds && this.objCaseTrip(o) && ((v.dutyTrip || {})[rid] || {}).day !== this.state.scholar.day && this.caseHolds(rid)) { this.objPostChore(o, 'case', hx, hy); return; }
       // HAVEN MEDIC DUTY (sim-medicduty-a): the duty holder stays HOME.
       // A picked outdoor objective becomes indoor chore work and the
       // blocked departure is counted (voluntary only — LEAVE above is
@@ -2799,6 +2805,8 @@
     // parts left until evening (the daylight a forage day reads, objPostTrip)
     // at the post's own work, the beds for a keeper's, the sickroom's fire for
     // a medic's. Not a roll (Steve: very few things dice-driven).
+    // objCaseTrip(o): a trip somebody waiting on their own case puts off.
+    objCaseTrip(o) { return o.kind !== 'LEAVE' && ['water', 'medsupply'].indexOf(o.purpose) < 0; },
     objPostChore(o, post, hx, hy) {
       var dp = 0;
       try { dp = this.dayPart || 0; } catch (e) { console.warn('[objectives] post chore part', e && e.message); }
