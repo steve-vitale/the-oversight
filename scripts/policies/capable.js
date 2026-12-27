@@ -54,6 +54,7 @@
 // Default (env unset) is the live competent.js — byte-identical behavior.
 const C = require(process.env.COMPETENT_PIN === 'r127' ? './competent-r127' : './competent');
 const AMMO = require('./ammo-stock');
+const FR = require('./freezing-read');
 const {conversationDiagnostics}=require('./conversation-pages');
 const { leadfeast } = require('./feastscale');
 const { harmScore } = require('./risk-aware');
@@ -2024,6 +2025,9 @@ const capable = Object.assign({}, BASE, {
     sendHomeWhenOffered(Game, ctx);
     // Before the night: the warnings again (the night burns what is left).
     try { heedWarnings(Game, ctx); } catch (e) { note(ctx, 'heed: ' + e.message); }
+    // The sleep button says "A freezing night": home, a tent or a fire that
+    // lasts, as a player would (freezing-read.js, w9 2026-12-27).
+    try { FR.answerFreezingNight(Game, ctx); } catch (e) { note(ctx, 'freezing: ' + e.message); }
   },
   fight(Game, ctx) {
     const f0 = Game.tbfight, p0 = f0 && !f0.over ? Game.tbFighter('p') : null, hp0 = p0 ? (p0.hp || 0) : null;
