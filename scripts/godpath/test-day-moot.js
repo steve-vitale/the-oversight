@@ -36,6 +36,7 @@ const K = require('./lib'), T = K.reporter('day-moot');
     const bs = G.betrayalState();
     const belief = {}; for (const id of ids) belief[id] = -40;
     const c = { id: 'dm' + (++n), day: s.day, status: 'open', charge: 'theft', accuser: target, target, accused: [accused], belief, evidence: [], inconsistencies: [], bribes: [], exposedBribes: [], foundBribes: [], playerRole: 'juror' };
+    c.told = { [accused]: { at: 0, by: target, seen: false, stays: true } }; // PREPARED: they had heard, out of your sight. A moot waits until they have (test-moot-waits-told.js)
     bs.cases = [c]; return c;
   };
   const worked = [];
@@ -189,7 +190,7 @@ const K = require('./lib'), T = K.reporter('day-moot');
   T.section('an accused who is out is said before you call');
   { const c = morning(), n = G.disp(accused); out(accused); v.away[accused].saidBack = s.day * 4 + 2;
     const note = G.mootCallNote(c.id), q0 = G.mootForecast(c);
-    T.ok('by name, when they said they would be back, and what calling now means', note.includes(` ${n} is out, due back by dark. Call it now and they're judged without being there. They still count, which makes ${q0.here + 1}. It takes `), note);
+    T.ok('by name, when they said they would be back, and what calling now means', note.includes(` ${n} is out, due back by dark. You haven't seen anyone tell them. Until somebody has, the moot waits. If they know, they're judged without being there. They still count, which makes ${q0.here + 1}. It takes `), note);
     T.ok('and they are not one of the others due back', !/more (is|are) due back/.test(note), note);
     said.length = 0; G.callMoot(c.id, me);
     T.ok('the count says so too', roll().includes(` ${n} is out: judged without being there, and still counted.`) && !roll().includes('Missing'), roll()); }
@@ -207,7 +208,7 @@ const K = require('./lib'), T = K.reporter('day-moot');
     T.ok('hurt in bed is not out', note.includes(` ${n} is too hurt to come. Call it now`), note); }
   { const c = morning(); T.ok('an accused who is home is not mentioned', !/judged without/.test(G.mootCallNote(c.id)));
     out(accused); const real = G.nameKnown; G.nameKnown = () => false; const note = G.mootCallNote(c.id); G.nameKnown = real;
-    T.ok('one whose name you don\'t have is called what you would call them', note.includes(` ${G.personDescriptor(accused)} is out. Call it now and they're judged`), note); }
+    T.ok('one whose name you don\'t have is called what you would call them', note.includes(` ${G.personDescriptor(accused)} is out. You haven't seen anyone tell them. Until somebody has, the moot waits. If they know, they're judged`), note); }
 
   T.section('what the choice says it is about, and what it costs');
   { const c = morning(), n = G.disp(target), t0 = s.dayTicks, note = G.mootCallNote(c.id);

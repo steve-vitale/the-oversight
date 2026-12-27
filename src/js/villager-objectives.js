@@ -2412,6 +2412,8 @@
       // home (foodStore.js dutyFood, foodTripHaul); never a second day.
       var _dt = obj.purpose === 'forage' && this.workFoodOn && this.workFoodOn() ? (v.dutyTrip || {})[vid] : null;
       if (_dt && _dt.day !== s.day) _dt = null;
+      // Named in a case and staying for it (betrayal.js caseHolds): not somebody's companion either.
+      if (!_dt && this.caseHolds && this.objCaseTrip(obj) && this.caseHolds(vid)) return false;
       var _rest = null;
       if (_dt && _dt.left > 0 && _dt.got && _dt.role === (obj.foodRole || 'gather')) {
         _rest = { kcal: _dt.kcal * _dt.left / _dt.parts, parts: _dt.left, got: _dt.got };
@@ -2440,6 +2442,7 @@
         nx: obj.tx, ny: obj.ty, purpose: obj.purpose,
         sinceDay: s.day, sincePart: this.dayPart, duration: obj.partsLeft,
       };
+      if (_dt) v.away[vid].asked = true; // sent, not their own choice of day
       // A water run brings home only what it finds: objAwayStep marks the
       // water they stand on (waterFound); objReturnEffect reads it.
       if (obj.purpose === 'water') { v.away[vid].waterRun = obj.waterSearch ? 'search' : 'known'; }
@@ -2639,6 +2642,9 @@
           return;
         }
       } catch (e) {}
+      // NAMED IN A CASE, AND STAYING FOR IT (w16 2026-12-26): work at Haven, not a
+      // trip of their own. A day they were asked for, water and medicine go on.
+      if (this.caseHolds && this.objCaseTrip(o) && ((v.dutyTrip || {})[rid] || {}).day !== this.state.scholar.day && this.caseHolds(rid)) { this.objPostChore(o, 'case', hx, hy); return; }
       // HAVEN MEDIC DUTY (sim-medicduty-a): the duty holder stays HOME.
       // A picked outdoor objective becomes indoor chore work and the
       // blocked departure is counted (voluntary only — LEAVE above is
@@ -2838,6 +2844,8 @@
     // parts left until evening (the daylight a forage day reads, objPostTrip)
     // at the post's own work, the beds for a keeper's, the sickroom's fire for
     // a medic's. Not a roll (Steve: very few things dice-driven).
+    // objCaseTrip(o): a trip somebody waiting on their own case puts off.
+    objCaseTrip(o) { return o.kind !== 'LEAVE' && ['water', 'medsupply'].indexOf(o.purpose) < 0; },
     objPostChore(o, post, hx, hy) {
       var dp = 0;
       try { dp = this.dayPart || 0; } catch (e) { console.warn('[objectives] post chore part', e && e.message); }
@@ -3352,6 +3360,7 @@
       try { _firstWalk = !!(this.vbrainPlaceVisits && !(nx === hx && ny === hy) && this.vbrainPlaceVisits(rid, nx, ny) === 0); }
       catch (eF) { console.warn('[objectives] first walk', eF); }
       try { if (this.vbrainNotePlace) this.vbrainNotePlace(rid, nx, ny); } catch (e) { console.warn('[objectives] note place', e); }
+      if (_firstWalk && this.newGround) this.newGround(rid); // Wanderlust (party.js)
       // a water run: standing on water is where the containers are filled
       try {
         if (away && away.waterRun) {
@@ -3798,7 +3807,7 @@
         if (_snareRoll) {
           _caught = true;
           _kcal = 100 + Math.floor(R() * 300);
-          try { this.stockPantry(_kcal, 'Snared meat'); } catch (e) {}
+          try { this.stockPantry(_kcal, 'Snared meat', { raw: true }); } catch (e) {}
           try { if (this.noteFoodBrought) this.noteFoodBrought(vid, _kcal); } catch (eB) { console.warn('[objectives] brought snare', eB); }
           if (playerAtHaven) this.say(`🪤 ${nm} is back from the snares: +${_kcal} kcal to the pantry.`);
           // FELT (villager-learning.js): the catch only their skill made.
@@ -3841,7 +3850,7 @@
           try { _pitAn = (this.data.animals || []).find(function (a) { return a.id === _pitSpecies; }); } catch (e) {}
           var _pitName = (_pitAn && _pitAn.name) || _pitSpecies;
           _pitKcal = 400 + Math.floor(R() * 601);
-          try { this.stockPantry(_pitKcal, 'Pit meat (' + _pitName + ')'); } catch (e) {}
+          try { this.stockPantry(_pitKcal, 'Pit meat (' + _pitName + ')', { raw: true }); } catch (e) {}
           try { if (this.noteFoodBrought) this.noteFoodBrought(vid, _pitKcal); } catch (eB) { console.warn('[objectives] brought pit', eB); }
           if (playerAtHaven) this.say(`🪤 ${nm} is back from the pit line: ${_pitName} in the pit — +${_pitKcal} kcal to the pantry.`);
           try { this.tele('npc_pit', { vid: vid, species: _pitSpecies, kcal: _pitKcal }); } catch (e) {}
@@ -4011,7 +4020,7 @@
           ho.haulKcal = 0; // deposited — don't double-count on re-return
         } catch (e) {}
         if (hk > 0) {
-          try { this.stockPantry(hk, hn); } catch (e) {}
+          try { this.stockPantry(hk, hn, { raw: true }); } catch (e) {}
           try { if (this.noteFoodBrought) this.noteFoodBrought(vid, hk); } catch (eB) { console.warn('[objectives] brought haul', eB); }
           if (playerAtHaven) this.say(`🥩 ${nm} is back with meat: +${hk} kcal to the pantry.`);
           try { this.bumpTrust(vid, 1); } catch (e) {}

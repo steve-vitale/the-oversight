@@ -43,10 +43,20 @@ const scene = (few) => async (P, ok) => {
   const there = await find(P);
   ok('the talk offers the moot', there);
   const l = await line(P), m = /^(\d+) of (\d+) are here now, you included\.(.*?) It takes (\d+) to bind anyone\.( With fewer it settles nothing, and comes up again in a few days\.)? The moot takes (.*), and whoever sits gives up that work\.$/.exec(l.note || '');
-  ok(few ? 'it says how many are here, who said they would be back, and how many it takes' : 'it says how many are here and how many it takes, and nobody is due', m && (few ? /^ Two more are due back late tonight\. (.+) is out, due back late tonight\. Call it now and they're judged without being there\. They still count, which makes (\d+)\.$/.test(m[3]) && +/makes (\d+)/.exec(m[3])[1] === +m[1] + 1 : m[3] === '') && (+m[1] < +m[4]) === few, l);
+  ok(few ? 'it says how many are here, who said they would be back, and how many it takes' : 'it says how many are here and how many it takes, and nobody is due', m && (few ? /^ Two more are due back late tonight\. (.+) is out, due back late tonight\. You haven't seen anyone tell them\. Until somebody has, the moot waits\. If they know, they're judged without being there\. They still count, which makes (\d+)\.$/.test(m[3]) && +/makes (\d+)/.exec(m[3])[1] === +m[1] + 1 : m[3] === '') && (+m[1] < +m[4]) === few, l);
   ok('it says what the moot costs, and who the theft was from', m && m[6] === 'a couple of hours' && !!m[5] === few && /^Call a moot over the theft from /.test(l.label), l);
   ok('the whole choice is on the screen', l.fits, l);
   await P.shot(few ? 'moot-too-few' : 'moot-enough');
+  const read = () => P.page.evaluate(() => ({ screen: document.body.innerText, trial: !!Scattering.Game.getCase('scene1').trial, ticks: Scattering.Game.state.scholar.dayTicks, day: Scattering.Game.state.scholar.day }));
+  if (few) {
+    // nobody has told the one who is out: it waits, and the one you say it to says so
+    const was = await read(); await P.tap('[data-plh-reply^="betrayal:moot:"]'); await P.sheets(); const now = await read();
+    ok('they have not been told: nobody sits on it, the talk says why, and no time goes', !now.trial && now.day === was.day && now.ticks === was.ticks && /hasn't been told\. Nobody's going to sit on someone who doesn't know they're named\./.test(now.screen.replace(/\s+/g, ' ')), now);
+    await P.shot('moot-untold');
+    // PREPARED: they had heard, out of your sight, before they left
+    await P.prep((G) => { const c = G.getCase('scene1'); c.told = { [c.accused[0]]: { at: 0, by: c.target, seen: false, stays: true } }; });
+    ok('the talk still offers it', await find(P));
+  }
   await P.tap('[data-plh-reply^="betrayal:moot:"]'); await P.sheets();
   const q = await P.page.evaluate(() => { const G = Scattering.Game, c = G.getCase('scene1'); return c.trial && G.mootQuorum(c); });
   ok('pressed, it is called, and that many are counted', !!q && !!m && q.here === +m[1] && q.present === +m[1] + (few ? 1 : 0) && q.living === +m[2] && q.quorum === !few, { q, note: l.note });

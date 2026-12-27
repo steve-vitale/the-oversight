@@ -50,6 +50,8 @@ const K = require('./lib'), T = K.reporter('weregild-paid');
     T.ok('told, they pay only what was still missing', j.got() === 3000 && own(b) === 3000 && j.made() === 0, j.got() + ' ' + own(b)); T.ok('and it is said to be paid, not short', spoke(/They pay it in the open/) && !spoke(/falls short/), said.join(' | ')); }
   { const j = judge({ accused: [a], out: [a], stores: { [a]: [dried(4, 30)] } }); delete v.away[a]; G.npcSetNode(a, hx, hy); said.length = 0; G.mootWordTick();
     T.ok('told later and short, that is said too', j.got() === 400 && j.made() === 0 && spoke(/It falls short of the price/), said.join(' | ')); }
+  { const j = judge({ accused: [a, b], out: [b], stores: { [a]: [dried(40, 30)], [b]: [dried(50, 30)] } }); delete v.away[b]; G.npcSetNode(b, hx, hy); said.length = 0; G.mootWordTick();
+    T.ok('all paid before they hear: they owe nothing, and it says it is paid', j.got() === 3000 && own(b) === 5000 && spoke(/there was a price\. It has been paid already/) && !spoke(/They pay it in the open/), said.join(' | ')); }
 
   T.section('you');
   { const j = judge({ accused: [me], pack: [nuts(20), { name: 'Rope', units: 1, kg: 1 }] });

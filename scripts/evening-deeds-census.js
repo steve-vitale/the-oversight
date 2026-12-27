@@ -157,7 +157,11 @@ async function one(seed, days, arm) {
   });
   const ctx = {};
   try { if (playloop.setup) playloop.setup(G, ctx); } catch (e) { warn('setup', e); }
-  const res = await quietLog(() => runDays(G, wrapped, { days, ctx }));
+  // CTX TRAP (w10 2026-12-27): runDays makes its own ctx and ignores opts.ctx;
+  // the counters are read from the ctx the harness hands the policy (lib.tapCtx).
+  const tap = require('./godpath/lib.js').tapCtx(wrapped);
+  const res = await quietLog(() => runDays(G, tap.policy, { days }));
+  const pl0 = tap.ctx() || {};
   const villagers = Object.entries(V).filter(([, r]) => r.d > 0).map(([vid, r]) => {
     const s = start[vid] || { lv: 0, ab: [] };
     const grew = levelsOf(vid) > s.lv || ablOf(vid).some(a => !s.ab.includes(a));
@@ -168,7 +172,7 @@ async function one(seed, days, arm) {
     return out;
   });
   const lost = !!G.villageLost || !!(G.state.scatter && G.state.scatter.day != null);
-  return { seed, arm, days, endDay: day(), lost, endReason: res && res.endReason, won: !!G.won, villageLost: !!G.villageLost, loneDeath: !!G.loneDeath, runEnd: G.state.runEnd || null, table: (() => { try { const T = G.tableState ? G.tableState() : null; return T ? { phase: T.phase || null, result: T.result || null } : null; } catch (e) { return null; } })(), nomad: !!(G.state.nomad && G.state.nomad.active), scatter: G.state.scatter ? { day: G.state.scatter.day, cause: G.state.scatter.cause || null, adoptedBy: G.state.scatter.adoptedBy || null } : null, folded: (() => { try { return (G.mshipState().folded || 0); } catch (e) { return null; } })(), joinedVillage: (G.state.scholar || {}).joinedVillage || null, played: res && res.days, pantry, systemDay: G.state.systemArrivedDay || null, asks, hunts, runners, villagers, pl: Object.fromEntries(Object.entries(ctx).filter(([k, x]) => /^pl/.test(k) && typeof x === 'number')) };
+  return { seed, arm, days, endDay: day(), lost, endReason: res && res.endReason, won: !!G.won, villageLost: !!G.villageLost, loneDeath: !!G.loneDeath, runEnd: G.state.runEnd || null, table: (() => { try { const T = G.tableState ? G.tableState() : null; return T ? { phase: T.phase || null, result: T.result || null } : null; } catch (e) { return null; } })(), nomad: !!(G.state.nomad && G.state.nomad.active), scatter: G.state.scatter ? { day: G.state.scatter.day, cause: G.state.scatter.cause || null, adoptedBy: G.state.scatter.adoptedBy || null } : null, folded: (() => { try { return (G.mshipState().folded || 0); } catch (e) { return null; } })(), joinedVillage: (G.state.scholar || {}).joinedVillage || null, played: res && res.days, pantry, systemDay: G.state.systemArrivedDay || null, asks, hunts, runners, villagers, pl: Object.fromEntries(Object.entries(pl0).filter(([k, x]) => /^pl/.test(k) && typeof x === 'number')) };
 }
 
 function parseSeeds(x) {

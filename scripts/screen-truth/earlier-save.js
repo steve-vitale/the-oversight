@@ -101,3 +101,45 @@ SCENES['far-copy-refused'] = async (P, t) => {
   const s = await title(P);
   t('a browser that refuses it: the damaged save still costs one save', s.cards === 1 && s.text.includes('The last save was damaged') && s.text.includes('you are back to day 12'), s);
 };
+
+// THE COPY FAILS ALONE (w16 2026-12-27): farCopy.js breaks part way through a
+// run and is not there at all in the next browser. Each start is a new browser
+// process on the same phone's storage. PREPARED: the break, the damage and the
+// day the run is at; the night, Continue and the title are real, by touch.
+SCENES['copy-broken'] = async (first, t) => {
+  const fs = require('fs'), os = require('os'), path = require('path'), { phone, newRun } = require('../screen-truth-check'), { chromium } = require(process.env.PLAYWRIGHT);
+  const base = first.page.url(), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'copy-broken-')); let P;
+  const start = async o => {
+    if (P) { first.errors.push(...P.errors); await P.close(); }
+    P = await phone({ newContext: async c => { const ctx = await chromium.launchPersistentContext(dir, Object.assign({ headless: true, executablePath: process.env.CHROME }, c)); if (o && o.missing) await ctx.route('**/farCopy.js*', r => r.fulfill({ status: 404, body: '' })); return ctx; } }, base);
+    await P.page.waitForFunction(() => document.body && document.body.innerText.includes('New Expedition'), null, { timeout: 120000 }); await P.page.waitForTimeout(400);
+  };
+  const look = () => P.page.evaluate(() => { const G = Scattering.Game, el = document.getElementById('unsaved'); return { day: G.state.scholar.day, unsaved: !!el && getComputedStyle(el).display !== 'none', far: !!Scattering.farCopy, fails: Scattering.state.copyFailures ? Scattering.state.copyFailures() : null, note: Scattering.state.unsavedNote() }; });
+  const night = async () => { await P.sheets(); await P.shot('copy-broken-plan'); await P.tap('[data-pl="stay"]'); await P.sheets(); await P.page.waitForSelector('.pl-evening', { timeout: 20000 }); await P.tap('[data-pl="fire"]'); await P.sheets(); await P.tap('[data-pl="sleep"]'); await P.page.waitForTimeout(1500); };
+  try {
+    await start(); await newRun(P);
+    await P.prep(G => { G.state.scholar.day = 12; G.save(); return true; }); await P.page.waitForTimeout(1500);
+    await P.prep(G => { G.save(); return true; }); await P.page.waitForTimeout(1500);
+    let d = await disk(P); t('before: the copy lies in the larger store', d.ticket && d.copy && d.copy.day === 12, d);
+    await P.page.evaluate(() => { for (const op of Object.keys(Scattering.farCopy)) Scattering.farCopy[op] = () => { throw Error(op + ' (prepared)'); }; });
+    await night(); let s = await look(); d = await disk(P);
+    t('the larger store breaks, and a night is slept: the new day is on the disk', s.day === 13 && d.run && d.run.day === 13, { s, d });
+    t('the save before it is kept whole in the small store', !d.ticket && d.copy && d.copy.day >= 12, d);
+    t('nobody is told that a save failed', !s.unsaved && !(s.note && s.note.key), s);
+    t('and the failure is counted by itself', s.fails && s.fails.fellBack > 0 && s.fails.failed === 0 && /larger store/.test(s.fails.last.what), s);
+    await P.shot('copy-broken-morning');
+    await start({ missing: true }); s = await title(P); d = await disk(P);
+    t('a new browser, farCopy.js not there: the title has the run, whole', s.cards === 1 && !/damaged|not saved/.test(s.text) && s.button && s.button.inside && d.run.day === 13, { s, d });
+    await P.shot('copy-broken-title'); await P.tap('[data-load]'); s = await look();
+    t('Continue by touch opens the day that was saved', s.day === 13 && !s.far && !s.unsaved, s);
+    const seq = d.run.seq; await night(); s = await look(); d = await disk(P);
+    t('and it goes on saving', s.day === 14 && d.run.day === 14 && d.run.seq > seq && !s.unsaved, { s, d });
+    await P.page.addInitScript(([run]) => { const k = Object.keys(localStorage).find(x => x.indexOf(run) === 0); if (window.name === 'cut' && k) { window.name = ''; localStorage.setItem(k, localStorage.getItem(k).slice(0, 1000)); } }, [RUN]);
+    await P.page.evaluate(() => { window.name = 'cut'; }); await P.page.reload(); await P.page.waitForFunction(() => document.querySelector('[data-load]'), null, { timeout: 120000 }); s = await title(P);
+    t('damaged then, the save before it still opens', s.cards === 1 && s.text.includes('The last save was damaged') && /back to day 1[34]/.test(s.text), s);
+    await P.tap('[data-load]'); await P.page.evaluate(() => { const G = Scattering.Game; G.wipe(); G.over = true; });
+    d = await P.page.evaluate(([run, copy]) => { const k = Object.keys(localStorage); return { run: k.filter(x => x.indexOf(run) === 0).length, copy: k.filter(x => x.indexOf(copy) === 0).length, dead: k.filter(x => x.indexOf('scattering-save-tombstone-') === 0).length }; }, [RUN, COPY]);
+    t('the end of the run leaves nothing but the mark that it is over', d.run === 0 && d.copy === 0 && d.dead === 1, d);
+    await start(); s = await title(P); t('and the next browser offers nothing', s.cards === 0, s);
+  } finally { if (P) { first.errors.push(...P.errors); await P.close(); } fs.rmSync(dir, { recursive: true, force: true }); }
+};

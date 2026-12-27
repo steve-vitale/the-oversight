@@ -14,6 +14,8 @@
 //     the ground (back to the tile's wildlife)
 //   coming on and not fed -> refused
 //   the same state settles the same whatever Math.random says (no roll)
+//   one Calm row on the hunt card: the ability rows leave Calm out while an
+//     animal is in front, and only Calm, and only then
 //   in a fight there is nothing to calm (never a person, never a beast on a
 //     fight board): not offered, and a press is refused without the turn.
 // Usage: node scripts/godpath/test-calm-animals.js
@@ -73,6 +75,22 @@ const T = K.reporter('calm animals');
   Math.random = rnd;
   T.ok('no roll: a frightened deer settles whatever Math.random returns', outs.every(p => p === 'graze'), JSON.stringify(outs));
   // In a fight: nothing to calm (no person, no beast on a fight board).
+  // One Calm row on the hunt card (w12 2026-12-27): with an animal in front
+  // the hunt row is Calm; the place's ability rows (placeSkillActions) leave
+  // it out there, and only it (Read Beast stays).
+  const skillIds = () => (Game.placeSkillActions() || []).map(x => x.id);
+  put({ aware: 0.8, pstate: 'wary', hunger: 85 });
+  const sk = skillIds(), huntRow = (Game.fieldChoices() || []).filter(c => c.id === 'calm');
+  T.ok('an animal in front: one Calm row, the hunt card\'s; the ability rows leave Calm out', huntRow.length === 1 && !sk.includes('animal_ken.calm_beast'), JSON.stringify({ sk, huntRow }));
+  // Controls on the same filter, with the bar's list held still: another
+  // ability row stays beside the animal, and with no animal in front Calm's
+  // row is not taken out by this rule (the hunt card owns it only there).
+  const aa0 = Game.activatableAbilities;
+  Game.activatableAbilities = () => [{ id: 'animal_ken.calm_beast', name: 'Calm', context: 'explore', target: 'none', available: false, why: 'x' }, { id: 'test.other', name: 'Other', context: 'explore', target: 'none', available: true }];
+  const withA = skillIds(); const keepA = s.animal; s.animal = null; const noA = skillIds(); s.animal = keepA;
+  Game.activatableAbilities = aa0;
+  T.ok('control: only Calm leaves beside the animal; another ability row stays', withA.join() === 'test.other', JSON.stringify(withA));
+  T.ok('control: no animal in front, the rule takes nothing out', noA.join() === 'animal_ken.calm_beast,test.other', JSON.stringify(noA));
   put({ aware: 0.8, pstate: 'wary', hunger: 50 });
   const mon = ((Game.data.monsters || []).find(m => (m.wave | 0) === 1) || {}).id;
   K.fight(Game, mon);
