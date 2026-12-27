@@ -45233,6 +45233,32 @@
      "cmd": "scripts/test-feed-ability.js"
     }
    ]
+  },
+  {
+   "id": "bearing-peek-saw",
+   "area": "combat",
+   "why": "Reading a hostile's bearing writes nothing: what they saw is remembered only on their turn.",
+   "file": "src/js/party.js",
+   "find": "saw = peek ? Object.assign({}, h._saw || {}) : (h._saw = h._saw || {});",
+   "replace": "saw = (h._saw = h._saw || {});",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-every-aim.js"
+    }
+   ]
+  },
+  {
+   "id": "bearing-peek-leader",
+   "area": "combat",
+   "why": "Reading a hostile's bearing does not settle who leads them.",
+   "file": "src/js/party.js",
+   "find": "        if (peek) return who; // a look settles nothing",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-every-aim.js"
+    }
+   ]
   }
  ]
 }
