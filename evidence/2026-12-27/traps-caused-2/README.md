@@ -54,4 +54,4 @@ so this cannot say which of them did what.
 - Being seen came up twice in each arm, theft a handful of times: too few to say
   what either does.
 
-Runs: runs-16.json.gz, and runs-16-hurts.json.gz for the traps and nets.
+Runs, traps and nets among them: runs-16.json.gz.
