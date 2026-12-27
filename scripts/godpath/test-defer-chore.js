@@ -86,8 +86,17 @@ const K = require('./lib'), T = K.reporter('defer-chore');
     T.ok('heading north: one step north', north.tx === hx && north.ty === hy - 1, [north.tx, north.ty]);
     const east = tight(Object.assign(fresh(), { tx: Math.min(8, hx + 3), ty: hy }));
     T.ok('heading east: one step east', east.tx === Math.min(8, hx + 1) && east.ty === hy, [east.tx, east.ty]);
+    // water comes only from water ground (w12 2026-12-26): a short water run
+    // searches a step only where they do not know the ground is dry. This
+    // person grew up here and knows the step south (origin memory), so the
+    // case clears that one record to keep its premise: no knowledge to go on.
+    const sk = hx + ',' + Math.min(8, hy + 1), pl = ((v.vbrain || {}).places || {})[rid] || {}, known = pl[sk];
+    delete pl[sk];
     const water = tight(Object.assign(fresh(), { kind: 'WATER', purpose: 'water', tx: hx, ty: Math.min(8, hy + 2) }));
-    T.ok('water, heading south: one step south', water.tx === hx && water.ty === Math.min(8, hy + 1), [water.tx, water.ty]);
+    T.ok('water, heading south, the ground unknown to them: one step south', water.tx === hx && water.ty === Math.min(8, hy + 1) && water.tightened, [water.tx, water.ty]);
+    pl[sk] = known || { terrain: 'ruin', visits: 0, lastDay: 0, src: 'origin' };
+    const dryStep = tight(Object.assign(fresh(), { kind: 'WATER', purpose: 'water', tx: hx, ty: Math.min(8, hy + 2) }));
+    T.ok('water, heading south onto ground they know is dry (' + pl[sk].terrain + '): no walk there, it waits at Haven', dryStep.kind === 'HAVEN_CHORE' && dryStep.tx === hx && dryStep.ty === hy, [dryStep.kind, dryStep.tx, dryStep.ty]);
   } finally { G.vbrainDisableSpatial = false; }
 
   T.section('control: the old rolls would differ');

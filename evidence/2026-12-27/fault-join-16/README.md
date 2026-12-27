@@ -44,3 +44,36 @@ Join at 1b4aa840d5. All 64 runs in, no errors. Reader output: `join16-read-1.txt
   the Strike and playloop's Timeslot say nothing, as the terms have it.
 - The join arm runs again on the same seeds with the fix, same terms, hook and reader; base is unchanged and
   kept. The second reading is the one that counts; this one stays here.
+
+## Read once, second time, with the Influencer fix (2026-12-27): no clear harm, and capable still leans bad
+
+The join arm is 32 new runs at 66f47646d4 on the same seeds; base is the first reading's. No errors. Reader
+output: `join16-read-2.txt.gz`.
+
+| join minus base | capable | playloop |
+|---|---|---|
+| resident-days | -69 [-154, 16] | 2 [-72, 77] |
+| lost Havens | 4 to 7, 0.19 [-0.03, 0.40] | 1 to 0 |
+| people dead | 21 to 35, 0.88 [-0.13, 1.88] | 79 to 84 |
+| wins | 12 to 9 | 14 to 15 |
+| "It got INSIDE", median day (runs) | 14 (16) to 17 (16) | 17 (16) to 31 (14) |
+| first crisis, days later | 2.2 [-0.5, 4.9] | 8.1 [0.1, 16.1] |
+| second | 0.3 [-1.8, 2.3] | 4.9 [-0.6, 10.5] |
+| third, days later; runs that met it | -2.4 [-18.3, 13.5]; 12 to 14 | 5.1 [-3.4, 13.5]; 14 and 14 |
+
+- The fix did its work: playloop's Influencer fights fall from 36 to 12 (14 in base). None lies dead and
+  "got away". Before it, a slain one was not a win, and more of them came.
+- Capable has barely moved, so the fault was not what made it lean. The lead's order for that case is a 64 on fresh
+  seeds, 91701-91764, before this merges.
+
+## The 64: terms, written before any of these runs
+
+- Why: capable leans to the bad side on all three measures of harm and 16 seeds cannot settle it.
+- Bot: capable only, where the lean is. 125 days, SIM_LANDING=varied, seeds 91701-91764, one run each, 128 runs.
+- Arms: `base` = lead/next 0a90c60774, `join` = this branch joined to it (the merge that carries these terms). Whole
+  frozen checkouts; base reads the join's two bot files, as before. Same hook8.js and readj.js.
+- Read once, when all 128 are in. **Clear harm:** the paired 95% interval (join minus base) wholly on the bad side for
+  resident-days (shared window) or lost Havens. That stops the merge. Anything else lets it go on.
+- Told with it, not deciding: people dead, the day of each crisis and of the first three, wins and win days, the
+  four beasts' fights.
+- The 16's seeds are not pooled with these.

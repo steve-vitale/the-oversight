@@ -1,0 +1,329 @@
+{
+ "height": 736,
+ "seed": 4242,
+ "prep": {
+  "vid": "gen_gx6s02b",
+  "temper": "fidgety",
+  "pos": [
+   2,
+   2
+  ],
+  "home": false,
+  "inPlace": true,
+  "hostile": {
+   "key": "h_gen_gx6s02b",
+   "hp": 35,
+   "maxHp": 100
+  }
+ },
+ "failure": null,
+ "errors": [],
+ "taps": [
+  "button[data-load=\"scattering-save-v1-gen_6qgifza-1798360090696\"]",
+  "[data-sheetbtn]",
+  "[data-pl=\"setout\"]",
+  "[data-pl-fc=\"end:hold\"]",
+  "[data-pl-fc=\"act:strike:h_gen_gx6s02b\"]",
+  "[data-pl-fc=\"end:done\"]",
+  "[data-pl-fc=\"move:close:h_gen_gx6s02b\"]",
+  "[data-pl-fc=\"act:strike:h_gen_gx6s02b\"]"
+ ],
+ "said": [
+  [
+   "You hold still, watching.",
+   "🔪 A person, maybe 40s, with a broad frame barrels into you shoulder-first, the way you'd shove a door that's stuck.",
+   "A person, maybe 40s, with a broad frame hits you for 6."
+  ],
+  [
+   "Your strikes land harder. (x1.15 training)",
+   "your hands connect. A person, maybe 40s, with a broad frame gasps — surprised, more than anything. Like they didn't think you'd really do it.",
+   "OVERCHARGED ×1.25 (well-fed): food is fuel.",
+   "A person, maybe 40s, with a broad frame staggers. For a second they look like someone you knew.",
+   "🔪 A person, maybe 40s, with a broad frame turns and runs for it, both hands out in front of them."
+  ],
+  [
+   "Your strikes land harder. (x1.15 training)",
+   "Your hands move before you decide. Blood. A person, maybe 40s, with a broad frame is staring at you like you're a stranger.",
+   "OVERCHARGED ×1.25 (well-fed): food is fuel.",
+   "Blood on your hands now. A person, maybe 40s, with a broad frame is holding their side, breathing wrong.",
+   "☠ Self-defense. That's what you'll tell yourself. It's even true. It doesn't help as much as it should.",
+   "📖 The entry for the person in their 40s, with a broad frame is finished. No more pages.",
+   "A person, maybe 40s, with a broad frame is down. You survived their knife. Barely feels like winning.",
+   "Their pack is there, on the body. What is in it is yours to take — or to leave with them."
+  ]
+ ],
+ "trace": [
+  {
+   "label": "prepared card",
+   "viewport": [
+    390,
+    736
+   ],
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "inPlace": true,
+   "line": "They watch you, close to giving up.",
+   "chips": [
+    "A person, maybe 40s, with a broad frame 1 pace · looks staggering"
+   ],
+   "bars": 0,
+   "message": [],
+   "controls": [
+    "act:strike:h_gen_gx6s02b | Strike them With your hands.",
+    "move:cover | Into cover 1 step. It cannot see you there.",
+    "move:back | Back off 3 steps. 4 squares off, out of its reach:",
+    "end:hold | Hold still Spend the rest of the turn watching.",
+    "escape:haul | Run with what you carry You get clear.",
+    " | More choices (6)"
+   ],
+   "fight": {
+    "over": false,
+    "round": 1
+   },
+   "hostile": {
+    "hp": 35,
+    "maxHp": 100,
+    "yielded": false,
+    "froze": false,
+    "fled": false,
+    "enraged": false,
+    "bearing": "close to giving up",
+    "dist": 1
+   },
+   "player": {
+    "health": 88,
+    "fled": false
+   },
+   "touches": [
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 521,
+     "control": "{\"load\":\"scattering-save-v1-gen_6qgifza-1798360090696\"}"
+    },
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 413,
+     "control": "{\"sheetbtn\":\"0\"}"
+    },
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 637,
+     "control": "{\"pl\":\"setout\"}"
+    }
+   ]
+  },
+  {
+   "label": "after hold still",
+   "viewport": [
+    390,
+    736
+   ],
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "inPlace": true,
+   "line": "They watch you, close to giving up.",
+   "chips": [
+    "A person, maybe 40s, with a broad frame 1 pace · looks staggering"
+   ],
+   "bars": 0,
+   "message": [],
+   "controls": [
+    "act:strike:h_gen_gx6s02b | Strike them With your hands.",
+    "move:cover | Into cover 1 step. It cannot see you there.",
+    "move:back | Back off 3 steps. 4 squares off, out of its reach:",
+    "end:hold | Hold still Spend the rest of the turn watching.",
+    "escape:haul | Run with what you carry You get clear.",
+    " | More choices (6)"
+   ],
+   "fight": {
+    "over": false,
+    "round": 2
+   },
+   "hostile": {
+    "hp": 35,
+    "maxHp": 100,
+    "yielded": false,
+    "froze": false,
+    "fled": false,
+    "enraged": false,
+    "bearing": "close to giving up",
+    "dist": 1
+   },
+   "player": {
+    "health": 82,
+    "fled": false
+   },
+   "touches": [
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 413,
+     "control": "{\"sheetbtn\":\"0\"}"
+    },
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 637,
+     "control": "{\"pl\":\"setout\"}"
+    },
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 106,
+     "y": 581,
+     "control": "{\"plFc\":\"end:hold\"}"
+    }
+   ]
+  },
+  {
+   "label": "turn 1",
+   "viewport": [
+    390,
+    736
+   ],
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "inPlace": true,
+   "line": "They watch you, close to giving up.",
+   "chips": [
+    "A person, maybe 40s, with a broad frame 4 paces · looks staggering"
+   ],
+   "bars": 0,
+   "message": [],
+   "controls": [
+    "move:cover | Into cover 1 step. It cannot see you there.",
+    "move:back | Back off 3 steps. Ends 7 squares from it.",
+    "move:close:h_gen_gx6s02b | Close in 3 steps. Ends within your reach of it.",
+    "end:hold | Hold still Spend the rest of the turn watching.",
+    "escape:haul | Run with what you carry You get clear.",
+    " | More choices (6)"
+   ],
+   "fight": {
+    "over": false,
+    "round": 3
+   },
+   "hostile": {
+    "hp": 15,
+    "maxHp": 100,
+    "yielded": false,
+    "froze": false,
+    "fled": false,
+    "enraged": false,
+    "bearing": "close to giving up",
+    "dist": 4
+   },
+   "player": {
+    "health": 82,
+    "fled": false
+   },
+   "touches": [
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 106,
+     "y": 581,
+     "control": "{\"plFc\":\"end:hold\"}"
+    },
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 361,
+     "control": "{\"plFc\":\"act:strike:h_gen_gx6s02b\"}"
+    },
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 106,
+     "y": 596,
+     "control": "{\"plFc\":\"end:done\"}"
+    }
+   ]
+  },
+  {
+   "label": "turn 2",
+   "viewport": [
+    390,
+    736
+   ],
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "inPlace": false,
+   "line": "📖 The entry for the person in their 40s, with a broad frame is finished. No more pages. A person, maybe 40s, with a broad frame is down. You survived their knife. Barely feels like winning. Their pack is there, on the body. What is in it is yours to take — or to leave with them.",
+   "chips": [],
+   "bars": 0,
+   "message": [
+    "Risk high"
+   ],
+   "controls": [
+    "menu | ",
+    "news | Smoke on the horizon Thornfield, 10 people",
+    " | Look closely Who it was. No time",
+    "patch:5,1 | Gather hickory nuts Hickory nuts, 1 unfamiliar, 2 ",
+    "more | More here (14)",
+    "home | Head home"
+   ],
+   "fight": null,
+   "hostile": null,
+   "player": {
+    "health": 82,
+    "fled": false
+   },
+   "touches": [
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 106,
+     "y": 596,
+     "control": "{\"plFc\":\"end:done\"}"
+    },
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 481,
+     "control": "{\"plFc\":\"move:close:h_gen_gx6s02b\"}"
+    },
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 361,
+     "control": "{\"plFc\":\"act:strike:h_gen_gx6s02b\"}"
+    }
+   ]
+  }
+ ],
+ "served": {
+  "/src/js/party.js": "da6a863c4e5e2aac13c924229f498b35a3d487458dfd5fd3e79c2b06bfe2496d",
+  "/src/js/fightChoices.js": "24ca78854dd16f48153c8b6aa56758022626058df94b7ae74aecd8d6183b2e7e",
+  "/src/js/playloop-fight.js": "ef57b47743340ecc160ef87836f8c235a39d2d5a5c7b60ca1495044cd8455278"
+ },
+ "disk": {
+  "/src/js/party.js": "da6a863c4e5e2aac13c924229f498b35a3d487458dfd5fd3e79c2b06bfe2496d",
+  "/src/js/fightChoices.js": "24ca78854dd16f48153c8b6aa56758022626058df94b7ae74aecd8d6183b2e7e",
+  "/src/js/playloop-fight.js": "ef57b47743340ecc160ef87836f8c235a39d2d5a5c7b60ca1495044cd8455278"
+ },
+ "servedMatchesDisk": true,
+ "allTouchesTrusted": true
+}

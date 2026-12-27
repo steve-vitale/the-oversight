@@ -20,10 +20,11 @@ const T = K.reporter('taught-answers' + (CE || CA || CD ? ' (control)' : ''));
   const meet = (id, o = {}) => {
     K.newRun(G, 'Columbus, Ohio'); let at = null;
     G.map.tiles.forEach((r, y) => r.forEach((t, x) => { if (!at && !['haven', 'ruin'].includes(t.type)) { G.genDetail(x, y); const n = Object.values(t.secrets || {}).filter(q => q.yield > 0).length; if (n >= 8) at = [x, y]; } }));
-    G.map.px = at[0]; G.map.py = at[1]; G.state.village.party = []; G.state.scholar.insideHaven = false; G.state.scholar.inventory = o.pack || []; G.state.scholar.day = 40;
+    G.map.px = at[0]; G.map.py = at[1]; G.state.village.party = []; G.state.scholar.insideHaven = false; const pack = JSON.stringify(o.pack || []); G.state.scholar.inventory = JSON.parse(pack); G.state.scholar.day = 40;
     if (o.known) G.state.villagerTricks = { [id]: true };
     G.startCombat(id); const f = G.tbfight, p = G.tbFighter('p'), m = f.fighters.find(q => q.kind === 'monster');
-    f.fighters = f.fighters.filter(q => q === p || q === m); p.hp = p.maxHp = 1e5; G.state.scholar.health = 1e5; m.hp = m.maxHp = 1e5; mine(); said = [];
+    f.fighters = f.fighters.filter(q => q === p || q === m); p.hp = p.maxHp = 1e5; G.state.scholar.health = 1e5; m.hp = m.maxHp = 1e5; mine();
+    G.state.scholar.inventory = JSON.parse(pack); said = []; // an Eater that opens beside you has been in your pack by now
     return { f, p, m, t: G.tileAt(...at) };
   };
   const mine = () => { for (let g = 0; g < 60 && G.inCombat() && !G.tbIsPlayerTurn(); g++) G.tbAdvance(); };
