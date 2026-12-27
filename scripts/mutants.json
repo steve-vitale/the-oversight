@@ -46559,6 +46559,58 @@
      "cmd": "scripts/godpath/test-seek-one-party.js"
     }
    ]
+  },
+  {
+   "id": "siege-wood-unseen",
+   "area": "food",
+   "why": "a beast seen on the ground Haven watches is not laid in for before the muster (the old rule) (w12 2026-12-27, w6's siege-wood find).",
+   "file": "src/js/havenWork.js",
+   "find": "      const seen = !mustered && yardOpen && !!this.havenSiegeSeen();\n",
+   "replace": "      const seen = false;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-siege-wood.js"
+    }
+   ]
+  },
+  {
+   "id": "siege-wood-whole-map",
+   "area": "food",
+   "why": "Haven lays in for a beast anywhere on the map, not on the ground it watches (the muster's stand-down reach) (w12 2026-12-27, w6's siege-wood find).",
+   "file": "src/js/havenWork.js",
+   "find": "      const reach = this.musterWatchReach ? this.musterWatchReach() : 3;\n",
+   "replace": "      const reach = 9;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-siege-wood.js"
+    }
+   ]
+  },
+  {
+   "id": "siege-wood-mend-first",
+   "area": "food",
+   "why": "laying in for a siege, the mending still goes ahead of the wood (w12 2026-12-27, w6's siege-wood find).",
+   "file": "src/js/havenWork.js",
+   "find": "      const woodFirst = cold || fuelShort || siege;\n",
+   "replace": "      const woodFirst = cold || fuelShort;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-siege-wood.js"
+    }
+   ]
+  },
+  {
+   "id": "siege-wood-ordinary-keep",
+   "area": "food",
+   "why": "a beast seen is answered with the ordinary keep, not the siege stock (w12 2026-12-27, w6's siege-wood find).",
+   "file": "src/js/havenWork.js",
+   "find": "      const keep = siege ? (f.musterKeepDays || f.keepDays || 3) : (f.keepDays || 3);\n",
+   "replace": "      const keep = mustered && yardOpen ? (f.musterKeepDays || f.keepDays || 3) : (f.keepDays || 3);\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-siege-wood.js"
+    }
+   ]
   }
  ]
 }

@@ -75,7 +75,7 @@ Systems: 188. Reached from the play loop: 89. Classic screens only: 30. Engine o
 | graves | `graves.js` | play-loop | 3/9 | 2 |
 | haven-life | `havenLife.js` | play-loop | 13/17 | 0 |
 | havenGrowth | `havenGrowth.js` | play-loop | 2/19 | 1 |
-| havenWork | `havenWork.js` | play-loop | 3/24 | 0 |
+| havenWork | `havenWork.js` | play-loop | 3/25 | 0 |
 | held-places | `heldPlaces.js` | play-loop | 5/11 | 0 |
 | hierarchy | `hierarchy.js` | play-loop | 32/71 | 1 |
 | intuitions | `intuitions.js` | play-loop | 2/4 | 0 |
@@ -139,7 +139,7 @@ Systems: 188. Reached from the play loop: 89. Classic screens only: 30. Engine o
 | scaleDiscovery | `scaleDiscovery.js` | engine | 0/2 | 0 |
 | scatter | `scatter.js` | play-loop | 5/12 | 0 |
 | seen-word | `seenWord.js` | unwired | 0/5 | 0 |
-| shelter | `shelter.js` | play-loop | 8/17 | 0 |
+| shelter | `shelter.js` | play-loop | 8/18 | 0 |
 | sig-w3b | `sigW3b.js` | classic | 0/12 | 2 |
 | sig-w3c | `sigW3c.js` | classic | 0/12 | 2 |
 | sig-w4 | `sigW4.js` | classic | 0/28 | 2 |

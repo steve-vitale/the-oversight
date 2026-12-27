@@ -1,5 +1,28 @@
 # Survival levers and investigation register
 
+## Haven lays in siege wood when it sees the beast coming (2026-12-27, agent/w12-siege-wood)
+
+This is w6's find. On seeds 90815 and 90816, every fireless night came in a siege, with the beast
+within reach of the woodlot, and the pile held 0 to 4 logs. Traced in the base (ffde81b635):
+- Haven laid in fire.musterKeepDays of wood only once a muster held (the beast within 2) and the
+  yard was still open. On three of those four runs that window lasted 1 to 3 days.
+- A beast seen 3 or 4 tiles off for days before the muster was not laid in for.
+- Mending went ahead of the wood.
+- On 90816 the cistern's boiling took about 25 of the 36 logs laid in, in the first five shut days.
+- The shut sieges ran 10 to 40 days, far past any six-day stock.
+
+Proved by `scripts/godpath/test-siege-wood.js` (quick) and the `siege-wood-*` mutants. The 16
+is in evidence/2026-12-27/w12-siege-wood.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| When Haven lays in a siege stock | havenWork.js havenUpkeepDay, havenSiegeSeen | mustered (beast within 2) and the yard open | also with no muster, while a wave-4+ beast is on the ground Haven watches (shelter.js musterWatchReach, the muster's own stand-down reach of 3) and the yard is open |
+| Wood or mending first | havenUpkeepDay woodFirst | wood first only when the hearth was short or it was cold | also while laying in for a siege |
+| The numbers | haven-work.json fire.musterKeepDays, shelter.js stand-down reach | 6 days, 3 tiles | unchanged: no new numbers, no dice |
+
+Not changed, and open: the boiling spends the siege stock once the yard is shut. Sparing it
+would trade clean water for fire, which is a design call.
+
 ## Meat Haven knows is safe is fetched as food work (2026-12-24, agent/w16-known-meat)
 
 The lead's call: scored on the food it brings home, with the walk, the danger
