@@ -57,7 +57,12 @@ const J = (o) => JSON.stringify(o);
   const r1 = answer();
   ok('with nothing to burn it gathers fallen branches from the tree beside it', calls.includes('gatherFallen') && r1.fa.fieldGathers >= 1 && r1.fa.fieldBranches >= 2, J({ calls, r1 }));
   ok('then lights a fire from them', r1.fr.fireMade === 1 && calls.indexOf('makeFire') > calls.indexOf('gatherFallen') && r1.fr.noFuel === 0, J({ calls, r1 }));
-  ok('and feeds it from more it gathers', r1.fr.fed >= 1 && calls.lastIndexOf('gatherFallen') > calls.indexOf('makeFire'), J({ calls, r1 }));
+
+  // 1b. two branches in the pack, a tree beside: the fire takes both, and it gathers more to feed it
+  place(3, 2, true); lighter(); s.inventory.push({ material: 'branch', units: 2, name: 'Branch', kcalEach: 0, spoilDay: 9999, kg: 0.5 });
+  const r1b = answer();
+  ok('it lights from the pack without gathering first', calls[0] === 'makeFire' && r1b.fr.fireMade === 1, J({ calls, r1b }));
+  ok('and feeds it from more it gathers', r1b.fr.fed >= 1 && calls.indexOf('gatherFallen') > calls.indexOf('makeFire') && calls.lastIndexOf('feedFire') > calls.indexOf('gatherFallen'), J({ calls, r1b }));
   ok('it gathers no more than its limit in a night', r1.fa.fieldGathers <= 2 * (FA ? FA.GATHERS : 6), J(r1.fa));
 
   // 2. no tree beside: it cannot, and says why
