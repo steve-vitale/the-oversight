@@ -42124,13 +42124,22 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         try { f._relentlessTold = true; } catch (e) {}
         this.say("They're still coming — and they won't stop. They'll follow you across every barrier. Only Haven's walls or a kill ends this.");
       }
+      // Player enters from the opposite edge
+      p.mx = Math.max(0, Math.min(gmax, Math.floor(gmax / 2) + dx * 3));
+      p.my = Math.max(0, Math.min(gmax, Math.floor(gmax / 2) + dy * 3));
+      this.state.scholar.mx = p.mx; this.state.scholar.my = p.my;
+      // What followed is set down with its whole body on the board and nobody or
+      // nothing under it (tbStand). Only its corner used to be kept in: a ten-wide
+      // mast came through hanging two rows off the edge, where every step it could
+      // plan was off the board too, and it stood there 120 rounds (seed 719202).
       for (const m of stillChasing) {
         const md = m.mdef || {};
         const mSpeed = m.speed || md.speed || 3;
         const shift = Math.max(-2, Math.min(2, mSpeed - pSpeed)); // +: gained on you
         const gc = Math.floor(gmax / 2); // grid centre (4 on the 9x9)
-        m.mx = Math.max(0, Math.min(gmax, gc - dx * 3 + dx * shift + Math.floor(Math.random() * 3) - 1));
-        m.my = Math.max(0, Math.min(gmax, gc - dy * 3 + dy * shift + Math.floor(Math.random() * 3) - 1));
+        const inX = Math.max(0, Math.min(gmax, gc - dx * 3 + dx * shift + Math.floor(Math.random() * 3) - 1));
+        const inY = Math.max(0, Math.min(gmax, gc - dy * 3 + dy * shift + Math.floor(Math.random() * 3) - 1));
+        this.tbStand(m, inX, inY);
         const subj = this.encSubject(m);
         if ((m._pursuit || 99) === 1) this.say(`${subj} is flagging — it won't follow much further.`);
         else if (shift > 0) this.say(`${subj} is gaining on you.`);
@@ -42138,10 +42147,6 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       for (const m of gaveUp) this.say(`${this.encSubject(m)} gives up the chase, melting back into the treeline.`);
       if (stayers.length) this.say('The slow ones are left behind.');
-      // Player enters from the opposite edge
-      p.mx = Math.max(0, Math.min(gmax, Math.floor(gmax / 2) + dx * 3));
-      p.my = Math.max(0, Math.min(gmax, Math.floor(gmax / 2) + dy * 3));
-      this.state.scholar.mx = p.mx; this.state.scholar.my = p.my;
       this.tbRefreshTelegraphUI();
       return true;
     },
