@@ -45168,6 +45168,19 @@
      "cmd": "scripts/godpath/test-manioc-raw.js"
     }
    ]
+  },
+  {
+   "id": "beam-raised-at-the-unhurt-r7",
+   "area": "combat",
+   "why": "Vex raises the beam at someone whole, which she keeps for the hurt; the old round-7 test asks both halves (scripts/test-alien-r7-breakit-20261009.js).",
+   "file": "src/js/minds.js",
+   "find": "if (way === 'hurt' && whole) return",
+   "replace": "if (false) return",
+   "checks": [
+    {
+     "cmd": "scripts/test-alien-r7-breakit-20261009.js"
+    }
+   ]
   }
  ]
 }
