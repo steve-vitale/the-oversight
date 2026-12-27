@@ -19092,6 +19092,32 @@
    ]
   },
   {
+   "id": "pack-topped-up-every-meal",
+   "area": "food",
+   "why": "a pack is filled from Haven's stores at every meal instead of once a day, so nobody away ever runs short",
+   "file": "src/js/game.js",
+   "find": "      if (p && !p.topUpDone) {",
+   "replace": "      if (p) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-sharcensus-20261014.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-never-topped-up",
+   "area": "food",
+   "why": "a short pack is not filled at the meal (6d3e3f5c96), so people away go hungry beside full stores",
+   "file": "src/js/game.js",
+   "find": "        if (dawn < want) {\n          try {\n            const extra",
+   "replace": "        if (false) {\n          try {\n            const extra",
+   "checks": [
+    {
+     "cmd": "scripts/test-sharcensus-20261014.js"
+    }
+   ]
+  },
+  {
    "id": "instruments-goals-fed-arm-flat-floor",
    "area": "instruments",
    "proves": "food-limits",
@@ -22410,19 +22436,6 @@
    ]
   },
   {
-   "id": "calm-your-own-blade",
-   "area": "abilities",
-   "why": "Calming an allied blade ended the whole fight, the muster's assault with it.",
-   "file": "src/js/abilityActions.js",
-   "find": "m.kind !== 'villager' && m.kind !== 'ally' && ",
-   "replace": "m.kind !== 'villager' && ",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-pieces-hold.js"
-    }
-   ]
-  },
-  {
    "id": "honestdraw-silent-waste",
    "area": "food",
    "why": "The excess of a whole piece the body cannot bank vanished behind a line that claimed all of it.",
@@ -22624,19 +22637,6 @@
    "file": "src/js/alienPlayers.js",
    "find": "this.apDeactivate(pid, 'driven off by villagers');",
    "replace": "/* mutant: nothing changes */",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-rival-returns.js"
-    }
-   ]
-  },
-  {
-   "id": "calm-sends-a-stranger-off",
-   "area": "abilities",
-   "why": "Calm is for animals; a stranger is a person. A coin that ends the fight with one is how a hunter left whole and came back; scripts/godpath/test-rival-returns.js must see it.",
-   "file": "src/js/abilityActions.js",
-   "find": "&& !m.alienPid;",
-   "replace": ";",
    "checks": [
     {
      "cmd": "scripts/godpath/test-rival-returns.js"
@@ -26174,8 +26174,8 @@
    "area": "food",
    "why": "Residents on the creek side are dosed by their own number instead of the shared cup reader (a changed residents' load). Must be seen by test-cistern-creek.js.",
    "file": "src/js/game.js",
-   "find": "drinksDirty && this.cisternCupDose(vid))",
-   "replace": "drinksDirty && this.exposeBody(vid, 'water', 0.3))",
+   "find": "drinksDirty && this.cisternCupDose(vid)",
+   "replace": "drinksDirty && this.exposeBody(vid, 'water', 0.3)",
    "checks": [
     {
      "cmd": "scripts/godpath/test-cistern-creek.js"
@@ -45692,9 +45692,9 @@
   {
    "id": "hunt-threat-flat",
    "area": "brain",
-   "why": "The threat is the animal's own close defense by its difficulty, not the old flat figure.",
+   "why": "The threat is the animal's own close defense by its size, not the old flat figure.",
    "file": "src/js/game.js",
-   "find": "let base = def ? num(cfg.defense, def, 1) * num(cfg.difficulty, an.difficulty, 1) : 0;",
+   "find": "let base = def ? num(cfg.defense, def, 1) * size : 0;",
    "replace": "let base = 0;",
    "checks": [
     {
@@ -45707,8 +45707,8 @@
    "area": "brain",
    "why": "An animal with no close defense never wounds.",
    "file": "src/js/game.js",
-   "find": "let base = def ? num(cfg.defense, def, 1) * num(cfg.difficulty, an.difficulty, 1) : 0;",
-   "replace": "let base = num(cfg.defense, def, 1) * num(cfg.difficulty, an.difficulty, 1);",
+   "find": "let base = def ? num(cfg.defense, def, 1) * size : 0;",
+   "replace": "let base = num(cfg.defense, def, 1) * size;",
    "checks": [
     {
      "cmd": "scripts/test-hunt-wound-causes.js"
@@ -45816,6 +45816,890 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-w5seek-first.js"
+    }
+   ]
+  },
+  {
+   "id": "silent-grace-staged",
+   "area": "combat",
+   "why": "A silent weapon's first miss from range does not spook the prey (staged as a miss by a spent tally).",
+   "file": "src/js/encounters.js",
+   "find": "var silentShot = !!(w && w.silent && dist >= 2 && !a._silentShotUsed && a.pstate !== 'winded');",
+   "replace": "var silentShot = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-weapon-identity.js"
+    }
+   ]
+  },
+  {
+   "id": "thief-drops-when-struck",
+   "area": "combat",
+   "why": "A thief struck while it bolts with your gear drops it (the cause the alone staging sets aside).",
+   "file": "src/js/game.js",
+   "find": "        if (ph === 'bolt' && m.stolen) {",
+   "replace": "        if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cell-action-handoff.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-day-unwired",
+   "area": "abilities",
+   "why": "the day never asks it",
+   "file": "src/js/game.js",
+   "find": "if (this.purifyDay) this.purifyDay();",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-cup-unwired",
+   "area": "abilities",
+   "why": "a gift never takes the creek water out of anyone",
+   "file": "src/js/game.js",
+   "find": " && !(this.purifyCup && this.purifyCup(vid))",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-cistern-any-depth",
+   "area": "abilities",
+   "why": "the cistern is reached before the third depth",
+   "file": "src/js/villager-magic.js",
+   "find": "const by = this.purifier(home, 3), n",
+   "replace": "const by = this.purifier(home, 2), n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-cistern-bottomless",
+   "area": "abilities",
+   "why": "one use clears all of it",
+   "file": "src/js/villager-magic.js",
+   "find": "n = Math.min(left, this.purifyLitres())",
+   "replace": "n = left",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-cistern-before-fire",
+   "area": "abilities",
+   "why": "the gift is spent on water the fire would boil",
+   "file": "src/js/villager-magic.js",
+   "find": "const w = v.water || {}, left = Math.floor(w.dirty || 0) - this.hearthCanBoil().litres",
+   "replace": "const w = v.water || {}, left = Math.floor(w.dirty || 0)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-free-for-villagers",
+   "area": "abilities",
+   "why": "a villager pays nothing",
+   "file": "src/js/villager-magic.js",
+   "find": "if (!this.feedUse(id, 'purify')) return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-again-same-day",
+   "area": "abilities",
+   "why": "as often as they like",
+   "file": "src/js/villager-magic.js",
+   "find": "(v.purifyDay || {})[id] !== day && ",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-beside-first-depth",
+   "area": "abilities",
+   "why": "the first depth reaches other people",
+   "file": "src/js/villager-magic.js",
+   "find": "(home.includes(vid) ? this.purifier(home, 2) : null)",
+   "replace": "(home.includes(vid) ? this.purifier(home, 1) : null)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-cup-no-lesson",
+   "area": "abilities",
+   "why": "gut rot prevented teaches nothing",
+   "file": "src/js/villager-magic.js",
+   "find": "      this.giftTaught(by, 'purify', 'water', 'food');\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-chemical-too",
+   "area": "abilities",
+   "why": "works water comes clean",
+   "file": "src/js/villager-magic.js",
+   "find": "b.quality === 'risky' && !b.chemical",
+   "replace": "b.quality === 'risky'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-hold-forgotten",
+   "area": "abilities",
+   "why": "poison takes hold again the same day",
+   "file": "src/js/statusEffects.js",
+   "find": "this.purifyHolds && this.purifyHolds('player')",
+   "replace": "false",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-growth-silent",
+   "area": "abilities",
+   "why": "the depths are not announced",
+   "file": "src/js/villager-magic.js",
+   "find": "    purify: [2, 3], aegis",
+   "replace": "    aegis",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-bearer-creek-unread",
+   "area": "food",
+   "why": "the bearer's first depth does not reach creek water, as a villager's does",
+   "file": "src/js/villager-magic.js",
+   "find": "creek: this.purifyCreek(), ",
+   "replace": "creek: false, ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-bearer-creek-any-day",
+   "area": "food",
+   "why": "creek water comes out of the bearer days after it took hold",
+   "file": "src/js/villager-magic.js",
+   "find": "return !!c && c.day === (s.day || 0) && ",
+   "replace": "return !!c && ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-bearer-creek-chemical",
+   "area": "food",
+   "why": "the bearer clears works water like creek water",
+   "file": "src/js/game.js",
+   "find": "if (!chemical && !had && ",
+   "replace": "if (!had && ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-bearer-creek-health-kept",
+   "area": "food",
+   "why": "the health the creek water took is not given back",
+   "file": "src/js/villager-magic.js",
+   "find": "        this.addHealth(s.creekSick.hp || 0); delete",
+   "replace": "        delete",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-beside-creek-unread",
+   "area": "food",
+   "why": "the bearer's second depth leaves creek water in someone beside them",
+   "file": "src/js/villager-magic.js",
+   "find": " || r.creekDay >= (this.state.scholar.day || 0) - 1)",
+   "replace": ")",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "herald-trumpet-silent",
+   "area": "combat",
+   "why": "The Herald opens its fight without the trumpet note its text gives it (test-herald-omens.js: the trumpet is heard as it opens).",
+   "file": "src/js/game.js",
+   "find": "if ((mdef.encounter || {}).announces) { const note",
+   "replace": "if (false) { const note",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-herald-omens.js"
+    }
+   ]
+  },
+  {
+   "id": "herald-warns-before-it-is-known",
+   "area": "combat",
+   "why": "The Herald's written warning shows before any omen has landed: the first one no longer surprises anybody (test-herald-omens.js: the first omen takes you by surprise).",
+   "file": "src/js/fightChoices.js",
+   "find": "warning: k ? warningOf(m, tg) : null,",
+   "replace": "warning: warningOf(m, tg),",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-herald-omens.js"
+    }
+   ]
+  },
+  {
+   "id": "every-foe-speaks-its-warning",
+   "area": "combat",
+   "why": "Every foe with a written telegraph line speaks it, not only the Herald (test-herald-omens.js: no other foe speaks its warning).",
+   "file": "src/js/fightChoices.js",
+   "find": "    if (!(md.encounter || {}).announces) return null;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-herald-omens.js"
+    }
+   ]
+  },
+  {
+   "id": "herald-count-stands-still",
+   "area": "combat",
+   "why": "The Naming says three rounds on every turn, though two or one are left (test-herald-omens.js: it counts them down).",
+   "file": "src/js/fightChoices.js",
+   "find": "w => ROUNDS[tg.turnsLeft] || w)",
+   "replace": "w => w)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-herald-omens.js"
+    }
+   ]
+  },
+  {
+   "id": "herald-warning-hides-whom",
+   "area": "combat",
+   "why": "The Herald's own words no longer say whom the blow goes for, which every other foe's line does (test-herald-omens.js: followed by whom it goes for).",
+   "file": "src/js/playloop-fight.js",
+   "find": "${t.here ? ' You are standing in it.' : !t.goes ? ''",
+   "replace": "${t.here ? ' You are standing in it.' : true ? ''",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-herald-omens.js"
+    }
+   ]
+  },
+  {
+   "id": "herald-follows-prose-again",
+   "area": "words",
+   "why": "Prose goes back into the Herald's follows field, one of the eight known errors the content gate no longer carries: at 73 the gate must fail on it (test-validate-data-schema.js: the gate holds at 73 errors).",
+   "file": "src/data/monsters.json",
+   "find": "\"followsNote\": \"it does not follow. It precedes.\",",
+   "replace": "\"follows\": \"it does not follow. It precedes.\",",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-validate-data-schema.js"
+    }
+   ]
+  },
+  {
+   "id": "monster-note-not-a-string",
+   "area": "words",
+   "why": "behaviorNote is declared as text and still checked: a number there fails the gate (test-validate-data-schema.js: no error outside the known remainder; the gate holds at 73 errors).",
+   "file": "src/data/monsters.json",
+   "find": "\"behaviorNote\": \"It announces. Every move is an omen first. The tutorial is: read, move, live.\",",
+   "replace": "\"behaviorNote\": 7,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-validate-data-schema.js"
+    }
+   ]
+  },
+  {
+   "id": "herald-words-gone-as-it-lands",
+   "area": "combat",
+   "why": "The Herald's words leave the card on the last turn, the one on which they are needed; the small party must be told on the turn before each blow lands.",
+   "file": "src/js/fightChoices.js",
+   "find": "warning: k ? warningOf(m, tg) : null,",
+   "replace": "warning: k && !landsNext(m) ? warningOf(m, tg) : null,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-herald-small-party.js"
+    }
+   ]
+  },
+  {
+   "id": "step-out-steps-into-the-blow",
+   "area": "combat",
+   "why": "'Out of its attack' puts you on a square the blow still covers; whoever heeds the Herald must lose less for it.",
+   "file": "src/js/fightChoices.js",
+   "find": "clearSquare(m, m.telegraph, c.x, c.y, c.path) === true)",
+   "replace": "clearSquare(m, m.telegraph, c.x, c.y, c.path) === false)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-herald-small-party.js"
+    }
+   ]
+  },
+  {
+   "id": "held-ground-runs-you-down",
+   "area": "combat",
+   "why": "What keeps its ground is counted among the chasers, and catches you when a load slows you; you must be able to leave the Herald.",
+   "file": "src/js/fightChoices.js",
+   "find": "if ((m.mdef || {}).follows === false) { outrun.push({ m, why: 'it does not chase' }); continue; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-herald-small-party.js"
+    }
+   ]
+  },
+  {
+   "id": "held-ground-comes-over-the-edge",
+   "area": "combat",
+   "why": "What keeps its ground comes over the edge of the fight after you; stepping over it must leave the Herald behind.",
+   "file": "src/js/game.js",
+   "find": "const chasers = mons.filter(m => (m.mdef || {}).follows !== false);",
+   "replace": "const chasers = mons;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-herald-small-party.js"
+    }
+   ]
+  },
+  {
+   "id": "harness-starts-git-each-load",
+   "area": "instruments",
+   "why": "every game load starts a git process again to name the commit: about 0.2 of 1.0 second, in nearly every test",
+   "file": "scripts/sim-harness.js",
+   "find": "  if (head) return head;",
+   "replace": "  if (false) return head;",
+   "checks": [
+    {
+     "cmd": "scripts/test-git-head.js"
+    }
+   ]
+  },
+  {
+   "id": "harness-commit-from-stale-pack",
+   "area": "instruments",
+   "why": "a branch that moved on after git packed it is named by its old commit, so a run's record points at code it did not run",
+   "file": "scripts/lib/git-head.js",
+   "find": "  if (loose) return",
+   "replace": "  if (loose && !read(path.join(shared, 'packed-refs'))) return",
+   "checks": [
+    {
+     "cmd": "scripts/test-git-head.js"
+    }
+   ]
+  },
+  {
+   "id": "harness-commit-worktree-main",
+   "area": "instruments",
+   "why": "a worktree on a branch kept in the shared folder is not found there, so its load asks git every time",
+   "file": "scripts/lib/git-head.js",
+   "find": "shared = common ? path.resolve(dir, common) : dir;",
+   "replace": "shared = dir;",
+   "checks": [
+    {
+     "cmd": "scripts/test-git-head.js"
+    }
+   ]
+  },
+  {
+   "id": "secret-offer-by-words",
+   "area": "conversation",
+   "why": "In a real confession, what the secret is about decides the offer, not its words",
+   "file": "src/js/conversation.js",
+   "find": "return proto.secretKind || (/can't read/.test(proto.secret || '') ? 'cannot_read' : null);",
+   "replace": "return /can't read/.test(proto.secret || '') ? 'cannot_read' : null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-journey-deepening-r120-secret-response-20261108.js"
+    }
+   ]
+  },
+  {
+   "id": "spoil-good-food-asks-store",
+   "area": "food",
+   "why": "good food in Haven's pantry has the best preserver worked out for it again, on every look: 40 of 98 profiled seconds in a 32-day playloop run (2026-12-27)",
+   "file": "src/js/villager-learning.js",
+   "find": " && it.spoilDay <= today(this)) { // before its day",
+   "replace": " && true) { // before its day",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-spoil-speed.js"
+    }
+   ]
+  },
+  {
+   "id": "spoil-good-food-asks-pack",
+   "area": "food",
+   "why": "good food in the pack has the bearer's shelf-life bonus worked out for it on every look, though it cannot change the answer",
+   "file": "src/js/food.js",
+   "find": "it.spoilDay === null || it.spoilDay > this.state.scholar.day)) return false;",
+   "replace": "it.spoilDay === null)) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-spoil-speed.js"
+    }
+   ]
+  },
+  {
+   "id": "spoil-shortcut-day-late",
+   "area": "food",
+   "why": "food at its very day counts as good without asking, so it never turns that day whoever is home",
+   "file": "src/js/food.js",
+   "find": "it.spoilDay > this.state.scholar.day)) return false;",
+   "replace": "it.spoilDay >= this.state.scholar.day)) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-spoil-speed.js"
+    }
+   ]
+  },
+  {
+   "id": "spoil-shortcut-forgets-preserver",
+   "area": "food",
+   "why": "pantry food past its day skips Haven's preserver, so what they kept is thrown out",
+   "file": "src/js/villager-learning.js",
+   "find": "it.spoilDay <= today(this)) { // before its day",
+   "replace": "it.spoilDay > today(this)) { // before its day",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-spoil-speed.js"
+    }
+   ]
+  },
+  {
+   "id": "synergy-stalls-passive-second",
+   "area": "abilities",
+   "why": "A passive second leg is brought to bear by using the first, or the pair stalls",
+   "file": "src/js/game.js",
+   "find": "            combined = otherResonant(order[1]);",
+   "replace": "            combined = false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-synergy-stall.js"
+    }
+   ]
+  },
+  {
+   "id": "synergy-stalls-at-dawn",
+   "area": "abilities",
+   "why": "Two gifts with nothing to press stir at dawn, or they stall",
+   "file": "src/js/game.js",
+   "find": "          if (qualifies) { noteLeg = path[0]; break; }",
+   "replace": "          if (qualifies) { break; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-synergy-stall.js"
+    }
+   ]
+  },
+  {
+   "id": "synergy-stalls-after-two",
+   "area": "abilities",
+   "why": "The third combined use finds it",
+   "file": "src/js/game.js",
+   "find": "          if (n >= 3) {\n            this.unlockSynergy(syn);",
+   "replace": "          if (n >= 4) {\n            this.unlockSynergy(syn);",
+   "checks": [
+    {
+     "cmd": "scripts/test-synergy-stall.js"
+    }
+   ]
+  },
+  {
+   "id": "synergy-streak-stalls",
+   "area": "abilities",
+   "why": "Three days running find a sustained pair",
+   "file": "src/js/game.js",
+   "find": "              if (days >= 3) {",
+   "replace": "              if (days >= 4) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-synergy-stall.js"
+    }
+   ]
+  },
+  {
+   "id": "synergy-any-leg",
+   "area": "abilities",
+   "why": "A pair needs both",
+   "file": "src/js/game.js",
+   "find": "          reqsMet = reqs.every(hasReq);",
+   "replace": "          reqsMet = reqs.some(hasReq);",
+   "checks": [
+    {
+     "cmd": "scripts/test-synergy-stall.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-cast-time-free",
+   "area": "gardens",
+   "why": "A resident's garden cast takes the bearer's cast time from their day (gardenCastTime, the lead 2026-12-27: villagers and players are treated the same). Without it, a resident casts for no time at all.",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      if(npc)this.gardenCastTime(vid);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-cast-time.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-cast-held-still-works",
+   "area": "gardens",
+   "why": "The part a resident's casting took is given up: their standing ask is not worked in it (castHolds in resolveAssignments).",
+   "file": "src/js/game.js",
+   "find": "        if (this.castHolds && this.castHolds(vid)) continue; // the garden magic took this part (gardenCastTime); the ask stands\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-cast-time.js"
+    }
+   ]
+  },
+  {
+   "id": "close-size-difficulty",
+   "area": "brain",
+   "why": "Close danger comes from body size, not the catching word difficulty.",
+   "file": "src/js/game.js",
+   "find": "let base = def ? num(cfg.defense, def, 1) * size : 0;",
+   "replace": "let base = def ? num(cfg.defense, def, 1) * num({ trivial: 0.2, easy: 0.4, medium: 0.7, hard: 1, deadly: 1.5 }, an.difficulty, 1) : 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-close-size.js"
+    }
+   ]
+  },
+  {
+   "id": "close-size-linear",
+   "area": "brain",
+   "why": "Size is a length: the cube root of the body, not the body itself.",
+   "file": "src/js/game.js",
+   "find": "const size = an.venom ? 1 : Math.cbrt(Math.max(0, Number(an.calories) || 0) / (load > 0 ? load : 20000));",
+   "replace": "const size = an.venom ? 1 : (Math.max(0, Number(an.calories) || 0) / (load > 0 ? load : 20000));",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-close-size.js"
+    }
+   ]
+  },
+  {
+   "id": "close-size-load",
+   "area": "brain",
+   "why": "Size is measured against one person's carry load from the data.",
+   "file": "src/js/game.js",
+   "find": "const load = num(cc, 'kg', 20) * num(cc, 'kcalPerKg', 1000);",
+   "replace": "const load = 20000;",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-close-size.js"
+    }
+   ]
+  },
+  {
+   "id": "close-size-venom-by-size",
+   "area": "brain",
+   "why": "A venomous animal brings its venom up close, not its size: a 0-kcal snake still bites.",
+   "file": "src/js/game.js",
+   "find": "const size = an.venom ? 1 : Math.cbrt(",
+   "replace": "const size = Math.cbrt(",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-close-size.js"
+    }
+   ]
+  },
+  {
+   "id": "close-defense-bobcat-none",
+   "area": "prey",
+   "why": "A bobcat turns on its hunter with its own claws.",
+   "file": "src/data/animals.json",
+   "find": "\"behavior\": \"stalker\",\r\n    \"closeDefense\": \"claws\",",
+   "replace": "\"behavior\": \"stalker\",",
+   "checks": [
+    {
+     "cmd": "scripts/test-close-defense-data.js"
+    }
+   ]
+  },
+  {
+   "id": "close-defense-dhole-none",
+   "area": "prey",
+   "why": "A dhole turns on its hunter with its own bite.",
+   "file": "src/data/animals.json",
+   "find": "\"closeDefense\": \"bite\",\r\n    \"behaviorDesc\": \"Hunts in disciplined packs",
+   "replace": "\"behaviorDesc\": \"Hunts in disciplined packs",
+   "checks": [
+    {
+     "cmd": "scripts/test-close-defense-data.js"
+    }
+   ]
+  },
+  {
+   "id": "seek-one-party-off",
+   "area": "brain",
+   "why": "One party per Producer: without the check every holder at Haven takes the same wave-5 seek at once (playloop 77006: 16 holders)",
+   "file": "src/js/win-plan.js",
+   "find": "      if (seekonepartyOn() && otherSeekParty(self, v, vid, plan, target)) {",
+   "replace": "      if (false && seekonepartyOn() && otherSeekParty(self, v, vid, plan, target)) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seek-one-party.js"
+    }
+   ]
+  },
+  {
+   "id": "seek-one-party-counts-the-dead",
+   "area": "brain",
+   "why": "A dead holder's seek must not hold the rest back; the next holder goes when the first party can no longer",
+   "file": "src/js/win-plan.js",
+   "find": "        if (!alive(self, hid)) continue;",
+   "replace": "        if (false) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seek-one-party.js"
+    }
+   ]
+  },
+  {
+   "id": "seek-one-party-ignores-target",
+   "area": "brain",
+   "why": "One party per Producer, not one party for all of them: a holder who heard of a different kind may seek it",
+   "file": "src/js/win-plan.js",
+   "find": "        if ((hp.target || null) !== (target || null)) continue;",
+   "replace": "        if (false) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seek-one-party.js"
+    }
+   ]
+  },
+  {
+   "id": "seek-one-party-splits-own-party",
+   "area": "brain",
+   "why": "A holder in the seeking party is part of it, not a second party; blocking it would split the party's own hands",
+   "file": "src/js/win-plan.js",
+   "find": "        if ((hp.party || []).indexOf(vid) >= 0 || mine.indexOf(hid) >= 0) continue;",
+   "replace": "        if (false) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seek-one-party.js"
+    }
+   ]
+  },
+  {
+   "id": "rut-schema-unknown",
+   "area": "prey",
+   "why": "rutSeason is a known animal field in the content schema.",
+   "file": "src/data/schemas.json",
+   "find": "\"rutSeason\": [\"spring\", \"summer\", \"fall\", \"winter\", \"wet\", \"dry\", \"hot\", \"cool\", \"dry_hot\", \"dry_cool\"],",
+   "replace": "\"rutSeasonX\": \"string?\",",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-validate-data-schema.js"
+    }
+   ]
+  },
+  {
+   "id": "rut-schema-not-a-season",
+   "area": "prey",
+   "why": "A rutSeason is one of the calendar's seasons: fall (moose, red deer) is one.",
+   "file": "src/data/schemas.json",
+   "find": "\"rutSeason\": [\"spring\", \"summer\", \"fall\", \"winter\", \"wet\", \"dry\", \"hot\", \"cool\", \"dry_hot\", \"dry_cool\"],",
+   "replace": "\"rutSeason\": [\"spring\", \"summer\", \"winter\", \"wet\", \"dry\", \"hot\", \"cool\", \"dry_hot\", \"dry_cool\"],",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-validate-data-schema.js"
+    }
+   ]
+  },
+  {
+   "id": "calm-starving-settles",
+   "area": "abilities",
+   "why": "a starving animal settles to Calm again",
+   "file": "src/js/encounters.js",
+   "find": "    if (hunger != null && hunger > 70) return { settles: false, why: 'starving', word: 'too hungry to settle' };\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-calm-animals.js"
+    }
+   ]
+  },
+  {
+   "id": "calm-blood-settles",
+   "area": "abilities",
+   "why": "an animal coming on and not fed settles to Calm again",
+   "file": "src/js/encounters.js",
+   "find": "    if (blood && !fed) return { settles: false, why: 'blood up', word: 'set on you, and not fed' };\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-calm-animals.js"
+    }
+   ]
+  },
+  {
+   "id": "calm-fed-unread",
+   "area": "abilities",
+   "why": "Calm no longer reads a fed animal",
+   "file": "src/js/encounters.js",
+   "find": "    var fed = hunger != null && hunger <= 35;",
+   "replace": "    var fed = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-calm-animals.js"
+    }
+   ]
+  },
+  {
+   "id": "calm-fear-unread",
+   "area": "abilities",
+   "why": "Calm no longer reads a frightened animal",
+   "file": "src/js/encounters.js",
+   "find": "    var afraid = !blood && (aw >= 0.5 || st === 'bolt' || st === 'hiding' || st === 'cornered' || st === 'hunkered' || st === 'playing_dead');",
+   "replace": "    var afraid = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-calm-animals.js"
+    }
+   ]
+  },
+  {
+   "id": "calm-never-leaves",
+   "area": "abilities",
+   "why": "a cornered or charging animal settles beside you instead of leaving the ground",
+   "file": "src/js/encounters.js",
+   "find": "leaves: blood || st === 'cornered' || apex,",
+   "replace": "leaves: false,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-calm-animals.js"
+    }
+   ]
+  },
+  {
+   "id": "calm-board-unchanged",
+   "area": "abilities",
+   "why": "a settled animal goes on as before: Calm changes the numbers, not the board",
+   "file": "src/js/encounters.js",
+   "find": "    a.pstate = 'graze'; a.aware = Math.min(a.aware || 0, 0.1); a.edgeTurns = 0;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-calm-animals.js"
+    }
+   ]
+  },
+  {
+   "id": "calm-coin-back",
+   "area": "abilities",
+   "why": "Calm is an even coin again",
+   "file": "src/js/encounters.js",
+   "find": "    if (!r.settles) {\n      this.feedback(r.why === 'starving'",
+   "replace": "    if (!r.settles || Math.random() < 0.5) {\n      this.feedback(r.why === 'starving'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-calm-animals.js"
+    }
+   ]
+  },
+  {
+   "id": "calm-in-fight",
+   "area": "abilities",
+   "why": "Calm is offered in a fight again",
+   "file": "src/js/abilityActions.js",
+   "find": "      if (!a || game.inCombat()) return { ok: false, why: 'Nothing here to calm.', hide: true };",
+   "replace": "      if (!a) return { ok: false, why: 'Nothing here to calm.', hide: true };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-calm-animals.js"
+    }
+   ]
+  },
+  {
+   "id": "calm-row-hidden",
+   "area": "abilities",
+   "why": "the hunt card no longer offers Calm, so a player in the play loop cannot reach it",
+   "file": "src/js/fieldChoices.js",
+   "find": "    if (cm) moves.push(cm);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-calm-animals.js"
+    }
+   ]
+  },
+  {
+   "id": "dive-boundary-preday",
+   "area": "abilities",
+   "why": "Dive Deep's precheck reads today, not the day the dive lands: at dayTicks 500 the 15-tick dive rolls into tomorrow, so today's stamp must not refuse it (sim-divedeep-fix-b; onceaday-scope-b C-500-flag).",
+   "file": "src/js/abilityActions.js",
+   "find": "      var dayKey = (postDay === null) ? s.day : postDay;\n",
+   "replace": "      var dayKey = s.day;\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-onceaday-scope-b.js"
+    }
+   ]
+  },
+  {
+   "id": "dive-precheck-no-stamp",
+   "area": "abilities",
+   "why": "Dive Deep's precheck stops reading the once-per-tile-per-day stamp: a dive already made for that day would be offered and paid for, then refused (onceaday-scope-b C-500-flag-tomorrow, C-100-flag).",
+   "file": "src/js/abilityActions.js",
+   "find": "      if (s.diveDayTiles && s.diveDayTiles[key]) return { ok: false, why: 'Already worked this water today.' };\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-onceaday-scope-b.js"
     }
    ]
   },
