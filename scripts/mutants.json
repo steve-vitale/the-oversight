@@ -44387,6 +44387,32 @@
      "cmd": "scripts/screen-truth-check.js --only k-tribute-crowded --height 844"
     }
    ]
+  },
+  {
+   "id": "garden-cast-time-free",
+   "area": "gardens",
+   "why": "A resident's garden cast takes the bearer's cast time from their day (gardenCastTime, the lead 2026-12-27: villagers and players are treated the same). Without it, a resident casts for no time at all.",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      if(npc)this.gardenCastTime(vid);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-cast-time.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-cast-held-still-works",
+   "area": "gardens",
+   "why": "The part a resident's casting took is given up: their standing ask is not worked in it (castHolds in resolveAssignments).",
+   "file": "src/js/game.js",
+   "find": "        if (this.castHolds && this.castHolds(vid)) continue; // the garden magic took this part (gardenCastTime); the ask stands\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-cast-time.js"
+    }
+   ]
   }
  ]
 }
