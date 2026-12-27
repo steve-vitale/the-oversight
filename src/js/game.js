@@ -4109,59 +4109,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
                 : `The skunk is in the box — and the box is in your hands. You fumble it open and it gets you full in the face. Your eyes are on fire, and the smell will follow you for days. Everything with a nose knows where you've been.`);
               try { this.audioEvent('animalSpray'); } catch (e) {}
             }
-            // TIMBER RATTLESNAKE (hunter break-it 2026-10-10): a box trap is
-            // a live cage, not a kill jar — the recipe's own L3 text warns
-            // "a rattlesnake in the box means the weave held and your luck
-            // did too — pin it before you reach in." The old code handed you
-            // a free dead snake: no handling risk, no pinning, the warning
-            // a lie. Opening the box is the bite moment, same class as the
-            // skunk's spray. L3 recipe readers pin it behind the head with
-            // the forked stick like the text says (small risk); the careless
-            // reach in and take fangs (damage + venom, same as the field
-            // bite in encounters.js). Either way the snake is killed and
-            // cleaned after — the carcass below is honest.
-            if (catchId === 'timber_rattlesnake') {
-              const careful = ((this.state.codex.recipes || {})['box_trap'] || {}).level >= 3;
-              const biteP = careful ? 0.15 : 0.6;
-              if (Math.random() < biteP) {
-                const vDmg = 8 + Math.floor(Math.random() * 7);
-                this.state.scholar.health = Math.max(0, (this.state.scholar.health || 100) - vDmg);
-                try { (this.state.scholar.poisons = this.state.scholar.poisons || []).push({ name: 'rattlesnake venom', day: this.state.scholar.day }); } catch (e) {}
-                this.say(careful
-                  ? `You pin it behind the head with the forked stick before you reach in — like the recipe says. It still twists a fang past the pin. (-${vDmg} HP, poisoned — rattlesnake venom. Find an antidote)`
-                  : `The box is ticking with dry sound — a rattlesnake, alive and coiled. You reach in anyway. It does not miss. (-${vDmg} HP, poisoned — rattlesnake venom. Find an antidote)`);
-                try { this.audioEvent('animalBite'); } catch (e) {}
-              } else {
-                this.say(careful
-                  ? 'You pin it behind the head with the forked stick, like the recipe says, and it never gets a strike in. The weave held — and so did you.'
-                  : 'The box is ticking with dry sound — a rattlesnake, alive and coiled. You freeze, then pin it with a stick by pure luck. It never gets a strike in. Pin it FIRST next time.');
-              }
-            }
-            // BOAR RETRIEVAL (balance 2026-10-10): the pit_trap L3 text warns
-            // "a boar in a pit is a butchering problem with teeth — spear it
-            // from above before you climb down." The old code handed the
-            // carcass over silently — the same lie class as the box-trap
-            // rattlesnake (fixed 2026-10-10). Retrieval is the beat now:
-            // L3 pit_trap readers spear from above first (10% goring, 5-10
-            // dmg); the careless climb down into the pit (35% goring, 12-20
-            // dmg). Either way the boar is killed and cleaned after — the
-            // carcass math below is untouched. Knowledge earns safety.
-            if (catchId === 'wild_boar' && trap.recipeId === 'pit_trap') {
-              const _careful = ((this.state.codex.recipes || {})['pit_trap'] || {}).level >= 3;
-              const _goreP = _careful ? 0.10 : 0.35;
-              if (Math.random() < _goreP) {
-                const _gDmg = _careful ? 5 + Math.floor(Math.random() * 6) : 12 + Math.floor(Math.random() * 9);
-                this.state.scholar.health = Math.max(0, (this.state.scholar.health || 100) - _gDmg);
-                this.say(_careful
-                  ? `The boar is down the pit, alive and furious. You spear it from above like the recipe says — but it surges up the stakes as the point goes in, and a tusk opens your leg on the way past. (-${_gDmg} HP) The recipe warned you. It still wasn't enough.`
-                  : `The boar is down the pit, alive and furious — and you climb down into the pit with it. That was the mistake the recipe warned about. It meets you halfway up with its head down. (-${_gDmg} HP) Spear it from ABOVE next time.`);
-                try { this.audioEvent('animalBite'); } catch (e) {}
-              } else {
-                this.say(_careful
-                  ? 'The boar paces the pit, snorting, tusks bright. You keep your feet on solid ground and work the spear down from above, like the recipe says. Clean. It never touches you.'
-                  : 'The boar paces the pit — and for once your luck holds. You scramble back out before it turns, shaking, and finish it from above with a spear. Do it that way FIRST next time.');
-              }
-            }
+            // STILL ALIVE (w5 2026-12-27, the lead's order; first built 2026-10-10
+            // for the rattlesnake and the boar as rolls): a box, a pit, a weir,
+            // a basket and a trotline hold their catch, they do not kill it. What
+            // it does to you is what it is, and how you came to it
+            // (fieldStores.js trapMeet). The carcass below is the same either way.
+            this.trapMeet(recipe, animal);
             // shyness rises with every catch — the locals are learning.
             _shyMap[recipe.id] = { level: Math.min(3, _shy.level + 1), day: this.state.scholar.day };
             // KNOWLEDGE (2026-11-14): Mending L3 (tool.decay_slow 0.5) —
@@ -7508,6 +7461,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (alone) { guard *= num(gb, 'alone', 1); causes.push('alone'); }
       if (tired) { guard *= num(gb, 'tired', 1); causes.push('tired'); }
       if (hurt) { guard *= num(gb, 'hurt', 1); causes.push('hurt'); }
+      if (hr.known) guard *= num(gb, 'known', 1); // they know the safe way to it (a trap's own craft, trapMeet)
       if (guard >= threat) return { dmg: 0, causes, defense: def, threat, guard };
       const lo = num(cfg, 'minDmg', 10), hi = num(cfg, 'maxDmg', 30);
       return { dmg: Math.round(lo + (hi - lo) * Math.min(1, (threat - guard) / threat)), causes, defense: def, threat, guard };

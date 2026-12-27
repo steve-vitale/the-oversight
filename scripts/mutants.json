@@ -46312,6 +46312,136 @@
      "cmd": "scripts/test-snare-theft.js"
     }
    ]
+  },
+  {
+   "id": "trap-alive-never-met",
+   "area": "prey",
+   "why": "a live catch hands itself over again; test-trap-alive.js must fail",
+   "file": "src/js/game.js",
+   "find": "            this.trapMeet(recipe, animal);\n",
+   "replace": "            \n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-alive.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-alive-craft-unread",
+   "area": "prey",
+   "why": "the recipe's safe way counts for nothing; test-trap-alive.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "gear, known, alone:",
+   "replace": "gear, known: false, alone:",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-alive.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-alive-known-no-guard",
+   "area": "prey",
+   "why": "knowing the safe way never helps; test-trap-alive.js must fail",
+   "file": "src/js/game.js",
+   "find": "if (hr.known) guard *= num(gb, 'known', 1);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-alive.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-alive-weapon-unread",
+   "area": "prey",
+   "why": "a weapon makes no difference at the trap; test-trap-alive.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "faced: animal.id, kcal: 1, gear,",
+   "replace": "faced: animal.id, kcal: 1, gear: 0,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-alive.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-alive-company-unread",
+   "area": "prey",
+   "why": "you are always alone at the trap; test-trap-alive.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "alone: !this.partyMembers().length",
+   "replace": "alone: true",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-alive.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-alive-hunger-unread",
+   "area": "prey",
+   "why": "a starving bearer is as quick as a fed one; test-trap-alive.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": " || (s.kcal || 0) < cfg.bearerHungryKcal",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-alive.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-alive-hurt-unread",
+   "area": "prey",
+   "why": "old wounds count for nothing at the trap; test-trap-alive.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "hurt: (s.health == null ? 100 : s.health) < cfg.hurtShare * this.maxHealth()",
+   "replace": "hurt: false",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-alive.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-alive-no-venom",
+   "area": "prey",
+   "why": "the snake bites without its venom; test-trap-alive.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "const venom = lost > 0 && animal.venom;",
+   "replace": "const venom = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-alive.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-alive-deadfall-too",
+   "area": "prey",
+   "why": "a deadfall holds its deer alive; test-trap-alive.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "const how = (recipe || {}).alive;\n      if (!how || !animal)",
+   "replace": "const how = (recipe || {}).alive || { safe: '', careless: '', next: '' };\n      if (!animal)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-alive.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-alive-coin",
+   "area": "prey",
+   "why": "the wound is a coin toss again; test-trap-alive.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "if (!w.dmg) {",
+   "replace": "if (!w.dmg || Math.random() < 0.5) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-alive.js"
+    }
+   ]
   }
  ]
 }

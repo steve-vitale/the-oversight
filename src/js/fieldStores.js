@@ -11,6 +11,7 @@
 //   - netNight(net, wildlife, ids, rare) -> [fish ids] a gill net holds this dawn, taken off that water: none until its nights come to one, then 1 to 3 by how thick the water is
 //   - lineWalker(ov, day) -> {id, name, bold, giving}: whose turn it is to walk that haven's line; lineRoute(ov) -> [{x, y, part}] the ground they cross and when
 //   - lineSeenBy(ov, x, y, part) -> 'walker' | 'fire' | null: who of theirs has this ground in sight; lineThief(x, y, walks) -> {ov, who} | null: whose hand is on a catch of yours there
+//   - trapMeet(recipe, animal) -> {dmg, causes, known, ...} | null: taking a catch that is still alive in your trap: its close defense against your guard, told and paid; null when the trap kills or the animal has no answer
 //   - trapTakes(recipe) -> animal ids this trap can hold: its own list, and what else fits it by recipes.json `takes` (one rule for your traps, the neighbours' and Haven's)
 //   - homeLineRows() -> [{t, tr, x, y}] every wire and pit Haven's own trappers have standing (trap rows with owner 'home', by: who set it)
 //   - homeLineTrip(vid, hx, hy, maxD) -> {tx, ty, dist, parts, fresh, kcal, per} | null: the trip this trapper would make to the line, and what they expect of it a part
@@ -25,6 +26,7 @@
 //   - same_nights_for_everyone: every trap, yours, a neighbour's or Haven's, closes when its nights come to one, no draw: a night adds the setter's chance (hunt.trap_catch base 0.4), less on ground that has learned it; it takes the kind there is most of, off that tile (code: trapNight, trapTaker; checkTraps, havenSnareDaily, homeLineNight)
 //   - haven_line_is_real: a resident trapper's food is what their own standing wires hold when they walk them: each animal is taken off that tile and teaches it shyness, no roll; a night adds the trapper's own chance and a wire closes when that comes to one (code: homeLineNight, homeLineWalk)
 //   - line_weighed_as_food_work: a trip to the line is wanted as much as its expected meat a part of the day is worth beside this person's usual food trip, by how much of its promise their walks have really found (else Haven's), and not at all when no food is wanted (code: homeLineTrip, homeLineWeight)
+//   - alive_in_the_trap: a box, pit, weir, basket or trotline (recipes.json alive) holds its catch alive; one that fights back wounds you only when its threat passes your guard, read as a hunt's wound is (game.js huntDutyWoundWhy): your hunting, weapon, company, tiredness and hurts, and whether you know that trap's safe way (recipe level 3); no draw (code: trapMeet, called by checkTraps)
 //   - theft_is_an_event: a catch stolen from your snare is said, where and whose tracks, and the food goes to the thief's pantry; who takes it is who walks past that ground, how hungry their haven is and who they are, no draw; one you take from theirs is seen by whoever is in sight of it at that part of the day (the place says so first), and then their trust and the shared ground's tension move (commons.js state, the same fields that stage raids) (code: checkTraps wrapper, fieldStoreDo 'rob')
 //   - if_you_dont_know_it_doesnt_show: another haven's snare is marked only once you have stood on its ground since it was set; yours always (code: snaresOnMap, travelTo wrapper)
 //   - one_store_per_keeper: the bearer's food is the pack and the stashes; a villager's own store (foodStore.js) is for villagers, so a successor's comes into the pack whole (kind, keeping, spoil day) and the Haven store closes; nothing kept is counted twice or lost (code: ownStoreToPack, mantleBecome wrapper)
@@ -68,6 +70,40 @@
       if (x === (hv.px ?? 4) && y === (hv.py ?? 4)) return false;
       if (this._villages().some(ov => ov.x === x && ov.y === y)) return false;
       return true;
+    },
+    // trapMeet(recipe, animal): the catch is alive and you are the one who
+    // opens the trap. The same causes as a hunter's wound at the kill
+    // (huntDutyWoundWhy, cornered), read off the bearer; the recipe's third
+    // level is the safe way to it. Never a draw (w5 2026-12-27, the lead's order).
+    trapMeet(recipe, animal) {
+      const how = (recipe || {}).alive;
+      if (!how || !animal) return null;
+      const s = this.state.scholar, cfg = (((this.data.characterGen || {}).workFood || {}).huntWound) || {};
+      const known = ((((this.state.codex || {}).recipes || {})[recipe.id] || {}).level || 0) >= 3;
+      const gear = Math.max(0, this.weaponBonus() || 0) / 100;
+      const temp = (((this.vpOf && this.vpOf(this.villagerId)) || {}).personality || {}).temperament || 'steady';
+      const w = this.huntDutyWoundWhy({
+        faced: animal.id, kcal: 1, gear, known, alone: !this.partyMembers().length,
+        tired: (s.energy == null ? 100 : s.energy) < cfg.tiredEnergy || (s.kcal || 0) < cfg.bearerHungryKcal,
+        hurt: (s.health == null ? 100 : s.health) < cfg.hurtShare * this.maxHealth(),
+      }, this.villagerCompetence(this.villagerId, 'hunt'), temp);
+      if (!(w.threat > 0)) return null;
+      const has = c => w.causes.includes(c), and = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1] : l[0];
+      const open = `The ${animal.name.toLowerCase()} is alive in the ${recipe.name.toLowerCase()}. ${known ? how.safe + ', like the recipe says' : how.careless}.`;
+      if (!w.dmg) {
+        // small teeth are not worth a line every dawn
+        if (w.threat >= 1) this.say(known ? open + ' It never touches you.' : `${open} You are quick enough, this time. ${how.next}`);
+        return Object.assign({ known }, w);
+      }
+      const you = [has('alone') && 'alone', !gear && 'unarmed', has('tired') && 'worn out', has('hurt') && 'already hurt'].filter(Boolean);
+      const why = (you.length ? ` You are ${and(you)}${has('rut') ? ', and it is in rut' : ''}.` : has('rut') ? ' It is in rut.' : '');
+      const lost = this.encHurt(w.dmg); // through addHealth: worn gear can turn it
+      const venom = lost > 0 && animal.venom;
+      if (venom) this.applyStatus('scholar', 'poison', { name: animal.venom, source: 'the ' + animal.name.toLowerCase() });
+      this.say(open + why + ' ' + (venom ? `It strikes: ${this.encDmg(lost)}, and the venom is in. (poisoned: ${animal.venom}. Find an antidote.)` : this.encCloseHitLine(w.defense || 'bite', this.encDmg(lost)))
+        + (known ? '' : ' ' + how.next));
+      this.audioEvent('animalBite');
+      return Object.assign({ known, lost }, w);
     },
     // trapTakes(recipe): the kinds this trap can hold. Its own list names
     // eastern woodland animals only, so in most regions no snare and no pit
