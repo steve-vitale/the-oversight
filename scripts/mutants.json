@@ -42437,6 +42437,149 @@
      "cmd": "scripts/godpath/test-cook-class-forms.js"
     }
    ]
+  },
+  {
+   "id": "pack-leftovers-vanish",
+   "why": "what is left in a pack is gone the next day",
+   "find": "        const over = this.packLeft(vid), old = over > 0 ? p : null;",
+   "replace": "        const over = 0, old = null;",
+   "area": "food",
+   "file": "src/js/game.js",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-leftovers.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-leftovers-doubled",
+   "why": "home with food in the pack, they eat a whole supper from the stores as well",
+   "find": "          dayWant -= fromPack;\n",
+   "replace": "",
+   "area": "food",
+   "file": "src/js/game.js",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-leftovers.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-leftovers-never-off",
+   "why": "food in a pack never goes off",
+   "find": "p && p.kcal > 0 && !this.isSpoiled({ spoilDay: p.goes }, 0) ? p.kcal : 0;",
+   "replace": "p && p.kcal > 0 ? p.kcal : 0;",
+   "area": "food",
+   "file": "src/js/game.js",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-leftovers.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-leftovers-whole-piece",
+   "why": "Someone home with leftovers is served only what they still want; the rest of a piece goes back to the stores.",
+   "find": "if (fromPack && pile.taken > dayWant) {",
+   "replace": "if (false) {",
+   "area": "food",
+   "file": "src/js/game.js",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-leftovers.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-leftovers-put-back-lost",
+   "why": "What is not eaten of a piece goes back to the stores.",
+   "find": "this.stockPantry(putBack, 'Meal leftovers', { spoilBy: this.drawSpoilBy(pile)",
+   "replace": "this.stockPantry(0, 'Meal leftovers', { spoilBy: this.drawSpoilBy(pile)",
+   "area": "food",
+   "file": "src/js/game.js",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-leftovers.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-keeps-less-than-the-stores",
+   "why": "What Haven's preserver kept good in the stores is as good in a pack.",
+   "find": "by === undefined ? by : by + (kept || 0)",
+   "replace": "by",
+   "area": "food",
+   "file": "src/js/game.js",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-leftovers.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-meal-not-charged",
+   "why": "A meal from a pack is what the pack gives up, no more.",
+   "find": "Math.min(p ? this.packLeft(vid) : pool, want); // the meal",
+   "replace": "Math.min(p ? p.kcal : pool, want); // the meal",
+   "area": "food",
+   "file": "src/js/game.js",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-leftovers.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-hook-supper-empty",
+   "why": "The pack counter never fills its supper field: the fault it replaced, which two 64s reported as zero.",
+   "find": "E.home.suppers++; E.home.kcal += x;",
+   "replace": "",
+   "area": "instruments",
+   "file": "scripts/pack-hook.js",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-hook.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-hook-supper-road",
+   "why": "The pack counter counts meals on the road as supper at Haven too.",
+   "find": "if (!inMeal && x > 0)",
+   "replace": "if (x > 0)",
+   "area": "instruments",
+   "file": "scripts/pack-hook.js",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-hook.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-hook-lost-all",
+   "why": "The pack counter calls food carried into the next pack thrown away.",
+   "find": "E.lost += had - good;",
+   "replace": "E.lost += had;",
+   "area": "instruments",
+   "file": "scripts/pack-hook.js",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-hook.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-hook-old-build-zero",
+   "why": "The pack counter reads zero suppers, not null, on a build where nobody can eat a pack at home.",
+   "find": "kcal: 0 }, home: null,",
+   "replace": "kcal: 0 }, home: { suppers: 0, kcal: 0 },",
+   "area": "instruments",
+   "file": "scripts/pack-hook.js",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-hook.js"
+    }
+   ]
   }
  ]
 }
