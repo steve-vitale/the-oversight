@@ -30692,7 +30692,7 @@
    "area": "conversation",
    "why": "nobody minds a moot called without them",
    "file": "src/js/betrayal.js",
-   "find": "    const blames = !e.sat && e.caller",
+   "find": "    const blames = !e.sat && !((c && c.wentOut) || []).includes(vid) && e.caller",
    "replace": "    const blames = false && e.caller",
    "checks": [
     {

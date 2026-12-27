@@ -2233,9 +2233,9 @@
       if (c.status !== 'open' || c.trial) continue;
       for (const vid of (c.accused || [])) {
         if (this.isPlayer(vid) || (c.told || {})[vid] || !roster.includes(vid) || !this.mootHome(vid)) continue;
-        const near = roster.filter(id => !this.isPlayer(id) && !c.accused.includes(id) && this.mootAttends(id));
-        if (!near.length) continue;
-        const by = near.reduce((a, b) => (this.pairAffinity(b, vid) > this.pairAffinity(a, vid) ? b : a)), seen = this.mootAttends(this.villagerId);
+        const here = roster.filter(id => !this.isPlayer(id) && !c.accused.includes(id) && this.mootAttends(id));
+        if (!here.length) continue;
+        const by = here.reduce((a, b) => (this.pairAffinity(b, vid) > this.pairAffinity(a, vid) ? b : a)), seen = this.mootAttends(this.villagerId);
         (c.told = c.told || {})[vid] = { at: this.caseClock(), by, seen, stays: this.caseStands(c, vid) };
         if (seen) this.say(`${this.capFirst(this.disp(by))} takes ${this.disp(vid)} aside. They hear that ${this.caseMatter(c)} is going to the fire, and that they're named.`);
         try { if (this.tele) this.tele('case_told', { vid, by, caseId: c.id, stays: c.told[vid].stays }); } catch (e) { console.warn('[moot] told tele', e); }
