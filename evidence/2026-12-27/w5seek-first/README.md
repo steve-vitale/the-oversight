@@ -140,3 +140,8 @@ in) and each w5seek plan's changes logged daily. No new panel.
 So in 3 traced NEW runs, 2 residents died on Producer trips that the same
 OLD runs did not make. The panel does not count deaths on trips; sizing that
 cost needs a death census over the 64 runs (not run).
+
+**In one line:** 2 of 3 traced NEW runs had a resident killed on a Producer
+trip. The lead accepted this as the designed risk ("It should be a fight. A
+hard one.", fieldFights.js header); a trip-death count goes into the lead's
+final measures for every policy.
