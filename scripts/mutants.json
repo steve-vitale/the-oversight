@@ -46702,6 +46702,19 @@
      "cmd": "scripts/test-onceaday-scope-b.js"
     }
    ]
+  },
+  {
+   "id": "bare-hands-big-game",
+   "area": "prey",
+   "why": "Bare hands cannot take a deer (calories 10000 and up): the practice-deeds hunt loop carries a spear for that, and its control kills no deer bare-handed.",
+   "file": "src/js/encounters.js",
+   "find": "      if ((animal.calories || 0) >= 10000) {",
+   "replace": "      if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-practice-deeds-20261012.js"
+    }
+   ]
   }
  ]
 }
