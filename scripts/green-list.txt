@@ -463,6 +463,7 @@ scripts/test-journal-depth-20261007.js
 scripts/test-journal-knowledge-20261007.js
 scripts/test-journal-pacing.js
 scripts/test-journey-deepening-fixes-20261011.js
+scripts/test-journey-deepening-r120-secret-response-20261108.js
 scripts/test-journey-endgame-failreach-20261011.js
 scripts/test-journey-establishment-fixes-20261011.js
 scripts/test-journey-establishment-tooling-20261011.js
@@ -626,7 +627,7 @@ scripts/test-sealed-barrier-20261011.js
 scripts/test-seen-crime-20261009.js
 scripts/test-self-gossip-first-person-20261012.js
 scripts/test-settings-audio-20261013.js
-scripts/test-sharcensus-20261014.js
+scripts/test-sharcensus-20261014.js slow  # 71s alone, 2026-12-27
 scripts/test-sharefood-wiring-20261011.js
 scripts/test-shows-break-20261010.js
 scripts/test-shows-breakit-r16-20261011.js
@@ -903,7 +904,6 @@ scripts/test-gift-steering-20261015.js quick
 scripts/test-cook-deed-20261015.js quick
 scripts/test-coalition-turns-20261015.js quick
 scripts/test-titan-piece-holds-20261015.js quick
-scripts/test-capable-greedy-20261015.js quick
 scripts/test-nomad-leave-20261015.js quick
 scripts/test-nomad-legs-20261015.js quick
 scripts/test-nomad-upkeep-20261015.js quick
@@ -1185,7 +1185,7 @@ scripts/test-thirdpace-b.js slow
 scripts/test-thirdsupply-b.js slow
 scripts/test-speak-it-back.js quick
 scripts/godpath/test-dry-shot.js quick
-scripts/godpath/test-earlier-save.js quick limit:600  # measured 138s on a busy machine, 2026-12-25
+scripts/godpath/test-earlier-save.js quick limit:600  # 52s on 2026-12-27, was 158s the same hour
 scripts/godpath/test-unsaved-note.js quick
 scripts/godpath/test-continue-enemy-turn.js quick
 scripts/godpath/test-ammo-stock.js quick
@@ -1205,6 +1205,7 @@ scripts/test-phone-fixes-browser.js slow
 scripts/test-policy-diplomacy.js quick
 scripts/test-playloop-bedtime-bank.js quick
 scripts/godpath/test-rival-returns.js quick
+scripts/godpath/test-calm-animals.js quick
 scripts/godpath/test-beam-death.js quick
 scripts/godpath/test-plots-let-go.js quick
 scripts/godpath/test-ember-anywhere.js quick
@@ -1266,7 +1267,7 @@ scripts/godpath/test-walk-in-words.js quick
 scripts/godpath/test-ambusher-comes-closer.js quick
 scripts/proof-drifter-20261010.js
 scripts/test-where-are-we-20261014.js
-scripts/test-capable-greedy-20261015.js slow
+scripts/test-capable-greedy-20261015.js slow  # 62 to 98s alone, 2026-12-27
 scripts/godpath/test-start-places.js quick
 scripts/test-signjudge.js quick
 scripts/godpath/test-visit-body.js quick
@@ -1287,7 +1288,7 @@ scripts/godpath/test-bot-people.js quick
 # minutes on a busy machine. Run them when the panel tool or its cache changes.
 scripts/godpath/test-occupation-panels.js slow
 scripts/godpath/test-measurement-cache-flags.js slow
-scripts/godpath/test-living-garden-deed-attainment.js quick limit:600  # measured 152s on a busy machine, 2026-12-25
+scripts/godpath/test-living-garden-deed-attainment.js quick limit:600  # 28s on 2026-12-27, eight villages for sixteen
 # Quick runs the short form, godpath/test-living-garden-deed-attainment.js.
 scripts/test-living-garden-16-loads.js slow
 scripts/test-risk-reasons.js quick
@@ -1366,6 +1367,9 @@ scripts/godpath/test-fight-tell-whom.js quick
 scripts/godpath/test-pack-leftovers.js quick
 scripts/godpath/test-pack-hook.js quick
 scripts/godpath/test-fight-faults.js quick
+scripts/godpath/test-spoil-speed.js quick
+scripts/test-git-head.js quick
+scripts/test-one-person-army-16-loads.js slow  # 66s alone, 2026-12-27; quick runs the short form
 scripts/godpath/test-w5seek-first.js quick
 scripts/godpath/test-panic-read.js quick
 scripts/godpath/test-talk-read.js quick
@@ -1375,3 +1379,10 @@ scripts/test-hunt-wound-causes.js quick
 scripts/godpath/test-chase-lands-whole.js quick
 scripts/godpath/test-cold-supper.js quick
 scripts/godpath/test-hunt-read.js quick
+scripts/godpath/test-purify-water.js quick
+scripts/godpath/test-herald-omens.js quick
+scripts/godpath/test-herald-small-party.js quick
+scripts/test-hunt-close-size.js quick
+scripts/godpath/test-seek-one-party.js quick
+scripts/test-onceaday-scope-b.js
+scripts/test-divedeep-fix-b.js

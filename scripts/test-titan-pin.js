@@ -50,6 +50,10 @@ async function fresh() {
   G.syncMonsterAlias && G.syncMonsterAlias();
   return { G, said, at };
 }
+// The Herald keeps its ground now ("it does not follow. It precedes.", w14
+// 2026-12-26), so A and F, which are about a titan that comes for you, make
+// it one that follows, as it was when they were written.
+const makeChaser = (G, id) => { Object.assign(G.data.monsters.find(d => d.id === id), { follows: true, behavior: '' }); };
 const free = (G, x, y) => { const d = G.genDetail(G.map.px, G.map.py); const c = d[y] && d[y][x]; return !!c && !G.cellProps(c).blocks; };
 function putTitan(G, id, mx, my) {
   G.worldMonsters().push({ id, tx: G.map.px, ty: G.map.py, wave: 4, mx, my, size: 3, hp: 700, maxHp: 700, stance: null, fearTurns: 0, veteran: false, variant: null, lostSight: 0, titan: true });
@@ -84,6 +88,7 @@ function playOut(G, maxPress) {
   // ---- A. the Herald coming at you, no muster ----
   {
     const { G } = await fresh();
+    makeChaser(G, 'herald');
     putTitan(G, 'herald', 3, 1);
     G.state.scholar.mx = 0; G.state.scholar.my = 2;
     ok('A: the muster is not ready (a lone bearer)', !G.titanMusterReady('herald'));
@@ -169,6 +174,7 @@ function playOut(G, maxPress) {
   {
     const { G } = await fresh();
     G.titanAlone = () => true; // a bled-out region: alone is allowed (Steve 2026-12-16)
+    makeChaser(G, 'herald');
     putTitan(G, 'herald', 2, 2);
     G.state.scholar.mx = 0; G.state.scholar.my = 2;
     G.playerMonster().stance = 'aggressive';
@@ -176,6 +182,15 @@ function playOut(G, maxPress) {
     ok('F: a titan whose gate is open (alone) is offered and cuts you off', r && r.fight.ok && r.go.kind === 'caught', JSON.stringify(r && { go: r.go, fight: r.fight }));
     const tl = G.standoffTryLeave();
     ok('F: and its fight starts', !tl.ok && G.inCombat(), JSON.stringify(tl));
+  }
+  {
+    const { G } = await fresh();
+    G.titanAlone = () => true;
+    putTitan(G, 'herald', 2, 2);
+    G.state.scholar.mx = 0; G.state.scholar.my = 2;
+    G.playerMonster().stance = 'aggressive';
+    const r = G.standoffRead(), tl = G.standoffTryLeave();
+    ok('F: the Herald as it is keeps its ground: the fight is offered, and leaving is open', r && r.fight.ok && r.go.kind !== 'caught' && tl.ok && !G.inCombat(), JSON.stringify(r && { go: r.go, tl }));
   }
   // ---- G. never a pin: a caught leave whose fight is refused anyway ----
   {

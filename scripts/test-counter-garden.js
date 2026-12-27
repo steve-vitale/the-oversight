@@ -83,6 +83,14 @@ function ok(name, cond, extra) {
   ok('the garden offers a new bed', !!make && make.ok, JSON.stringify(g0 && g0.choices));
   s.kcal = Math.max(s.kcal || 0, 1500);
   await quietLog(() => Game.gardenDo('make'));
+  // A seed packet is seed (bc4f48aa91, 2026-12-27) and some bearers start with
+  // one, so it is put away for the scene of somebody with none.
+  const packet = { id: 'seed_packet', itemId: 'seed_packet', name: 'Seed packet', units: 1 };
+  s.inventory = s.inventory.filter(i => (i.itemId || i.id) !== 'seed_packet');
+  s.inventory.push(packet);
+  const gp = Game.gardenChoices(), psow = gp.choices.find(c => c.id === 'sow');
+  ok('a seed packet in the pack is seed: sowing is open', gp.status.count === 1 && !!psow && psow.ok, JSON.stringify(gp.choices));
+  s.inventory.splice(s.inventory.indexOf(packet), 1);
   const g1 = Game.gardenChoices();
   const sow = g1.choices.find(c => c.id === 'sow');
   ok('a bed is made; sowing without seed stock is refused with its reason', g1.status.count === 1 && sow && !sow.ok && /seed/i.test(sow.reason), JSON.stringify(g1.choices));

@@ -141,7 +141,7 @@ function lateBearer(Game) {
   s.kcal = Math.max(s.kcal || 0, 2000);
 }
 
-// meetTitan(Game, mid, {i, allies, alone, known, late, kit}) -> monster
+// meetTitan(Game, mid, {i, allies, alone, party, known, late, kit}) -> monster
 // fighter or null. A titan or a campaign piece, met the way the game opens
 // it: with a muster of `allies` named blades from a prepared allied fire
 // (titans.js titanInjectAllies brings them), the campaign standing at that
@@ -182,7 +182,9 @@ function meetTitan(Game, mid, o) {
     for (const v of (Game.state.otherVillages || [])) { for (const r of (v.roster || [])) if (r) r.alive = false; v.population = 0; }
     if (!Game.titanAlone()) throw new Error('fight-fixture: the region is not bled out (titanAlone false)');
   }
-  const mf = K.fight(Game, mid, { px: 2, py: 4, mx: 6, my: 4, hp: o.hp });
+  // party: n of your own people come with you, and nobody else does.
+  if (o.party) { s.mx = 2; s.my = 4; partyHere(Game, o.party, 2, 4, new Set(['2,4'])); }
+  const mf = K.fight(Game, mid, { px: 2, py: 4, mx: 6, my: 4, hp: o.hp, party: !!o.party });
   if (!Game.tbfight || Game.tbfight.over) return null;
   return mf;
 }
