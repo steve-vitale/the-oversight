@@ -57,6 +57,12 @@
     // A stranger is a person: what shows is how they carry themselves.
     if (f.bearing && !f.stunned && !t) return f.seesYou ? `${many ? cap(f.name) + ' watches' : 'They watch'} you, ${f.bearing}.` : `${many ? cap(f.name) + ' has' : 'They have'} lost sight of you.`;
     const who = many ? cap(f.name) : 'It';
+    // A person with no bearing to read (one of your own turned on you): they,
+    // not it, and only what can be seen of them (w15's list, w11 2026-12-26).
+    if (f.person && !t) {
+      if (f.stunned) return `${many ? cap(f.name) + ' reels' : 'They reel'}, stunned.`;
+      return f.seesYou ? `${many ? cap(f.name) + ' watches' : 'They watch'} you.` : `${many ? cap(f.name) + ' has' : 'They have'} lost sight of you.`;
+    }
     const nm = String((t && t.name) || '').replace(/^(the|its) /i, '');
     if (f.stunned) return `${who} reels, stunned.`;
     if (f.untouchable) return `${who} stands behind the others, out of reach of a blow: break them first.`;
@@ -244,7 +250,7 @@
     const lines = newLines(g, sc.foes.filter(f2 => f2.name));
     // The signature's pinned signs (its ratings, a trial's charge) lead the
     // message line.
-    const signs = (ar && ar.gate ? [ar.gate] : []).concat((sc.bleeding || []).slice(0, 2).map(b => b.text), sc.signs || []);
+    const signs = (ar && ar.gate ? [ar.gate] : []).concat((sc.bleeding || []).slice(0, 2).map(b => b.text), sc.knelt || [], sc.signs || []);
     const blocked = Object.values(v.blocked || {});
     // A short phone (736) keeps three up front, a tall one four; when long
     // promises would push the list past one screen, one fewer up front (the

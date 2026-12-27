@@ -39,6 +39,10 @@ If only the last fails: "no harm shown, main claim not shown", and the lead deci
 - Neither win count fell clearly: Finales slain in 55 and then 58 runs, the Network in 5 and then 7.
 - Both harm terms hold. The third does not: stalls fell by about two fifths in all, but not
   evenly enough over the runs to call it shown. By the terms the lead decides.
+- **Decided by the lead (an agent decision, 2026-12-27): it merges on "no harm shown". That
+  fights stall less is not shown, and no later note should say it was.**
+- `scripts/lib/stood-alone.js` counts the bearer standing alone in either arm, whatever took the
+  others, for the next measure.
 - **Left alone:** in 7 of 3,710 fights people went back and the bearer then stood alone for 2 to 63
   rounds; in 2 of them (719615, 719639) the bearer died. The recorder counts only fights in
   which somebody went back, so "before" is 0 by how it is counted, not because nobody

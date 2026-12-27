@@ -170,6 +170,7 @@ const ASSETS = [
   "./src/js/heldPlaces.js?v=d8eaf1dea-20261219-112428",
   "./src/js/raidSources.js?v=d8eaf1dea-20261219-112428",
   "./src/js/rivals.js?v=d8eaf1dea-20261219-112428",
+  "./src/js/tributeWeek.js?v=d8eaf1dea-20261219-112428",
   "./src/js/systemFeed.js?v=d8eaf1dea-20261219-112428",
   "./src/js/playloop-roads.js?v=d8eaf1dea-20261219-112428",
   "./src/js/intuitions.js?v=d8eaf1dea-20261219-112428",

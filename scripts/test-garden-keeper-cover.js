@@ -110,12 +110,17 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   const give = async id => {
     const bd = fresh(); G.gardenPlant(bd, plant.id, today(), id); for (let k = 1; k < 800; k++) { bd.plantedDay = today() - k; if (G.gardenGrowthNeed(bd) <= 0) break; } bd.lastTend = today();
     const want = Math.round(G.plotYieldKcal(bd));
-    const p0 = G.pantryKcal();
+    const p0 = G.pantryKcal(); v.seedStore = {};
     await quietLog(() => G.resolveOneAssignment(id, { task: 'garden' }));
-    return { got: G.pantryKcal() - p0, want, picked: bd.lastHarvest === today() };
+    // Seed saving (w5 2026-12-27, the lead's decision): someone who worked
+    // with plants holds 2 units back as dry seed, out of the food. What the
+    // bed gave is the food and that seed.
+    const seed = v.seedStore[plant.id] || 0, food = G.pantryKcal() - p0;
+    return { got: food + seed * plant.caloriesPerUnit, food, seed, want, picked: bd.lastHarvest === today() };
   };
   const farmer = await give(c), clerk = await give(d);
   const P = R.practices;
+  ok('only the farmer holds seed back, and it comes out of the food', farmer.seed === 2 && clerk.seed === 0 && farmer.food < farmer.want && Math.abs(clerk.food - clerk.want) <= 2, JSON.stringify({ farmer, clerk }));
   ok('a farmer brings in the lean-season harvest of a bed they sowed, spaced and seeded', farmer.picked && Math.abs(farmer.got - farmer.want) <= 2 && G.gardenPractices(c).spacing && G.gardenPractices(c).seed, JSON.stringify({ farmer, tr, prac: G.gardenPractices(c) }));
   ok('a hand with no green past brings in the plain yield from the same crop', clerk.picked && Math.abs(clerk.got - clerk.want) <= 2 && Math.abs(farmer.got / clerk.got - P.spacing * P.seed) < 0.02, JSON.stringify({ clerk, farmer, ratio: farmer.got / clerk.got }));
   s.day = day0;

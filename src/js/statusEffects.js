@@ -453,7 +453,7 @@
           n = (fx.damage || 0) + (fx.damagePerStack || 0) * stacks;
           if (n > 0 && isObj && target.alive && target.key && this.tbDamage && this.tbfight && !this.tbfight.over) {
             // Through tbDamage: worn avoidance, armor, kills and the bus all apply.
-            this.tbDamage(target.key, n, ix.name || ix.id, (opts && opts.by) || null, { quiet: true, undodgeable: true });
+            this.tbDamage(target.key, n, ix.name || ix.id, (opts && opts.by) || null, { quiet: true, undodgeable: true, indirect: true });
           }
           fired++;
           try { if (this.tele) this.tele('statusInteraction', { id: ix.id, on: effectId }); } catch (e) { console.warn('[status] interaction tele', e); }
@@ -610,19 +610,21 @@
                 // invariant as tbDamage/addHealth.
                 // The same fall as any blow's (game.js tbWouldFall, then
                 // tbPersonFalls): their refusals are asked, then last rites.
+                // The wound speaks before the fall: "is losing blood" came after
+                // "falls" and the grave (w15's list, w11 2026-12-26).
+                self.say(self.seFill(def.tickText || '{name} {verb} hurting. (-{n} HP)', target, { n: n }));
                 if (target.hp <= 0 && target.alive && !self.tbWouldFall(target)) {
                   // KILLER NAMED (Lead 2026-12-18): a bleed that finishes
                   // someone was put there by st.by, the fighter who applied it.
                   var byPerson = null;
                   try { byPerson = (st.by && self.tbPersonOf) ? self.tbPersonOf(st.by, null) : null; } catch (eB) { console.warn('[status] tick killer', eB); }
                   if (!self.tbPersonFalls(target, { byPerson: byPerson })) target.alive = false;
-                  if (target.kind === 'hostile' && target.villagerId && !target.alienPid) self.tbHostileFalls(target, byPerson);
+                  if ((target.kind === 'hostile' || target.kind === 'kneeling') && target.villagerId && !target.alienPid) self.tbHostileFalls(target, byPerson);
                   // TRIGGER BUS: a status tick dropped them — credit whoever applied it.
                   try { if (st.by && self.trig) self.trig('onKill', { actor: st.by, target: target, amount: n, label: st.id, statusId: st.id }); }
                   catch (e4) { console.warn('[status] tick onKill', e4); }
                   try { if (self.inCombat && self.inCombat()) self.tbEndCheck(); } catch (e3) {}
                 }
-                self.say(self.seFill(def.tickText || '{name} {verb} hurting. (-{n} HP)', target, { n: n }));
               }
             }
           } catch (e) {}

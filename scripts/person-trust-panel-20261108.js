@@ -7,7 +7,7 @@ const REPO = path.join(__dirname, '..');
 const { loadGame, setupGame, runDays } = require(path.join(REPO, 'scripts', 'sim-harness'));
 
 (async () => {
-  const seed = 84101;
+  const seed = 84102;
   const days = 30;
   const { Game } = await loadGame({ seed, mode: 'herald', fullTelemetry: false });
   await setupGame(Game);

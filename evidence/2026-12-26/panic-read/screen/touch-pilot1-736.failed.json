@@ -1,0 +1,159 @@
+{
+ "height": 736,
+ "seed": 4242,
+ "prep": {
+  "vid": "gen_d06negt",
+  "temper": "prickly",
+  "pos": [
+   4,
+   5
+  ],
+  "home": false,
+  "inPlace": false,
+  "hostile": {
+   "key": "h_gen_d06negt",
+   "hp": 35,
+   "maxHp": 100
+  }
+ },
+ "failure": "locator.boundingBox: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-pl-fc=\"end:hold\"]').first()\u001b[22m\n\n    at tap (D:\\owtmp\\w13\\how\\evidence\\2026-12-26\\panic-read\\screen\\touch-r1.js:53:24)\n    at run (D:\\owtmp\\w13\\how\\evidence\\2026-12-26\\panic-read\\screen\\touch-r1.js:121:11)\n    at async D:\\owtmp\\w13\\how\\evidence\\2026-12-26\\panic-read\\screen\\touch-r1.js:159:17",
+ "errors": [],
+ "taps": [
+  "button[data-load=\"scattering-save-v1-gen_3uowwtn-1798341344627\"]",
+  "[data-sheetbtn]",
+  "[data-pl=\"setout\"]"
+ ],
+ "said": [],
+ "trace": [
+  {
+   "label": "prepared card",
+   "viewport": [
+    390,
+    736
+   ],
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "inPlace": false,
+   "line": null,
+   "chips": [],
+   "bars": 0,
+   "message": [],
+   "controls": [],
+   "fight": {
+    "over": false,
+    "round": 1
+   },
+   "hostile": {
+    "hp": 35,
+    "maxHp": 100,
+    "yielded": false,
+    "froze": false,
+    "fled": false,
+    "enraged": false,
+    "bearing": "close to giving up",
+    "dist": 1
+   },
+   "player": {
+    "health": 89,
+    "fled": false
+   },
+   "touches": [
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 521,
+     "control": "{\"load\":\"scattering-save-v1-gen_3uowwtn-1798341344627\"}"
+    },
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 413,
+     "control": "{\"sheetbtn\":\"0\"}"
+    },
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 637,
+     "control": "{\"pl\":\"setout\"}"
+    }
+   ]
+  },
+  {
+   "label": "failure",
+   "viewport": [
+    390,
+    736
+   ],
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "inPlace": false,
+   "line": null,
+   "chips": [],
+   "bars": 0,
+   "message": [],
+   "controls": [],
+   "fight": {
+    "over": false,
+    "round": 1
+   },
+   "hostile": {
+    "hp": 35,
+    "maxHp": 100,
+    "yielded": false,
+    "froze": false,
+    "fled": false,
+    "enraged": false,
+    "bearing": "close to giving up",
+    "dist": 1
+   },
+   "player": {
+    "health": 89,
+    "fled": false
+   },
+   "touches": [
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 521,
+     "control": "{\"load\":\"scattering-save-v1-gen_3uowwtn-1798341344627\"}"
+    },
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 413,
+     "control": "{\"sheetbtn\":\"0\"}"
+    },
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 637,
+     "control": "{\"pl\":\"setout\"}"
+    }
+   ]
+  }
+ ],
+ "served": {
+  "/src/js/party.js": "ad2e1055467d7e2ac02f7ee7ab7155eea48b5540a6de316c6e531070ac54a8c7",
+  "/src/js/fightChoices.js": "d32fa01554554254ff8c07adc46672265712646421ec4ea258d69ceca2d977e5",
+  "/src/js/playloop-fight.js": "df2ecbb432ed03d8ab1bf38ec1b11be5b29c8903f819a620a17ac13dbc6d43e0"
+ },
+ "disk": {
+  "/src/js/party.js": "ad2e1055467d7e2ac02f7ee7ab7155eea48b5540a6de316c6e531070ac54a8c7",
+  "/src/js/fightChoices.js": "d32fa01554554254ff8c07adc46672265712646421ec4ea258d69ceca2d977e5",
+  "/src/js/playloop-fight.js": "df2ecbb432ed03d8ab1bf38ec1b11be5b29c8903f819a620a17ac13dbc6d43e0"
+ },
+ "servedMatchesDisk": true,
+ "allTouchesTrusted": true
+}
