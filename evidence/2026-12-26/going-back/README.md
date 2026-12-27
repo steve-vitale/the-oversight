@@ -34,14 +34,16 @@ If only the last fails: "no harm shown, main claim not shown", and the lead deci
 | Bearers dead in a fight | 47 | 40 | -0.11 [-0.45, +0.27] |
 | Helpers down in fights | 854 | 711 | -2.2 [-6.0, +1.4] |
 | People who went back | 0 | 1,562 | of them 1,342 too hurt to go in |
-| Fights in which the bearer was left alone | 0 | 7 | +0.11 [+0.03, +0.20] |
-| ...and died | 0 | 2 | +0.03 [0.00, +0.08] |
+| Fights in which people went back and the bearer then stood alone | cannot be counted | 7 | 2 of them with the bearer dead |
 
 - Neither win count fell clearly: Finales slain in 55 and then 58 runs, the Network in 5 and then 7.
 - Both harm terms hold. The third does not: stalls fell by about two fifths in all, but not
   evenly enough over the runs to call it shown. By the terms the lead decides.
-- **The one thing clearly up besides going back itself is being left alone:** 7 of 3,710 fights,
-  in 2 of which the bearer died. Printed beside and deciding nothing, but told here.
+- **Left alone:** in 7 of 3,710 fights people went back and the bearer then stood alone for 2 to 63
+  rounds; in 2 of them (719615, 719639) the bearer died. The recorder counts only fights in
+  which somebody went back, so "before" is 0 by how it is counted, not because nobody
+  stood alone there. It says how often this happens, not that it is more than it was. Bearers dead in all
+  fights are 47 and 40.
 - One change to the reader before the result was read: a run with no titan fight writes no titan
   count file (5 before, 2 after; all had finished), and now counts as none. Only the
   titan table uses it.
