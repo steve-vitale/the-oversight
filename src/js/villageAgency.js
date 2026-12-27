@@ -1581,7 +1581,10 @@
         } catch (e) { console.warn('[villageAgency] overrun scatter', e && e.message); }
         return 'overrun';
       }
-      // fight: blood. Muster like the conquest raid; pay like it too.
+      // fight: blood. Muster like the conquest raid; pay like it too. With
+      // you at Haven it is fought on the board (raidFight.js); away, the line
+      // fights it without you.
+      if (this.raidOnBoard && this.raidOnBoard()) return this.startRaidFight(pr, v);
       var muster = [];
       try { muster = this._musterAway ? this._musterAway(4, 'defense') : []; } catch (e) {}
       if (muster.length < 2) {
@@ -1595,6 +1598,12 @@
       // the line beside them. Who falls, who runs and who is hurt is what
       // the fights did. Their people are people: hale and armed like a
       // villager (migration.json raids.raider).
+      var foes = this._raidFoes(pr, v);
+      return this._raidSettle(pr, v, foes, this._raidLineFight(v, foes, muster));
+    },
+
+    // _raidFoes: who came, champion first, by name and roster id.
+    _raidFoes(pr, v) {
       var foes = [{ name: pr.champion, temperament: 'bold' }].concat((pr.party || []).filter(function (p) { return firstOf(p.name) !== firstOf(pr.champion); }));
       if (foes.length < pr.raiders.length + 1) foes = [{ name: pr.champion, temperament: 'bold' }].concat(pr.raiders.map(function (n) { return { name: n }; }));
       // WHO THEY ARE BY NAME (rivals.js, raid deaths carry their killer):
@@ -1607,9 +1616,16 @@
           if (fp) foes[fx] = Object.assign({}, foes[fx], { id: fp.id, temperament: foes[fx].temperament || fp.temperament });
         }
       } catch (e) { console.warn('[villageAgency] raid foe ids', e && e.message); }
+      return foes;
+    },
+
+    // _raidLineFight: each of Haven's line against one of theirs, one at a
+    // time. A foe already met (foe.hp, from the board) fights with what is left.
+    _raidLineFight(v, foes, muster) {
       var RD = ((((this.data.migration || {}).raids) || {}).raider) || {};
       var dead = [], wounded = [], fled = [], theirDead = 0, theirFled = 0, standing = foes.length;
       var fallenFoes = [];
+      var most = RD.hpMax || 90;
       var hpBefore = {};
       var hh = (this.state.village || {}).health || {};
       for (var hi = 0; hi < muster.length; hi++) hpBefore[muster[hi]] = hh[muster[hi]] == null ? 100 : hh[muster[hi]];
@@ -1621,7 +1637,7 @@
         var mdef = { id: 'raider_human', name: foe.name || 'a raider', hp: [RD.hpMin || 70, RD.hpMax || 90], speed: RD.speed || 3, wave: 1, armor: 0, behavior: 'territorial', aggression: 'hungry', size: 1,
           attack: { name: 'spear', damage: [(RD.dmgMin || 6) + bold * 2, (RD.dmgMax || 12) + bold * 2], pattern: { type: 'melee' }, telegraph: 'They square up, spear low.' } };
         mdef.attacks = [mdef.attack];
-        var hm = { id: 'raider_human', hp: RD.hpMax || 90, maxHp: RD.hpMax || 90, tx: 0, ty: 0, human: true };
+        var hm = { id: 'raider_human', hp: foe.hp || most, maxHp: most, tx: 0, ty: 0, human: true };
         var allies = line.filter(function (x) { return x !== vid; }).slice(0, 1);
         var rec = null;
         try { rec = this.fieldFight(vid, mdef, hm, { allies: allies.length, allyVids: allies, cornered: true }); } catch (e) { console.warn('[villageAgency] raid fight', e && e.message); }
@@ -1640,6 +1656,16 @@
         var hnow = hh[w0] == null ? 100 : hh[w0];
         if (hnow < hpBefore[w0]) wounded.push(w0);
       }
+      return { dead: dead, wounded: wounded, fled: fled, theirDead: theirDead, theirFled: theirFled, fallenFoes: fallenFoes, standing: standing, left: line.length };
+    },
+
+    // _raidSettle: what a raid fought out leaves, whoever fought it: their dead
+    // off their roster, the feeling at both fires, and the stores if the line broke.
+    // t: _raidLineFight's tally, or the board's (raidFight.js).
+    _raidSettle(pr, v, foes, t) {
+      var nm = (v && v.name) || 'nowhere';
+      var op = function (d) { try { if (this._nudgeOpinion) this._nudgeOpinion(pr.villageId, d); } catch (e) { console.warn('[villageAgency] raid opinion', e && e.message); } }.bind(this);
+      var dead = t.dead, wounded = t.wounded, fled = t.fled, theirDead = t.theirDead, theirFled = t.theirFled, fallenFoes = t.fallenFoes;
       if (v) {
         v.population = Math.max(0, (v.population || 0) - theirDead);
         try {
@@ -1655,7 +1681,7 @@
       }
       op(-25);
       var costLine = (dead.length ? dead.length + ' dead' : 'no dead') + (wounded.length ? ', ' + wounded.length + ' hurt' : ', none hurt') + (fled.length ? ', ' + fled.length + ' fell back' : '');
-      if (standing > line.length) {
+      if (t.standing > t.left) {
         // They outlast the line: the fight was lost.
         var taken2 = 0;
         try { taken2 = this._removePantryKcal ? (this._removePantryKcal(pr.demand || 2000) || 0) : 0; } catch (e) { console.warn('[villageAgency] raid lost pay', e && e.message); }
@@ -1665,7 +1691,10 @@
         try { if (this.ledgerAdd) this.ledgerAdd('villageAgency', 'raid-lost:' + pr.villageId); } catch (e) { console.warn('[villageAgency] raid ledger', e && e.message); }
         return 'lost';
       }
-      this.say(`⚔️ You drive them off. The cost, said plainly: ${costLine}. ${theirDead} of theirs don't get up${theirFled ? ', ' + theirFled + ' ran' : ''}. ${pr.champion} carries the hate back to ${nm} personally. (Opinion -25.)`);
+      // Their champion may be one of those who did not get up.
+      var champ = foes.find(function (x) { return firstOf(x.name) === firstOf(pr.champion); });
+      var bearer = champ && champ.id && fallenFoes.indexOf(champ.id) >= 0 ? (theirDead < foes.length ? 'Whoever got away carries the hate back to ' + nm + '.' : 'Nobody is left to carry it back to ' + nm + '. They will count who is missing.') : pr.champion + ' carries the hate back to ' + nm + ' personally.';
+      this.say(`⚔️ You drive them off. The cost, said plainly: ${costLine}. ${theirDead} of theirs don't get up${theirFled ? ', ' + theirFled + ' ran' : ''}${t.theirKnelt ? ', ' + t.theirKnelt + ' gave up and ' + (t.theirKnelt === 1 ? 'was' : 'were') + ' let go' : ''}. ${bearer} (Opinion -25.)`);
       try { if (this.journalNote) this.journalNote('village', 'raid', `Drove off ${nm}'s raid: ${costLine}; ${theirDead} of theirs dead.`); } catch (e) {}
       try { if (this.ledgerAdd) this.ledgerAdd('villageAgency', 'raid-fought:' + pr.villageId); } catch (e) {}
       return 'fought';

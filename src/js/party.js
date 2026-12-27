@@ -1289,7 +1289,7 @@
     // tbBroken: have they had enough? The share of themselves they have lost,
     // plus what they saw, against their nerve.
     tbBroken(h) {
-      const f = this.tbfight, temp = this.npcTemper ? this.npcTemper(h.villagerId) : 'steady', lead = this.tbLeader(f);
+      const f = this.tbfight, temp = h.temper || (this.npcTemper ? this.npcTemper(h.villagerId) : 'steady'), lead = this.tbLeader(f);
       let sum = 1 - Math.max(0, h.hp) / (h.maxHp || 1);
       for (const [key, how] of Object.entries(this.tbSeen(h))) {
         const o = f.fighters.find(x => x.key === key);
@@ -1361,7 +1361,7 @@
       t.kind = 'hostile';
       let ok = false;
       try { ok = this.tbPlayerStrike(key); } finally { if (t.alive && !f.over) t.kind = 'kneeling'; }
-      if (ok !== false && this.recordCrime) this.recordCrime('attack', { victim: t.villagerId, witnessed: seen });
+      if (ok !== false && this.recordCrime && !t.raider) this.recordCrime('attack', { victim: t.villagerId, witnessed: seen });
       return ok;
     },
 
@@ -1376,7 +1376,7 @@
       const foe = this.tbWhomTheyGoFor(h);
       if (!foe) return;
       const hpFrac = h.hp / h.maxHp;
-      const temp = this.npcTemper ? this.npcTemper(h.villagerId) : 'steady';
+      const temp = h.temper || (this.npcTemper ? this.npcTemper(h.villagerId) : 'steady');
       const bold = temp === 'bold', cautious = temp === 'cautious';
 
       // BEG: first time they're really hurt, the person comes out.
@@ -1419,8 +1419,8 @@
         h.fled = true;
         this.say(`🔪 ${h.name} breaks and runs — sobbing, stumbling, gone into the trees.`);
         const v = this.state.village;
-        v.fledBetrayers = v.fledBetrayers || [];
-        v.fledBetrayers.push({ vid: h.villagerId, day: this.state.scholar.day });
+        // A raider who runs goes home; they are nobody Haven has lost.
+        if (!h.raider) (v.fledBetrayers = v.fledBetrayers || []).push({ vid: h.villagerId, day: this.state.scholar.day });
         if (this.tbEndCheck()) return;
         return;
       }
@@ -1449,7 +1449,7 @@
       const d2 = Math.max(Math.abs(foe.mx - h.mx), Math.abs(foe.my - h.my));
       if (d2 <= 1) {
         const wb = Math.round((h.wbonus || 0) / 2);
-        const dmg = (S_combat.roll ? S_combat.roll([6, 12]) : 8) + wb;
+        const dmg = (S_combat.roll ? S_combat.roll(h.dmg || [6, 12]) : 8) + wb;
         // Not cool verbs. Desperate ones.
         // NOTE on keying: templates are NAME-FREE ({n}/{t} placeholders) so
         // the fight-scoped pickFresh cycle ('humanRetaliate' on tbfight._fresh)
@@ -2013,10 +2013,11 @@
   const origTbEndCheck = Game.tbEndCheck;
   Game.tbEndCheck = function () {
     const f = this.tbfight;
-    if (f && !f.over && (f.betrayal || f.fighters.some(x => x.knelt && x.alive))) {
+    if (f && !f.over && (f.betrayal || f.raid || f.fighters.some(x => x.knelt && x.alive))) {
       const p = this.tbFighter('p');
       const hostilesAlive = f.fighters.some(x => (x.kind === 'hostile' || (x.kind === 'monster' && !f.betrayal)) && x.alive && !x.fled && !x.knelt);
-      if (!hostilesAlive) {
+      if (!hostilesAlive && f.raid && p && p.alive) { this.tbEnd('raid_won'); return true; }
+      if (!hostilesAlive && !f.raid) {
         // Betrayer dead or fled. Resolve as a win (you survived) or routed.
         // Nobody is left in it. Any who gave up are alive and here to be answered for.
         const betrayer = f.fighters.find(x => x.kind === 'hostile');
@@ -2057,6 +2058,28 @@
     // These endings bypass core tbEnd. Persist real HP before any roster
     // removal/succession, including fled allies and direct HP-changing verbs.
     if (f && !f.over) for (const person of f.fighters || []) this.tbSyncHumanHealth(person);
+    // A RAID (raidFight.js): the band is dead, gone or on its knees; or the
+    // bearer is out of it, and Haven's line finishes it with whoever is left.
+    if (f && f.raid && !f.over) {
+      if (result !== 'fled' && result !== 'lost') {
+        // However it stopped, whoever is still up has gone home.
+        for (const x of f.fighters) if (x.raider && x.alive && !x.knelt) x.fled = true;
+        f.over = true; f.result = result;
+        try { this.noteWhoStood(f); } catch (e) { console.warn('[raidFight] who stood', e); }
+        if (this.clearTelegraph) this.clearTelegraph();
+        const p = this.tbFighter('p');
+        if (p) this.state.scholar.health = Math.max(0, p.hp);
+        for (const v of f.fighters) if (v.kind === 'villager' && v.alive && !v.fled) this.tbVillagerSyncPos(v);
+        this.tele('combat_end', { result, php: p ? Math.round(p.hp || 0) : null });
+        this.audioEvent('victory');
+        this.raidFightDone(f);
+        this.tbfight = null;
+        try { this.checkPromises('fight'); } catch (e) { console.warn('[raidFight] promises', e); }
+        return;
+      }
+      this.raidFightHandOver(f, result);
+      for (const x of f.fighters) if (x.raider && x.alive) x.fled = true;
+    }
     // FLEE TRUTH (brawler loop 2026-10-08): carry who-fled into the aftermath
     // before the fight object is cleared.
     if (wasBetrayalFight && result === 'fled' && this._lastBetrayal) {
@@ -2223,10 +2246,11 @@
     // monster fiction. Swap it for the person-fight line; the aftermath below
     // tells the real story.
     let r;
-    if (wasBetrayalFight && result === 'fled') {
-      const _say = this.say;
+    if ((wasBetrayalFight || (f && f.raid)) && result === 'fled') {
+      const _say = this.say, raid = !wasBetrayalFight;
       this.say = function (s) {
         if (String(s) === 'You escape. The thicket keeps its secrets.') {
+          if (raid) return; // said already, where they ran
           return _say.call(this, 'You run. The fight — and the person you started it with — is behind you.');
         }
         return _say.call(this, s);
@@ -2265,7 +2289,7 @@
   const origTbDamage = Game.tbDamage;
   Game.tbDamage = function (targetKey, dmg, sourceLabel, sourceKey, opts) {
     const t = this.tbFighter(targetKey);
-    const wasHostile = !!(t && t.kind === 'hostile' && t.alive);
+    const wasHostile = !!(t && t.kind === 'hostile' && t.alive && !t.raider);
     const r = origTbDamage.call(this, targetKey, dmg, sourceLabel, sourceKey, opts);
     try {
       if (wasHostile && t && !t.alive && !t._fallsHandled) {

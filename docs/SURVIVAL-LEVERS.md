@@ -3029,3 +3029,17 @@ check rerun is in evidence/2026-12-25/who-comes-2-results.
 
 No number moved. Every one of them was told it would happen; leaving before dawn is still safe. Neither
 bot is sent away in the runs we have, so no run measures it.
+
+## A raid you answer with a fight is fought on the board (w15, 2026-12-26) [needs-eyes]
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| Who fights a raid when the bearer is at Haven | villageAgency.js answerRaidDefense, raidFight.js | up to 4 of Haven's people, each against one of theirs, one after another; the bearer takes no part | the bearer, whoever travels with them and the same up to 4, on the board against the whole band at once |
+| Who fights when the bearer is away | the same | the line, without the bearer | unchanged |
+| A raider's health, blow and pace | migration.json raids.raider | 90, 6-12 (bold 8-14), 3 | unchanged, now read on the board too |
+| When a raider stops | party.js tbBroken | the line fight's own flight rule | on the board, the rule for anybody who comes at you: own wounds and what they see, their leader's fall most |
+| Running from it | raidFight.js raidFightHandOver | could not be done | Haven's line finishes it with whoever is left, wounds kept |
+
+No number moved. What the settlement costs (stores if the line breaks, their dead, the feeling between the two
+fires) is one function for both ways. The bearer can now be hurt or killed in a raid they chose to fight.
+The paired runs are in evidence/2026-12-26/raid-board/README.md.
