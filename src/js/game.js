@@ -40441,6 +40441,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const ord = this.tbfight.order, pi = ord.indexOf('p');
         if (pi > 0) { ord.splice(pi, 1); ord.unshift('p'); }
       }
+      // What is done to them as they come in is done before anyone moves
+      // (the arena's lean, contests.js _cxArenaLean).
+      if (options && typeof options.atGate === 'function') options.atGate();
       this.tbfight.turnIdx = -1;
       this.tbBeginTurn(); // no-op until a turn lands; tbAdvance calls it on arrival
       if (!this.tbIsPlayerTurn()) {
