@@ -63,6 +63,9 @@ const NEW_STATUS = { murkcap: ['Panic Spores'], rut_king: ['Bellow'], living_wir
         const mf = K.fight(G, id, { px: 3, py: 4, mx: Math.min(8, 3 + d), my: 4, hp: 100000 });
         if (!mf || !G.tbfight || G.tbfight.over) { skipped.push(said.slice(-2).join(' | ')); continue; }
         started++;
+        // The eel is met at the water: its discharge does not cross dry ground
+        // (w15 2026-12-26; it used to land on open grass, against its counter).
+        if (id0 === 'living_wire') { const d = G.genDetail(G.map.px, G.map.py); d[3][3] = d[5][3] = 'water'; }
         mf.hp = Math.max(1, Math.round(mf.maxHp * (hurt != null && i % 2 ? hurt : 1)));
         for (let r = 0; r < 14 && G.tbfight && !G.tbfight.over; r++) {
           const p = G.tbFighter('p'); if (p) { p.hp = p.maxHp = 100000; s.health = 100; }
