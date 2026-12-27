@@ -41725,6 +41725,32 @@
      "cmd": "scripts/godpath/test-herald-omens.js"
     }
    ]
+  },
+  {
+   "id": "herald-follows-prose-again",
+   "area": "words",
+   "why": "Prose goes back into the Herald's follows field, one of the eight known errors the content gate no longer carries: at 73 the gate must fail on it (test-validate-data-schema.js: the gate holds at 73 errors).",
+   "file": "src/data/monsters.json",
+   "find": "\"followsNote\": \"it does not follow. It precedes.\",",
+   "replace": "\"follows\": \"it does not follow. It precedes.\",",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-validate-data-schema.js"
+    }
+   ]
+  },
+  {
+   "id": "monster-note-not-a-string",
+   "area": "words",
+   "why": "behaviorNote is declared as text and still checked: a number there fails the gate (test-validate-data-schema.js: no error outside the known remainder; the gate holds at 73 errors).",
+   "file": "src/data/monsters.json",
+   "find": "\"behaviorNote\": \"It announces. Every move is an omen first. The tutorial is: read, move, live.\",",
+   "replace": "\"behaviorNote\": 7,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-validate-data-schema.js"
+    }
+   ]
   }
  ]
 }
