@@ -27,5 +27,12 @@ const K = require('./lib'), T = K.reporter('titan-fire-verbs');
   const d = G.havenGatherDo('titan:council:herald');
   const said = G.log.slice(n0).map(e => String((e && e.text) || e));
   T.ok('pressed, the council sits through the fire (titanSelfDo -> titanWarCouncil)', d.ok && said.some(t => /WAR COUNCIL/.test(t)) && d.result && d.result.readiness && d.result.readiness.titanId === 'herald', { d: d && d.ok, said: said.slice(0, 3) });
+  // A broken read is reported, not swallowed; what was already gathered stays.
+  const keep = G.state.titans.musters, warned = [], cw = console.warn;
+  G.state.titans.musters = undefined;
+  console.warn = (...a) => { warned.push(a.join(' ')); };
+  let acts;
+  try { acts = G.titanSelfActions(); } finally { console.warn = cw; G.state.titans.musters = keep; }
+  T.ok('a broken muster read is reported (console.warn), the council row still offered', warned.some(w => /\[titans\] self actions/.test(w)) && acts.some(a => a.id === 'titan:council:herald'), { warned, acts: acts.map(a => a.id) });
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });

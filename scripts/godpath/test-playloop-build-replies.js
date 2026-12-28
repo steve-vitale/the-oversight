@@ -50,6 +50,10 @@ const K = require('./lib'), T = K.reporter('playloop-build-replies');
   const d1 = ((G.state.codex || {}).doubts || []).filter(d => d.vid === vid && !d.resolved).length;
   const last = G.havenTalkState(vid).last.map(l => l.text).join(' / ');
   T.ok('taken: they say it again and you see the lie (a doubt is noted)', r.ok && d1 === d0 + 1 && /nurse/.test(last) && /lie/.test(last), { r, d0, d1, last });
+  // The menu's label ends with what opens the reply; what you say is only the
+  // words, as the original convoBuildTurn stripped "(needs ...)" from it.
+  const you = G.havenTalkState(vid).last.filter(l => l.who === 'you').slice(-1)[0];
+  T.ok('the menu said what opens it; what you said is only the words', /\(needs Truth Lenses\)$/.test(b.label) && !!you && you.text === '"Say that again." (through the lenses)', { label: b.label, you });
   const t2 = talk();
   T.ok('once a day with this person', !built().some(c => c.id === 'build:convo_lenses'), t2.ids);
 
