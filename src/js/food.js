@@ -3283,7 +3283,7 @@
         // and reports; a full pantry leaves the batch on the counter —
         // honestly, not silently vanished, not overfilled.
         if (!this.pantryAdd(it)) {
-          this.say(`The pantry is full (${Math.round(this.pantryCapKcal()).toLocaleString()} kcal cap) — ${it.name} stays on the counter. Expand storage to take more.`);
+          this.say(`The pantry is full (${Math.round(this.pantryCapKcal()).toLocaleString()} kcal cap) — ${it.name} stays on the counter. Bigger bins would take more.`);
           blocked++;
           continue;
         }
@@ -4078,7 +4078,7 @@
     if (item && (item.kcalEach || 0) > 0) {
       const cap = this.pantryCapKcal();
       if (this.pantryKcal() + (item.kcalEach * (units === undefined ? (item.units ?? 1) : units)) > cap) {
-        this.say(units === undefined ? `The pantry is full (${Math.round(cap).toLocaleString()} kcal cap). Expand storage to take more.` : 'That amount no longer fits in the pantry. Your food stays in your pack.');
+        this.say(units === undefined ? `The pantry is full (${Math.round(cap).toLocaleString()} kcal cap). Bigger bins would take more.` : 'That amount no longer fits in the pantry. Your food stays in your pack.');
         return null;
       }
     }

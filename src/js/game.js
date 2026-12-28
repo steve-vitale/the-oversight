@@ -10167,7 +10167,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         try { pantryRoom = Math.max(0, this.pantryCapKcal() - this.pantryKcal()); } catch (e) {}
         if (pantryRoom <= 0) {
           try {
-            this.say(`The pantry is full (${Math.round(this.pantryCapKcal()).toLocaleString()} kcal cap) — your haul stays in your pack. Expand storage to take more.`);
+            this.say(`The pantry is full (${Math.round(this.pantryCapKcal()).toLocaleString()} kcal cap) — your haul stays in your pack. Bigger bins would take more.`);
           } catch (e) {}
         } else {
         for (const item of s.inventory) {

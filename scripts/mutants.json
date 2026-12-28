@@ -53950,6 +53950,19 @@
      "cmd": "scripts/test-pantry-crumbs.js"
     }
    ]
+  },
+  {
+   "id": "bins-words-classic-button",
+   "area": "food",
+   "why": "a full pantry's counter names the classic Expand storage button again, a control the play loop does not have",
+   "file": "src/js/food.js",
+   "find": "stays on the counter. Bigger bins would take more.",
+   "replace": "stays on the counter. Expand storage to take more.",
+   "checks": [
+    {
+     "cmd": "scripts/test-bins-words.js"
+    }
+   ]
   }
  ]
 }
