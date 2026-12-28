@@ -65,3 +65,43 @@ say() lines.
 ## Known limit
 
 At most 5 missed lines are offered (systemFeed MISS_SHOW). In the phone scene the trial offer was said overnight but lost on the cap to older lines of equal weight; it stays in Messages, marked dropped. Ranking a time-limited ask above flavour is a systemFeed decision, not made here.
+
+## Round 5 (world lane, after C11): the Table's words
+
+The fights lane closed C11 (the trial, the finale's nodes, a titan alone on
+the card). Re-reading the Table against the classic sheet: the sheet sat
+over the log, which said what each answer did. The play loop's Table
+screen drew only the next prompt, so none of it was read:
+
+- the run's audit when the sitter is chosen (THE TABLE, THE AUDIT, THE WAR PATH ...);
+- each choice's own consequence and the sitter's and witnesses' lines;
+- why a door faltered, and what the smaller door gave (its abilities, the ledger's reading).
+
+Closed in `playloop-haven.js tableScreen`: every line said since the press
+leads the prompt's box (Game.playLines, counted shown via playShow). Found on
+the way: the Beloved's failure beat said "the love curdled" after any
+falter, repeating the curdle and contradicting a polite miss of the bar; it
+now says only what follows. The Storm's door (never seen offered by
+doorseek) is drawn once three chaos deeds are on the record.
+
+- `scripts/test-table-said.js` (quick) 11/11; `--control` (the old screen) fails 2.
+- Mutants killed: table-said-dropped, table-said-latest-only, table-beloved-falter-says-curdled.
+- `scripts/table-said-browser.js`, trusted touch at 390x844 and 390x736: 42/42. PREPARED: day 100, the Table set, the seat read pinned full. Screens: `table-said-audit-844.png` (the audit after who sits), `736-table-said-falter.png` (a faltered door's reason above the smaller doors).
+
+## Round 5: the titan with the coalition
+
+The ledger's last titans gap was the coalition fight. It is reached through
+the same path as the titan alone (the place screen's Fight -> standoffStrike
+-> the startCombat wrap -> titanInjectAllies): every mustered blade stands on
+the card and takes turns, Rally and War cry are drawn, the fall is slain on
+the record. Two defects closed: the card's "10 with you" opened a list that
+named none of them (playloop-fight.js whoList read only the party; it now
+lists the muster's blades, the fallen too), and the wrap's catch around the
+injection was empty (now warned: a broken injection no longer leaves you
+fighting alone without a word).
+
+- `scripts/test-titan-coalition-card.js` (quick) 18/18.
+- Mutants killed: titan-coalition-not-on-card, titan-coalition-injection-swallowed, fight-who-list-drops-muster.
+- `scripts/titan-coalition-browser.js`, trusted touch at 390x844 and 390x736: 22/22. PREPARED: day 60, the Herald's muster met by real people of the region (rosters by genVillageRoster). Screens: `titan-coalition-card-844.png`, `736-titan-coalition-with-you.png`.
+- finale-campaign and progression waited only on C11; the fights lane's tests re-run green (test-fight-table-finale.js 19/19, test-fight-system-stage.js 11/11). All three: partial -> native; C13 done.
+- Left as presentation: the classic titan bar's epithet and ACT I/II/III (HP thirds). The card says how a foe you do not know looks in words.

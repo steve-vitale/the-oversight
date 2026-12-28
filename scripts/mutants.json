@@ -53241,6 +53241,84 @@
      "expect": "fail"
     }
    ]
+  },
+  {
+   "id": "table-said-dropped",
+   "area": "godpath",
+   "why": "The Table's screen draws only the next prompt: what an answer did (its consequence, the sitter's words, a faltered door's reason, the run's audit at the seat) is never read in the play loop.",
+   "file": "src/js/playloop-haven.js",
+   "find": "said = items.map(it => `<p>${esc(G().playShow([it], 'table'))}</p>`).join('');",
+   "replace": "said = '';",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-said.js"
+    }
+   ]
+  },
+  {
+   "id": "table-said-latest-only",
+   "area": "godpath",
+   "why": "The Table's screen shows only the last line an answer said, as the place screen's top line does: the rest of the answer (the audit, the falter's reason) is lost.",
+   "file": "src/js/playloop-haven.js",
+   "find": "const items = G().playLines ? G().playLines(PLui().mark, true) : [];",
+   "replace": "const items = (G().playLines ? G().playLines(PLui().mark, true) : []).slice(-1);",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-said.js"
+    }
+   ]
+  },
+  {
+   "id": "table-beloved-falter-says-curdled",
+   "area": "godpath",
+   "why": "The Beloved's failure beat says the love curdled after any falter, repeating the curdle's reason and contradicting a polite miss of the bar.",
+   "file": "src/js/table-beloved.js",
+   "find": "beat: 'The ring dims. The footage doesn\\'t stop playing, though. It just changes genre.',",
+   "replace": "beat: 'The ring dims. The audience turned — the love curdled mid-finale, live, in front of trillions. The footage doesn\\'t stop playing, though. It just changes genre.',",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-said.js"
+    }
+   ]
+  },
+  {
+   "id": "titan-coalition-not-on-card",
+   "area": "godpath",
+   "why": "The mustered coalition never reaches the titan's fight on the play loop's card: you face it alone though the muster was met.",
+   "file": "src/js/titans.js",
+   "find": "try { titanInjectAllies(titanId); } catch (e) { console.warn('[titans] allies', e && e.message); }",
+   "replace": "try { void titanInjectAllies; } catch (e) { console.warn('[titans] allies', e && e.message); }",
+   "checks": [
+    {
+     "cmd": "scripts/test-titan-coalition-card.js"
+    }
+   ]
+  },
+  {
+   "id": "titan-coalition-injection-swallowed",
+   "area": "godpath",
+   "why": "A broken injection of the coalition is swallowed: the titan is fought with the muster missing and nothing says why.",
+   "file": "src/js/titans.js",
+   "find": "try { titanInjectAllies(titanId); } catch (e) { console.warn('[titans] allies', e && e.message); }",
+   "replace": "try { titanInjectAllies(titanId); } catch (e) { void e; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-titan-coalition-card.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-who-list-drops-muster",
+   "area": "combat",
+   "why": "The fight card's 'N with you' counts the mustered coalition, but the list it opens names nobody who came to the muster.",
+   "file": "src/js/playloop-fight.js",
+   "find": "if (a.kind !== 'ally' || have.has(a.key)) continue;",
+   "replace": "continue;",
+   "checks": [
+    {
+     "cmd": "scripts/test-titan-coalition-card.js"
+    }
+   ]
   }
  ]
 }

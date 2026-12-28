@@ -16,6 +16,7 @@
 //   - Scattering.PlayLoopHaven.wire(root, h) -> wires this file's buttons (h: {rerender})
 //   - Scattering.PlayLoopHaven.ui -> this file's screen state
 // rules:
+//   - table_said: the Table's screen leads with every line said since the last press (Game.playLines, counted shown through playShow), as the classic sheet's log did: what an answer did is read before the next choice (code: tableScreen)
 //   - one_screen: one decision at a time; long lists (people, replies, the Table's prompt) are opened lists that scroll inside their card (DIRECTIVES, PHONE-FRAME) (code: askCard, listCard, talkCard, tableScreen)
 //   - real_engine: every press calls Game.havenAnswer / havenPersonDo / havenTalkReply / havenGatherDo / fieldStoreDo / chooseTableOption, which run the game's own functions (code: wire)
 //   - classic_reachable: "Everyone at Haven" stays at the foot of the people list (code: listCard)
@@ -477,9 +478,18 @@
     const prompt = tc.prompt || '<p>The ring of pale light. The too-many-angled faces. The trillions of eyes.</p><p>Your case is made. Now — the last choice is yours, and it\'s live:</p>';
     let head = 'your seat';
     try { const line = G().classLine ? G().classLine('player') : null; if (line) head = 'you sit as ' + line; } catch (e) { console.warn('[playloop-haven] class line', e); }
+    // What the last answer did (table_said): the choice's consequence, the
+    // sitter's and the witnesses' words, why a door faltered, what the
+    // smaller door gave. The classic sheet sat over the log, which said them;
+    // here they lead the prompt's box, every line since the press.
+    let said = '';
+    try {
+      const items = G().playLines ? G().playLines(PLui().mark, true) : [];
+      said = items.map(it => `<p>${esc(G().playShow([it], 'table'))}</p>`).join('');
+    } catch (e) { console.warn('[playloop-haven] table said', e); }
     return `<div class="pl pl-table"><div class="pl-pad">
       <div class="pl-title"><span class="pl-sub">${esc(head)}</span><h1>The Table</h1></div>
-      <div class="pl-table-prompt">${prompt}</div>
+      <div class="pl-table-prompt">${said ? `<div class="pl-table-said" data-plh="table-said">${said}</div>` : ''}${prompt}</div>
       <div class="pl-choices scroll">${tc.options.map(o => btn(`data-plh-table="${esc(o.id)}"`, o.label, o.sub || '')).join('')}</div>
       <p class="pl-table-chair">the galaxy waits. pull out a chair.</p></div></div>`;
   }

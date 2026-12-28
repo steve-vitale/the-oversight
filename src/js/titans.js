@@ -2120,7 +2120,9 @@
       try { r = orig.apply(this, arguments); } finally { Game._titanJoining = 0; }
       // inject allied fighters after the fight is built
       if (titanId && r !== null) {
-        try { titanInjectAllies(titanId); } catch (e) {}
+        // A broken injection is reported (the fight would go on with the
+        // muster missing and nothing said why).
+        try { titanInjectAllies(titanId); } catch (e) { console.warn('[titans] allies', e && e.message); }
         // the engagement began: one 'fought' record per fight, resolved in
         // place to 'slain'/'fled' at tbEnd (titanResolveFight)
         var blades = 0;
