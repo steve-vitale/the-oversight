@@ -51633,6 +51633,32 @@
      "cmd": "scripts/test-who-is-out-playloop.js"
     }
    ]
+  },
+  {
+   "id": "day-part-animals-flat",
+   "area": "journeys",
+   "why": "animals ignore their hours: the night cast is the day cast",
+   "file": "src/js/game.js",
+   "find": "      if (act === 'both') return sw;\n      const part = this.dayPart;",
+   "replace": "      if (act === 'both' || true) return sw;\n      const part = this.dayPart;",
+   "checks": [
+    {
+     "cmd": "scripts/test-day-part-animals-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "day-part-night-hunt-dropped",
+   "area": "journeys",
+   "why": "night hunting knowledge never applies after dark",
+   "file": "src/js/game.js",
+   "find": "nightHuntBonus = this.modTarget('hunt.night_bonus', 0);",
+   "replace": "nightHuntBonus = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-day-part-animals-playloop.js"
+    }
+   ]
   }
  ]
 }
