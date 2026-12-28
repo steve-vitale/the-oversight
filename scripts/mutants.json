@@ -53963,6 +53963,32 @@
      "cmd": "scripts/test-bins-words.js"
     }
    ]
+  },
+  {
+   "id": "clean-one-rule-bearer-old-scale",
+   "area": "food",
+   "why": "the bearer cleans at the old 0.30/0.40 scale again while everyone else keeps 60% (C20: one cleaning rule for everyone)",
+   "file": "src/js/food.js",
+   "find": "return Math.min(cap, (this.cleanBase() + 0.04 * rung) * y);",
+   "replace": "return Math.min(cap, (me ? (this.knowsTechnique('clean') ? 0.40 : 0.30) : this.cleanBase() + 0.04 * rung) * y);",
+   "checks": [
+    {
+     "cmd": "scripts/test-clean-one-rule.js"
+    }
+   ]
+  },
+  {
+   "id": "clean-one-rule-haul-flat",
+   "area": "food",
+   "why": "a hauler's cut is the old flat half again, not their own cleaning (C20)",
+   "file": "src/js/killCarry.js",
+   "find": "const haulYield = (c, it, who) => G.butcherYieldFrac ? G.butcherYieldFrac(it.how, c.animalId, who || '') : 0.6;",
+   "replace": "const haulYield = (c, it, who) => 0.5;",
+   "checks": [
+    {
+     "cmd": "scripts/test-clean-one-rule.js"
+    }
+   ]
   }
  ]
 }

@@ -1,5 +1,24 @@
 # Survival levers and investigation register
 
+## Cleaning a kill is one rule for everyone (2026-12-28, field lane C20, agent/goal-field)
+
+Steve's pick (STEVE-ANSWERS, question UI 2026-12-28): "One rule for everyone:
+60% base, more with skill and gifts." food.js butcherYieldFrac is the rule,
+and every path reads it. Proved by scripts/test-clean-one-rule.js (its
+old-code control fails 9 of 13), mutants clean-one-rule-bearer-old-scale and
+clean-one-rule-haul-flat. The 64-seed holdout is in
+evidence/2026-12-28/field-r11-holdout.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| The bearer cleaning a carcass | food.js butcherYieldFrac (cleanCarcass, Field Dress, the kill-line footer, the carry weight) | 0.30 the first time, 0.40 once the technique is known, x the bearer's gifts | workFood.hunt.meatShare (0.60) + 0.04 a rung of the body's butchering skill (specialistSkill: trade and practice), x their gifts; the bearer's cleaning now counts as practice (grantFoodXpCredit 'butcher') |
+| The butcher asked | food.js askSpecialist 'butcher' | 0.40 + 0.04 x skill | the same rule with their skill and gifts |
+| A villager's hunt, trap line | foodStore.js takeGameNear, fieldStores.js homeLineWalk | 0.60, x1.3 with Field Dressing | the same rule with their skill and gifts (Field Dressing's card value) |
+| A hauler fetching a body | killCarry.js takeBodyMeat (villager-mapmem.js) | a flat 0.50 | the same rule with the hauler's skill and gifts; what a body is believed to hold is read at the ordinary 0.60 |
+
+The fat cap (0.75 for bear, boar, javelina) and the 0.95 ceiling are
+unchanged. A villager's fish is not cleaned (share 1), unchanged.
+
 ## Feed it feeds everyone the plenty line allows, not one a night (2026-12-28, field lane, agent/goal-field)
 
 The lead's approval, after the surplus read (evidence/2026-12-28/field-surplus):

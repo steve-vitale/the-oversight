@@ -97,7 +97,8 @@ function check(name, cond, detail) {
   const bearMeat = inv.find(i => i.foodKind === 'meat' && i.foodState === 'cleaned');
   if (bearMeat) {
     check('bear: trichinosis attached (canon: bear carries it)', bearMeat.parasiteRisk && bearMeat.parasiteRisk.id === 'trichinosis', JSON.stringify(bearMeat.parasiteRisk));
-    check('bear: ~31 portions of ~500 (skill-3 specialist bonus, 52% yield)', bearMeat.units >= 28 && bearMeat.units <= 34 && bearMeat.kcalEach <= 550, `${bearMeat.units}x${bearMeat.kcalEach}`);
+    // C20 (Steve 2026-12-28, one cleaning rule): 0.60 + 0.04 x 3 = 72%, under the bear's 0.75 cap.
+    check('bear: ~44 portions of ~500 (skill-3 specialist bonus, 72% yield)', bearMeat.units >= 42 && bearMeat.units <= 46 && bearMeat.kcalEach <= 550, `${bearMeat.units}x${bearMeat.kcalEach}`);
   } else check('bear: cleaned meat exists', false, 'missing');
   const fatUnits = inv.filter(i => i.foodKind === 'fat').reduce((a, i) => a + (i.units || 1), 0);
   check('bear: 6 raw fat slabs', fatUnits === 6, `got ${fatUnits}`);

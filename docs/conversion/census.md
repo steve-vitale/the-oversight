@@ -221,51 +221,51 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | VILLAGE KNOWLEDGE POOL | 9688 | play-loop | 29 | 23 | 119 |
 | DISEASE REWORK | 15320 | play-loop | 4 | 10 | 28 |
 | LINE OF SIGHT | 16131 | play-loop | 35 | 16 | 114 |
-| ALIVE: needs-driven villagers | 19345 | play-loop | 1 | 1 | 2 |
-| STRANGERS → PEOPLE | 19369 | play-loop | 5 | 3 | 22 |
-| GOALS | 19684 | classic | 0 | 2 | 7 |
-| REPUTATION | 19820 | classic | 0 | 2 | 17 |
-| LEADERSHIP COMPETITION | 20618 | play-loop | 2 | 0 | 27 |
-| KNOWLEDGE TAXONOMY: knowledge about ANYTHING | 22008 | play-loop | 1 | 1 | 16 |
-| NPC TIME ECONOMY | 22410 | play-loop | 2 | 0 | 5 |
-| DAY/NIGHT: continuous time | 22561 | play-loop | 2 | 1 | 32 |
-| SLEEP | 23829 | play-loop | 6 | 0 | 13 |
-| THE COMMONS | 25048 | engine | 0 | 0 | 2 |
-| HAVEN RAID COOLDOWN | 25157 | engine | 0 | 0 | 4 |
-| FARMING | 25240 | play-loop | 3 | 11 | 29 |
-| ALIVE: monsters are animals | 26106 | engine | 0 | 0 | 2 |
-| MONSTER KNOWLEDGE: progressive disclosure | 26116 | play-loop | 5 | 4 | 29 |
-| VILLAGE NAMING | 26797 | play-loop | 2 | 3 | 15 |
-| STANCE MACHINE: monsters are animals | 27309 | play-loop | 6 | 4 | 27 |
-| RELIC BOND | 28598 | play-loop | 3 | 8 | 60 |
-| 1. FAN CARE PACKAGE | 30261 | play-loop | 1 | 0 | 2 |
-| 2. THE QUIET WOODS | 30312 | play-loop | 1 | 0 | 2 |
-| 3. SYSTEM COOKING LESSON | 30383 | unwired | 0 | 0 | 1 |
-| 4. RIVER TRADER | 30444 | play-loop | 3 | 0 | 4 |
-| 5. TRIAL OF THE SYSTEM | 30574 | engine | 0 | 0 | 5 |
-| 6. STORM FRONT | 30749 | play-loop | 4 | 0 | 9 |
-| SYSTEM QUESTS | 31644 | play-loop | 5 | 1 | 19 |
-| ABILITY LANES | 32602 | play-loop | 2 | 2 | 18 |
-| KNOWLEDGE EFFECTS | 32897 | engine | 0 | 0 | 10 |
-| ABILITY SYNERGIES | 33051 | play-loop | 5 | 4 | 70 |
-| THE FEAST BUNDLE | 36027 | play-loop | 5 | 2 | 38 |
-| TURN-BASED GRID COMBAT | 38775 | play-loop | 6 | 2 | 40 |
-| earned knowledge | 40706 | classic | 0 | 1 | 3 |
-| MONSTER COUNTERS | 40764 | play-loop | 2 | 0 | 10 |
-| SWEEPING BEAM | 41105 | play-loop | 1 | 5 | 17 |
-| SCORCHED EARTH | 41708 | play-loop | 24 | 8 | 99 |
-| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 46557 | play-loop | 6 | 2 | 32 |
-| MONSTER BATCH 2: bespoke encounter behavior | 47092 | play-loop | 6 | 1 | 22 |
-| BATCH 3 | 48035 | classic | 0 | 2 | 13 |
-| MULTI-MOVE ENGINE | 48330 | play-loop | 2 | 0 | 15 |
-| BATCH 3 (2) | 49636 | play-loop | 8 | 2 | 37 |
-| PHOENIX REWORK | 53537 | play-loop | 12 | 9 | 74 |
+| ALIVE: needs-driven villagers | 19343 | play-loop | 1 | 1 | 2 |
+| STRANGERS → PEOPLE | 19367 | play-loop | 5 | 3 | 22 |
+| GOALS | 19682 | classic | 0 | 2 | 7 |
+| REPUTATION | 19818 | classic | 0 | 2 | 17 |
+| LEADERSHIP COMPETITION | 20616 | play-loop | 2 | 0 | 27 |
+| KNOWLEDGE TAXONOMY: knowledge about ANYTHING | 22006 | play-loop | 1 | 1 | 16 |
+| NPC TIME ECONOMY | 22408 | play-loop | 2 | 0 | 5 |
+| DAY/NIGHT: continuous time | 22559 | play-loop | 2 | 1 | 32 |
+| SLEEP | 23827 | play-loop | 6 | 0 | 13 |
+| THE COMMONS | 25046 | engine | 0 | 0 | 2 |
+| HAVEN RAID COOLDOWN | 25155 | engine | 0 | 0 | 4 |
+| FARMING | 25238 | play-loop | 3 | 11 | 29 |
+| ALIVE: monsters are animals | 26104 | engine | 0 | 0 | 2 |
+| MONSTER KNOWLEDGE: progressive disclosure | 26114 | play-loop | 5 | 4 | 29 |
+| VILLAGE NAMING | 26795 | play-loop | 2 | 3 | 15 |
+| STANCE MACHINE: monsters are animals | 27307 | play-loop | 6 | 4 | 27 |
+| RELIC BOND | 28596 | play-loop | 3 | 8 | 60 |
+| 1. FAN CARE PACKAGE | 30259 | play-loop | 1 | 0 | 2 |
+| 2. THE QUIET WOODS | 30310 | play-loop | 1 | 0 | 2 |
+| 3. SYSTEM COOKING LESSON | 30381 | unwired | 0 | 0 | 1 |
+| 4. RIVER TRADER | 30442 | play-loop | 3 | 0 | 4 |
+| 5. TRIAL OF THE SYSTEM | 30572 | engine | 0 | 0 | 5 |
+| 6. STORM FRONT | 30747 | play-loop | 4 | 0 | 9 |
+| SYSTEM QUESTS | 31642 | play-loop | 5 | 1 | 19 |
+| ABILITY LANES | 32600 | play-loop | 2 | 2 | 18 |
+| KNOWLEDGE EFFECTS | 32895 | engine | 0 | 0 | 10 |
+| ABILITY SYNERGIES | 33049 | play-loop | 5 | 4 | 70 |
+| THE FEAST BUNDLE | 36021 | play-loop | 5 | 2 | 38 |
+| TURN-BASED GRID COMBAT | 38772 | play-loop | 6 | 2 | 40 |
+| earned knowledge | 40703 | classic | 0 | 1 | 3 |
+| MONSTER COUNTERS | 40761 | play-loop | 2 | 0 | 10 |
+| SWEEPING BEAM | 41102 | play-loop | 1 | 5 | 17 |
+| SCORCHED EARTH | 41705 | play-loop | 24 | 8 | 99 |
+| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 46554 | play-loop | 6 | 2 | 32 |
+| MONSTER BATCH 2: bespoke encounter behavior | 47089 | play-loop | 6 | 1 | 22 |
+| BATCH 3 | 48032 | classic | 0 | 2 | 13 |
+| MULTI-MOVE ENGINE | 48327 | play-loop | 2 | 0 | 15 |
+| BATCH 3 (2) | 49633 | play-loop | 8 | 2 | 37 |
+| PHOENIX REWORK | 53534 | play-loop | 11 | 9 | 74 |
 
 ## Content (src/data)
 
 | File | Loads into | Reach | Read by |
 |---|---|---|---|
-| abilities.json | abilities | classic | abilityActions.js, app.js, buildarounds.js, challengeOptions.js, comms.js, contests.js, encounters.js, fieldFights.js, foodPower.js, game.js, godhood.js, godpath.js, heldPlaces.js, party-bond.js, party.js, practice-deeds.js, progression.js, safetynets.js, sigW3c.js, skill-teaching.js, spawn-knack.js, table.js, tracks.js, trial-deeds.js, villager-build.js, villager-learning.js, villager-magic.js, villager-roster.js |
+| abilities.json | abilities | classic | abilityActions.js, app.js, buildarounds.js, challengeOptions.js, comms.js, contests.js, encounters.js, fieldFights.js, food.js, foodPower.js, game.js, godhood.js, godpath.js, heldPlaces.js, party-bond.js, party.js, practice-deeds.js, progression.js, safetynets.js, sigW3c.js, skill-teaching.js, spawn-knack.js, table.js, tracks.js, trial-deeds.js, villager-build.js, villager-learning.js, villager-magic.js, villager-roster.js |
 | alienPlayers.json | alienPlayers | engine | alienPlayers.js, game.js |
 | animals.json | animals | play-loop | abilityActions.js, app.js, debug-scenarios.js, encounters.js, fieldStores.js, food.js, foodStore.js, game.js, heldPlaces.js, journeys.js, killCarry.js, perceive.js, placeLore.js, playloop.js, villager-mapmem.js, villager-objectives.js |
 | arrivalText.json | arrivalText | engine | game.js |

@@ -12,7 +12,7 @@
    "classic-only": 0,
    "partial": 1,
    "unwired": 0,
-   "openWork": 3
+   "openWork": 4
   },
   "done": {
    "classic-only": 0,
@@ -605,6 +605,26 @@
    ],
    "done": [
     "Sources for ammunition, six foods, armor_gift, rearm_take and weapon_teach. Proof: scripts/godpath/test-loot-sources.js (failing controls), four mutants, evidence/2026-12-23/loot-sources."
+   ]
+  },
+  {
+   "id": "C20",
+   "title": "Cleaning a kill: one rule for everyone",
+   "status": "in-progress",
+   "steve": "One rule for everyone: 60% base, more with skill and gifts.",
+   "today": "2026-12-28 (field lane, round 11): food.js butcherYieldFrac is the one rule: an ordinary person keeps workFood.hunt.meatShare (0.60), +0.04 a rung of butchering skill (specialistSkill), x their gifts (the bearer's modTarget, a villager's magicTarget and Field Dressing's card value), capped at 0.95 (0.75 for fat animals). The bearer's knife, the butcher asked, a villager's hunt and trap line and a hauler's cut all read it; the bearer's cleaning counts as practice. scripts/test-clean-one-rule.js (old-code control fails 9 of 13), mutants clean-one-rule-bearer-old-scale and clean-one-rule-haul-flat. The 64-seed holdout is pending (evidence/2026-12-28/field-r11-holdout).",
+   "doneWhen": [
+    "Every path that cleans a kill reads butcherYieldFrac with the cleaner (a test proves the bearer, a villager, the butcher and a hauler agree)",
+    "A 64-seed non-goal holdout against the old rule is read and recorded in the survival lever register"
+   ],
+   "sim": "goals-probe playloop, 90 days, non-goal seeds 73001-73064, baseline vs candidate (evidence/2026-12-28/field-r11-holdout)",
+   "sources": [
+    "src/js/food.js",
+    "src/js/foodStore.js",
+    "src/js/killCarry.js"
+   ],
+   "proof": [
+    "scripts/test-clean-one-rule.js"
    ]
   }
  ],

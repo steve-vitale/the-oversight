@@ -1079,3 +1079,9 @@ the implementation trimmed outcomes instead of changing decisions.
 - Finding (evidence/2026-12-28/field-surplus): Haven's pantry fed at most one resident's growth a night; in 16 runs 7.1M kcal spoiled while Feed it spent 0.84M.
 - Change: villageFeedTick feeds every resident whose own gate allows it, while the plenty line holds. tracks.json feed.pantryPerNight is removed. The fresh-only plenty line and the winter put-by are unchanged.
 - Measured on non-goal seeds 72001-72064 (evidence/2026-12-28/field-feed-nightly): wins 46 to 50, deaths 148 to 146, hungry resident-days 12.4% to 11.5%, spoilage 17.4M to 13.3M kcal, levels per villager 4.02 to 4.79. Register row: docs/SURVIVAL-LEVERS.md, top.
+
+## 2026-12-28 — Cleaning a kill: one rule for everyone (Steve's pick, field lane C20)
+
+- Steve (question UI, 2026-12-28): "One rule for everyone: 60% base, more with skill and gifts."
+- food.js butcherYieldFrac(how, animalId, who, skill): an ordinary person keeps 0.60 (workFood.hunt.meatShare), +0.04 a rung of butchering skill, x their gifts, capped as before. It replaced the bearer's 0.30/0.40, the villager's 0.60 and 0.50 (hauling) and the butcher's 0.40 + 0.04 x skill. The bearer's own cleaning now teaches the bearer's hands as a kill teaches a villager's.
+- Register row: docs/SURVIVAL-LEVERS.md. Holdout: evidence/2026-12-28/field-r11-holdout.

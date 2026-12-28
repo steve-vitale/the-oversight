@@ -1586,10 +1586,15 @@
           out.byFishing = Math.floor(parts * per * skill + roll) - Math.floor(parts * per * (skill / fishKnow) + roll);
           if (out.byFishing > 0) { try { this.tele('skill_changed', { skill: 'fishing', who: vid, kind: 'take' }); } catch (e) { warn('take fishing tell', e); } }
         }
-        let share = role === 'fish' ? 1 : (Number((cfg.hunt || {}).meatShare) || 0.6);
-        if (gift('field_dressing')) share = Math.min(1, share * 1.3); // 0.78 of it, the duty's own figure
-        // A lighter back brings more of the carcass home (villager-magic.js).
-        if (role === 'hunt' && this.magicLoad) share = Math.min(1, this.magicLoad(vid, share));
+        // WHAT THE CLEANING KEEPS (C20, one rule for everyone, food.js
+        // butcherYieldFrac): their skill and gifts, by the animal. A
+        // lighter back brings more of the carcass home (villager-magic.js).
+        const shareOf = a => {
+          if (role === 'fish') return 1;
+          let s = this.butcherYieldFrac ? this.butcherYieldFrac('hunted', a && a.id, vid) : (Number((cfg.hunt || {}).meatShare) || 0.6);
+          if (this.magicLoad) s = Math.min(1, this.magicLoad(vid, s));
+          return s;
+        };
         // WHAT ONE PERSON LANDS AND CARRIES (fish, w14 broken-build finding 1,
         // 2026-12-17): a fish costs the work of landing it by its size, and
         // what they carry home has a limit: a fisher's parts of work land
@@ -1611,7 +1616,7 @@
               if ((role === 'fish') !== isFish(id)) continue;
               const a = (this.data.animals || []).find(q => q.id === id);
               if (!canTake(a)) continue;
-              if (role === 'fish' && a.calories * share > room) continue;
+              if (role === 'fish' && a.calories * shareOf(a) > room) continue;
               const score = tt.wl[id] * 10 - tt.d;
               if (!best || score > best.score || (score === best.score && id < best.id)) best = { tt, id, a, score };
             }
@@ -1649,7 +1654,7 @@
           if (!best || room < 200) break;
           best.tt.wl[best.id]--;
           if (best.tt.wl[best.id] <= 0) delete best.tt.wl[best.id];
-          const whole = best.a.calories * share, got = Math.min(whole, room);
+          const whole = best.a.calories * shareOf(best.a), got = Math.min(whole, room);
           out.kcal += Math.round(got);
           room -= got;
           if (got < whole) { out.left = (out.left || 0) + Math.round(whole - got); this.leaveKill(vid, best.a, best.a.calories * (1 - got / whole), best.tt.x, best.tt.y, 'hunted'); }
@@ -1666,7 +1671,7 @@
           // What the day was worth to them, for the next choice of work: the
           // share of an animal it brought closer, not only the meat in hand.
           // Game that ran out is worth what was carried home.
-          out.worth = out.takes < want ? out.kcal : Math.round(worked * Math.min(first.a.calories * share, carry));
+          out.worth = out.takes < want ? out.kcal : Math.round(worked * Math.min(first.a.calories * shareOf(first.a), carry));
         }
         // What they walked away from, for their memory of the ground.
         if (role === 'hunt') {
