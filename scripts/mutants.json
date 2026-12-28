@@ -52896,6 +52896,45 @@
      "cmd": "scripts/test-fight-system-stage.js"
     }
    ]
+  },
+  {
+   "id": "titan-alone-gate-shut",
+   "area": "combat",
+   "why": "C11: a bled-out region (roads.js titanAlone) no longer opens the titan gate, so the play loop can never face a titan alone (Steve 2026-12-16: \"Yes, alone is allowed\")",
+   "file": "src/js/titans.js",
+   "find": "if (def && typeof Game.titanAlone === 'function' && Game.titanAlone()) return true;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-titan-alone-card.js"
+    }
+   ]
+  },
+  {
+   "id": "titan-alone-line-unsaid",
+   "area": "combat",
+   "why": "C11: the titan faced alone starts without the line that says nobody is coming",
+   "file": "src/js/titans.js",
+   "find": "if (!gateAns && typeof Game.titanAlone === 'function' && Game.titanAlone()) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-titan-alone-card.js"
+    }
+   ]
+  },
+  {
+   "id": "titan-alone-companions-hint",
+   "area": "combat",
+   "why": "C11: a titan faced alone tells you to talk to companions you do not have",
+   "file": "src/js/party-formal.js",
+   "find": "if (travelers.length) this.say(`(The game is telling you something",
+   "replace": "this.say(`(The game is telling you something",
+   "checks": [
+    {
+     "cmd": "scripts/test-titan-alone-card.js"
+    }
+   ]
   }
  ]
 }

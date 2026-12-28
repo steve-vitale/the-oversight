@@ -193,7 +193,9 @@
           : `"THREAT ASSESSMENT: that thing out-rates a solo contestant by a LOT! The audience wants a TEAM! Name your party! Give us something to chant! (No pressure. Some pressure.)"`;
         this.sysSay(`📺 SYSTEM: ${line}`);
       }
-      this.say(`(The game is telling you something: this is bigger than one person. Talk to your companions — "We should name this. Us.")`);
+      // The hint names companions to talk to: with nobody beside you (a titan
+      // faced alone, roads.js titanAlone) there is no one, and it is not said.
+      if (travelers.length) this.say(`(The game is telling you something: this is bigger than one person. Talk to your companions — "We should name this. Us.")`);
     },
 
     // ---------- NAMING ----------
