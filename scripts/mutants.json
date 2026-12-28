@@ -1535,7 +1535,7 @@
    "area": "abilities",
    "why": "a press is answered but the skill never runs",
    "file": "src/js/journeys.js",
-   "find": "      const r = G.activateAbility(id);\n      // What the action taught",
+   "find": "      const r = target != null ? G.activateAbility(id, target) : G.activateAbility(id);\n      // What the action taught",
    "replace": "      const r = void 0;\n      // What the action taught",
    "checks": [
     {
@@ -1548,8 +1548,8 @@
    "area": "abilities",
    "why": "an unavailable action is offered as ready (a dead button)",
    "file": "src/js/journeys.js",
-   "find": "available: !!a.available, why: a.why || null }));",
-   "replace": "available: true, why: a.why || null }));",
+   "find": "available: !!a.available, why: a.why || null, choice: !!a.choiceAvailable }));",
+   "replace": "available: true, why: a.why || null, choice: !!a.choiceAvailable }));",
    "checks": [
     {
      "cmd": "scripts/test-playloop-own-actions.js"
@@ -23451,7 +23451,7 @@
    "area": "conversation",
    "why": "The night folds its sections before its buttons leave a phone screen (lead 2026-12-24: Not yet was pushed off 390x736). Never fitting the night must be seen by test-phone-fit.js.",
    "file": "src/js/playloop.js",
-   "find": "if (m === 'night' && !table && !kit && !pack) { try { fitNight(root); }",
+   "find": "if (m === 'night' && !table && !kit && !pack && !market) { try { fitNight(root); }",
    "replace": "if (false) { try { fitNight(root); }",
    "checks": [
     {
@@ -51802,6 +51802,162 @@
    "checks": [
     {
      "cmd": "evidence/2026-12-28/field-landmark/dawn-marks-recipe.js"
+    }
+   ]
+  },
+  {
+   "id": "market-row-not-offered",
+   "area": "godpath",
+   "why": "A place offers the Market God's Name Your Price as a row that opens the market screen (playloop.js skillRows -> playloop-market.js row). Without it the row only called activateAbility with no item. test-playloop-market.js must see the plain refused row.",
+   "file": "src/js/playloop.js",
+   "find": "const mk = S.PlayLoopMarket ? S.PlayLoopMarket.row(a) : null;",
+   "replace": "const mk = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-playloop-market.js"
+    }
+   ]
+  },
+  {
+   "id": "market-item-dropped",
+   "area": "godpath",
+   "why": "placeSkillDo passes the named item on to activateAbility as the classic market card does. Dropped, the market brings its own pick or nothing. test-playloop-market.js must see Confirm fail to deliver the named item.",
+   "file": "src/js/journeys.js",
+   "find": "const r = target != null ? G.activateAbility(id, target) : G.activateAbility(id);",
+   "replace": "const r = G.activateAbility(id);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-playloop-market.js"
+    }
+   ]
+  },
+  {
+   "id": "market-choice-refused",
+   "area": "godpath",
+   "why": "A choice action runs with a named item even when its default pick is not available (the best weapon already held). test-playloop-market.js must see Confirm refused.",
+   "file": "src/js/journeys.js",
+   "find": "if (!a.available && !(a.choice && target != null))",
+   "replace": "if (!a.available)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-playloop-market.js"
+    }
+   ]
+  },
+  {
+   "id": "market-confirm-blind",
+   "area": "godpath",
+   "why": "Confirm re-quotes and shows changed terms again before charging (classic renderMarketInline). test-playloop-market.js must see a changed quote charged blind.",
+   "file": "src/js/playloop-market.js",
+   "find": "if (JSON.stringify(current) !== JSON.stringify(quoted))",
+   "replace": "if (false)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-playloop-market.js"
+    }
+   ]
+  },
+  {
+   "id": "broadcast-card-over-pills",
+   "area": "contests",
+   "why": "In the play loop the broadcast title card is one slim line just under the screen's pills (drama.js broadcastEntry -> _playLoopCard); the classic card centred at 38% covered the LIVE pill for 2 s. test-playloop-broadcast-cards.js must see the classic card in the play loop.",
+   "file": "src/js/drama.js",
+   "find": "if (this._playLoopPicture()) {\n        const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;');\n        this._playLoopCard(",
+   "replace": "if (false) {\n        const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;');\n        this._playLoopCard(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-playloop-broadcast-cards.js"
+    }
+   ]
+  },
+  {
+   "id": "broadcast-name-card-over-title",
+   "area": "contests",
+   "why": "In the play loop the broadcast cards share one place under the pills, one after the other (_playLoopCard slots). test-playloop-broadcast-cards.js must see the name card over the title line.",
+   "file": "src/js/drama.js",
+   "find": "this._plSlot = start + dur + 100;",
+   "replace": "this._plSlot = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-playloop-broadcast-cards.js"
+    }
+   ]
+  },
+  {
+   "id": "broadcast-card-on-pills",
+   "area": "contests",
+   "why": "A play-loop broadcast card stands just under the pills' foot. test-playloop-broadcast-cards.js must see it placed from their top, over them.",
+   "file": "src/js/drama.js",
+   "find": "pills.getBoundingClientRect().bottom + 6",
+   "replace": "pills.getBoundingClientRect().top + 6",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-playloop-broadcast-cards.js"
+    }
+   ]
+  },
+  {
+   "id": "alien-reveal-unflagged",
+   "area": "godpath",
+   "why": "apRevealAlien flags its line so the play loop's first light offers it in \"Said overnight\" (systemFeed missWeight). test-alien-reveal-dawn.js must see the reveal dropped.",
+   "file": "src/js/alienPlayers.js",
+   "find": "_re.missFloor = 4; _re.missWhy = 'reveal';",
+   "replace": "_re.missWhy = 'reveal';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-alien-reveal-dawn.js"
+    }
+   ]
+  },
+  {
+   "id": "dawn-strip-cut-disabled",
+   "area": "godpath",
+   "why": "A lone first-light line longer than the strip holds is cut, so the strip opens it (Read); disabled, the line was unreadable. test-alien-reveal-dawn.js must see the strip disabled.",
+   "file": "src/js/playloop.js",
+   "find": "data-pl=\"dawn-cast\"${more || word.length || cut ? '' : ' disabled'}",
+   "replace": "data-pl=\"dawn-cast\"${more || word.length ? '' : ' disabled'}",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-alien-reveal-dawn.js"
+    }
+   ]
+  },
+  {
+   "id": "talk-subject-no-build-replies",
+   "area": "godpath",
+   "why": "The talk's new-subject menu carries the build-read replies (challengeOptions convoBuildChoices); the play loop's talk is the same convoUI. test-playloop-build-replies.js must see the lenses reply missing.",
+   "file": "src/js/conversation.js",
+   "find": "try { for (const ch of this.convoBuildChoices(vid)) if (!sub.some(s => s.id === ch.id)) sub.push(ch); }",
+   "replace": "try { }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-playloop-build-replies.js"
+    }
+   ]
+  },
+  {
+   "id": "build-reply-not-taken",
+   "area": "godpath",
+   "why": "A build reply taken in the talk runs convoBuildTurn (the lens reads the lie). test-playloop-build-replies.js must see no doubt noted.",
+   "file": "src/js/conversation.js",
+   "find": "} else if (choiceId.indexOf('build:') === 0 && this.convoBuildTurn) {",
+   "replace": "} else if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-playloop-build-replies.js"
+    }
+   ]
+  },
+  {
+   "id": "titan-verbs-off-the-fire",
+   "area": "godpath",
+   "why": "A located titan's verbs (titanSelfActions) are standing rows at the play loop's fire (havenGatherings group titan). test-titan-fire-verbs.js must see no titan row.",
+   "file": "src/js/havenLife.js",
+   "find": "for (const a of (G.titanSelfActions ? G.titanSelfActions() : [])) out.push(",
+   "replace": "for (const a of []) out.push(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-titan-fire-verbs.js"
     }
    ]
   }

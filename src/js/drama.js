@@ -5,6 +5,7 @@
 //   - abilitySignature: per-ability signature visuals — 10 unique + pool-styled fallbacks (Steve 2026-10-07, Drama D1)
 //   - poolSignature: pool-styled fallback visuals (combat/social/exploration/investigation/system/care/fieldcraft/craft)
 //   - ensureOverlay: creates the .drama-overlay div over the grid
+//   - ensurePlayLoopLayer: a fixed full-screen layer that never moves, for the play loop's broadcast cards (spawn layer 'playloop')
 //   - hit: impact starburst — L1 standard, L2 larger+secondary, L3 massive+shockwave (Steve 2026-10-07, Drama C3)
 //   - floatText: damage numbers / labels that drift up and fade
 //   - flash: full-screen color pulse for big moments
@@ -68,6 +69,7 @@
 //   - Coordinates are loosely bound: tile centers for anchored effects, screen-relative for full moments (code: drama.js).
 //   - Reduced motion: when calm(), spawn() swaps every animation class for a plain opacity fade and shake() is a no-op (code: spawn, shake).
 //   - Grounded variants never use cyan or System words (code: grounded, GROUNDED_PALETTE).
+//   - In the play loop's place picture the broadcast title card and then the name card are each one slim line just under the screen's pills, one after the other, so the pills (LIVE among them) are never covered; fights keep the classic cards (code: broadcastEntry, broadcastLowerThird, _playLoopPicture, _playLoopCard).
 // consumes: (none)
 (function (global) {
   'use strict';
@@ -384,6 +386,21 @@
       catch (e) { return false; }
     },
 
+    // ensurePlayLoopLayer(): a fixed, full-screen, pointer-events:none layer that never
+    // moves (the overlay is re-laid over whatever .detail is up at each spawn), so a
+    // play-loop card placed in viewport coordinates stays where it was put.
+    ensurePlayLoopLayer() {
+      let l = this.plLayer;
+      if (!l || !document.contains(l)) {
+        l = document.createElement('div');
+        l.className = 'drama-overlay drama-playloop';
+        l.style.cssText = 'position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:50;';
+        document.body.appendChild(l);
+        this.plLayer = l;
+      }
+      return l;
+    },
+
     // ensureScreen(): a fixed, full-screen, pointer-events:none layer above
     // the sheets — for the big moments (ascension, the Table, titans, the
     // level-up flourish) that must read even while a sheet is open.
@@ -411,7 +428,7 @@
       const el = document.createElement('div');
       // Delayed world-step flourishes must not cover a resolved ending.
       if (S.Game && S.Game.over) return el;
-      const ov = layer === 'screen' ? this.ensureScreen() : this.ensureOverlay();
+      const ov = layer === 'screen' ? this.ensureScreen() : layer === 'playloop' ? this.ensurePlayLoopLayer() : this.ensureOverlay();
       el.innerHTML = html;
       el.style.cssText = css;
       if (el.setAttribute) el.setAttribute('data-anim', animClass || ''); // (minimal DOM stubs in old tests lack it)
@@ -994,6 +1011,23 @@
     broadcastEntry(showName, kind) {
       const kindLabel = kind === 'summons' ? 'RATINGS SUMMONS'
         : kind === 'contest-watch' ? 'CONTEST — LIVE COVERAGE' : 'LIVE SHOW';
+      // THE PLAY LOOP (lane long, 2026-12-28): the picture is a short strip (a contest's
+      // is ~115 px) whose middle carries the place's pills, the LIVE pill among them; the
+      // classic card covered them for its 2 s. There the same card is one slim line just
+      // under the pills, and the name card follows it in the same place (_playLoopCard).
+      if (this._playLoopPicture()) {
+        const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+        this._playLoopCard(
+          `<div style="display:flex;align-items:center;gap:8px;padding:4px 10px;background:rgba(8,4,16,0.94);border:2px solid #4df3ff;border-radius:10px;box-shadow:0 0 18px rgba(77,243,255,0.35);white-space:nowrap;overflow:hidden;">
+            <span style="background:#ff3b3b;color:#fff;font-weight:bold;font-size:11px;letter-spacing:2px;padding:2px 7px;border-radius:4px;">● LIVE</span>
+            <span style="font-size:11px;color:#4df3ff;letter-spacing:2px;">${kindLabel}</span>
+            <span style="font-size:14px;font-weight:bold;color:#fff;overflow:hidden;text-overflow:ellipsis;">${esc(showName)}</span>
+          </div>`,
+          'drama-broadcast-entry',
+          2000
+        );
+        return;
+      }
       this.spawn(
         `<div style="text-align:center;padding:28px 20px;background:rgba(8,4,16,0.96);border:3px solid #4df3ff;border-radius:16px;max-width:320px;box-shadow:0 0 50px rgba(77,243,255,0.45);">
           <div style="display:inline-block;background:#ff3b3b;color:#fff;font-weight:bold;font-size:12px;letter-spacing:2px;padding:4px 10px;border-radius:4px;margin-bottom:10px;">● LIVE</div>
@@ -1005,6 +1039,45 @@
         'drama-broadcast-entry',
         2000
       );
+    },
+
+    // _playLoopPicture: the play loop's place picture is the stage (body.playloop; a
+    // fight drops the class and keeps the classic cards on its grid).
+    _playLoopPicture() {
+      try { return !!(document.body && document.body.classList && document.body.classList.contains('playloop')); }
+      catch (e) { console.warn('[drama] playloop check', e); return false; }
+    },
+    // _playLoopCard(html, anim, dur): one broadcast card at a time, one slim line just
+    // under the screen's pills (.pl-pills); the next waits for its slot. The screen the
+    // card belongs to may still be drawing: it looks for the pills for up to 3 s, and
+    // without them shows nothing rather than stand over a screen's words.
+    _playLoopCard(html, anim, dur) {
+      const start = Math.max(Date.now(), this._plSlot || 0);
+      this._plSlot = start + dur + 100;
+      const run = (tries) => {
+        let pills = null;
+        try { pills = document.querySelector('.pl .pl-pills'); } catch (e) { console.warn('[drama] pills', e); }
+        if (!pills && tries < 10) { setTimeout(() => run(tries + 1), 300); return; }
+        // No screen with pills came (the moment passed on another screen): its own lines say it; no card over words.
+        if (!pills) return;
+        let top = 8;
+        try { top = Math.max(4, Math.round(pills.getBoundingClientRect().bottom + 6)); }
+        catch (e) { console.warn('[drama] card place', e); }
+        const el = this.spawn(html, `position:absolute;left:4%;top:${top}px;max-width:92%;`, anim, dur, 'playloop');
+        // The screen may still be settling (a picture growing, a screen sliding in): the card follows
+        // the pills' foot while it lives, and goes with them if the screen changes.
+        const follow = () => {
+          if (!el || !document.contains(el)) return;
+          let p = null;
+          try { p = document.querySelector('.pl .pl-pills'); } catch (e) { console.warn('[drama] pills', e); }
+          if (!p) { el.remove(); return; }
+          el.style.top = Math.max(4, Math.round(p.getBoundingClientRect().bottom + 6)) + 'px';
+          if (typeof requestAnimationFrame === 'function') requestAnimationFrame(follow);
+        };
+        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(follow);
+      };
+      const wait = start - Date.now();
+      if (wait > 0) setTimeout(() => run(0), wait); else run(0);
     },
 
     // broadcastExit: ALWAYS explicit. The frame lifts, the grid is a grid again.
@@ -1024,6 +1097,18 @@
     // show's tone — a name card, not a threat display.
     broadcastLowerThird(name, title) {
       const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      // The play loop's picture: one line under the pills, after the title line has gone.
+      if (this._playLoopPicture()) {
+        this._playLoopCard(
+          `<div style="display:flex;align-items:baseline;gap:8px;padding:4px 12px;background:rgba(8,4,16,0.94);border-left:4px solid #ff6b9d;border-radius:0 8px 8px 0;white-space:nowrap;overflow:hidden;">
+            <span style="font-size:14px;font-weight:bold;color:#fff;letter-spacing:1px;">${esc(name).toUpperCase()}</span>
+            <span style="font-size:12px;color:#ff9dc0;overflow:hidden;text-overflow:ellipsis;">${esc(title)}</span>
+          </div>`,
+          'drama-broadcast-lowerthird',
+          2600
+        );
+        return;
+      }
       this.spawn(
         `<div style="background:linear-gradient(90deg,rgba(8,4,16,0.95) 70%,transparent);border-left:4px solid #ff6b9d;padding:8px 36px 8px 14px;border-radius:0 8px 8px 0;">
           <div style="font-size:16px;font-weight:bold;color:#fff;letter-spacing:1px;">${esc(name).toUpperCase()}</div>

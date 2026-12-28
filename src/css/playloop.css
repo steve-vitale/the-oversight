@@ -455,6 +455,10 @@ body.pl-enter .field-layout .detail { animation: pl-enter 0.55s ease-out; }
 .pk-step b { min-width: 2ch; text-align: center; font-size: calc(19px * var(--plk, 1)); color: var(--pl-text); }
 .pk-step span { font-size: calc(13px * var(--plk, 1)); color: var(--pl-dim); }
 .pl-pack .pl-result.pf-said { white-space: pre-line; }
+/* Name Your Price (playloop-market.js): a name field beside its Check. */
+.pl-mk-ask { display: flex; gap: 8px; align-items: stretch; }
+.pl-mk-in { flex: 1; min-width: 0; min-height: 48px; padding: 0 12px; border-radius: 14px; border: 1.5px solid var(--pl-line); background: transparent; color: var(--pl-text); font: inherit; font-size: 16px; }
+.pl-mk-ask .pl-secondary { flex: 0 0 30%; min-height: 48px; color: var(--pl-text); }
 /* The talk card: the name opens the person, What was said opens the whole talk (pack and talk mock-up, built). */
 .pl-talk-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .pl-talk-who { font-family: inherit; color: var(--pl-amber); background: none; border: 0; padding: 6px 0; margin: 0; cursor: pointer; text-align: left; min-height: 36px; }

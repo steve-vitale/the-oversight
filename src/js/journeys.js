@@ -42,8 +42,8 @@
 //   - counterHandsTurn() -> {done:{butcher,cook,preserver,shell}, shelved, hands:[vid], held:[vid]}: at each part's turn (resolveAssignments), residents at Haven free this part do the counter's obvious work at their own skill; knife and fire work holds them their next part (a HAVEN_CHORE cook objective), shelling and shelving are done in passing
 //   - journeyWalk(home) -> {stop:'arrived'|'home'|'blocked'|'nohome'|'interrupted'|'monster'|'contest'|'encounter', ...}: one leg, or legs home until home or trouble; 'nohome' {why} when no way home is known
 //   - fireEvening() -> tonight's tellings: the day at Haven runs to dusk, then supper (at Haven's own fire the bearer drinks from the cistern, game.js hallCup, kept in scholar.supperCup for the night screen), then the fire (placeLoreHearFire); each telling carries voice {shared} or {shared:false, lang, tongue, words}: a teller you share no words with tells it in their tongue and you hear it (langExposureGain)
-//   - placeSkillActions() -> [{id, name, desc, context, available, why}]: the bearer's own actions out of a fight (the classic ability bar's explore/field/camp entries: occupation skills, learned skills, System abilities)
-//   - placeSkillDo(id) -> {ok, ran} | {ok:false, why}: use one through activateAbility, as the classic bar does
+//   - placeSkillActions() -> [{id, name, desc, context, available, why, choice}]: the bearer's own actions out of a fight (the classic ability bar's explore/field/camp entries: occupation skills, learned skills, System abilities)
+//   - placeSkillDo(id, target?) -> {ok, ran} | {ok:false, why}: use one through activateAbility, as the classic bar does (target: the named item of a choice action, as the classic market card passes it)
 //   - playerDeath wrap: a bearer's death clears state.journey and records state.lastFall {day,x,y,n}
 // rules:
 //   - scattered_seek_blind: while the Haven is scattered, a visit to a known fire may route blind over fog when no known road exists, as a flee home may (Steve 2026-12-16: scatter and "hope they can find a New Haven"). (code: lost, journeyKinds visit, journeyLeg re-aim)
@@ -1596,16 +1596,18 @@
       let all = [];
       try { all = G.activatableAbilities() || []; } catch (e) { console.warn('[journeys] skill actions', e); return []; }
       return all.filter(a => a && (a.context == null || SKILL_CONTEXTS[a.context]) && (!a.target || a.target === 'none' || a.target === 'self') && !(FIELD_OWNED[a.id] && FIELD_OWNED[a.id]()))
-        .map(a => ({ id: a.id, name: a.name, desc: a.desc || '', context: a.context || null, available: !!a.available, why: a.why || null }));
+        .map(a => ({ id: a.id, name: a.name, desc: a.desc || '', context: a.context || null, available: !!a.available, why: a.why || null, choice: !!a.choiceAvailable }));
     },
     // Use one, through the same call the classic bar makes (activateAbility).
     // -> {ok, ran} | {ok:false, why}. A press its own branch refuses (the
     // game says why) is a refusal, not a run (w10 2026-12-27).
-    placeSkillDo(id) {
+    // target: what the press names (the Market God's item, playloop-market.js), passed on as the classic card passes it;
+    // an action that asks for a choice (choice) runs with one even when its default pick is not available.
+    placeSkillDo(id, target) {
       const a = G.placeSkillActions().find(x => x.id === id);
       if (!a) return { ok: false, why: 'not offered' };
-      if (!a.available) return { ok: false, why: a.why || 'not now' };
-      const r = G.activateAbility(id);
+      if (!a.available && !(a.choice && target != null)) return { ok: false, why: a.why || 'not now' };
+      const r = target != null ? G.activateAbility(id, target) : G.activateAbility(id);
       // What the action taught is this place's (C3).
       try { settleLessons(null); } catch (e) { console.warn('[journeys] lessons', e); }
       return r === false ? { ok: false, why: 'refused' } : { ok: true, ran: true };
