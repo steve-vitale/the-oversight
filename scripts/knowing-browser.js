@@ -371,6 +371,45 @@ const SCENES = {
     H.check('the claim reaches the screen: read where it was said, or offered at the night', [first, haven, t].some(x => /people are starting to look at them/.test(x)), JSON.stringify(fate2) + ' :: ' + first.slice(0, 120) + ' || ' + t.slice(0, 300));
     await H.fits('the night with what you may have missed'); await H.shot('night');
   },
+  // One stop per place (journeys.js routeStops): a route over two trail
+  // tiles says "The old trail" once, on the dawn row and on the route bar.
+  async trail(H) {
+    // Prepared: the two tiles east of Haven are known trail, the next one
+    // fog, so the explore way east walks trail, trail, then fog.
+    await H.newRun(() => {
+      const G = Scattering.Game, h = G.favorHomePoint ? G.favorHomePoint() : { x: G.map.px, y: G.map.py };
+      const dx = h.x + 3 <= 8 ? 1 : -1;
+      for (const i of [1, 2]) { const t = G.tileAt(h.x + dx * i, h.y); t.type = 'trail_edge'; t.revealed = true; }
+      const f = G.tileAt(h.x + dx * 3, h.y); f.revealed = false; if (f.type === 'trail_edge') f.type = 'meadow';
+    });
+    // Pick the far trail tile on the dawn map, by touch (journeyPlanPick).
+    const at = await H.page.evaluate(() => {
+      const G = Scattering.Game, h = G.favorHomePoint ? G.favorHomePoint() : { x: G.map.px, y: G.map.py };
+      const dx = h.x + 3 <= 8 ? 1 : -1, x = h.x + dx * 2, y = h.y;
+      const svg = document.querySelector('.pl-map-svg[data-pick]');
+      if (!svg) return null;
+      const pt = svg.createSVGPoint(); pt.x = x * 36 + 16; pt.y = y * 36 + 16;
+      const q = pt.matrixTransform(svg.getScreenCTM());
+      return { x: q.x, y: q.y, tx: x, ty: y };
+    });
+    H.check('the dawn map can be picked from', !!at, at);
+    if (at) { await H.page.touchscreen.tap(at.x, at.y); await H.page.waitForTimeout(500); }
+    const way = await H.page.evaluate((at) => {
+      const G = Scattering.Game, p = at && G.journeyPlanPick ? G.journeyPlanPick('forage', at.tx, at.ty) : null;
+      return p && p.plan ? { tiles: p.plan.path.map(s => G.journeyPlaceName(s.x, s.y)), names: p.plan.names } : p;
+    }, at);
+    H.check('the picked way walks two trail tiles', way && way.tiles && way.tiles.filter(n => n === 'The old trail').length === 2, way);
+    const count = (t) => (String(t || '').match(/the old trail/gi) || []).length;
+    const route = await H.text('.pl-route b') || '';
+    H.check('the dawn route says the old trail once', count(route) === 1, route);
+    await H.fits('dawn'); await H.shot('dawn');
+    await H.tap('[data-pl="setout"]'); await H.sheets();
+    const bar = await H.page.evaluate(() => [...document.querySelectorAll('.pl-stop span')].map(e => e.innerText));
+    H.check('the route bar has the old trail as one stop', bar.filter(n => /old trail/i.test(n)).length === 1, bar);
+    const go = await H.text('.pl-go span') || '';
+    H.check('the next leg on the same trail reads "Go on along", not "to" where you stand', /^Go on along the old trail/.test(go), go);
+    await H.fits('the place'); await H.shot('place');
+  },
 };
 
 (async () => {

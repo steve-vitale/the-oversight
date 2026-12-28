@@ -54041,6 +54041,19 @@
      "cmd": "scripts/test-leadership-challenge.js"
     }
    ]
+  },
+  {
+   "id": "route-stop-per-tile",
+   "area": "journeys",
+   "why": "one stop per place: neighbouring tiles that read the same (two 'The old trail' tiles) are one stop on the dawn row and route bar; a mutant that names every tile shows the place twice",
+   "file": "src/js/journeys.js",
+   "find": "if (last && last.name === name) { last.done",
+   "replace": "if (false) { last.done",
+   "checks": [
+    {
+     "cmd": "scripts/test-route-one-stop.js"
+    }
+   ]
   }
  ]
 }

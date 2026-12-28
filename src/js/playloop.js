@@ -747,7 +747,8 @@
     const jkind = j ? (j.kind === 'home' ? 'Heading home' : cap(j.kind)) : 'Out';
     const food = pct(st.kcal, st.kcalCap || 2400), water = pct(st.hydration, 100);
     // Route bar: the planned stops, then Home.
-    const stops = j ? j.path.map((p, i) => ({ name: g.journeyPlaceName(p.x, p.y), done: i < j.at, here: p.x === x && p.y === y })) : [];
+    // One stop per place (journeys.js routeStops): two trail tiles are one "The old trail".
+    const stops = j ? g.journeyRouteStops(j.path, j.at) : [];
     if (!j || j.kind !== 'home') stops.push({ name: 'Home', done: false, here: false });
     const bar = stops.slice(-5).map(s => `<div class="pl-stop${s.done || s.here ? ' lit' : ''}${s.here ? ' here' : ''}"><i></i><span>${esc(s.name)}</span></div>`).join('');
     const next = j && j.at < j.path.length ? j.path[j.at] : null;
@@ -1004,7 +1005,7 @@
         ${bodyLine && !pending ? `<p class="pl-taught pl-dead">${esc(bodyLine)}</p>` : ''}
         ${news}
         ${pending || `<div class="pl-choices${ui.more ? ' scroll' : ''}">${(ui.more ? opened : main).join('')}
-          ${next ? `<button type="button" class="pl-go${goRisky}" ${enc ? 'data-pl-sd="go"' : 'data-pl="next"'}${goDis}><span>Go on to ${esc(nextName.toLowerCase())}${goWhy}</span>${chevron()}</button>`
+          ${next ? `<button type="button" class="pl-go${goRisky}" ${enc ? 'data-pl-sd="go"' : 'data-pl="next"'}${goDis}><span>Go on ${nextName === name ? 'along' : 'to'} ${esc(nextName.toLowerCase())}${goWhy}</span>${chevron()}</button>`
             : (enc && !g.journeyAtHome()) ? `<button type="button" class="pl-go${goRisky}" data-pl-sd="home"${goDis}><span>Head home${goWhy}</span>${chevron()}</button>` : ''}</div>`}
         ${selfBar(st, { noTitan: true })}
         <div class="pl-foot-row">${rest.length && !pending ? `<button type="button" class="pl-text left" data-pl="more">${ui.more ? 'Fewer' : `More here (${rest.length})`}</button>` : '<span></span>'}<button type="button" class="pl-text${goRisky}" ${enc ? 'data-pl-sd="home"' : 'data-pl="home"'}${goDis}${go && go.why ? ` title="${esc(go.why)}"` : ''}>${g.journeyAtHome() || (enc && !next) ? '' : 'Head home'}</button></div>
