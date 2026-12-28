@@ -43,13 +43,17 @@ const J = (o) => JSON.stringify(o);
   // Control: nobody knows of it yet.
   stand(lair);
   ok('control: a landmark nobody knows of says nothing', Game.landmarkHereLine() === '', J(Game.landmarkHereLine()));
+  const mark = (p) => (Game.landmarkMapMarks() || []).find(m => m.x === p.x && m.y === p.y);
+  ok('dawn map: a landmark nobody knows of has no mark', !(Game.landmarkMapMarks() || []).length, J(Game.landmarkMapMarks()));
   // Heard of, not found: says nothing where you stand (the arrival finds it).
   lair.known = true; lair.rumorDay = 1; lair.rumorBy = 'Ada';
   ok('control: heard of but not found says nothing here', Game.landmarkHereLine() === '', J(Game.landmarkHereLine()));
+  ok('dawn map: heard of, it is marked hollow (heard)', !!mark(lair) && mark(lair).heard === true, J(Game.landmarkMapMarks()));
 
   Game.landmarkArrive(lair.x, lair.y);
   ok('found: the den is named as the classic cell named it', Game.landmarkHereLine() === 'A den. Something big sleeps there.', J(Game.landmarkHereLine()));
   ok('found: Rouse is offered beside it', Game.landmarkHereActions().some(a => a.id === 'rouse'), J(Game.landmarkHereActions()));
+  ok('dawn map: found, its mark is no longer hollow', !!mark(lair) && mark(lair).heard === false, J(Game.landmarkMapMarks()));
 
   // Other ground says nothing.
   const off = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => ({ x: lair.x + dx, y: lair.y + dy }))
@@ -83,6 +87,7 @@ const J = (o) => JSON.stringify(o);
   const c = Game.landmarkAct(lair.id, 'claim');
   ok('scene: the hoard taken', c && c.ok, J(c));
   ok('taken: the den says it is done, and offers nothing more', Game.landmarkHereLine() === 'A den: done.' && Game.landmarkHereActions().length === 0, J([Game.landmarkHereLine(), Game.landmarkHereActions()]));
+  ok('dawn map: a finished den leaves the map', !mark(lair), J(Game.landmarkMapMarks()));
 
   stand(wreck);
   Game.landmarkArrive(wreck.x, wreck.y);

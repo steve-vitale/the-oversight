@@ -48,5 +48,34 @@ den-rouse-raw-descriptor, den-card-raw-descriptor, den-row-raw-descriptor
 killed. Re-run by touch: 30 passed; `shots/den-den-roused-736.png` is the
 re-run ("Then something comes out of the den").
 
-**Left.** The dawn map does not mark landmarks (the classic map's
-landmarkBadgeHTML); a mark needs a legend that works on touch.
+**Dawn map marks (field round 3).** The classic map's landmark badges
+(landmarkBadgeHTML, emoji glyphs with a title) had no play-loop form: the
+dawn map marked no landmark. landmarks.js `landmarkMapMarks` gives the
+landmarks the bearer knows of and has not finished (heard: told of, not yet
+seen); playloop.js draws each as a small diamond in its square's top corner,
+clear of a ring at the middle, filled once found and hollow while only heard
+of, and frames the map to include them. The key under the map is drawn with
+the marks' own shapes (no emoji, no title): "[diamond] a landmark [hollow]
+only heard of"; with held rings on the map too, one key carries both
+("[dashed ring] held [diamond] landmark [hollow] heard of"), since two key
+lines spilled the dawn 22 px off a 736 and an 844 screen (failed pilot kept
+in this note). The map gives the key's line back (--who), as it does for the
+lines under the route; without that the den picked with a two-line route
+spilled 14 px (second failed pilot). A touch on a marked square picks it as
+before (Explore): the route says "A den, not yet worked".
+
+- Recipe: `dawn-marks-recipe.js` (same command shape). Prepared (labelled):
+  a new run at dawn; this world's den found (landmarkArrive, the squares
+  walked to it lit) and a second landmark heard of from a wayfarer; in the
+  "both" scene a held place told of. 38 passed, 0 failed at 390x736 and
+  390x844; trace `dawn-marks-trace.json.gz`.
+- Node: test-landmark-playloop (21): no mark for a landmark nobody knows of,
+  hollow when heard of, filled when found, gone when finished.
+- Mutants killed: landmark-mark-when-done, landmark-mark-heard-as-found,
+  landmark-mark-unknown-shown (node); dawn-landmark-key-gone,
+  dawn-landmark-marks-undrawn, dawn-landmark-key-no-room (this recipe). The
+  rings' own key without landmarks is unchanged (dawn-ring-key-gone still
+  killed by screen-truth x-ring-key).
+- Screens looked at: `shots/marks-dawn-marks-736.png`,
+  `shots/marks-dawn-den-picked-736.png` and `-844.png`,
+  `shots/both-dawn-both-keys-736.png` (and the 844s).

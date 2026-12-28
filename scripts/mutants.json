@@ -51243,6 +51243,84 @@
      "cmd": "scripts/godpath/test-pack-talk.js"
     }
    ]
+  },
+  {
+   "id": "landmark-mark-when-done",
+   "area": "journeys",
+   "why": "a finished landmark stays on the dawn map, as if it still offered something",
+   "file": "src/js/landmarks.js",
+   "find": "return pois.filter(p => p && p.known && !p.done).map(",
+   "replace": "return pois.filter(p => p && p.known).map(",
+   "checks": [
+    {
+     "cmd": "scripts/test-landmark-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "landmark-mark-heard-as-found",
+   "area": "journeys",
+   "why": "a landmark only heard of is marked as if the bearer had seen it",
+   "file": "src/js/landmarks.js",
+   "find": "heard: !p.discoveredDay }));",
+   "replace": "heard: false }));",
+   "checks": [
+    {
+     "cmd": "scripts/test-landmark-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "landmark-mark-unknown-shown",
+   "area": "journeys",
+   "why": "a landmark nobody told the bearer of shows on the dawn map",
+   "file": "src/js/landmarks.js",
+   "find": "return pois.filter(p => p && p.known && !p.done).map(",
+   "replace": "return pois.filter(p => p && !p.done).map(",
+   "checks": [
+    {
+     "cmd": "scripts/test-landmark-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "dawn-landmark-key-gone",
+   "area": "journeys",
+   "why": "the dawn map's diamonds lose their key: a title never shows on touch",
+   "file": "src/js/playloop.js",
+   "find": "</p>` : ''}${markKey}",
+   "replace": "</p>` : ''}",
+   "checks": [
+    {
+     "cmd": "evidence/2026-12-28/field-landmark/dawn-marks-recipe.js"
+    }
+   ]
+  },
+  {
+   "id": "dawn-landmark-key-no-room",
+   "area": "journeys",
+   "why": "the map no longer gives up the key's line, so the dawn with a long route spills off the phone",
+   "file": "src/js/playloop.js",
+   "find": " + (markKey ? 21 : 0); // the marks' key",
+   "replace": " + 0; // the marks' key",
+   "checks": [
+    {
+     "cmd": "evidence/2026-12-28/field-landmark/dawn-marks-recipe.js"
+    }
+   ]
+  },
+  {
+   "id": "dawn-landmark-marks-undrawn",
+   "area": "journeys",
+   "why": "landmarks known of are not drawn on the dawn map",
+   "file": "src/js/playloop.js",
+   "find": "    for (const m of lms) {\n      const X = m.x * 36 + 27",
+   "replace": "    for (const m of []) {\n      const X = m.x * 36 + 27",
+   "checks": [
+    {
+     "cmd": "evidence/2026-12-28/field-landmark/dawn-marks-recipe.js"
+    }
+   ]
   }
  ]
 }
