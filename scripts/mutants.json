@@ -31362,8 +31362,8 @@
    "why": "One lying in ambush is not seen by those it did not hear.",
    "file": "src/js/seenWord.js",
    "area": "journeys",
-   "find": "if (st !== 'ambush') for (const id of (ids || [])) note(id, m.id, m.tx, m.ty, 'saw');",
-   "replace": "for (const id of (ids || [])) note(id, m.id, m.tx, m.ty, 'saw');",
+   "find": "if (st !== 'ambush') for (const id of (ids || [])) G.seenWordNote(id, m.id, m.tx, m.ty, 'saw');",
+   "replace": "for (const id of (ids || [])) G.seenWordNote(id, m.id, m.tx, m.ty, 'saw');",
    "checks": [
     {
      "cmd": "scripts/test-seen-word.js"
