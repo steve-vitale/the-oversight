@@ -59,3 +59,81 @@ share 0.15-0.20 everywhere (met).
 
 The analysis script is a temporary file outside the repo (it reads saved
 runs.jsonl with goals-eval's own `pairRd`).
+
+## Round 6: the bisect of steps 92-123, and why hunger does not bite
+
+This round ran the bisect recommended above, on non-goal seeds 71001-71016
+(play loop, 90 days, both arms). Each step is a `git archive` of the commit
+with that commit's own goals-eval, one at a time under SIM-LOCK. Every step is
+judged by the current windowed rule (goals-eval `pairRd`), and "won none/fed"
+is read beside it. Log: `bisect-92-123.log`. A per-run summary for every step
+run is in `bisect-runs.json.gz`.
+
+| Step | Commit | Verdict | Gain | Saved | Won none/fed |
+|---|---|---|---|---|---|
+| 92 | b03ee266ee | MET | 0.173 | 1 | 9/12 |
+| 99 | acd137fa65 | MET | 0.199 | 2 | 6/13 |
+| 103 | c37d8cabd3 | MET | 0.199 | 2 | 6/13 |
+| 105 | eed0731feb | MET | 0.199 | 2 | 6/13 |
+| **106** | **ca3b3e9b76** | **MISS** | **-0.008** | 0 | **12/15** |
+| 107 | 811b28782d | MISS | -0.008 | 0 | 12/15 |
+| 123 | 28b16cb0dd | MISS | 0.077 | 1 | 11/13 |
+
+**First miss: step 106, ca3b3e9b76, "Merge w8-bearer-meal-492: the bearer
+eats from the night meal by need like anyone, with a newcomer's first 14 days
+as they were".**
+
+### The mechanism
+
+**Code path.** `game.js villageMeal`, which runs in `endDay` before
+`villageEats`.
+
+**Before step 106:**
+- The bearer's hall meal was a fixed share by trust.
+- The original body had no lineage, so `bodyIsNew` was true for the whole run.
+- At trust under 30 the bearer therefore ate 1,000 kcal a night, all run.
+- The fed arm tops the bearer up to at least 2,000 kcal every day. So most of
+  what separated the arms was a bearer half-starved by that lifetime half
+  ration.
+
+**Step 106:**
+- The bearer is new for only 14 days (`bearerNewToHaven`).
+- After that the bearer eats by need (`tableNeed`: the body's day plus the
+  abilities' price) from a pantry that, in these runs, is never short.
+- The none-arm bearer is now fed like the fed-arm bearer.
+- Hungry Havens' wins go from 6 to 12 of 16.
+
+**Why hunger does not bite (none arm, steps 105 and 106):**
+- No run had a single low-pantry day (under 500 kcal) at either step.
+- The pantry at the end had a median of 169k kcal at step 105 and 693k at
+  step 106. Many runs ended at the pantry's cap, about 759k.
+- Hoarder's interest, an ability, stocked 31-33% of all food entering Haven
+  in the none arm (8-9 of 16 runs had a holder). It pays 5% of the opening
+  pantry per holder per night, and holders stack.
+- Runs with no holder were never short either.
+- The residents' "hungry" count is the needs meter (`npcNeeds.hunger >= 80`).
+  It climbs about 25-39 a day and eases with what each resident eats in
+  `villagerMealDay`. It reads 0.16-0.21 of resident-days with full bins, so
+  it is hunger by who eats what and where, not by empty bins.
+- The bearer eats first (villageMeal before villageEats). The Table is won
+  by the bearer's walk. Resident hunger never reaches the walk.
+
+**In one line:** the only food limit on the win was the bearer's lifetime half
+ration, a bug that step 106 rightly fixed. With it gone, food is abundant,
+and what hunger is left falls on residents and never on the walk to the
+Table.
+
+### Why there is no fix in this round
+
+Making food a limiter means making it scarce or making hunger reach the walk.
+That is more than one lever:
+
+- supply: forage yields, the roughly 759k pantry cap, and Hoarder's interest
+  (an ability, so the fights lane's C15 abilities and builds work);
+- the bearer eating first;
+- how resident hunger feeds into the Haven's progress.
+
+Reverting step 106 would bring back a bug (Steve 2026-10-23: the half ration
+is for new villagers). Following the lead's instruction ("If the fix is a
+balance call bigger than one lever, stop after step 1 and report"), this
+round stops at the mechanism.
