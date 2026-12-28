@@ -50372,6 +50372,32 @@
      "cmd": "scripts/test-fight-sig-verbs.js"
     }
    ]
+  },
+  {
+   "id": "fight-pack-out-of-reach",
+   "area": "combat",
+   "why": "The fight card offers nothing from the pack, so a first-aid kit or sutures carried into a fight cannot be used there (the classic pack could, for the action; the play loop's pack closes in a fight).",
+   "file": "src/js/fightChoices.js",
+   "find": "if (!it || it.bonded || !((it.units == null ? 1 : it.units) > 0) || !G.isUsable(it)) return;",
+   "replace": "return;",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-pack-use.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-pack-uses-bonded",
+   "area": "combat",
+   "why": "A thing bonded to you (yours, never a supply) is offered to be used up in a fight.",
+   "file": "src/js/fightChoices.js",
+   "find": "if (!it || it.bonded || !((it.units == null ? 1 : it.units) > 0) || !G.isUsable(it)) return;",
+   "replace": "if (!it || !((it.units == null ? 1 : it.units) > 0) || !G.isUsable(it)) return;",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-pack-use.js"
+    }
+   ]
   }
  ]
 }

@@ -10,6 +10,8 @@
 //   influencer: before any follower has come, Out-entertain is refused (its
 //     own line says why); when its followers arrive the answer is on the card
 //     again, and tapped it steals them.
+//   pack: hurt, with sutures and a surgeon's kit bonded to you: the card offers
+//     the sutures (not the bonded kit) and, tapped, they heal you.
 //   PLAYWRIGHT=<package> [CHROME=<exe>] node scripts/fight-sig-browser.js [--out <dir>]
 'use strict';
 const os = require('os'), path = require('path');
@@ -120,6 +122,26 @@ function meet(id) {
       const fans1 = await H.page.evaluate(() => Scattering.Game.tbfight.fighters.filter(x => x.mdef && x.mdef.id === 'fan_creature' && x.alive && !x.fled).length);
       H.check('tapped, it steals followers', fans1 < fans0, { before: fans0, after: fans1 });
       await H.shot('stolen');
+    });
+    await run.session(h, 'pack', async H => {
+      await H.newRun();
+      H.check('a fight is met on the place screen', await H.prepare('the Gallowdeer met on the road', meet, 'gallowdeer'));
+      await H.prepare('hurt, with sutures and a bonded surgeon\'s kit in the pack', () => {
+        const G = Scattering.Game, s = G.state.scholar, me = G.tbFighter('p');
+        const d = G.data.items.find(x => x.id === 'field_sutures'), k = G.data.items.find(x => x.id === 'surgeons_kit');
+        s.inventory.push({ itemId: d.id, name: d.name, units: 2, kg: 0.2 }, { itemId: k.id, name: k.name, units: 1, kg: 1, bonded: true });
+        me.hp = Math.round(me.maxHp * 0.4); s.health = me.hp;
+        window.yours();
+      });
+      await H.page.waitForTimeout(3500); // its first-sight flash passes
+      const ids = await H.page.evaluate(() => Scattering.Game.fightChoices().choices.filter(c => /^act:use:/.test(c.id)).map(c => c.id));
+      H.check('the sutures are on the card, the bonded kit is not', ids.some(i => /field_sutures$/.test(i)) && !ids.some(i => /surgeons_kit$/.test(i)), ids);
+      const id = ids.find(i => /field_sutures$/.test(i));
+      const hp0 = await H.page.evaluate(() => Scattering.Game.tbFighter('p').hp);
+      await tapChoice(H, id);
+      await H.shot('used');
+      const after = await H.page.evaluate(() => { const G = Scattering.Game, it = G.state.scholar.inventory.find(x => x.itemId === 'field_sutures'); return { hp: (G.tbFighter('p') || {}).hp, left: it ? it.units : 0 }; });
+      H.check('tapped, the sutures are used and heal you', after.left === 1 && after.hp > hp0, { hp0, after });
     });
   }
   await run.close('fight-sig-browser');

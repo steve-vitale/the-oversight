@@ -42,6 +42,7 @@
 //   - earned_danger: an attack is named, and "clear" is offered, only once that monster's attack is known (encTelegraphKnown); before that, moves state movement facts only
 //   - same_turn_shape: a move spends steps (tbPlayerMove), an action spends the action; the engine ends the turn as it always has
 //   - bleeding_shown: who of yours is bleeding stays on the card while it lasts, and says when it is all they have; within reach the wound can be held (game.js tbHoldWound), and 'Beside X' goes to them first
+//   - pack_in_a_fight: every usable thing in the pack (game.js isUsable: first-aid kits, sutures, medicine, healing items) is a choice, folded under 'Use from your pack', run through useItem, which spends the action as the classic pack did (code: act:use)
 //   - refused_not_offered: a signature verb the engine refuses without spending anything (its own line says why) is not offered again while the fight stands as it did (the same people in it, the same pack); once someone comes or goes or the pack changes it is offered again, as the grid's button was (the influencer's followers arrive after you first tried). A verb the engine takes (returns true) is taken, even when it changes nothing (reading your notes) (code: refusalStamp)
 //   - known_counter: once a monster's trick is known (found, or its carcass read: codex 'slain'), the choice that performs it says so ("What you know works on it: ..."); unknown, nothing is marked
 //   - sig_signs: the signature's pinned lines (the grid's sig-strip: ratings, a trial's charge, what is pointed at) are on the card as scene.signs, after whom a pack is set on while they stand apart (code: packSign)
@@ -53,6 +54,7 @@
 //   - Game.tbfight, tbFighter, tbIsPlayerTurn, tbPlayerMove, tbPlayerStrike, tbPlayerWait, tbAfterPlayerAction, tbSwapWeapon, weaponChoices, equippedWeapon, ammoCount, tbShotCover
 //   - Game.findPath, tbTerrainCost, fighterDistTo, fighterTiles, tbPatternCells, tbLungePath, tbMothArcCells, tbBeamCells, canSee, encConfig, encTelegraphKnown, encAttackName, encSubject, tbMonsterReach, tbBlowGap
 //   - Game.activatableAbilities, combatBarAbilityActions, abilityTargetChoices, useAbility, sig*CombatButtons, sigCombatAct
+//   - Game.isUsable, useItem, itemDisplayName (the pack's Use in a fight)
 //   - Game.playerSpeed, packWeight, packCapacity, tbDamage, tbEnd, tileAt, monsterDisplayName
 //   - Game.counterIsLead, urIs, isTitan, playerAtHaven, havenFightOpen, havenLeaveNote, markLeftHaven, state.monsterCounters, state.codex.monsters (what you know of it)
 (function () {
@@ -666,6 +668,21 @@
         }
       }
     } catch (e) { warn('abilities', e); }
+    // FROM YOUR PACK: the classic pack's Use in a fight (game.js useItem:
+    // a first-aid kit, sutures, medicine; it costs your action). Every usable
+    // thing you carry, folded into one row that opens them.
+    try {
+      const inv = (G.state.scholar || {}).inventory || [];
+      const items = G.data.items || [];
+      const fold = { key: 'act:use', label: 'Use from your pack', promise: 'Your action.', title: 'Use what?' };
+      inv.forEach((it, i) => {
+        if (!it || it.bonded || !((it.units == null ? 1 : it.units) > 0) || !G.isUsable(it)) return;
+        const def = items.find(d => d.id === (it.itemId || it.id)) || {};
+        const name = G.itemDisplayName ? G.itemDisplayName(it) : (it.name || def.name || 'it');
+        const n = it.units > 1 ? ` You have ${it.units}.` : '';
+        out.push({ id: `act:use:${i}:${it.itemId || it.id}`, group: 'act', label: `Use ${name}`, promise: `${def.healAmount ? `Heals up to ${def.healAmount}. ` : ''}Your action.${n}`, fold, who: name });
+      });
+    } catch (e) { warn('pack use', e); }
     // The engine's own verbs, gated as the grid gates them.
     const s = G.state.scholar || {};
     const adj1 = foes.filter(m => G.fighterDistTo(m, p.mx, p.my) <= 1 && (G.fighterSize(m) || 1) <= 1);
@@ -1289,6 +1306,14 @@
       if (parts[1] === 'warcry') return { ok: !!G.tbPlayerWarCry(), choice: c };
       if (parts[1] === 'hold') return { ok: !!G.tbHoldWound(parts[2]), choice: c };
       if (parts[1] === 'eat') return { ok: !!G.tbEatRations(), choice: c };
+      if (parts[1] === 'use') {
+        // The row names a thing at a place in the pack; it must still be there.
+        const inv = (G.state.scholar || {}).inventory || [], it = inv[+parts[2]];
+        if (!it || (it.itemId || it.id) !== parts.slice(3).join(':')) return { ok: false, why: 'It is not in your pack now.', choice: c };
+        const before = footprint();
+        G.useItem(+parts[2]);
+        return { ok: footprint() !== before || !G.tbfight || G.tbfight.over, choice: c };
+      }
       if (parts[1] === 'study') return { ok: G.tbPlayerStudy() !== false, choice: c };
     } catch (e) { warn('choose ' + id, e); return { ok: false, why: String(e && e.message) }; }
     return { ok: false, why: 'Unknown choice.' };
