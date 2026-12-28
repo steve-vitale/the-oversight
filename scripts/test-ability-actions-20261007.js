@@ -133,11 +133,18 @@ check('aimBonus flag set', Game.state.scholar.aimBonus && Game.state.scholar.aim
 // 8. Cost validation: insufficient kcal blocks
 Game.tbfight = null; // back out of combat
 Game.state.scholar.kcal = 5; // very low
-Game.state.scholar.abilities.push({ id: 'ambush' });
+// Changed on purpose (Steve 2026-12-28: "Free for everyone. Only abilities
+// eat."): Lay in Wait is a human skill and no longer costs food, so the
+// hungry refusal is shown on an ability (molt's shed skin, 100 kcal).
+Game.state.scholar.abilities.push({ id: 'molt' });
 sayLog = [];
-r = Game.useAbility('ambush', 'lay_wait', null); // costs 20 kcal
+r = Game.useAbility('molt', 'shed_skin', null); // costs 100 kcal
 check('insufficient kcal blocks', r === false);
 check('blocked with kcal explanation', sayLog.length > 0 && /kcal|energy/i.test(sayLog[0]), sayLog[0]);
+Game.state.scholar.abilities.push({ id: 'ambush' });
+sayLog = [];
+r = Game.useAbility('ambush', 'lay_wait', null);
+check('a human skill is not blocked hungry (Lay in Wait)', r !== false && Game.state.scholar.kcal === 5, sayLog[0]);
 Game.state.scholar.kcal = 2000; // restore
 
 // 9. activatableAbilities is data-driven

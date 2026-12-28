@@ -12,7 +12,7 @@
    "classic-only": 0,
    "partial": 1,
    "unwired": 0,
-   "openWork": 3
+   "openWork": 8
   },
   "done": {
    "classic-only": 0,
@@ -605,6 +605,76 @@
    "done": [
     "Sources for ammunition, six foods, armor_gift, rearm_take and weapon_teach. Proof: scripts/godpath/test-loot-sources.js (failing controls), four mutants, evidence/2026-12-23/loot-sources."
    ]
+  },
+  {
+   "id": "C31",
+   "title": "Human skills are free for everyone",
+   "status": "in-progress",
+   "steve": "Free for everyone. Only abilities eat.",
+   "today": "In progress (2026-12-28): the bearer pays no food for a human skill and is not refused one hungry (foodPower.js abilityKcalCost/foodPowerGate/useKcalFor; abilities.json carries no kcal on a skill: 31 prices removed; game.js Field Medicine's bill). test-skills-free.js (quick, --control fails 6), mutants skill-priced-like-a-gift, skill-refused-hungry killed; skill-priced-as-gift and activate-refusal-told-as-success moved with the code. Waits on the 64-seed holdout.",
+   "doneWhen": [
+    "The bearer pays no food for a human skill (Field Medicine, Dead Aim, Haymaker, Ambush, Hogtie and the rest) and is not refused one under 500 kcal; abilities still eat and are still refused",
+    "A test with a failing control and a killed mutant; a 64-seed holdout reported"
+   ],
+   "sim": "64-seed holdout on lane long's own seeds under SIM-LOCK.",
+   "proof": [],
+   "done": []
+  },
+  {
+   "id": "C32",
+   "title": "A villager's deeds are practice for every skill, on the bearer's thresholds",
+   "status": "todo",
+   "steve": "Yes, count their deeds as practice, on the bearer's thresholds.",
+   "today": "Not started.",
+   "doneWhen": [
+    "Fighting counts for the combat skills; a scouting trip for pathfinder; a ruin search for old_world_cache; reading someone in a talk for read_people; the rest of fieldcraft, social and care by doing the thing, through npcSkillUse / personSkillUse",
+    "A test with a failing control and a killed mutant; a 64-seed holdout reports the evolutions that reach villagers"
+   ],
+   "sim": "64-seed holdout on lane long's own seeds under SIM-LOCK.",
+   "proof": [],
+   "done": []
+  },
+  {
+   "id": "C33",
+   "title": "Crowd Favorite for a villager",
+   "status": "todo",
+   "steve": "A villager's audience is the people who know and watch them.",
+   "today": "Not started.",
+   "doneWhen": [
+    "A villager holding Crowd Favorite plays to the people at Haven who know and watch them",
+    "A test with a failing control and a killed mutant"
+   ],
+   "sim": "None beyond the test.",
+   "proof": [],
+   "done": []
+  },
+  {
+   "id": "C34",
+   "title": "Residents learn Seed Saving",
+   "status": "todo",
+   "steve": "From the bearer or each other, working beside someone who knows it.",
+   "today": "Not started.",
+   "doneWhen": [
+    "A resident learns Seed Saving working beside the bearer or a resident who knows it, the way they learn other things",
+    "A test with a failing control and a killed mutant"
+   ],
+   "sim": "None beyond the test.",
+   "proof": [],
+   "done": []
+  },
+  {
+   "id": "C35",
+   "title": "A lead good at a kind of work teaches it faster side by side",
+   "status": "todo",
+   "steve": "Yes: they learn faster side by side; no flat output bonus.",
+   "today": "Not started.",
+   "doneWhen": [
+    "People working beside a lead who is good at that kind of work learn it faster; no flat output bonus",
+    "A test with a failing control and a killed mutant; a 64-seed holdout reported"
+   ],
+   "sim": "64-seed holdout on lane long's own seeds under SIM-LOCK.",
+   "proof": [],
+   "done": []
   }
  ],
  "systems": {

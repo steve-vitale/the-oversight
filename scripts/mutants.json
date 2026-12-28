@@ -29617,16 +29617,25 @@
   {
    "id": "skill-priced-as-gift",
    "area": "abilities",
-   "why": "Our decision, open with Steve: a villager's human skill is not priced as a gift.",
-   "file": "src/js/foodPower.js",
-   "find": "      if (!me && this.isSkillLane(id)) return 0;\n",
-   "replace": "",
+   "why": "Steve 2026-12-28 (question UI): a human skill is free for everyone, a villager's too; priced as a gift again for a villager",
    "checks": [
     {
      "cmd": "scripts/godpath/test-same-price.js"
     }
    ],
-   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\"",
+   "edits": [
+    {
+     "file": "src/js/foodPower.js",
+     "find": "      if (this.isSkillLane(id)) return 0; // free for everyone (Steve 2026-12-28)\n",
+     "replace": ""
+    },
+    {
+     "file": "src/js/foodPower.js",
+     "find": "        if (ab.lane === 'skill') return 0;\n",
+     "replace": ""
+    }
+   ]
   },
   {
    "id": "skill-refused-for-hunger",
@@ -48429,8 +48438,8 @@
    "area": "abilities",
    "why": "a legacy refusal after the food burn must state only the food it took, not a treatment",
    "file": "src/js/foodPower.js",
-   "find": "        else if (r === false) this.say(`(\\u2212${kc} kcal spent.)`);",
-   "replace": "        else if (false) this.say(`(\\u2212${kc} kcal spent.)`);",
+   "find": "        else if (r === false) { if (kc) this.say(`(\\u2212${kc} kcal spent.)`); }",
+   "replace": "        else if (false) { if (kc) this.say(`(\\u2212${kc} kcal spent.)`); }",
    "checks": [
     {
      "cmd": "scripts/godpath/test-activate-fired.js"
@@ -53948,6 +53957,32 @@
    "checks": [
     {
      "cmd": "scripts/test-pantry-crumbs.js"
+    }
+   ]
+  },
+  {
+   "id": "skill-priced-like-a-gift",
+   "area": "abilities",
+   "why": "Steve 2026-12-28: a human skill is free for everyone; only abilities eat. Without the skill rule the tier table prices a haymaker again",
+   "file": "src/js/foodPower.js",
+   "find": "if (ab.lane === 'skill') return 0;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-skills-free.js"
+    }
+   ]
+  },
+  {
+   "id": "skill-refused-hungry",
+   "area": "abilities",
+   "why": "Steve 2026-12-28: the 500 kcal refusal is for abilities; a hungry bearer still throws a haymaker",
+   "file": "src/js/foodPower.js",
+   "find": "if (abilityId && this.isSkillLane && this.isSkillLane(abilityId)) return { ok: true };",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-skills-free.js"
     }
    ]
   }
