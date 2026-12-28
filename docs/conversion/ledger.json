@@ -650,6 +650,26 @@
    "done": [
     "2026-12-28: the strength and price engine at starting values (strength 2; forage, hunt and healing 40, food, travel and words 25, fight 60). Test 15/15, the game before fails 12. Mutants combination-strength-ignored, combination-eats-nothing, combination-skills-eat and combination-fires-unfed killed. The grid is running."
    ]
+  },
+  {
+   "id": "C38",
+   "title": "Paid to Leave settles a hostile talk",
+   "status": "done",
+   "steve": "Settle a hostile talk with goods at Haggle's price, the crowd counted.",
+   "today": "2026-12-28 (lane fights): the Crowd Favorite + Haggle pairing of Paid to Leave did nothing (neither half acts on the board; OPEN-QUESTIONS w13). Now a cruel or beaten stranger who would keep coming, met by a holder in a talk, takes goods and goes: the System's own price for sending a foe back (Bribe's Pay Off, 150 kcal), at Haggle's price (trade.price_mult), divided by the watching crowd as Crowd Favorite counts it (buildarounds socialMult); paid in trade goods as a trader is paid, pantry first, then the pack, in whole pieces. Short of goods, nothing is taken and they keep coming.",
+   "doneWhen": [
+    "A holder of Crowd Favorite + Haggle settles a hostile stranger talk with goods at Haggle's price, cheaper with an audience; others and the short of goods are not."
+   ],
+   "calls": [
+    "The lead, 2026-12-28: one commit per item, C38 after C37."
+   ],
+   "sim": "A prepared stranger talk (scripts/godpath/test-paid-to-leave-talk.js).",
+   "proof": [
+    "scripts/godpath/test-paid-to-leave-talk.js"
+   ],
+   "done": [
+    "2026-12-28: strangerPaidToLeave (alienPlayers.js); test 10/10, the game before fails 5; mutants paid-to-leave-talk-ignored, paid-to-leave-crowd-ignored, paid-to-leave-full-price killed."
+   ]
   }
  ],
  "systems": {

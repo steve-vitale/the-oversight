@@ -54067,6 +54067,45 @@
      "cmd": "scripts/godpath/test-combination-strength-price.js"
     }
    ]
+  },
+  {
+   "id": "paid-to-leave-talk-ignored",
+   "area": "combat",
+   "why": "C38 (Steve 2026-12-28, \"Settle a hostile talk with goods at Haggle's price, the crowd counted.\"): the Crowd Favorite + Haggle pairing does nothing in a hostile talk again",
+   "file": "src/js/alienPlayers.js",
+   "find": "        if (paid) return { ok: true, turned: true, paid: paid };",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-paid-to-leave-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "paid-to-leave-crowd-ignored",
+   "area": "combat",
+   "why": "C38: the watching crowd no longer counts toward the price",
+   "file": "src/js/alienPlayers.js",
+   "find": "        var crowd = BA && BA.socialMult ? Math.max(1, BA.socialMult(this) || 1) : 1;",
+   "replace": "        var crowd = 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-paid-to-leave-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "paid-to-leave-full-price",
+   "area": "combat",
+   "why": "C38: the price is the full price, not Haggle's",
+   "file": "src/js/alienPlayers.js",
+   "find": "        var price = Math.max(1, Math.round(this.modTarget('trade.price_mult', base, {}) / crowd));",
+   "replace": "        var price = Math.max(1, Math.round(base / crowd));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-paid-to-leave-talk.js"
+    }
+   ]
   }
  ]
 }

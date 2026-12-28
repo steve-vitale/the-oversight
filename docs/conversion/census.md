@@ -9,7 +9,7 @@ Systems: 193. Reached from the play loop: 131. Classic screens only: 8. Engine o
 | System | File | Reach | Functions the play loop calls | Functions only the classic screens call |
 |---|---|---|---|---|
 | abilityActions | `abilityActions.js` | play-loop | 5/8 | 0 |
-| alienPlayers | `alienPlayers.js` | play-loop | 8/112 | 0 |
+| alienPlayers | `alienPlayers.js` | play-loop | 8/113 | 0 |
 | audio-registry | `audio-registry.js` | classic | 0/6 | 1 |
 | betrayal | `betrayal.js` | play-loop | 7/76 | 1 |
 | bond-initiation | `bond-initiation.js` | engine | 0/25 | 0 |
@@ -80,7 +80,7 @@ Systems: 193. Reached from the play loop: 131. Classic screens only: 8. Engine o
 | hierarchy | `hierarchy.js` | play-loop | 33/71 | 0 |
 | intuitions | `intuitions.js` | play-loop | 2/4 | 0 |
 | journal | `journal.js` | play-loop | 3/38 | 2 |
-| journeys | `journeys.js` | play-loop | 25/37 | 1 |
+| journeys | `journeys.js` | play-loop | 25/38 | 1 |
 | justice | `justice.js` | play-loop | 1/9 | 0 |
 | keepsakes | `keepsakes.js` | play-loop | 7/29 | 0 |
 | killCarry | `killCarry.js` | play-loop | 3/12 | 0 |
@@ -265,7 +265,7 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 
 | File | Loads into | Reach | Read by |
 |---|---|---|---|
-| abilities.json | abilities | classic | abilityActions.js, app.js, buildarounds.js, challengeOptions.js, comms.js, contests.js, encounters.js, fieldFights.js, foodPower.js, game.js, godhood.js, godpath.js, heldPlaces.js, party-bond.js, party.js, practice-deeds.js, progression.js, safetynets.js, sigW3c.js, skill-teaching.js, spawn-knack.js, table.js, tracks.js, trial-deeds.js, villager-build.js, villager-learning.js, villager-magic.js, villager-roster.js |
+| abilities.json | abilities | classic | abilityActions.js, alienPlayers.js, app.js, buildarounds.js, challengeOptions.js, comms.js, contests.js, encounters.js, fieldFights.js, foodPower.js, game.js, godhood.js, godpath.js, heldPlaces.js, party-bond.js, party.js, practice-deeds.js, progression.js, safetynets.js, sigW3c.js, skill-teaching.js, spawn-knack.js, table.js, tracks.js, trial-deeds.js, villager-build.js, villager-learning.js, villager-magic.js, villager-roster.js |
 | alienPlayers.json | alienPlayers | engine | alienPlayers.js, game.js |
 | animals.json | animals | play-loop | abilityActions.js, app.js, debug-scenarios.js, encounters.js, fieldStores.js, food.js, foodStore.js, game.js, heldPlaces.js, journeys.js, killCarry.js, perceive.js, placeLore.js, playloop.js, villager-mapmem.js, villager-objectives.js |
 | arrivalText.json | arrivalText | engine | game.js |

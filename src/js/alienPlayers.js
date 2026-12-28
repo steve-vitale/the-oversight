@@ -41,6 +41,7 @@
 //   - strangerRaise() -> the hunter raises their beam at you, seen (fires on their next turn if they still see you)
 //   - strangerFight(opts) -> starts the fight from where they and you stand; a raised beam still on you fires as it opens
 //   - strangerTalk() -> {ok, turned}: talk turns away anyone not cruel you have never beaten
+//   - strangerPaidToLeave(n) -> kcal paid: a hostile talk settled with goods at Haggle's price, the crowd counted, for a holder of Paid to Leave through Crowd Favorite + Haggle (C38)
 //   - strangerName()
 //   - (stranger_beam) the beam is raised one alien turn (pointed down a lane at the bearer) and fires the next; out of the lane or behind beam-blocking ground it finds no one; raised only with a line to the bearer and by who they are (enraged, sadistic/raging, or hurt/long fight/one of theirs fallen); a beam that finds the bearer at 90%+ leaves BEAM_FLOOR of health (review 2026-12-17; Steve: "It should be a fight. A hard one.") (code: apMaybeBeamAttack, apBeamWhy, apFireBeam, apBeamHit, tbAlienTurn)
 //   - (stranger_haunts) strangers keep their own haunts (wild places fixed for the run, more of them later on the difficulty curve) and go out on their own rhythm (sadistic and raging every second day, the rest every third); you meet one on a haunt on their day, a tracker anywhere on theirs, and a group of three or more from next door; tracker first, then the keenest; a team of rivals is two or three of those; no roll (review 2026-12-17) (code: apStrangersHere, apRollEncounter, apRollGroupEncounter)
@@ -3865,6 +3866,11 @@
       var cruel = per.disposition === 'sadistic' || per.disposition === 'raging';
       var beaten = rec.lastOutcome === 'won' || rec.lastOutcome === 'killed';
       if (cruel || beaten) {
+        // PAID TO LEAVE (C38; Steve's pick 2026-12-28: "Settle a hostile talk
+        // with goods at Haggle's price, the crowd counted."): a holder of the
+        // Crowd Favorite + Haggle pairing ends it here instead.
+        var paid = this.strangerPaidToLeave(n);
+        if (paid) return { ok: true, turned: true, paid: paid };
         this.say('💬 You call out. ' + (cruel ? 'They smile, and keep coming. Talk is the part they skip.' : 'They remember the last time. They keep coming.'));
         n.intent = 'hunt';
         return { ok: true, turned: false };
@@ -3872,6 +3878,44 @@
       this.say('💬 You call out to them. They answer — the words are ordinary, the timing is wrong. They lower their hands, watch you a moment longer, and leave.');
       this.state.strangerNear = null;
       return { ok: true, turned: true };
+    },
+
+    // strangerPaidToLeave(n) -> kcal paid, or 0. PAID TO LEAVE through Crowd
+    // Favorite + Haggle (C38; Steve's pick 2026-12-28: "Settle a hostile talk
+    // with goods at Haggle's price, the crowd counted."). Neither half acts
+    // on the board, so this pairing pays off in the talk: the price is the
+    // System's own for sending a foe back (Bribe's Pay Off), at Haggle's
+    // price (trade.price_mult), divided by the watching crowd as Crowd
+    // Favorite counts it (buildarounds socialMult). Paid in trade goods as a
+    // trader is paid, pantry first, then the pack; short, nothing is taken.
+    strangerPaidToLeave: function (n) {
+      try {
+        var s = this.state.scholar || {};
+        if (!n || (s.activeSynergies || []).indexOf('paid_to_leave') < 0) return 0;
+        if (!this.hasAbility('crowd_favorite') || !this.hasAbility('haggle')) return 0;
+        var bribe = (this.data.abilities || []).find(function (a) { return a.id === 'bribe'; }) || {};
+        var act = (bribe.actions || []).find(function (a) { return a.id === 'pay_off'; }) || {};
+        var base = (act.cost || {}).kcal || 0;
+        if (!(base > 0)) return 0;
+        var BA = (globalThis.Scattering || {}).buildarounds;
+        var crowd = BA && BA.socialMult ? Math.max(1, BA.socialMult(this) || 1) : 1;
+        var price = Math.max(1, Math.round(this.modTarget('trade.price_mult', base, {}) / crowd));
+        var stock = function (items) { return (items || []).reduce(function (t, i) { return t + ((i && i.kcalEach > 0 && i.units > 0) ? i.kcalEach * i.units : 0); }, 0); };
+        var pack = (s.inventory || []).filter(function (i) { return i && !i.bonded && !i.bookId; });
+        if (stock((this.state.village || {}).pantry) + stock(pack) < price) return 0;
+        var fromPantry = this._evTakePantryKcal(price);
+        var fromPack = fromPantry < price ? this._evTakePlayerFoodKcal(price - fromPantry) : 0;
+        if (fromPantry + fromPack < price) {
+          if (fromPantry > 0) { try { this.stockPantry(fromPantry, 'Goods taken back'); } catch (eR) { console.warn('[stranger] paid refund', eR); } }
+          return 0;
+        }
+        var fans = s.fans || 0;
+        var given = fromPantry + fromPack; // food goes in whole pieces, as a trader is paid
+        this.say('💬 You call out, and hold up what you have. ' + price + ' kcal of goods, a price you name and they take' + (given > price ? ' (' + given + ' in whole pieces)' : '') + '.' + (fans ? ' People are watching who know your face; nobody wants to be the one who robbed you in front of them.' : '') + ' They take it, and go.');
+        this.state.strangerNear = null;
+        try { this.tele('paid_to_leave', { kcal: price, base: base, crowd: crowd }); } catch (eT) { console.warn('[stranger] paid tele', eT); }
+        return price;
+      } catch (e) { console.warn('[stranger] paid to leave', e); return 0; }
     },
 
     // apArmorName: what the player is currently wearing (for the horror text).

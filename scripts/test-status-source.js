@@ -88,7 +88,7 @@ const K = require('./godpath/lib.js');
       // two are left dead and asked in OPEN-QUESTIONS.
       'paid_to_leave:rally_aura+sweetener': 'paid by its own trigger: an emboldened ally\'s hit (test-pair-feed)',
       'paid_to_leave:fear_aura+hoarder': 'fed as the fight opens by the fear aura, bearer or resident (test-pair-feed); no action of its own',
-      'paid_to_leave:crowd_favorite+haggle': 'dead: OPEN-QUESTIONS',
+      'paid_to_leave:crowd_favorite+haggle': 'paid away from the board: a hostile talk settled with goods at Haggle\'s price, the crowd counted (C38, Steve 2026-12-28; test-paid-to-leave-talk)',
       'sand_and_knuckles:blink+rage': 'paid by its own trigger: a raging strike after a blink (test-pair-feed)',
       'sand_and_knuckles:turncoat+unbreakable': 'paid by its own trigger: a blow taken on the brace (test-pair-feed)',
       'sand_and_knuckles:nowhere_man+cornered_rat': 'paid by its own trigger: a dodge (test-pair-feed; broken-builds list)',
