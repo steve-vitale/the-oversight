@@ -28856,7 +28856,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           this.say(`${this.giftWaitLine()} More room comes as the System learns you: discover, practice, survive.`);
           return null;
         }
-        const ri = replaceId ? s.abilities.findIndex(e => ((e && e.id) || e) === replaceId) : -1;
+        // An evolved ability keeps its new id with the old one in evolvedFrom
+        // (chooseEvolution); the build brain and the bots name a held ability
+        // by its root (villager-build.js _buildHeld), so either id finds it.
+        // Matching e.id alone refused the swap and left the sheet open, with
+        // every later level-up queued behind it (2026-12-28, C15).
+        const ri = replaceId ? s.abilities.findIndex(e => ((e && e.id) || e) === replaceId || !!(e && e.evolvedFrom && e.evolvedFrom === replaceId)) : -1;
         if (ri < 0) {
           this.say(`Your slots are full (${s.abilities.length}/${maxSlots}). Choose which ability ${choice.name} replaces — or keep what you have.`);
           return null;
