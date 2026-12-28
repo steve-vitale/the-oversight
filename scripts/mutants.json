@@ -50476,6 +50476,32 @@
      "cmd": "scripts/godpath/test-dawn-headliners.js"
     }
    ]
+  },
+  {
+   "id": "dawn-strip-says-of-haven",
+   "area": "journeys",
+   "why": "First light is read at Haven, so the headliner's short line drops \"of Haven\" from its direction; with it the strip is cut before the direction ends. test-dawn-headliners.js must see the short line keep \"of Haven\".",
+   "file": "src/js/stageBeats.js",
+   "find": ".replace(/ of Haven$/, '').replace(",
+   "replace": ".replace(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dawn-headliners.js"
+    }
+   ]
+  },
+  {
+   "id": "dawn-strip-spells-the-way",
+   "area": "journeys",
+   "why": "First light's strip reads which way in compass letters (\"3 tiles SW\") so a long name and a compound direction fit one line at 390 wide; spelled out (\"south-west\") it is cut. test-dawn-headliners.js must see the direction spelled out.",
+   "file": "src/js/stageBeats.js",
+   "find": "' ' + (ns ? ns[0].toUpperCase() : '') + (ew ? ew[0].toUpperCase() : '')",
+   "replace": "m",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dawn-headliners.js"
+    }
+   ]
   }
  ]
 }
