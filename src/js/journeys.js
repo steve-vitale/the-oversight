@@ -29,6 +29,7 @@
 //   - carcassesHere() -> [{id, carcass:true, who, days, when, rows:[{verb:'search'|'look', label, sub, ok}]}]: a beast's or animal's carcass with something left on it, on the bearer's tile (the classic cell's "A carcass"); killCarry's own kills are left to the field card
 //   - nightOutRead() -> null | {ok:false, why} | {ok:true, bed:{cx,cy,mine}|null, quality, name, heal, warn, warnShort, camp}: out past dusk, the night where the bearer stands, read through sleepPreview at the bed (a standing tent here, else the ground or the fireside)
 //   - nightOutDo() -> {ok, ran:'sleep', slept} | {ok:false, why}: step to the tent if there is one (areaPrepare), then the engine's own sleep
+//   - troubleRead() -> null | {kind:'tent'|'feast'|'thicket', mid, name, why, choices:[{id:'face'|'driveoff', label, sub}]}: a pending encounter as the classic panel met it; troubleDo(id) -> {ok, ran}: faceTentIntruder, faceFeastDraw, driveOffFeastDraw or startCombat
 //   - bodyItems(cid) -> [{idx, item, verbs:['take','use','eat','leave']}]: a body's things, by the classic loot view's gates
 //   - bodyDo(cid, verb, idx) -> {ok, ran} | {ok:false, ui:'search'} | {ok:false, why}: run a body action through the classic function (examineCorpse, corpseLootAll/TakeItem/UseItem/EatItem, payRespects, buryCorpse, corpseButcher)
 //   - areaPrepare(cx, cy) -> bool: put the bearer within reach of (cx,cy) before the real action runs; with an animal or monster there it walks the shortest real way to any open side, and finding none records the bearer's place.noWay
@@ -1159,6 +1160,32 @@
       const s = G.state.scholar, day = s.day;
       G.sleep();
       return { ok: true, ran: 'sleep', slept: s.day !== day };
+    },
+
+    // ---------- trouble that will not go around ----------
+    // A pending encounter, as the classic panel met it (app.js renderPanel
+    // and wirePanel): in the tent with you (faceTentIntruder: out through
+    // the flap with it right behind you), drawn by the feast's smoke
+    // (faceFeastDraw, or driveOffFeastDraw: the watch drives it off and the
+    // feast's devotion stays unspent), or out of the thicket (startCombat).
+    // -> null | {kind:'tent'|'feast'|'thicket', mid, name, why, choices:[{id, label, sub}]}
+    troubleRead() {
+      if (!G.pendingEncounter || (G.inCombat && G.inCombat())) return null;
+      const mid = G.pendingMonsterId || 'bulldozer';
+      const name = String((G.monsterDisplayName && G.monsterDisplayName(mid)) || 'something big');
+      if (G.pendingInTent) return { kind: 'tent', mid, name, why: 'It is inside the tent with you. Eyes in the dark, breath on your face.', choices: [{ id: 'face', label: 'Face it', sub: 'Out through the flap, it close behind' }] };
+      if (G.feastDrawPending && G.feastDrawPending()) return { kind: 'feast', mid, name, why: 'It circles the cookfire\'s edge, drawn in by the feast\'s smoke. The feast is in you. Meet it, or let the watch drive it off.', choices: [{ id: 'face', label: 'Face it', sub: 'While the feast is in you' }, { id: 'driveoff', label: 'Let the watch drive it off', sub: 'The feast\'s strength stays unspent' }] };
+      return { kind: 'thicket', mid, name, why: 'It is not going around.', choices: [{ id: 'face', label: 'Face it', sub: '' }] };
+    },
+    // -> {ok, ran} | {ok:false, why}
+    troubleDo(id) {
+      const t = G.troubleRead();
+      if (!t || !t.choices.some(c => c.id === id)) return { ok: false, why: 'Nothing there.' };
+      if (id === 'driveoff') { const r = G.driveOffFeastDraw(); return { ok: !!(r && r.ok !== false), ran: 'driveOffFeastDraw' }; }
+      if (t.kind === 'tent') { G.faceTentIntruder(); return { ok: true, ran: 'faceTentIntruder' }; }
+      if (t.kind === 'feast') { const r = G.faceFeastDraw(); return { ok: !!(r && r.ok), ran: 'faceFeastDraw' }; }
+      G.startCombat();
+      return { ok: true, ran: 'startCombat' };
     },
 
     // ---------- the play loop's choices, engine side ----------

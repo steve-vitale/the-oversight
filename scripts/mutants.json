@@ -50426,6 +50426,45 @@
    ]
   },
   {
+   "id": "trouble-tent-plain-fight",
+   "area": "encounters",
+   "why": "a thing in the tent with you is fought from across the clearing, the bearer still in the tent",
+   "file": "src/js/journeys.js",
+   "find": "if (t.kind === 'tent') { G.faceTentIntruder();",
+   "replace": "if (false) { G.faceTentIntruder();",
+   "checks": [
+    {
+     "cmd": "scripts/test-trouble-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "trouble-feast-no-driveoff",
+   "area": "encounters",
+   "why": "the feast's scavenger can only be faced: the watch never drives it off",
+   "file": "src/js/journeys.js",
+   "find": "if (G.feastDrawPending && G.feastDrawPending()) return { kind: 'feast'",
+   "replace": "if (false) return { kind: 'feast'",
+   "checks": [
+    {
+     "cmd": "scripts/test-trouble-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "trouble-feast-face-unspent",
+   "area": "encounters",
+   "why": "facing the feast's draw starts a plain fight and leaves the draw marked",
+   "file": "src/js/journeys.js",
+   "find": "if (t.kind === 'feast') { const r = G.faceFeastDraw();",
+   "replace": "if (t.kind === 'feast') { G.startCombat(); const r = { ok: true };",
+   "checks": [
+    {
+     "cmd": "scripts/test-trouble-playloop.js"
+    }
+   ]
+  },
+  {
    "id": "nightout-tent-on-yourself",
    "area": "time-of-day",
    "why": "Pitch tent is offered on the bearer's own square, where every press is refused",

@@ -447,10 +447,13 @@
   }
   function troubleCard() {
     const g = G();
-    if (g.pendingEncounter) {
-      const pid = g.pendingMonsterId || 'bulldozer';
-      const nm = cap((g.monsterDisplayName && g.monsterDisplayName(pid)) || 'something big');
-      return `<div class="pl-card pl-trouble"><div class="pl-eyebrow">Trouble</div><h2>${esc(nm)}</h2><p>It is not going around.</p><div class="pl-choices"><button type="button" class="pl-choice danger" data-pl="face"><span>Face it</span></button></div></div>`;
+    // The classic panel's three (app.js renderPanel), read by journeys
+    // troubleRead: in the tent with you, drawn by the feast's smoke (which
+    // the watch may drive off), or out of the thicket.
+    const t = g.troubleRead ? g.troubleRead() : null;
+    if (t) {
+      const nm = cap(t.name || 'something big');
+      return `<div class="pl-card pl-trouble"><div class="pl-eyebrow">Trouble</div><h2>${esc(nm)}</h2><p>${esc(t.why)}</p><div class="pl-choices">${t.choices.map(c => `<button type="button" class="pl-choice${c.id === 'face' ? ' danger' : ''}" data-pl-trouble="${esc(c.id)}"><span>${esc(c.label)}</span>${c.sub ? `<small>${esc(c.sub)}</small>` : ''}</button>`).join('')}</div></div>`;
     }
     return '';
   }
@@ -1775,7 +1778,7 @@
     // Carry on: the death has been said; its unfinished line goes with it.
     on('[data-pl="fallen"]', () => { const lf = g.state.lastFall; g.state.fallenSeen = lf ? lf.n : null; ui.msg = null; g.spentWord = null; markLog(); ui.mark.quiet = true; rerender(); });
     on('[data-pl="clear"]', () => { const b = ui.block; ui.block = null; act(() => g.clearBlockage(b.x ?? b.tx, b.y ?? b.ty)); });
-    on('[data-pl="face"]', () => { ui.msg = null; try { g.startCombat(); } catch (e) { console.warn('[playloop] face', e); } settled(); rerender(); });
+    on('[data-pl-trouble]', el => { ui.msg = null; markLog(); try { g.troubleDo(el.dataset.plTrouble); } catch (e) { console.warn('[playloop] trouble', e); } settled(); rerender(); });
     on('[data-pl="fight"]', el => { ui.msg = null; try { g.startCombat(el.dataset.mid); } catch (e) { console.warn('[playloop] fight', e); } settled(); rerender(); });
     // The encounter: every choice is the engine's own (standoff.js); a walk
     // stops when it notices you more, and you choose again from there.
