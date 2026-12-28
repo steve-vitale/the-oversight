@@ -690,6 +690,26 @@
    "done": [
     "2026-12-28: arrivedToday (journeys.js), the arrived trigger condition (engine/triggers.js), the onIncoming trigger (synergies.json). Test 9/9, the game before fails 6; mutants arrival-shove-any-day and arrival-read-never killed. Bound lasts 1 turn at strength 1; at the C37 starting strength 2 it is 2."
    ]
+  },
+  {
+   "id": "C40",
+   "title": "The Reunion's repetition rule is on",
+   "status": "done",
+   "steve": "On, reset by switching to a different act.",
+   "today": "2026-12-28 (lane fights): the Reunion's rule (from the third strike each lands 15% softer) was written in sigW4.js but never reached the bearer's own strike, which reaches tbDamage as 'you' with no key, and it counted every strike of the fight with nothing to reset it (OPEN-QUESTIONS w15). Now each turn's act is counted on from the last turn's when it is the same (noteTurn, f.sigW4run), and the third strike in a row and each after lands 15% softer than the last; any other act (a step, a shout, an ability) starts the count again. An ability's damage is not a strike.",
+   "doneWhen": [
+    "Against the Reunion, strikes in a row land whole, whole, then 15% softer each; another act resets it; other beasts take every strike whole."
+   ],
+   "calls": [
+    "The lead, 2026-12-28: from the third repeat of the same strike, each lands 15% softer; a different act resets it."
+   ],
+   "sim": "Turns noted as tbPlayerStrike notes them, blows through the real tbDamage (scripts/godpath/test-reunion-repetition.js).",
+   "proof": [
+    "scripts/godpath/test-reunion-repetition.js"
+   ],
+   "done": [
+    "2026-12-28: sigW4.js noteTurn and sameActRun; the unused sigVerbCount removed. Test 7/7, the game before fails 2; mutants reunion-repetition-never-resets and reunion-repetition-misses-your-strike killed."
+   ]
   }
  ],
  "systems": {

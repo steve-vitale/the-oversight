@@ -54132,6 +54132,32 @@
      "cmd": "scripts/godpath/test-sand-and-knuckles-arrival.js"
     }
    ]
+  },
+  {
+   "id": "reunion-repetition-never-resets",
+   "area": "combat",
+   "why": "C40 (Steve 2026-12-28, \"On, reset by switching to a different act.\"): another act no longer starts the count again",
+   "file": "src/js/sigW4.js",
+   "find": "    else f.sigW4run = { round: f.round, verb: verb, n: run && run.verb === verb ? run.n + 1 : 1, pv: run ? run.verb : null, pn: run ? run.n : 0 };",
+   "replace": "    else f.sigW4run = { round: f.round, verb: verb, n: run && verb === 'strike' ? run.n + 1 : (run ? run.n : 1), pv: run ? run.verb : null, pn: run ? run.n : 0 };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reunion-repetition.js"
+    }
+   ]
+  },
+  {
+   "id": "reunion-repetition-misses-your-strike",
+   "area": "combat",
+   "why": "C40: the rule again misses the bearer's own strike, which comes as 'you' with no key",
+   "file": "src/js/sigW4.js",
+   "find": "            if (t && t.mdef && t.mdef.id === 'reunion' && (sourceKey === 'p' || (sourceKey == null && sourceLabel === 'you')) && !this.__sigW4using) {",
+   "replace": "            if (t && t.mdef && t.mdef.id === 'reunion' && sourceKey === 'p' && !this.__sigW4using) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reunion-repetition.js"
+    }
+   ]
   }
  ]
 }

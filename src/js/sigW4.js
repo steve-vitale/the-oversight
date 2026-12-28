@@ -121,11 +121,7 @@
       f.sigW4verbDetail[verb] = detail;
     }
   }
-  function sigVerbCount(game, verb) {
-    var f = null;
-    try { f = game.tbfight; } catch (e) {}
-    return (f && f.sigW4verbs && f.sigW4verbs[verb]) || 0;
-  }
+
 
   // ================= 1. THE CONGREGATION =================
   // Invite (bell rings, offer absolution) -> geas if accepted -> absolve.
@@ -693,6 +689,18 @@
     var t = f.sigW4turn;
     if ((verb === 'move' || verb === 'wait') && t && t.round === f.round && t.verb !== 'wait') return; // a step or a pause after an act is still that act
     f.sigW4turn = { verb: verb, round: f.round };
+    // The same act turn after turn (the Reunion's repetition rule, C40): a
+    // turn's act counts on from the last turn's when it is the same, and
+    // starts again at 1 when it is anything else.
+    var run = f.sigW4run;
+    if (run && run.round === f.round) { run.verb = verb; run.n = run.pv === verb ? run.pn + 1 : 1; }
+    else f.sigW4run = { round: f.round, verb: verb, n: run && run.verb === verb ? run.n + 1 : 1, pv: run ? run.verb : null, pn: run ? run.n : 0 };
+  }
+  // sameActRun(game): how many turns in a row the bearer has now made the
+  // same act ({verb, n}), or null.
+  function sameActRun(game) {
+    var f = game.tbfight, run = f && f.sigW4run;
+    return run && run.round === f.round ? run : null;
   }
   // Read once a turn. No act and no step is standing still; an act nobody
   // named is one it has never seen.
@@ -933,8 +941,14 @@
             // Reunion: player strikes weaken with repetition, novelty empowers.
             var t = this.tbFighter(targetKey);
             if (t && t.sigStrike && t.sigStrike.still && (sourceKey === 'p' || (sourceKey == null && sourceLabel === 'you'))) t.sigStrike.still.hurt = true;
-            if (t && t.mdef && t.mdef.id === 'reunion' && sourceKey === 'p') {
-              var n = sigVerbCount(this, 'strike');
+            // THE REPETITION RULE (C40; Steve's pick 2026-12-28: "On, reset by
+            // switching to a different act."): the third strike in a row and
+            // each one after lands 15% softer than the last; a different act
+            // starts the count again. Your own strike comes with no key, only
+            // as 'you' (tbPlayerStrike), so the rule never reached it before.
+            if (t && t.mdef && t.mdef.id === 'reunion' && (sourceKey === 'p' || (sourceKey == null && sourceLabel === 'you')) && !this.__sigW4using) {
+              var run = sameActRun(this);
+              var n = run && (run.verb === 'strike' || run.verb === 'shoot') ? run.n : 0;
               if (n >= 3) { dmg = Math.round(dmg * Math.pow(0.85, n - 2)); }
             }
             // Algorithm: predicted repeats get countered.
