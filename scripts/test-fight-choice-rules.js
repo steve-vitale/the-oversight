@@ -9,7 +9,9 @@
 //   - a foe's health is a number only once its attack is survived;
 //   - the bots do not take a run the card says would finish them;
 //   - which fights the place scene plays (Game.fightInPlace): a wild fight,
-//     a titan with its muster and a titan alone; never a fight at Haven.
+//     a titan with its muster and a titan alone; a fight at Haven too (raids
+//     passed parity, fight-parity.js --cohort raid; design change on purpose,
+//     C11 2026-12-27: was never at Haven).
 //
 //   node scripts/test-fight-choice-rules.js
 'use strict';
@@ -78,7 +80,7 @@ const F = require('./lib/fight-fixture');
   F.meetTitan(Game, 'finale_crew', { i: 6, known: false });
   const piece = !!Game.tbfight && Game.fightInPlace();
   T.ok('a wild fight is played in the place', wild);
-  T.ok('a fight at Haven is not', !haven);
+  T.ok('a fight at Haven is played in the place too', haven);
   T.ok('a titan with its muster is played in the place', titanMuster);
   T.ok('a titan alone is played in the place', titanAlone);
   T.ok('a campaign piece is played in the place', piece);

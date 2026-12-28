@@ -34,7 +34,7 @@
 //   - Game.fightEscapePlan(mode) -> {ok, why, mode, blows, caught, lost, outrun, take, clear}: the priced escape, no side effects
 //   - Game.fightEscape(mode) -> {ok, clear, caught}: runs it
 //   - Game.fightSigActions() -> [{key, label, hint, call}]: the signature counter buttons as data
-//   - Game.fightInPlace() -> true when the place scene plays this fight as choices (its family has passed strategy parity; not at Haven); the play-loop screen and the play-loop sim policy share this one rule
+//   - Game.fightInPlace() -> true when the place scene plays this fight as choices (its family has passed strategy parity, Haven's raids too: fight-parity.js --cohort raid); the play-loop screen and the play-loop sim policy share this one rule
 //   - Game.fightFamilies: the monster families played as choices (1-5 the waves, 6 titans and campaign pieces)
 // rules:
 //   - real_state: every choice is computed from the live tbfight, the map's own findPath/tbTerrainCost and the engine's pattern geometry; nothing is rolled to make a choice
@@ -1341,10 +1341,11 @@
     const march = /^(finale_|network:)/.test(String((((G.state || {}).titans || {})._fight || {}).campaign || ''));
     if (R && R.foes.length && (march || R.foes.some(m => familyOf(m) === 6))) return R.foes.every(m => m.kind === 'hostile' || FAMILIES.includes(familyOf(m)));
     if (!R || !R.foes.length) return false;
-    // A contest's arena is the System's own ground, wherever it took you
-    // from (nearly always Haven): played here like any other fight (C2).
-    const arena = !!(G.state && G.state.arenaContest);
-    try { if (!arena && G.playerAtHaven && G.playerAtHaven()) return false; } catch (e) { warn('haven', e); return false; }
+    // At Haven too (C11, 2026-12-27): a raid on Haven, a den's or a
+    // band's, with Haven's people on the board, is played here once its
+    // families passed strategy parity (fight-parity.js --cohort raid); a
+    // contest's arena was already (C2). Running from Haven says what it
+    // leaves (havenLeaveNote, markLeftHaven in the escape).
     return R.foes.every(m => m.kind === 'hostile' || FAMILIES.includes(familyOf(m)));
   }
 

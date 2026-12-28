@@ -189,4 +189,67 @@ function meetTitan(Game, mid, o) {
   return mf;
 }
 
-module.exports = { meet, meetTitan, wildTile, giveKit, lateBearer, partyHere, LATE, KINDS };
+// meetRaid: a Haven raid met as the game meets it (havenGrowth.js
+// havenRaidTick). A known den claims the ground beside Haven with mid at its
+// head and o.brood of its own kind bound to it (K.raidDen, Steve 2026-12-17:
+// raids come from a known den, never a roll); its raid is due, the bearer is
+// at Haven, and the raid night runs. When nobody at Haven met the head at the
+// door the head comes for the bearer (pendingEncounter); when the defenders
+// held it, the scene sets the pending as havenRaidTick does for a lingering
+// raider (path 'set', labelled). The fight is the raid's own startCombat.
+function meetRaid(Game, mid, o) {
+  o = o || {};
+  K.newRun(Game);
+  const v = Game.state.village;
+  const hx = v.px != null ? v.px : 4, hy = v.py != null ? v.py : 4;
+  Game.map.px = hx; Game.map.py = hy;
+  Game.state.codex.monsters = Game.state.codex.monsters || {};
+  if (o.known) { const me = Game.ensureMonsterEntry(mid); me.stage = 'slain'; }
+  else delete Game.state.codex.monsters[mid];
+  if (o.late) lateBearer(Game); else if (o.kit) giveKit(Game, o.kit);
+  const md = Game.data.monsters.find(x => x.id === mid);
+  K.raidDen(Game, { mdef: md, broodDef: md, brood: o.brood != null ? o.brood : 1, stage: 2, launch: true, key: 'parity_' + mid });
+  v.lastRaidDay = -999;
+  Game.pendingEncounter = false; Game.pendingMonsterId = null;
+  let path = 'tick';
+  try { Game.havenRaidTick(); } catch (e) { console.warn('[fixture] raid tick', e.message); }
+  if (Game.over) return null;
+  if (!Game.pendingEncounter) { path = 'set'; Game.pendingEncounter = true; Game.pendingMonsterId = mid; Game.raidPendingMonsterId = mid; }
+  Game.map.px = hx; Game.map.py = hy;
+  Game.startCombat(Game.pendingMonsterId);
+  if (!Game.tbfight || Game.tbfight.over) return null;
+  const pf = Game.tbFighter && Game.tbFighter('p');
+  if (pf && o.hp) { pf.hp = o.hp; pf.maxHp = o.hp; }
+  return { path, mid: Game.pendingMonsterId || mid };
+}
+
+// meetBand: a band from another village raids Haven with you at home and you
+// answer with a fight: the raid card staged by the game's own
+// villageAgency.js _vaStageRaidDefense, answered 'fight'
+// (answerRaidDefense -> raidFight.js startRaidFight). A village whose roster
+// is not yet drawn sends its champion alone; the scene adds its leader and
+// speaker by their faces (labelled) up to o.band.
+function meetBand(Game, o) {
+  o = o || {};
+  K.newRun(Game);
+  const v = Game.state.village;
+  Game.map.px = v.px != null ? v.px : 4; Game.map.py = v.py != null ? v.py : 4;
+  if (o.late) lateBearer(Game); else if (o.kit) giveKit(Game, o.kit);
+  const towns = Game.state.otherVillages || [];
+  const town = towns[(o.i || 0) % Math.max(1, towns.length)];
+  if (!town) return null;
+  Game.state.pendingRaidDefense = null;
+  Game._vaStageRaidDefense(town);
+  const pr = Game.state.pendingRaidDefense;
+  if (!pr) return null;
+  const faces = Game.ensureFaces(town) || {};
+  const extra = [faces.leader, faces.speaker].filter(x => x && x.name && x.name !== pr.champion).map(x => x.name.split(' ')[0]);
+  while (pr.raiders.length < (o.band || 3) - 1 && extra.length) pr.raiders.push(extra.shift());
+  const r = Game.answerRaidDefense('fight');
+  if (r !== 'board' || !Game.tbfight || Game.tbfight.over) return null;
+  const pf = Game.tbFighter && Game.tbFighter('p');
+  if (pf && o.hp) { pf.hp = o.hp; pf.maxHp = o.hp; }
+  return { path: 'band', town: town.id, band: 1 + pr.raiders.length };
+}
+
+module.exports = { meet, meetTitan, meetRaid, meetBand, wildTile, giveKit, lateBearer, partyHere, LATE, KINDS };

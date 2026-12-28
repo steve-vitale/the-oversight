@@ -103,6 +103,9 @@ const K = require('./lib.js');
   h.fiCountdown = 1; ok((G.fightScene().signs || []).some(x => /falls next round/.test(x)), 'and its last round is said');
   G.tbfight = null; start(); G.map.px = t.x; G.map.py = t.y;
   G.spawnWorldMonster('bulldozer', t.x, t.y); G.startCombat('bulldozer');
-  ok(G.tbfight && G.fightInPlace() === false, 'control: a common beast beside Haven is still Haven\'s own screen\'s');
+  // Design change on purpose (C11 2026-12-27): Haven's fights are on the
+  // place screen too once raids passed parity (was: a common beast beside
+  // Haven stayed on the grid).
+  ok(G.tbfight && G.fightInPlace() === true, 'a common beast beside Haven is on the place screen too');
   done();
 })().catch(e => { console.error(e && e.stack || e); process.exit(1); });

@@ -1,6 +1,6 @@
 // @ontology
 // system: playloop-pack
-// description: The pack in the play loop's own look (ledger C8 parity; Steve "I kinda hate changing views … One mobile screen."; blind study 1, 2026-12-23: the classic pack "felt like a different game"). One screen of lines like the evening fire: Water, Food, Not known yet, Gear, Things, Worn, Tools, Make, The counter. A line opens its items, an item opens its verbs in place, Eat and Give to the pantry open a how-many stepper in place. Every verb is the classic pack's, behind the same gate, calling the same engine function through the classic pack's own feedback and save (Scattering.ui.packActionFeedback). Back to the day is always on screen.
+// description: The pack in the play loop's own look (ledger C8 parity; Steve "I kinda hate changing views … One mobile screen."; blind study 1, 2026-12-23: the classic pack "felt like a different game"). One screen of lines like the evening fire: Water, Food, Not known yet, Gear, Things, Unwell (only while something is wrong: the classic affliction panel's care, Game.afflictionOffers), Worn, Tools, Make, The counter. A line opens its items, an item opens its verbs in place, Eat and Give to the pantry open a how-many stepper in place. Every verb is the classic pack's, behind the same gate, calling the same engine function through the classic pack's own feedback and save (Scattering.ui.packActionFeedback). Back to the day is always on screen.
 // provides:
 //   - Scattering.PlayLoopPack.open(PLui) / close(PLui) / takes(PLui) -> the pack screen is up while PLui.pack is set (the ••• menu's Pack)
 //   - Scattering.PlayLoopPack.openBody(PLui, cid) -> the same sheet over a body's things (Search the body, or a beast's carcass: Search the carcass; journeys bodyItems/bodyDo)
@@ -319,6 +319,13 @@
       }
     }
     if (!R.length) out.push('<p class="pk-note">Empty. The world provides.</p>');
+    // UNWELL: the classic affliction panel's care (Game.afflictionOffers,
+    // statusEffects.js), shown only while something is wrong.
+    const aff = safe(() => g.afflictionOffers().rows, []);
+    if (aff.length) {
+      out.push(line('unwell', 'Unwell', aff.map(r => r.label).slice(0, 2).join(', ') + (aff.length > 2 ? '…' : ''), aff.some(r => r.severe) ? 'Severe' : '', aff.some(r => r.severe)));
+      if (ui.open === 'unwell') out.push(panel('unwell', aff.map(r => `<p class="pk-note"><b>${esc(r.label)}</b>${r.severe ? ' · severe' : ''}${r.desc ? ' · ' + esc(r.desc) : ''}${r.note ? ' ' + esc(r.note) : ''}</p>${r.acts.length ? `<div class="pl-choices">${r.acts.map(a => btn(`data-pk-aff="${esc(a.key)}"`, a.label, a.sub || '')).join('')}</div>` : ''}`).join('')));
+    }
     const worn = wornRows();
     const wornNames = Object.values(g.state.scholar.equipped || {}).filter(Boolean).map(x => x.name);
     out.push(line('worn', 'Worn', wornNames.slice(0, 3).join(', ') + (wornNames.length > 3 ? '…' : '') || 'Nothing worn', ''));
@@ -421,6 +428,7 @@
     on('[data-pk-off]', el => { run(() => G().unequip(el.dataset.pkOff), 'Taken off.'); rr(); });
     on('[data-pk-chan]', el => { run(() => G().channelSentiment(el.dataset.pkChan), 'Channeled.'); rr(); });
     on('[data-pk-set]', el => { run(() => G().setTrap(el.dataset.pkSet), 'Trap set.'); rr(); });
+    on('[data-pk-aff]', el => { ui.saidLine = 'unwell'; run(() => G().afflictionDo(el.dataset.pkAff), 'Done.'); rr(); });
     on('[data-pk-craft]', el => { run(() => G().craft(el.dataset.pkCraft), 'Crafted.'); rr(); });
     // A body's things: each through bodyDo, with the pack's own feedback.
     const bodyRun = (verb, idx) => run(() => { const r = G().bodyDo(ui.body, verb, idx); if (r && r.ok === false && r.why) G().say(r.why); return r; }, null);
