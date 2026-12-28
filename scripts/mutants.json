@@ -51204,6 +51204,19 @@
      "cmd": "scripts/godpath/test-playloop-build-replies.js"
     }
    ]
+  },
+  {
+   "id": "titan-verbs-off-the-fire",
+   "area": "godpath",
+   "why": "A located titan's verbs (titanSelfActions) are standing rows at the play loop's fire (havenGatherings group titan). test-titan-fire-verbs.js must see no titan row.",
+   "file": "src/js/havenLife.js",
+   "find": "for (const a of (G.titanSelfActions ? G.titanSelfActions() : [])) out.push(",
+   "replace": "for (const a of []) out.push(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-titan-fire-verbs.js"
+    }
+   ]
   }
  ]
 }

@@ -432,7 +432,8 @@
     "The road to the Network is said and its heart is played in the place screen (w14, evidence/2026-12-23/network-road): the System says which of the three climaxes fell and what waiting brings (overtime.js networkKeyLine), a fed camp night mends allied blades 3 a day (titans.json _camp.restHp), titan pieces near Haven are fought in the place screen with the title card's count on the card and the feeding up front. Trying bot, 16 seeds x 180 days before the change: all three climaxes down 3/16, march started 3/16, heart met 0/16. The heart from a prepared scene: fell in 8 of 12 tries with 28 fresh blades, the bearer living through it in 2. Proof: scripts/godpath/test-network-road.js, scripts/network-heart-browser.js.",
     "Records from the play loop (2026-12-28): the ••• menu reaches every run's records (metaProgression.js) mid-run, its row counting what is remembered from Game.metaSummary, Back returning to the day; before, only the title screen opened them. test-playloop-records.js (quick); browser check by trusted touch at both heights.",
     "The level-up draft is played over the play loop (2026-12-28): scripts/draft-playloop-browser.js earns a level by the engine's gainTrackXP, then by trusted touch at 390x736 and 390x844 finds the sheet over a play-loop screen with its cards (their god-path chips), Keep, Reroll and Banish; Reroll pays its food and deals three new cards; a card closes it to the day. tracks and godpath: partial -> native.",
-    "Name Your Price in the play loop: the place row opens the market screen (playloop-market.js; journeys placeSkillDo passes the named item to activateAbility as the classic card does). test-playloop-market.js and the browser proof at 736/844; mutants market-row-not-offered, market-item-dropped, market-choice-refused, market-confirm-blind killed"
+    "Name Your Price in the play loop: the place row opens the market screen (playloop-market.js; journeys placeSkillDo passes the named item to activateAbility as the classic card does). test-playloop-market.js and the browser proof at 736/844; mutants market-row-not-offered, market-item-dropped, market-choice-refused, market-confirm-blind killed",
+    "titans at the fire (2026-12-27): the located titan's council, commitment and call are rows on Haven's titan line in the play loop and the council sits through the fire (titanSelfDo -> titanWarCouncil); mutant titan-verbs-off-the-fire killed. The coalition fight waits on C11, as do the Table's trial fights and the finale march's nodes."
    ],
    "proof": [
     "scripts/test-table-evening.js",
@@ -444,7 +445,8 @@
     "evidence/2026-12-17/paths-bar",
     "evidence/2026-12-16/paths-physical64",
     "scripts/test-table-door-bar.js",
-    "scripts/godpath/test-playloop-market.js"
+    "scripts/godpath/test-playloop-market.js",
+    "scripts/godpath/test-titan-fire-verbs.js"
    ]
   },
   {
@@ -1387,7 +1389,7 @@
    "status": "partial",
    "work": "C13",
    "disposition": "convert",
-   "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest."
+   "why": "Its omens, escalation, musters and camp run at dawn whatever the screen. A located titan's verbs (war council, commit Haven's blades, sound the call, arm the allies, the chaos road, food to the camp, stand down: titanSelfActions) are Haven's standing line \"The titan\" at the play loop's fire, pressed through havenGatherDo -> titanSelfDo (test-titan-fire-verbs.js, browser 390x736/844, 2026-12-27); the place scene reads its fight gate (titanFightRefusal). The titan fight itself, a coalition battle on the grid, waits on C11."
   },
   "tools-stashes": {
    "status": "partial",
