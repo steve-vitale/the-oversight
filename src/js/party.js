@@ -100,6 +100,10 @@
   // with you before an ordinary plotter asks you somewhere alone. Set by
   // the lab (evidence/2026-12-18/trial-cues-lures).
   const CUE_COMPOSED = 75, LURE_PATIENCE = 3;
+  // PACT_GRUDGE (C42): two plotters walking with you speak of it together
+  // only while neither holds this much against the other (grievanceBetween;
+  // 20 is where betrayal.js motiveBetween already names it a grievance).
+  const PACT_GRUDGE = 20;
   // NERVE: how much somebody who came at you can take before they give up or
   // run (tbBroken): the share of their own body lost, plus what they saw of
   // their side; the one who began it counts for more. The three nerves are the
@@ -1067,10 +1071,14 @@
         ];
         this.say(`${dname}: ${pick(lines)}`);
       }
+      // The one they spoke of it with moves too (C42).
+      const partner = opts.partner || null;
+      if (partner) this.say(`🔪 ${this.displayName(partner)} is already moving. They planned this together.`);
       // They're out of the party. They're a hostile now.
-      v.party = (v.party || []).filter(id => id !== vid);
-      v.followers = (v.followers || []).filter(id => id !== vid);
-      this.startBetrayalCombat(vid, { aggressor: 'npc' });
+      v.party = (v.party || []).filter(id => id !== vid && id !== partner);
+      v.followers = (v.followers || []).filter(id => id !== vid && id !== partner);
+      if (partner && v.pact) v.pact = null;
+      this.startBetrayalCombat(vid, { aggressor: 'npc', partner });
     },
 
     // YOU strike first. The classic MMO move.
@@ -1149,8 +1157,17 @@
       });
       if (!betrayer) return null;
       fighters.push(betrayer);
+      // C42: a partner in it strikes beside them, on your other side.
+      let second = null;
+      if (opts.partner && opts.partner !== vid) {
+        const t2 = this.npcTemper(opts.partner);
+        second = this.tbHumanFighter(opts.partner, 'hostile', freeSpotNear(px - 2, py), {
+          ai: t2 === 'cautious' ? 'cautious' : 'brave', betrayal: true,
+        });
+        if (second) fighters.push(second);
+      }
       for (const pid of this.partyMembers()) {
-        if (pid === vid) continue;
+        if (pid === vid || (second && pid === opts.partner)) continue;
         const ally = this.tbHumanFighter(pid, 'villager', freeSpotNear(px - 1, py + 1));
         if (ally) fighters.push(ally);
       }
@@ -1172,6 +1189,7 @@
         turnIdx: 0, round: 1,
         over: false, result: null,
         betrayal: true, betrayer: vid, aggressor: opts.aggressor || 'npc',
+        betrayers: second && fighters.includes(second) ? [vid, opts.partner] : [vid],
       };
       try { this.villageEvent('betrayal'); } catch (e) {}
       // WITNESSED DUEL (brawler loop 2026-10-10): the challenge dare
@@ -1414,6 +1432,7 @@
       this.reevaluateBetrayal();
       this.betrayalCueCheck();
       this.lureCheck();
+      const pactNow = this.betrayalPactCheck();
       // Does anyone strike?
       for (const vid of this.travelingWith()) {
         const bs = this.partyBetrayalState(vid);
@@ -1423,10 +1442,50 @@
         // moment has to be good enough for who they are. The bold and the
         // starving move on a worse moment; the careful wait for a better one.
         if (opp >= 70 && opp + this.betrayalNerve(vid) >= BETRAY_STRIKE) {
-          this.npcBetrays(vid);
+          // A pact spoken of on an earlier sweep (the tell came first): the
+          // partner strikes with them. Spoken of only now: no tell yet, alone.
+          const partner = pactNow ? null : this.betrayalPartner(vid);
+          this.npcBetrays(vid, partner ? { partner } : undefined);
           return; // one betrayal at a time. obviously.
         }
       }
+    },
+
+    // betrayalPactCheck (C42; Steve 2026-12-28, two traitors striking
+    // together: "Yes, with a tell beforehand."): two people walking with you who both plan it and
+    // hold nothing much against each other (PACT_GRUDGE) speak of it, and you
+    // see them do it: the tell. Recorded once (partyState().pact). Returns
+    // true when the pact was spoken of on this sweep. No roll: who they are
+    // and who walks with you decide.
+    betrayalPactCheck() {
+      const pv = this.partyState();
+      const day = ((this.state || {}).scholar || {}).day || 0;
+      if (pv.pact && this.betrayalPartner(pv.pact.a)) return false;
+      pv.pact = null;
+      const plotters = this.travelingWith().filter(id => this.partyBetrayalState(id).intent);
+      for (let i = 0; i < plotters.length; i++) for (let j = i + 1; j < plotters.length; j++) {
+        const a = plotters[i], b = plotters[j];
+        let g = 0;
+        try { g = Math.max(this.grievanceBetween(a, b), this.grievanceBetween(b, a)); } catch (e) { console.warn('[party] pact grievance', e); continue; }
+        if (g >= PACT_GRUDGE) continue;
+        pv.pact = { a, b, day };
+        for (const id of [a, b]) { const bs = this.partyBetrayalState(id); bs.suspicion = Math.min(100, (bs.suspicion || 0) + 30); }
+        this.say(`👁 ${this.displayName(a)} and ${this.displayName(b)} fall a few steps behind, heads together. They stop talking when you look back, and both glance at your pack.`);
+        return true;
+      }
+      return false;
+    },
+
+    // betrayalPartner(vid): the one vid spoke of it with, while both still
+    // walk with you and both still plan it; else null.
+    betrayalPartner(vid) {
+      const pact = this.partyState().pact;
+      if (!pact || (pact.a !== vid && pact.b !== vid)) return null;
+      const other = pact.a === vid ? pact.b : pact.a;
+      const tw = this.travelingWith();
+      if (!tw.includes(vid) || !tw.includes(other)) return null;
+      if (!this.partyBetrayalState(vid).intent || !this.partyBetrayalState(other).intent) return null;
+      return other;
     },
 
     // betrayalNerve(vid): how much worse a moment this person will take.
@@ -1600,7 +1659,7 @@
     tbLeader(f, peek) {
       if (!f) return null;
       if (f.leader === undefined) {
-        const theirs = f.uprisingAttackers || (f.betrayer ? [f.betrayer] : []);
+        const theirs = f.uprisingAttackers || f.betrayers || (f.betrayer ? [f.betrayer] : []);
         const cases = (((this.state.village || {}).betrayal || {}).cases || []).filter(c => c && c.accuser && (c.accused || []).includes(this.villagerId));
         const brought = cases.length ? cases[cases.length - 1].accuser : null;
         const who = theirs.includes(brought) ? brought : (theirs[0] || null);
@@ -2370,7 +2429,8 @@
       if (wasBetrayal) {
         this._lastBetrayal = Object.assign(this._lastBetrayal || {}, {
           betrayer: f.betrayer, aggressor: f.aggressor,
-          betrayerDead: wasHostile, witnesses,
+          // A partner's fall (C42) is not the betrayer's death.
+          betrayerDead: (wasHostile && (!f.betrayer || vid === f.betrayer)) || !!(this._lastBetrayal || {}).betrayerDead, witnesses,
         });
         // Defer aftermath until combat fully resolves — see tbEnd wrapper.
       } else if (t.kind === 'villager') {

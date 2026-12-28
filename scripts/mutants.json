@@ -54197,6 +54197,45 @@
      "cmd": "scripts/godpath/test-herald-small-party.js"
     }
    ]
+  },
+  {
+   "id": "betrayal-pact-strikes-alone",
+   "area": "combat",
+   "why": "C42 (Steve 2026-12-28, \"Yes, with a tell beforehand.\"): the one they spoke with never strikes beside them",
+   "file": "src/js/party.js",
+   "find": "          const partner = pactNow ? null : this.betrayalPartner(vid);",
+   "replace": "          const partner = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-betrayal-pact.js"
+    }
+   ]
+  },
+  {
+   "id": "betrayal-pact-no-tell-first",
+   "area": "combat",
+   "why": "C42: two plotters strike together on the sweep they first speak of it, before any tell",
+   "file": "src/js/party.js",
+   "find": "          const partner = pactNow ? null : this.betrayalPartner(vid);",
+   "replace": "          const partner = this.betrayalPartner(vid);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-betrayal-pact.js"
+    }
+   ]
+  },
+  {
+   "id": "betrayal-pact-grudge-ignored",
+   "area": "combat",
+   "why": "C42: two who hold a grudge against each other still conspire",
+   "file": "src/js/party.js",
+   "find": "        if (g >= PACT_GRUDGE) continue;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-betrayal-pact.js"
+    }
+   ]
   }
  ]
 }

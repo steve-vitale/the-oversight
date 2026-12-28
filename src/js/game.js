@@ -10496,6 +10496,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             // hit real players, not just save-scummers.
             betrayal: !!f.betrayal,
             betrayer: f.betrayer || null,
+            betrayers: f.betrayers || null,
             aggressor: f.aggressor || null,
             playerFled: !!f.playerFled,
             godpathApexHunt: f._gpApexHunt || null,
@@ -11075,6 +11076,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             // fight (free 'won').
             betrayal: !!tbS.betrayal,
             betrayer: tbS.betrayer || null,
+            betrayers: tbS.betrayers || null,
             aggressor: tbS.aggressor || null,
             playerFled: !!tbS.playerFled,
             _gpApexHunt: tbS.godpathApexHunt || null,

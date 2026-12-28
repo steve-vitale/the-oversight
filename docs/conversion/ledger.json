@@ -732,6 +732,26 @@
    "done": [
     "2026-12-28: combat.js patternCells 'patches'; game.js tbPatchCells and tbBlowReach; monsters.json Second Omen. Test 7/7, the game before fails 7; the fire-time re-aim (game.js), the card (fightChoices.js) and orders (party-formal.js) treat patches as held. Mutants second-omen-one-patch, second-omen-patches-short-reach and second-omen-patches-follow killed. The beasts-close-to-reach control no longer lists the Herald among beasts the old stop kept off a bearer 4 away, since its patches now reach."
    ]
+  },
+  {
+   "id": "C42",
+   "title": "Two companions who plan to turn on you strike together, with a tell first",
+   "status": "done",
+   "steve": "Yes, with a tell beforehand.",
+   "today": "2026-12-28 (lane fights): each plotter in your party struck alone, one betrayal at a time. Now two who walk with you, both plan it and hold less than 20 against each other (grievanceBetween, the level motiveBetween calls a grievance) speak of it: the sweep records the pact once (partyState().pact) and you see them do it (the tell). On a later sweep, when one strikes, the other strikes beside them: both leave the party and both are hostiles in one betrayal fight (tbfight.betrayers, saved with the fight; tbLeader reads it). A pact spoken of on the striking sweep gives the tell and one strikes alone. A partner falling is not the betrayer dying. No roll.",
+   "doneWhen": [
+    "Two plotters with no grudge get a tell and, on a later strike, both fight you; with a grudge, or alone, one strikes alone; the same scene gives the same answer every time."
+   ],
+   "calls": [
+    "Steve 2026-12-28, two traitors striking together: \"Yes, with a tell beforehand.\" (STEVE-ANSWERS)"
+   ],
+   "sim": "Real betrayalSweep, npcBetrays and startBetrayalCombat with the moment held still (scripts/godpath/test-betrayal-pact.js).",
+   "proof": [
+    "scripts/godpath/test-betrayal-pact.js"
+   ],
+   "done": [
+    "2026-12-28: party.js betrayalPactCheck, betrayalPartner, npcBetrays partner, startBetrayalCombat second hostile, tbLeader betrayers; game.js saves betrayers. Test 17/17, the game before fails 9; mutants betrayal-pact-strikes-alone, betrayal-pact-no-tell-first and betrayal-pact-grudge-ignored killed."
+   ]
   }
  ],
  "systems": {
