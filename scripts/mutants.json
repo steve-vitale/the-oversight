@@ -52844,6 +52844,58 @@
      "cmd": "scripts/test-progression-moments-show.js"
     }
    ]
+  },
+  {
+   "id": "fight-system-reads-unknown",
+   "area": "combat",
+   "why": "C11 system_staged: the System reads a foe you do not know (\"If you don't know, it doesn't show.\")",
+   "file": "src/js/fightChoices.js",
+   "find": "if (stage < 2 || !k || !m) return null;",
+   "replace": "if (stage < 2 || !m) return null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-system-stage.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-system-ignores-stage",
+   "area": "combat",
+   "why": "C11 system_staged: the System reads into a fight before its overlay deepens (stage 2)",
+   "file": "src/js/fightChoices.js",
+   "find": "if (stage < 2 || !k || !m) return null;",
+   "replace": "if (!k || !m) return null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-system-stage.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-system-no-damage-preview",
+   "area": "combat",
+   "why": "C11 system_staged: stage 3 shows no damage of the blow being wound up",
+   "file": "src/js/fightChoices.js",
+   "find": "if (stage >= 3 && m.telegraph && m.telegraph.dmg != null) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-system-stage.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-system-intel-unknown",
+   "area": "combat",
+   "why": "C11 system_staged: the codex trick shows for a foe you do not know",
+   "file": "src/js/fightChoices.js",
+   "find": "if (ctr && ctr.trick && known(im)) intel",
+   "replace": "if (ctr && ctr.trick) intel",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-system-stage.js"
+    }
+   ]
   }
  ]
 }

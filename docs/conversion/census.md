@@ -130,7 +130,7 @@ Systems: 193. Reached from the play loop: 130. Classic screens only: 8. Engine o
 | pods | `pods.js` | play-loop | 3/34 | 4 |
 | practice-deeds | `practice-deeds.js` | engine | 0/5 | 0 |
 | presentation | `presentation.js` | play-loop | 1/6 | 3 |
-| progression | `progression.js` | play-loop | 2/16 | 1 |
+| progression | `progression.js` | play-loop | 3/16 | 0 |
 | raid-fight | `raidFight.js` | play-loop | 1/6 | 0 |
 | raid-sources | `raidSources.js` | play-loop | 2/17 | 0 |
 | regional-audio | `regional-audio.js` | classic | 0/2 | 2 |
@@ -257,7 +257,7 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 46547 | play-loop | 6 | 2 | 31 |
 | MONSTER BATCH 2: bespoke encounter behavior | 47059 | play-loop | 6 | 1 | 22 |
 | BATCH 3 | 48002 | classic | 0 | 2 | 13 |
-| MULTI-MOVE ENGINE | 48297 | play-loop | 1 | 1 | 15 |
+| MULTI-MOVE ENGINE | 48297 | play-loop | 2 | 0 | 15 |
 | BATCH 3 (2) | 49603 | play-loop | 8 | 2 | 37 |
 | PHOENIX REWORK | 53504 | play-loop | 12 | 9 | 74 |
 
