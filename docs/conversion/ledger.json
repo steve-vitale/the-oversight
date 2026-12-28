@@ -12,7 +12,7 @@
    "classic-only": 0,
    "partial": 1,
    "unwired": 0,
-   "openWork": 8
+   "openWork": 7
   },
   "done": {
    "classic-only": 0,
@@ -637,16 +637,21 @@
   {
    "id": "C33",
    "title": "Crowd Favorite for a villager",
-   "status": "todo",
+   "status": "done",
    "steve": "A villager's audience is the people who know and watch them.",
-   "today": "Not started.",
+   "today": "Done (2026-12-28).",
    "doneWhen": [
     "A villager holding Crowd Favorite plays to the people at Haven who know and watch them",
     "A test with a failing control and a killed mutant"
    ],
    "sim": "None beyond the test.",
-   "proof": [],
-   "done": []
+   "proof": [
+    "scripts/godpath/test-crowd-favorite-villager.js",
+    "scripts/mutants.json"
+   ],
+   "done": [
+    "A villager holding Crowd Favorite plays to the people at Haven who know them (buildarounds.js socialMult(game, who) and crowdOf: those at Haven with a warm tie, pairAffinity above 0; one formula with the bearer's fans): their Live Broadcast emboldens allies longer and their Cheese Wheel hits harder, each saying Haven is watching (godpath.js VERBS.broadcast, kit_cheese). Mutants villager-crowd-unseen, villager-broadcast-plays-to-nobody, villager-cheese-no-crowd killed."
+   ]
   },
   {
    "id": "C34",

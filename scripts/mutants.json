@@ -1470,7 +1470,7 @@
    "area": "abilities",
    "why": "the socialite payoff ignores the build",
    "file": "src/js/buildarounds.js",
-   "find": "        const div = 10 / assemblyMult(game, 'socialite');",
+   "find": "        const div = 10 / assemblyMult(game, 'socialite', npc ? who : undefined);",
    "replace": "        const div = 20;",
    "checks": [
     {
@@ -54009,6 +54009,45 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-deed-practice.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-crowd-unseen",
+   "area": "abilities",
+   "why": "Steve 2026-12-28: a villager's audience is the people who know and watch them",
+   "file": "src/js/buildarounds.js",
+   "find": "if (npc) fans = BA.crowdOf(game, who).length;",
+   "replace": "if (npc) fans = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-crowd-favorite-villager.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-broadcast-plays-to-nobody",
+   "area": "abilities",
+   "why": "Steve 2026-12-28: a villager's Live Broadcast plays to Haven's crowd",
+   "file": "src/js/godpath.js",
+   "find": "mult = BA.socialMult(Game, C.isP ? undefined : C.vid) || 1;",
+   "replace": "mult = C.isP ? (BA.socialMult(Game) || 1) : 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-crowd-favorite-villager.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-cheese-no-crowd",
+   "area": "abilities",
+   "why": "Steve 2026-12-28: a villager's Cheese Wheel flies on the crowd, as the bearer's does",
+   "file": "src/js/godpath.js",
+   "find": "villagerPowerMult(Game, v.villagerId) * crowd);",
+   "replace": "villagerPowerMult(Game, v.villagerId));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-crowd-favorite-villager.js"
     }
    ]
   }

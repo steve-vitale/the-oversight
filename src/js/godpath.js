@@ -1417,7 +1417,8 @@
       const C = actorCtx(actor), f = Game.tbfight, s = Game.state.scholar;
       const BA = S.buildarounds;
       let mult = 1;
-      try { if (C.isP && BA && BA.socialMult) mult = BA.socialMult(Game) || 1; } catch (e) { warn('socialMult', e); }
+      // a villager plays to the people at Haven who know them (buildarounds.js crowdOf, Steve 2026-12-28)
+      try { if (BA && BA.socialMult) mult = BA.socialMult(Game, C.isP ? undefined : C.vid) || 1; } catch (e) { warn('socialMult', e); }
       const fans = (a.fans || 2) + (lvlC(C, ab.id) >= 2 ? 1 : 0);
       if (C.isP) s.fans = Math.min(50, (s.fans || 0) + fans);
       const rounds = Math.min(5, Math.round(((a.rally || 2) + (lvlC(C, ab.id) >= 2 ? 1 : 0)) * mult));
@@ -1427,7 +1428,7 @@
       if (lvlC(C, ab.id) >= 3) for (const m of liveMons(f)) Game.applyControl(m, 'hesitate', 1, { mode: 'max', by: C.p && C.p.key });
       if (_wind) Game.say(_wind.trim() + ' (Live Broadcast)');
       if (C.isP) Game.sysSay && Game.sysSay(`📺 "WE'RE LIVE!" +${fans} fans (${s.fans} watching).${allies.length ? ` ${allies.length} all${allies.length === 1 ? 'y hears' : 'ies hear'} your voice: emboldened for ${rounds} rounds.` : ''}${mult > 1 ? ` (Crowd Favorite: x${mult.toFixed(1)})` : ''} (Live Broadcast)`);
-      else Game.say(`📺 ${C.name} goes LIVE. ${allies.length} all${allies.length === 1 ? 'y hears' : 'ies hear'} them: emboldened for ${rounds} rounds. (Live Broadcast)`);
+      else Game.say(`📺 ${C.name} goes LIVE. ${allies.length} all${allies.length === 1 ? 'y hears' : 'ies hear'} them: emboldened for ${rounds} rounds.${mult > 1 ? ` Haven is watching. (Crowd Favorite: x${mult.toFixed(1)})` : ''} (Live Broadcast)`);
       return true;
     },
     command(a, ab, target, actor) {
@@ -1721,10 +1722,12 @@
     },
     kit_cheese(v, I) {
       const m = I.mons.slice().sort((a, b) => (b.hp || 0) - (a.hp || 0))[0];
-      const d = Math.round(rint(25, 35) * villagerPowerMult(Game, v.villagerId));
+      let crowd = 1;
+      try { crowd = (S.buildarounds && S.buildarounds.socialMult) ? (S.buildarounds.socialMult(Game, v.villagerId) || 1) : 1; } catch (e) { warn('cheese crowd', e); }
+      const d = Math.round(rint(25, 35) * villagerPowerMult(Game, v.villagerId) * crowd);
       const vd = (Game.state.village.npcCheeseDay = Game.state.village.npcCheeseDay || {});
       vd[v.villagerId] = (Game.state.scholar || {}).day || 0;
-      Game.say(`${v.name} hurls a wheel of cheese that SCREAMS the whole way into ${nm(m)}. (Cheese Wheel)`);
+      Game.say(`${v.name} hurls a wheel of cheese that SCREAMS the whole way into ${nm(m)}.${crowd > 1 ? ` Haven is watching. (Crowd Favorite: x${crowd.toFixed(1)})` : ''} (Cheese Wheel)`);
       wheelLands(m, d, v.key, vLvl(v.villagerId, 'cheese_wheel')); return true;
     },
     kit_birds(v, I) { I.strong._birdStrike = 3; I.strong._birdStrikeBy = v.key; Game.say(`${v.name} points at the sky. The birds dive on ${nm(I.strong)}. (Bird Strike: 3 rounds)`); return true; },
