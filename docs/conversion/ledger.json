@@ -10,7 +10,7 @@
   },
   "now": {
    "classic-only": 16,
-   "partial": 51,
+   "partial": 49,
    "unwired": 11,
    "openWork": 13
   },
@@ -395,7 +395,8 @@
     "doorseek policy (scripts/policies/doorseek.js; capable.js ctx.capReadBar/capDoorPref), registered in sweep-compare and paths-win (door:relay, door:storm, door:defiant, door:assimilated): test-table-door-bar.js check 5, mutants doorseek-reads-bar, doorseek-no-door-pref, capable-ignores-read-bar-flag killed",
     "Physical bot courts the magic-free (ambition.js courtFree/courtGift, capable.js ctx.capCourt; COURT_FREE=0 the counterfactual); paths-win records heirTrust/heirFreeTrust: test-court-free.js, mutants court-physical-unset, court-holder-courted, capable-ignores-court, court-gift-never-run, court-gift-past-the-top, court-gift-ignores-off killed",
     "The road to the Network is said and its heart is played in the place screen (w14, evidence/2026-12-23/network-road): the System says which of the three climaxes fell and what waiting brings (overtime.js networkKeyLine), a fed camp night mends allied blades 3 a day (titans.json _camp.restHp), titan pieces near Haven are fought in the place screen with the title card's count on the card and the feeding up front. Trying bot, 16 seeds x 180 days before the change: all three climaxes down 3/16, march started 3/16, heart met 0/16. The heart from a prepared scene: fell in 8 of 12 tries with 28 fresh blades, the bearer living through it in 2. Proof: scripts/godpath/test-network-road.js, scripts/network-heart-browser.js.",
-    "Records from the play loop (2026-12-28): the ••• menu reaches every run's records (metaProgression.js) mid-run, its row counting what is remembered from Game.metaSummary, Back returning to the day; before, only the title screen opened them. test-playloop-records.js (quick); browser check by trusted touch at both heights."
+    "Records from the play loop (2026-12-28): the ••• menu reaches every run's records (metaProgression.js) mid-run, its row counting what is remembered from Game.metaSummary, Back returning to the day; before, only the title screen opened them. test-playloop-records.js (quick); browser check by trusted touch at both heights.",
+    "The level-up draft is played over the play loop (2026-12-28): scripts/draft-playloop-browser.js earns a level by the engine's gainTrackXP, then by trusted touch at 390x736 and 390x844 finds the sheet over a play-loop screen with its cards (their god-path chips), Keep, Reroll and Banish; Reroll pays its food and deals three new cards; a card closes it to the day. tracks and godpath: partial -> native."
    ],
    "proof": [
     "scripts/test-table-evening.js",
@@ -778,10 +779,10 @@
    "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest."
   },
   "godpath": {
-   "status": "partial",
+   "status": "native",
    "work": "C13",
    "disposition": "convert",
-   "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest."
+   "why": "The god paths are chosen through the level-up draft, whose cards carry their paths (abilityPaths) and lean to a forming path (levelUpOffers); the draft opens over the play loop (scripts/draft-playloop-browser.js, 2026-12-28). The path's class and lean are felt at night in the play loop (intuitions: godpathClass, godpathLean, classLine)."
   },
   "godverbs": {
    "status": "engine",
@@ -1359,10 +1360,10 @@
    "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest."
   },
   "tracks": {
-   "status": "partial",
+   "status": "native",
    "work": "C13",
    "disposition": "convert",
-   "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest."
+   "why": "Track XP runs in the engine whatever the screen; what it gives the player, the level-up draft (its cards, Keep what I have, Reroll and Banish paid in food), opens over the play loop through the shared sheet the play loop's own pending-sheet pump opens (app.js processPendingSheets after PlayLoop.render), and the felt line heads it (trackFelt). Proven by touch at 390x736 and 390x844 (scripts/draft-playloop-browser.js, 2026-12-28: Reroll pays its food and deals three new cards; a card closes it to the day). Track standing is on the You page the ••• menu opens."
   },
   "trial-deeds": {
    "status": "engine",
