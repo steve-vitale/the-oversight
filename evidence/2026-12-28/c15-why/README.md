@@ -42,7 +42,7 @@ Without abilities, of the 15 runs not won:
   shows that with abilities each run fires schism (an exile at a moot or a freeloader vote) and breach (a fight inside Haven).
   Without abilities, only first-grave fires.
 - 6 are short of a wave bar: w3 in 4 runs, w5 in 2.
-- 3 sat a lesser seat and were downgraded (9502, 9503, 9509), as were 2 that never sat.
+- 3 sat a lesser seat and were downgraded (9502, 9503, 9509); 2 Havens scattered (9505, short of w3; 9511, on a lesser seat).
 
 With abilities, the runs not won were short of w3 in 3, waves-early in 1, and 1 was downgraded.
 Why abilities lead to the moot exile and the in-Haven fight is not isolated (two seeds only).
