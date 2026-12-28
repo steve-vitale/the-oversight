@@ -141,6 +141,9 @@
     const strike = acts.filter(c => /^act:strike:/.test(c.id));
     const hasStrike = main.some(c => /^act:strike:/.test(c.id));
     main.push(...sig.slice(0, 1), ...(hasStrike ? [] : strike.slice(0, 1)));
+    // What the Editor cut lies on its floor: the way there is up front.
+    const floor = moves.find(c => c.id === 'move:floor');
+    if (floor && main.length < max) main.push(floor);
     // Somebody hurt or about to be, and one of yours who could help.
     const ask = free.find(c => /^free:order:(carry|distract|hold):/.test(c.id));
     if (ask && main.length < max) main.push(ask);

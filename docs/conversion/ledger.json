@@ -9,7 +9,7 @@
    "openWork": 13
   },
   "now": {
-   "classic-only": 18,
+   "classic-only": 13,
    "partial": 57,
    "unwired": 4,
    "openWork": 13
@@ -350,14 +350,18 @@
    "title": "Fights in the place screen",
    "status": "in-progress",
    "steve": "Don't just look at this deer fight, but the intention for every fight.",
-   "today": "2026-12-16 (w5, round 2): every wild fight and every titan and campaign piece (families 1-6) is played in the place scene as choices from the live tbfight (fightChoices.js, playloop-fight.js); Haven raids stay on their own screen and the grid is a hidden developer view. The card names what you know works on a monster (its found counter), shows health in words until its attack is survived, carries the signature's pinned signs (the focus group's ratings), does not offer a strike on the union rep behind its picket line, and does not offer a signature verb again once the engine refused it. scripts/test-fight-choices.js (quick, titans and pieces included) and scripts/test-fight-choice-rules.js (quick) hold the promises; 18 combat mutants killed in all. scripts/fight-parity.js, 16 matched seeds: waves 1-5 alone, waves 3-5 in a party of three and as a late bearer, titans with their muster and alone, and the campaign pieces with theirs are all at parity with the capable grid player (wins, deaths, damage, allies lost). The play-loop sim policy fights wild fights through the same choice player (scripts/lib/fight-choice-bot.js). Browser proof at 390x844 and 390x736 with taps only: the deer, mirror stag, redactor, the herald with its muster (won), the eater (wave 4) and the focus group with its ratings sign (evidence/2026-12-16/fight-choices). Round 3: a known monster's hidden counters (the focus group's boredom, the redactor's quiet and starving, the timeslot's venue and boring count, the cancellation stamp) are pinned signs on the grid and the card; the choice player plays to them and spends food on abilities through the grid player's plan; parity re-run in every cohort (parity3-*.txt), the focus_group, redactor and timeslot gaps closed; a titan muster no longer opens with \"You're on your own.\". Open: titans alone are emulated through titanEntryGate until w8's roads.js titanAlone lands; smaller per-monster spreads (suburb, review_drone, spool damage).",
+   "today": "2026-12-16 (w5, round 2): every wild fight and every titan and campaign piece (families 1-6) is played in the place scene as choices from the live tbfight (fightChoices.js, playloop-fight.js); Haven raids stay on their own screen and the grid is a hidden developer view. The card names what you know works on a monster (its found counter), shows health in words until its attack is survived, carries the signature's pinned signs (the focus group's ratings), does not offer a strike on the union rep behind its picket line, and does not offer a signature verb again once the engine refused it. scripts/test-fight-choices.js (quick, titans and pieces included) and scripts/test-fight-choice-rules.js (quick) hold the promises; 18 combat mutants killed in all. scripts/fight-parity.js, 16 matched seeds: waves 1-5 alone, waves 3-5 in a party of three and as a late bearer, titans with their muster and alone, and the campaign pieces with theirs are all at parity with the capable grid player (wins, deaths, damage, allies lost). The play-loop sim policy fights wild fights through the same choice player (scripts/lib/fight-choice-bot.js). Browser proof at 390x844 and 390x736 with taps only: the deer, mirror stag, redactor, the herald with its muster (won), the eater (wave 4) and the focus group with its ratings sign (evidence/2026-12-16/fight-choices). Round 3: a known monster's hidden counters (the focus group's boredom, the redactor's quiet and starving, the timeslot's venue and boring count, the cancellation stamp) are pinned signs on the grid and the card; the choice player plays to them and spends food on abilities through the grid player's plan; parity re-run in every cohort (parity3-*.txt), the focus_group, redactor and timeslot gaps closed; a titan muster no longer opens with \"You're on your own.\". Open: titans alone are emulated through titanEntryGate until w8's roads.js titanAlone lands; smaller per-monster spreads (suburb, review_drone, spool damage). 2026-12-28 (lane fights): every one of the 51 signature answers the grid drew (sigW3a/3b/3c/4/5) is offered on the place screen's card and taken when pressed (scripts/test-fight-sig-verbs.js, with --control and four mutants); three card defects that lost answers are fixed: a refused answer came back never (the Influencer's Out-entertain, refused before its followers arrive; now it returns when who is in the fight or the pack changes), an answer the engine takes without changing the fight was read as refused (reading your notes to the Rerun), and the Editor's cutting-room floor could not be walked to (the card now offers the way, up front). The census counts fightChoices.js as the play loop's (it is the place screen's fight layer): the five sig files are native. Browser proof by touch at 390x844 and 390x736 (scripts/fight-sig-browser.js). Open: Haven raids are still fought on the grid with the play loop's chrome (fightInPlace excludes Haven); bringing them to the card needs raid parity first. Also 2026-12-28: what you carry is usable in a fight again. The classic pack let a bearer use a first-aid kit, sutures or medicine mid-fight for the action (game.js useItem); the play loop's pack closes in a fight, so the card offers every usable thing under one 'Use from your pack' row, never a bonded one (scripts/test-fight-pack-use.js, quick, two mutants; browser proof in scripts/fight-sig-browser.js).",
    "doneWhen": [
     "Every monster's bespoke mechanics are played in the place screen (ONE-GAME.md order)"
    ],
    "calls": [
     "ONE-GAME calls 1-9"
    ],
-   "sim": "Existing combat panels with the play-loop policy."
+   "sim": "Existing combat panels with the play-loop policy.",
+   "proof": [
+    "scripts/test-fight-sig-verbs.js",
+    "scripts/test-fight-pack-use.js"
+   ]
   },
   {
    "id": "C12",
@@ -521,10 +525,9 @@
    "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "combat-engine": {
-   "status": "partial",
-   "work": "C11",
-   "disposition": "convert",
-   "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest."
+   "status": "engine-core",
+   "disposition": "keep",
+   "why": "The shared engine: the pure grid helpers (rolls, distance, turn order, pattern cells) every fight runs on, the place screen's card as much as the grid. Like the calorie and day engines, it carries over unchanged."
   },
   "comms": {
    "status": "partial",
@@ -842,10 +845,10 @@
    "why": "Built for the play loop."
   },
   "justice": {
-   "status": "engine",
+   "status": "partial",
    "work": "C7",
    "disposition": "keep",
-   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
+   "why": "Its rules run every day whatever the screen. A villager who turned on you is talked to from the place screen's fight card (tbTalkRead says whether words reach them); confronting and the uprising's aftermath are its work item."
   },
   "keepsakes": {
    "status": "partial",
@@ -990,16 +993,16 @@
    "why": "Live: it wraps startCombat, tbVillagerTurn, tbDamage, tbEnd and the rest (the census cannot see wrappers). Parties are part of fights, work item C11."
   },
   "of-use": {
-   "status": "engine",
+   "status": "native",
    "work": "C11",
    "disposition": "keep",
-   "why": "What a friend does in a fight when their own temper leaves them only watching (2026-12-24). It runs in every fight; the place screen offers the word that keeps them."
+   "why": "What a friend does in a fight when their own temper leaves them only watching (2026-12-24). It runs in every fight; the place screen's fight card offers the word that keeps them (free:stay, ofUseStay), its only decision; nothing of it is classic-only."
   },
   "party-tactics": {
-   "status": "engine",
+   "status": "native",
    "work": "C11",
    "disposition": "keep",
-   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
+   "why": "Monsters' party-aware tactics (pack hunters, splitters, group punishers) run inside every fight the place screen plays; the card reads the pack's sign off it (tbIsolatedFighter: whoever stands apart). It offers the player no verb of its own, and nothing of it is classic-only."
   },
   "party-wiring": {
    "status": "engine",
@@ -1169,34 +1172,34 @@
    "why": "Its decisions are played in the play loop's evening through havenLife.js (asks, Haven's people, gatherings), with their authored words; the classic screen still draws them as well."
   },
   "sig-w3b": {
-   "status": "classic-only",
+   "status": "native",
    "work": "C11",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Played on the place screen's fight card (fightChoices.js reads the wave's own buttons as choices and presses them through the same verbs): the Spool's reel, the Chorus Line's dance and gravel, and the Terms of Service's read, object, accept and §0 loophole. scripts/test-fight-sig-verbs.js proves every one of the 51 signature answers the grid drew is offered on the card and taken when pressed (2026-12-28, lane fights). What the census still counts as classic is the grid's DOM wiring (the Wire function) and app.js's sound handlers of the same name; the card dispatches the verbs itself and the sounds play on any screen."
   },
   "sig-w3c": {
-   "status": "classic-only",
+   "status": "native",
    "work": "C11",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Played on the place screen's fight card (fightChoices.js reads the wave's own buttons as choices and presses them through the same verbs): the Callback's funeral and name-it, Buffering's close-your-eyes, and the Ad Break's skip and look-away. scripts/test-fight-sig-verbs.js proves every one of the 51 signature answers the grid drew is offered on the card and taken when pressed (2026-12-28, lane fights). What the census still counts as classic is the grid's DOM wiring (the Wire function) and app.js's sound handlers of the same name; the card dispatches the verbs itself and the sounds play on any screen."
   },
   "sig-w4": {
-   "status": "classic-only",
+   "status": "native",
    "work": "C11",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Played on the place screen's fight card (fightChoices.js reads the wave's own buttons as choices and presses them through the same verbs): the Congregation, the Strike, the Influencer, the Audit, the Suburb, the Eulogy, the Algorithm and the Eater (16 answers; the Reunion has none, its counter is variety). scripts/test-fight-sig-verbs.js proves every one of the 51 signature answers the grid drew is offered on the card and taken when pressed (2026-12-28, lane fights). What the census still counts as classic is the grid's DOM wiring (the Wire function) and app.js's sound handlers of the same name; the card dispatches the verbs itself and the sounds play on any screen."
   },
   "sig-w5": {
-   "status": "classic-only",
+   "status": "native",
    "work": "C11",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Played on the place screen's fight card (fightChoices.js reads the wave's own buttons as choices and presses them through the same verbs): Cancellation, the Editor (the card walks you to the cutting-room floor), the Rerun's three notes and reading them, the Spoiler, the Timeslot, the Nielsen, the Finale's three feeds and the Network Note. scripts/test-fight-sig-verbs.js proves every one of the 51 signature answers the grid drew is offered on the card and taken when pressed (2026-12-28, lane fights). What the census still counts as classic is the grid's DOM wiring (the Wire function) and app.js's sound handlers of the same name; the card dispatches the verbs itself and the sounds play on any screen."
   },
   "signature-wave3a": {
-   "status": "classic-only",
+   "status": "native",
    "work": "C11",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Played on the place screen's fight card (fightChoices.js reads the wave's own buttons as choices and presses them through the same verbs): the Gavel's object, recess and confess, and the Focus Group's dodge; the redactor's point and the ratings are signs on the card. scripts/test-fight-sig-verbs.js proves every one of the 51 signature answers the grid drew is offered on the card and taken when pressed (2026-12-28, lane fights). What the census still counts as classic is the grid's DOM wiring (the Wire function) and app.js's sound handlers of the same name; the card dispatches the verbs itself and the sounds play on any screen."
   },
   "skill-teaching": {
    "status": "engine",

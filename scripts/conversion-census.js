@@ -33,7 +33,7 @@ const ROOT = path.join(__dirname, '..');
 const JS = path.join(ROOT, 'src', 'js');
 const OUT_DIR = path.join(ROOT, 'docs', 'conversion');
 // The play loop's own files: the screens and the layers they drive.
-const PLAYLOOP_FILES = ['playloop.js', 'journeys.js', 'standoff.js', 'placeLore.js', 'intuitions.js', 'havenLife.js', 'fieldStores.js'];
+const PLAYLOOP_FILES = ['playloop.js', 'journeys.js', 'standoff.js', 'placeLore.js', 'intuitions.js', 'havenLife.js', 'fieldStores.js', 'fightChoices.js'];
 // Every playloop-*.js screen file is the play loop's too (merge hygiene: new
 // play-loop screens go in new files).
 const PLAYLOOP = { includes: f => PLAYLOOP_FILES.includes(f) || /^playloop-[\w-]+\.js$/.test(f) };
