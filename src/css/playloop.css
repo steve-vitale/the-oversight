@@ -288,6 +288,12 @@ button.pl-news { display: flex; flex-direction: column; text-align: left; width:
   .pl-place:has(.pl-sense) .pl-pad { gap: 10px; }
   .pl-place:has(.pl-sense) .pl-sense { margin: 0; }
   .pl-place:has(.pl-sense) .pl-line:not(.open) { -webkit-line-clamp: 2; }
+  /* The same with the quiet noticed line (pl-taught: "Saw the thing with
+     headlights for eyes") under a four-line message after an escape: the
+     place ran 39px past 736 with three rows and Go on (C16 recipe,
+     2026-12-28). The message gives up two lines, as with the sense line;
+     a tap opens it whole. */
+  .pl-place:has(.pl-taught) .pl-line:not(.open) { -webkit-line-clamp: 2; }
 }
 .pl-evening .pl-line { -webkit-line-clamp: 3; }
 .pl-run { display: flex; gap: 8px; margin-bottom: 8px; }

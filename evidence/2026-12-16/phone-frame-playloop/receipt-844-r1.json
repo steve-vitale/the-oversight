@@ -5,82 +5,80 @@
  "height": 844,
  "prepared": {
   "pick": {
-   "kind": "forage",
-   "plan": 2,
+   "kind": "explore",
+   "plan": 0,
    "path": [
     {
-     "x": 3,
-     "y": 4
+     "x": 4,
+     "y": 5
     },
     {
-     "x": 3,
-     "y": 3
+     "x": 4,
+     "y": 6
+    },
+    {
+     "x": 4,
+     "y": 7
+    },
+    {
+     "x": 4,
+     "y": 8
     }
    ],
-   "tries": 12
+   "tries": 4
   },
   "village": {
    "id": "village_0",
-   "name": "Emberhold",
-   "x": 3,
-   "y": 4,
+   "name": "Cranehaven",
+   "x": 4,
+   "y": 5,
    "generated": true
   },
   "monster": {
    "id": "gallowdeer",
-   "tx": 3,
-   "ty": 3,
+   "tx": 4,
+   "ty": 6,
    "mx": 4,
-   "my": 5
+   "my": 3
   },
   "unequipped": "acc4",
-  "key": "scattering-save-v1-gen_uwxjd8o-1798065989524",
-  "bearer": "gen_uwxjd8o"
+  "key": "scattering-save-v1-gen_caumuc3-1798439865047",
+  "bearer": "gen_caumuc3"
  },
  "taps": [
-  "button[data-load=\"scattering-save-v1-gen_uwxjd8o-1798065989524\"]",
+  "button[data-load=\"scattering-save-v1-gen_caumuc3-1798439865047\"]",
   "[data-sheetbtn]",
-  "[data-pl-kind=\"forage\"]",
-  "[data-pl=\"other\"]",
-  "[data-pl=\"other\"]",
+  "[data-pl-kind=\"explore\"]",
   "[data-pl=\"setout\"]",
   ".pl-choices [data-pl-vc=\"talk\"]",
   "[data-pl=\"more\"]",
+  "swipe .pl-choices",
   ".pl-choices [data-pl-act]",
   "[data-pl=\"more\"]",
   "[data-pl=\"menu\"]",
   "[data-pl-menu=\"pack\"]",
-  "swipe #inlineslot",
-  "swipe #inlineslot",
-  "swipe #inlineslot",
-  "swipe #inlineslot",
-  "swipe #inlineslot",
-  "#inlineslot [data-wear-acc], #inlineslot [data-equip-a]",
-  "#inlineslot [data-x]",
+  "[data-pk-line=\"gear\"]",
+  "[data-pk-item=\"0\"]",
+  "[data-pk-v=\"wearacc\"]",
+  "[data-pk=\"close\"]",
   "[data-pl=\"next\"]",
   ".pl-choices [data-pl-sd=\"strike\"]",
-  ".pl-fc .pl-choices [data-pl-fc=\"move:side:right\"]",
+  ".pl-fc .pl-choices [data-pl-fc=\"move:back\"]",
   "[data-pl-fc=\"end:hold\"]",
   "[data-pl-fc=\"escape:haul\"]",
   "[data-pl=\"home\"]",
-  "[data-pl=\"menu\"]",
-  "[data-pl-menu=\"classic\"]",
-  "button[data-dx=\"1\"][data-dy=\"1\"]",
-  "button[data-dx=\"1\"][data-dy=\"1\"]",
-  ".phone-primary-actions [data-ctx=\"1\"]",
-  ".phone-primary-actions [data-ctx=\"0\"]",
-  ".phone-primary-actions [data-tidx=\"0\"]",
-  ".phone-primary-actions [data-act=\"talk\"]",
-  "[data-reply-page]",
-  "[data-reply-page]",
-  "[data-reply-page]",
-  "[data-reply-page]",
-  ".phone-primary-actions [data-cid]",
-  "#dlg-end",
-  "#pl-return",
+  "[data-pl-line=\"people\"]",
+  "[data-plh-person]",
+  "[data-plh-do=\"talk\"]",
+  "[data-plh=\"reply-page\"]",
+  "[data-plh=\"reply-page\"]",
+  "[data-plh=\"reply-page\"]",
+  "[data-plh-reply]",
+  "[data-plh=\"talk-end\"]",
+  "[data-plh=\"close\"]",
   "[data-pl=\"fire\"]",
   "[data-pl=\"sleep\"]",
-  "button[data-load=\"scattering-save-v1-gen_uwxjd8o-1798065989524\"]"
+  "button[data-load=\"scattering-save-v1-gen_caumuc3-1798439865047\"]"
  ],
  "trace": [
   {
@@ -119,7 +117,7 @@
      "bottom": 844
     }
    },
-   "bearer": "gen_uwxjd8o",
+   "bearer": "gen_caumuc3",
    "day": 1,
    "part": 0,
    "home": true,
@@ -133,14 +131,15 @@
    "fight": false,
    "player": null,
    "sheet": null,
+   "talk": null,
    "worn": [
-    "acc1:carpenters_square",
-    "acc2:home_key",
-    "acc3:thermos"
+    "acc1:reading_glasses",
+    "acc2:energy_bar_wrapper",
+    "acc3:field_suture_kit"
    ],
    "threat": null,
    "standoff": null,
-   "message": "Creekside grove\n1 leg · back by midday",
+   "message": "The old trail\n1 leg · a short walk",
    "controls": [
     {
      "id": null,
@@ -169,13 +168,13 @@
     {
      "id": null,
      "data": "plKind=explore",
-     "text": "Explore Nothing known",
-     "disabled": true
+     "text": "Explore What lies past",
+     "disabled": false
     },
     {
      "id": null,
      "data": "plKind=visit",
-     "text": "Visit Emberhold",
+     "text": "Visit Cranehaven",
      "disabled": false
     },
     {
@@ -207,13 +206,13 @@
      "trusted": true,
      "x": 195,
      "y": 520.71875,
-     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798065989524\">Continue</"
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_caumuc3-1798439865047\">Continue</"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514.734375,
-     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Green Whisper</b><br><span class=\"small\">Days "
+     "y": 440.984375,
+     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small\">The dark"
     }
    ],
    "kinds": 4
@@ -243,8 +242,8 @@
      "x": 38,
      "y": 397.5,
      "width": 314,
-     "height": 44.5,
-     "bottom": 442
+     "height": 65.5,
+     "bottom": 463
     },
     ".pl-foot": {
      "x": 0,
@@ -254,7 +253,7 @@
      "bottom": 844
     }
    },
-   "bearer": "gen_uwxjd8o",
+   "bearer": "gen_caumuc3",
    "day": 1,
    "part": 0,
    "home": true,
@@ -268,25 +267,20 @@
    "fight": false,
    "player": null,
    "sheet": null,
+   "talk": null,
    "worn": [
-    "acc1:carpenters_square",
-    "acc2:home_key",
-    "acc3:thermos"
+    "acc1:reading_glasses",
+    "acc2:energy_bar_wrapper",
+    "acc3:field_suture_kit"
    ],
    "threat": null,
    "standoff": null,
-   "message": "Emberhold → Creek meadow\n2 legs · back by midday",
+   "message": "Cranehaven → The old trail → The old trail → The old place\n4 legs · a long walk · The old place, not yet worked",
    "controls": [
     {
      "id": null,
      "data": "pl=menu",
      "text": "",
-     "disabled": false
-    },
-    {
-     "id": null,
-     "data": "pl=other",
-     "text": "Another way (3/3)",
      "disabled": false
     },
     {
@@ -304,13 +298,13 @@
     {
      "id": null,
      "data": "plKind=explore",
-     "text": "Explore Nothing known",
-     "disabled": true
+     "text": "Explore What lies past",
+     "disabled": false
     },
     {
      "id": null,
      "data": "plKind=visit",
-     "text": "Visit Emberhold",
+     "text": "Visit Cranehaven",
      "disabled": false
     },
     {
@@ -342,34 +336,22 @@
      "trusted": true,
      "x": 195,
      "y": 520.71875,
-     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798065989524\">Continue</"
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_caumuc3-1798439865047\">Continue</"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514.734375,
-     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Green Whisper</b><br><span class=\"small\">Days "
+     "y": 440.984375,
+     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small\">The dark"
     },
     {
      "trusted": true,
      "x": 105,
-     "y": 560,
-     "control": "<button type=\"button\" class=\"pl-kind on\" data-pl-kind=\"forage\" aria-pressed=\"true\">\n      "
-    },
-    {
-     "trusted": true,
-     "x": 195,
-     "y": 476,
-     "control": "<button type=\"button\" class=\"pl-text\" data-pl=\"other\">Another way (1/3)</button>"
-    },
-    {
-     "trusted": true,
-     "x": 194.9921875,
-     "y": 476,
-     "control": "<button type=\"button\" class=\"pl-text\" data-pl=\"other\">Another way (2/3)</button>"
+     "y": 634,
+     "control": "<button type=\"button\" class=\"pl-kind\" data-pl-kind=\"explore\" aria-pressed=\"false\">\n       "
     }
    ],
-   "picked": "forage"
+   "picked": "explore"
   },
   {
    "label": "travel",
@@ -401,13 +383,13 @@
     },
     ".pl-choices": {
      "x": 20,
-     "y": 463.25,
+     "y": 492.25,
      "width": 350,
      "height": 241,
-     "bottom": 704.25
+     "bottom": 733.25
     }
    },
-   "bearer": "gen_uwxjd8o",
+   "bearer": "gen_caumuc3",
    "day": 1,
    "part": 0,
    "home": false,
@@ -415,20 +397,21 @@
    "kcal": 2184,
    "ticks": 8,
    "pos": [
-    3,
-    4
+    4,
+    5
    ],
    "fight": false,
    "player": null,
    "sheet": null,
+   "talk": null,
    "worn": [
-    "acc1:carpenters_square",
-    "acc2:home_key",
-    "acc3:thermos"
+    "acc1:reading_glasses",
+    "acc2:energy_bar_wrapper",
+    "acc3:field_suture_kit"
    ],
    "threat": null,
    "standoff": null,
-   "message": "Emberhold's clearing. Voices, a cookfire, somebody else's home. You're a guest here — act like it. Emberhold warn you off Creek bend: a heron that isn't quite there when you look at it holds it, and the deep pool with it. Emberhold warn you off Forest floor: the absence of sound, shaped like wings holds it, and the old stand with it.",
+   "message": "Cranehaven's clearing. Voices, a cookfire, somebody else's home. You're a guest here — act like it. Cranehaven warns you off Creekmouth marsh: a heron that isn't quite there when you look at it holds it, and the deep pool with it. Cranehaven warns you off The old place: something heavy rooting in the grass, dust rising for no reason holds it, and the sealed cellar with it.",
    "controls": [
     {
      "id": null,
@@ -450,20 +433,20 @@
     },
     {
      "id": null,
-     "data": "plFc=patch:4,3",
-     "text": "Forage the green 3 unfamiliar, 2 trees",
+     "data": "plFc=patch:3,1",
+     "text": "Forage the green 4 unfamiliar, 2 trees",
      "disabled": false
     },
     {
      "id": null,
      "data": "pl=next",
-     "text": "Go on to creek meadow",
+     "text": "Go on to the old trail",
      "disabled": false
     },
     {
      "id": null,
      "data": "pl=more",
-     "text": "More here (10)",
+     "text": "More here (13)",
      "disabled": false
     },
     {
@@ -489,31 +472,19 @@
      "trusted": true,
      "x": 195,
      "y": 520.71875,
-     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798065989524\">Continue</"
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_caumuc3-1798439865047\">Continue</"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514.734375,
-     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Green Whisper</b><br><span class=\"small\">Days "
+     "y": 440.984375,
+     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small\">The dark"
     },
     {
      "trusted": true,
      "x": 105,
-     "y": 560,
-     "control": "<button type=\"button\" class=\"pl-kind on\" data-pl-kind=\"forage\" aria-pressed=\"true\">\n      "
-    },
-    {
-     "trusted": true,
-     "x": 195,
-     "y": 476,
-     "control": "<button type=\"button\" class=\"pl-text\" data-pl=\"other\">Another way (1/3)</button>"
-    },
-    {
-     "trusted": true,
-     "x": 194.9921875,
-     "y": 476,
-     "control": "<button type=\"button\" class=\"pl-text\" data-pl=\"other\">Another way (2/3)</button>"
+     "y": 634,
+     "control": "<button type=\"button\" class=\"pl-kind\" data-pl-kind=\"explore\" aria-pressed=\"false\">\n       "
     },
     {
      "trusted": true,
@@ -553,13 +524,13 @@
     },
     ".pl-choices": {
      "x": 20,
-     "y": 463.25,
+     "y": 492.25,
      "width": 350,
      "height": 238,
-     "bottom": 701.25
+     "bottom": 730.25
     }
    },
-   "bearer": "gen_uwxjd8o",
+   "bearer": "gen_caumuc3",
    "day": 1,
    "part": 0,
    "home": false,
@@ -567,20 +538,21 @@
    "kcal": 2184,
    "ticks": 72,
    "pos": [
-    3,
-    4
+    4,
+    5
    ],
    "fight": false,
    "player": null,
    "sheet": null,
+   "talk": null,
    "worn": [
-    "acc1:carpenters_square",
-    "acc2:home_key",
-    "acc3:thermos"
+    "acc1:reading_glasses",
+    "acc2:energy_bar_wrapper",
+    "acc3:field_suture_kit"
    ],
    "threat": null,
    "standoff": null,
-   "message": "You sit with Emberhold. Wary eyes, polite nods. They'll trade news — who's sick, who's feuding, what the sky did last week — but nobody's showing a stranger where the good patches are. Come back. Let them learn your face. In return you show them Hickory Nuts. Someone sketches it in the dirt, memorizing. Emberhold knows a little more because you came.",
+   "message": "Cranehaven has its pickings drying on every line, and a woman with bark under her nails turns the best of it face down as you sit. Somebody asks what a good axe would fetch, your way. Nobody looks at the axe. Nobody says where the good ground is, and they notice you not asking. Come back. That's most of it. In return you show them Dandelion. Someone sketches it in the dirt, memorizing. Cranehaven knows a little more because you came.",
    "controls": [
     {
      "id": null,
@@ -609,13 +581,13 @@
     {
      "id": null,
      "data": "pl=next",
-     "text": "Go on to creek meadow",
+     "text": "Go on to the old trail",
      "disabled": false
     },
     {
      "id": null,
      "data": "pl=more",
-     "text": "More here (11)",
+     "text": "More here (14)",
      "disabled": false
     },
     {
@@ -641,31 +613,19 @@
      "trusted": true,
      "x": 195,
      "y": 520.71875,
-     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798065989524\">Continue</"
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_caumuc3-1798439865047\">Continue</"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514.734375,
-     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Green Whisper</b><br><span class=\"small\">Days "
+     "y": 440.984375,
+     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small\">The dark"
     },
     {
      "trusted": true,
      "x": 105,
-     "y": 560,
-     "control": "<button type=\"button\" class=\"pl-kind on\" data-pl-kind=\"forage\" aria-pressed=\"true\">\n      "
-    },
-    {
-     "trusted": true,
-     "x": 195,
-     "y": 476,
-     "control": "<button type=\"button\" class=\"pl-text\" data-pl=\"other\">Another way (1/3)</button>"
-    },
-    {
-     "trusted": true,
-     "x": 194.9921875,
-     "y": 476,
-     "control": "<button type=\"button\" class=\"pl-text\" data-pl=\"other\">Another way (2/3)</button>"
+     "y": 634,
+     "control": "<button type=\"button\" class=\"pl-kind\" data-pl-kind=\"explore\" aria-pressed=\"false\">\n       "
     },
     {
      "trusted": true,
@@ -676,7 +636,7 @@
     {
      "trusted": true,
      "x": 195,
-     "y": 489.25,
+     "y": 518.25,
      "control": "<button type=\"button\" class=\"pl-choice\" data-pl-vc=\"talk\" data-vg=\"0\"><span>Sit &amp; talk"
     }
    ],
@@ -714,13 +674,13 @@
     },
     ".pl-choices": {
      "x": 20,
-     "y": 417.25,
+     "y": 446.25,
      "width": 350,
-     "height": 348.75,
+     "height": 319.75,
      "bottom": 766
     }
    },
-   "bearer": "gen_uwxjd8o",
+   "bearer": "gen_caumuc3",
    "day": 1,
    "part": 0,
    "home": false,
@@ -728,20 +688,21 @@
    "kcal": 2174,
    "ticks": 88,
    "pos": [
-    3,
-    4
+    4,
+    5
    ],
    "fight": false,
    "player": null,
    "sheet": null,
+   "talk": null,
    "worn": [
-    "acc1:carpenters_square",
-    "acc2:home_key",
-    "acc3:thermos"
+    "acc1:reading_glasses",
+    "acc2:energy_bar_wrapper",
+    "acc3:field_suture_kit"
    ],
    "threat": null,
    "standoff": null,
-   "message": "You gather fallen limbs from under the tree. +1 branch +1 bark strip. Slow, but free.",
+   "message": "You gather fallen limbs from under the tree. +2 branches +2 bark strips. Slow, but free.",
    "controls": [
     {
      "id": null,
@@ -769,32 +730,8 @@
     },
     {
      "id": null,
-     "data": "plFc=patch:4,3",
-     "text": "Forage the green 3 unfamiliar, 2 trees",
-     "disabled": false
-    },
-    {
-     "id": null,
-     "data": "plAct=Gather fallen,cx=6,cy=2",
-     "text": "Gather fallen Firewood",
-     "disabled": false
-    },
-    {
-     "id": null,
-     "data": "plHeld=scout,heldId=scout",
-     "text": "Scout creek meadow Look it over first · a while",
-     "disabled": false
-    },
-    {
-     "id": null,
-     "data": "plFc=patch:3,5",
-     "text": "Forage the other patch 3 unfamiliar, 2 trees",
-     "disabled": false
-    },
-    {
-     "id": null,
-     "data": "plFc=patch:5,1",
-     "text": "Forage the other patch 2 unfamiliar, 3 trees",
+     "data": "plFc=patch:3,1",
+     "text": "Forage the green 4 unfamiliar, 2 trees",
      "disabled": false
     },
     {
@@ -805,26 +742,68 @@
     },
     {
      "id": null,
-     "data": "plFc=work:2",
-     "text": "Work the ground until dusk About 9 patches; unknowns to sort",
+     "data": "plAct=Gather fallen,cx=4,cy=0",
+     "text": "Gather fallen Firewood",
      "disabled": false
     },
     {
      "id": null,
-     "data": "plFc=look:6,4",
+     "data": "plHeld=scout,heldId=scout",
+     "text": "Scout the old trail Look it over first · a while",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plFc=patch:4,7",
+     "text": "Forage the other patch 3 unfamiliar",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plFc=patch:1,8",
+     "text": "Gather dandelion Dandelion, 1 unfamiliar",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plFc=known:1",
+     "text": "Take only known greens until midday About 1 known patch; the rest stands",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plFc=work:2",
+     "text": "Work the ground until dusk Ground holds about 8; unknowns to sort",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plFc=known:2",
+     "text": "Take only known greens until dusk About 1 known patch; the rest stands",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plFc=look:3,0",
      "text": "Look closely at the bush A close look, no harvest.",
      "disabled": false
     },
     {
      "id": null,
-     "data": "plAct=Examine,cx=6,cy=2",
+     "data": "plAct=Examine,cx=3,cy=0",
      "text": "Examine Look closely",
      "disabled": false
     },
     {
      "id": null,
-     "data": "plAct=Clear brush (a while),cx=6,cy=4",
+     "data": "plAct=Clear brush (a while),cx=3,cy=0",
      "text": "Clear brush A while",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plAct=Start a fire (big job),cx=2,cy=0",
+     "text": "Start a fire Big job",
      "disabled": false
     },
     {
@@ -835,8 +814,14 @@
     },
     {
      "id": null,
+     "data": "plSk=field_medicine",
+     "text": "Field Medicine Already at full health.",
+     "disabled": true
+    },
+    {
+     "id": null,
      "data": "pl=next",
-     "text": "Go on to creek meadow",
+     "text": "Go on to the old trail",
      "disabled": false
     },
     {
@@ -868,31 +853,19 @@
      "trusted": true,
      "x": 195,
      "y": 520.71875,
-     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798065989524\">Continue</"
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_caumuc3-1798439865047\">Continue</"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514.734375,
-     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Green Whisper</b><br><span class=\"small\">Days "
+     "y": 440.984375,
+     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small\">The dark"
     },
     {
      "trusted": true,
      "x": 105,
-     "y": 560,
-     "control": "<button type=\"button\" class=\"pl-kind on\" data-pl-kind=\"forage\" aria-pressed=\"true\">\n      "
-    },
-    {
-     "trusted": true,
-     "x": 195,
-     "y": 476,
-     "control": "<button type=\"button\" class=\"pl-text\" data-pl=\"other\">Another way (1/3)</button>"
-    },
-    {
-     "trusted": true,
-     "x": 194.9921875,
-     "y": 476,
-     "control": "<button type=\"button\" class=\"pl-text\" data-pl=\"other\">Another way (2/3)</button>"
+     "y": 634,
+     "control": "<button type=\"button\" class=\"pl-kind\" data-pl-kind=\"explore\" aria-pressed=\"false\">\n       "
     },
     {
      "trusted": true,
@@ -903,27 +876,33 @@
     {
      "trusted": true,
      "x": 195,
-     "y": 489.25,
+     "y": 518.25,
      "control": "<button type=\"button\" class=\"pl-choice\" data-pl-vc=\"talk\" data-vg=\"0\"><span>Sit &amp; talk"
     },
     {
      "trusted": true,
-     "x": 72.2890625,
+     "x": 73.59375,
      "y": 800,
-     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">More here (11)</button>"
+     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">More here (14)</button>"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 738.25,
-     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-act=\"Gather fallen\" data-cx=\"6\" data-cy=\"2"
+     "y": 746,
+     "control": "<button type=\"button\" class=\"pl-choice pl-field\" data-pl-fc=\"work:1\"><span>Work the ground"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 725.25,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-act=\"Gather fallen\" data-cx=\"4\" data-cy=\"0"
     }
    ]
   },
   {
    "label": "pack open",
-   "screen": "field",
-   "field": "sheet",
+   "screen": "pack",
+   "field": null,
    "viewport": [
     390,
     844
@@ -934,36 +913,29 @@
     844
    ],
    "rects": {
-    ".detail": {
-     "x": 8,
-     "y": 126,
-     "width": 374,
-     "height": 374,
-     "bottom": 500
+    ".pf-head": {
+     "x": 20,
+     "y": 14,
+     "width": 350,
+     "height": 32,
+     "bottom": 46
     },
-    ".ord-narration": {
-     "x": 8,
-     "y": 538,
-     "width": 374,
-     "height": 104,
-     "bottom": 642
+    ".pf-lines": {
+     "x": 20,
+     "y": 54,
+     "width": 350,
+     "height": 718,
+     "bottom": 772
     },
-    ".ord-controls": {
-     "x": 8,
-     "y": 646,
-     "width": 374,
-     "height": 144,
-     "bottom": 790
-    },
-    ".ord-lowermenu": {
-     "x": 8,
-     "y": 794,
-     "width": 374,
-     "height": 44,
-     "bottom": 838
+    ".pf-foot": {
+     "x": 20,
+     "y": 780,
+     "width": 350,
+     "height": 50,
+     "bottom": 830
     }
    },
-   "bearer": "gen_uwxjd8o",
+   "bearer": "gen_caumuc3",
    "day": 1,
    "part": 0,
    "home": false,
@@ -971,43 +943,68 @@
    "kcal": 2174,
    "ticks": 88,
    "pos": [
-    3,
-    4
+    4,
+    5
    ],
    "fight": false,
    "player": null,
-   "sheet": "🎒 Pack (8 items)",
+   "sheet": "Pack",
+   "talk": null,
    "worn": [
-    "acc1:carpenters_square",
-    "acc2:home_key",
-    "acc3:thermos"
+    "acc1:reading_glasses",
+    "acc2:energy_bar_wrapper",
+    "acc3:field_suture_kit"
    ],
    "threat": null,
    "standoff": null,
-   "message": "Time spent: 3% of a day.\nYou gather fallen limbs from under the tree. +1 branch +1 bark strip. Slow, but free.",
+   "message": "Pack\n10 items · 2.7 of 20 kg",
    "controls": [
     {
      "id": null,
-     "data": "ctx=0",
-     "text": "Examine ↖",
+     "data": "pkLine=water",
+     "text": "Water 2 L clean",
      "disabled": false
     },
     {
      "id": null,
-     "data": "ctx=1",
-     "text": "Gather fallen ↖",
+     "data": "pkLine=food",
+     "text": "Food Trail mix, Dried meat",
      "disabled": false
     },
     {
      "id": null,
-     "data": "ctx=2",
-     "text": "Forage ↙",
+     "data": "pkLine=gear",
+     "text": "Gear Home key, Dog Tags",
      "disabled": false
     },
     {
      "id": null,
-     "data": "fieldPanel=actions",
-     "text": "Actions (1 more)…",
+     "data": "pkLine=things",
+     "text": "Things Branch, Bark strip",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pkLine=worn",
+     "text": "Worn Reading Glasses, Energy Bar Wrapper, Field suture kit",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pkLine=make",
+     "text": "Make Woven cloth, Water Filter, Stone knife…",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pkLine=counter",
+     "text": "The counter Back at camp",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pk=close",
+     "text": "Back to the day",
      "disabled": false
     }
    ],
@@ -1027,31 +1024,19 @@
      "trusted": true,
      "x": 195,
      "y": 520.71875,
-     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798065989524\">Continue</"
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_caumuc3-1798439865047\">Continue</"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514.734375,
-     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Green Whisper</b><br><span class=\"small\">Days "
+     "y": 440.984375,
+     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small\">The dark"
     },
     {
      "trusted": true,
      "x": 105,
-     "y": 560,
-     "control": "<button type=\"button\" class=\"pl-kind on\" data-pl-kind=\"forage\" aria-pressed=\"true\">\n      "
-    },
-    {
-     "trusted": true,
-     "x": 195,
-     "y": 476,
-     "control": "<button type=\"button\" class=\"pl-text\" data-pl=\"other\">Another way (1/3)</button>"
-    },
-    {
-     "trusted": true,
-     "x": 194.9921875,
-     "y": 476,
-     "control": "<button type=\"button\" class=\"pl-text\" data-pl=\"other\">Another way (2/3)</button>"
+     "y": 634,
+     "control": "<button type=\"button\" class=\"pl-kind\" data-pl-kind=\"explore\" aria-pressed=\"false\">\n       "
     },
     {
      "trusted": true,
@@ -1062,20 +1047,26 @@
     {
      "trusted": true,
      "x": 195,
-     "y": 489.25,
+     "y": 518.25,
      "control": "<button type=\"button\" class=\"pl-choice\" data-pl-vc=\"talk\" data-vg=\"0\"><span>Sit &amp; talk"
     },
     {
      "trusted": true,
-     "x": 72.2890625,
+     "x": 73.59375,
      "y": 800,
-     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">More here (11)</button>"
+     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">More here (14)</button>"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 738.25,
-     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-act=\"Gather fallen\" data-cx=\"6\" data-cy=\"2"
+     "y": 746,
+     "control": "<button type=\"button\" class=\"pl-choice pl-field\" data-pl-fc=\"work:1\"><span>Work the ground"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 725.25,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-act=\"Gather fallen\" data-cx=\"4\" data-cy=\"0"
     },
     {
      "trusted": true,
@@ -1092,15 +1083,15 @@
     {
      "trusted": true,
      "x": 195,
-     "y": 530,
+     "y": 474,
      "control": "<button type=\"button\" class=\"pl-row\" data-pl-menu=\"pack\"><span>Pack</span><svg width=\"18\" "
     }
    ]
   },
   {
    "label": "pack worn",
-   "screen": "field",
-   "field": "sheet",
+   "screen": "pack",
+   "field": null,
    "viewport": [
     390,
     844
@@ -1111,36 +1102,29 @@
     844
    ],
    "rects": {
-    ".detail": {
-     "x": 8,
-     "y": 126,
-     "width": 374,
-     "height": 374,
-     "bottom": 500
+    ".pf-head": {
+     "x": 20,
+     "y": 14,
+     "width": 350,
+     "height": 32,
+     "bottom": 46
     },
-    ".ord-narration": {
-     "x": 8,
-     "y": 538,
-     "width": 374,
-     "height": 104,
-     "bottom": 642
+    ".pf-lines": {
+     "x": 20,
+     "y": 54,
+     "width": 350,
+     "height": 718,
+     "bottom": 772
     },
-    ".ord-controls": {
-     "x": 8,
-     "y": 646,
-     "width": 374,
-     "height": 144,
-     "bottom": 790
-    },
-    ".ord-lowermenu": {
-     "x": 8,
-     "y": 794,
-     "width": 374,
-     "height": 44,
-     "bottom": 838
+    ".pf-foot": {
+     "x": 20,
+     "y": 780,
+     "width": 350,
+     "height": 50,
+     "bottom": 830
     }
    },
-   "bearer": "gen_uwxjd8o",
+   "bearer": "gen_caumuc3",
    "day": 1,
    "part": 0,
    "home": false,
@@ -1148,44 +1132,75 @@
    "kcal": 2174,
    "ticks": 88,
    "pos": [
-    3,
-    4
+    4,
+    5
    ],
    "fight": false,
    "player": null,
-   "sheet": "🎒 Pack (7 items)",
+   "sheet": "Pack",
+   "talk": null,
    "worn": [
-    "acc1:carpenters_square",
-    "acc2:home_key",
-    "acc3:thermos",
-    "acc4:photo_album"
+    "acc1:reading_glasses",
+    "acc2:energy_bar_wrapper",
+    "acc3:field_suture_kit",
+    "acc4:home_key"
    ],
    "threat": null,
    "standoff": null,
-   "message": "You wear the Photo Album close. (accessory 4/4 — worn keepsakes grow; in the pack they only remember)",
+   "message": "Pack\n9 items · 2.6 of 20 kg",
    "controls": [
     {
      "id": null,
-     "data": "ctx=0",
-     "text": "Examine ↖",
+     "data": "pkLine=water",
+     "text": "Water 2 L clean",
      "disabled": false
     },
     {
      "id": null,
-     "data": "ctx=1",
-     "text": "Gather fallen ↖",
+     "data": "pkLine=food",
+     "text": "Food Trail mix, Dried meat",
      "disabled": false
     },
     {
      "id": null,
-     "data": "ctx=2",
-     "text": "Forage ↙",
+     "data": "pkLine=gear",
+     "text": "Gear Dog Tags",
      "disabled": false
     },
     {
      "id": null,
-     "data": "fieldPanel=actions",
-     "text": "Actions (1 more)…",
+     "data": "pkItem=2",
+     "text": "Dog Tags 0.0 kg · keepsake, only a thing you carry, so far",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pkLine=things",
+     "text": "Things Branch, Bark strip",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pkLine=worn",
+     "text": "Worn Reading Glasses, Energy Bar Wrapper, Field suture kit…",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pkLine=make",
+     "text": "Make Woven cloth, Water Filter, Stone knife…",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pkLine=counter",
+     "text": "The counter Back at camp",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pk=close",
+     "text": "Back to the day",
      "disabled": false
     }
    ],
@@ -1205,31 +1220,19 @@
      "trusted": true,
      "x": 195,
      "y": 520.71875,
-     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798065989524\">Continue</"
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_caumuc3-1798439865047\">Continue</"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514.734375,
-     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Green Whisper</b><br><span class=\"small\">Days "
+     "y": 440.984375,
+     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small\">The dark"
     },
     {
      "trusted": true,
      "x": 105,
-     "y": 560,
-     "control": "<button type=\"button\" class=\"pl-kind on\" data-pl-kind=\"forage\" aria-pressed=\"true\">\n      "
-    },
-    {
-     "trusted": true,
-     "x": 195,
-     "y": 476,
-     "control": "<button type=\"button\" class=\"pl-text\" data-pl=\"other\">Another way (1/3)</button>"
-    },
-    {
-     "trusted": true,
-     "x": 194.9921875,
-     "y": 476,
-     "control": "<button type=\"button\" class=\"pl-text\" data-pl=\"other\">Another way (2/3)</button>"
+     "y": 634,
+     "control": "<button type=\"button\" class=\"pl-kind\" data-pl-kind=\"explore\" aria-pressed=\"false\">\n       "
     },
     {
      "trusted": true,
@@ -1240,20 +1243,26 @@
     {
      "trusted": true,
      "x": 195,
-     "y": 489.25,
+     "y": 518.25,
      "control": "<button type=\"button\" class=\"pl-choice\" data-pl-vc=\"talk\" data-vg=\"0\"><span>Sit &amp; talk"
     },
     {
      "trusted": true,
-     "x": 72.2890625,
+     "x": 73.59375,
      "y": 800,
-     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">More here (11)</button>"
+     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">More here (14)</button>"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 738.25,
-     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-act=\"Gather fallen\" data-cx=\"6\" data-cy=\"2"
+     "y": 746,
+     "control": "<button type=\"button\" class=\"pl-choice pl-field\" data-pl-fc=\"work:1\"><span>Work the ground"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 725.25,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-act=\"Gather fallen\" data-cx=\"4\" data-cy=\"0"
     },
     {
      "trusted": true,
@@ -1270,46 +1279,29 @@
     {
      "trusted": true,
      "x": 195,
-     "y": 530,
+     "y": 474,
      "control": "<button type=\"button\" class=\"pl-row\" data-pl-menu=\"pack\"><span>Pack</span><svg width=\"18\" "
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": "<button class=\"btn ghost sm\" data-equip-w=\"0\">Equip</button>"
+     "y": 170,
+     "control": "<button type=\"button\" class=\"pf-line\" data-pk-line=\"gear\"><b>Gear</b><i>Home key, Dog Tags"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": "<button class=\"btn ghost sm\" data-donate=\"1\">Donate</button>"
+     "y": 219.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pk-item=\"0\"><span>Home key</span><small>0.1 k"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": null
-    },
-    {
-     "trusted": true,
-     "x": 195,
-     "y": 514,
-     "control": "<button class=\"btn ghost sm\" data-donate=\"2\">Donate</button>"
-    },
-    {
-     "trusted": true,
-     "x": 195,
-     "y": 514,
-     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"3\" title=\"Accessory slot — keepsakes and acces"
-    },
-    {
-     "trusted": true,
-     "x": 195,
-     "y": 413.828125,
-     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"3\" title=\"Accessory slot — keepsakes and acces"
+     "y": 277.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pk-v=\"wearacc\"><span>Wear</span><small>Keepsa"
     }
-   ]
+   ],
+   "wore": "wearacc"
   },
   {
    "label": "monster met",
@@ -1341,13 +1333,13 @@
     },
     ".pl-choices": {
      "x": 20,
-     "y": 463.25,
+     "y": 469.25,
      "width": 350,
      "height": 232,
-     "bottom": 695.25
+     "bottom": 701.25
     }
    },
-   "bearer": "gen_uwxjd8o",
+   "bearer": "gen_caumuc3",
    "day": 1,
    "part": 0,
    "home": false,
@@ -1355,17 +1347,18 @@
    "kcal": 2158,
    "ticks": 96,
    "pos": [
-    3,
-    3
+    4,
+    6
    ],
    "fight": false,
    "player": null,
    "sheet": null,
+   "talk": null,
    "worn": [
-    "acc1:carpenters_square",
-    "acc2:home_key",
-    "acc3:thermos",
-    "acc4:photo_album"
+    "acc1:reading_glasses",
+    "acc2:energy_bar_wrapper",
+    "acc3:field_suture_kit",
+    "acc4:home_key"
    ],
    "threat": "The thing with headlights for eyes, standing too still Hasn't seen you · 3 paces",
    "standoff": {
@@ -1373,7 +1366,7 @@
     "shown": true,
     "dist": 3
    },
-   "message": "Open ground — Open sky for the first time in a while. Hawks circle — something down there is being watched. Movement — a big brown bat cutting arcs through the dusk. 👁 It hears you coming mid-wingbeat — in the air, you don't catch it. Hunt it roosting at dawn, or wait for the water it must come down to.",
+   "message": "An old trail — Scat on the trail, still soft. You study it longer than is dignified and learn exactly one thing: walk louder.",
    "controls": [
     {
      "id": null,
@@ -1401,20 +1394,20 @@
     },
     {
      "id": null,
-     "data": "plSd=home",
-     "text": "Head home It hasn't seen you",
+     "data": "plSd=go",
+     "text": "Go on to the old trail It hasn't seen you",
      "disabled": false
     },
     {
      "id": null,
      "data": "pl=more",
-     "text": "More here (5)",
+     "text": "More here (7)",
      "disabled": false
     },
     {
      "id": null,
      "data": "plSd=home",
-     "text": "",
+     "text": "Head home",
      "disabled": false
     }
    ],
@@ -1434,31 +1427,19 @@
      "trusted": true,
      "x": 195,
      "y": 520.71875,
-     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798065989524\">Continue</"
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_caumuc3-1798439865047\">Continue</"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514.734375,
-     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Green Whisper</b><br><span class=\"small\">Days "
+     "y": 440.984375,
+     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small\">The dark"
     },
     {
      "trusted": true,
      "x": 105,
-     "y": 560,
-     "control": "<button type=\"button\" class=\"pl-kind on\" data-pl-kind=\"forage\" aria-pressed=\"true\">\n      "
-    },
-    {
-     "trusted": true,
-     "x": 195,
-     "y": 476,
-     "control": "<button type=\"button\" class=\"pl-text\" data-pl=\"other\">Another way (1/3)</button>"
-    },
-    {
-     "trusted": true,
-     "x": 194.9921875,
-     "y": 476,
-     "control": "<button type=\"button\" class=\"pl-text\" data-pl=\"other\">Another way (2/3)</button>"
+     "y": 634,
+     "control": "<button type=\"button\" class=\"pl-kind\" data-pl-kind=\"explore\" aria-pressed=\"false\">\n       "
     },
     {
      "trusted": true,
@@ -1469,20 +1450,26 @@
     {
      "trusted": true,
      "x": 195,
-     "y": 489.25,
+     "y": 518.25,
      "control": "<button type=\"button\" class=\"pl-choice\" data-pl-vc=\"talk\" data-vg=\"0\"><span>Sit &amp; talk"
     },
     {
      "trusted": true,
-     "x": 72.2890625,
+     "x": 73.59375,
      "y": 800,
-     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">More here (11)</button>"
+     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">More here (14)</button>"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 738.25,
-     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-act=\"Gather fallen\" data-cx=\"6\" data-cy=\"2"
+     "y": 746,
+     "control": "<button type=\"button\" class=\"pl-choice pl-field\" data-pl-fc=\"work:1\"><span>Work the ground"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 725.25,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-act=\"Gather fallen\" data-cx=\"4\" data-cy=\"0"
     },
     {
      "trusted": true,
@@ -1499,64 +1486,46 @@
     {
      "trusted": true,
      "x": 195,
-     "y": 530,
+     "y": 474,
      "control": "<button type=\"button\" class=\"pl-row\" data-pl-menu=\"pack\"><span>Pack</span><svg width=\"18\" "
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": "<button class=\"btn ghost sm\" data-equip-w=\"0\">Equip</button>"
+     "y": 170,
+     "control": "<button type=\"button\" class=\"pf-line\" data-pk-line=\"gear\"><b>Gear</b><i>Home key, Dog Tags"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": "<button class=\"btn ghost sm\" data-donate=\"1\">Donate</button>"
+     "y": 219.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pk-item=\"0\"><span>Home key</span><small>0.1 k"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": null
+     "y": 277.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pk-v=\"wearacc\"><span>Wear</span><small>Keepsa"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": "<button class=\"btn ghost sm\" data-donate=\"2\">Donate</button>"
+     "y": 805,
+     "control": "<button type=\"button\" class=\"pl-primary\" data-pk=\"close\">Back to the day</button>"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"3\" title=\"Accessory slot — keepsakes and acces"
-    },
-    {
-     "trusted": true,
-     "x": 195,
-     "y": 413.828125,
-     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"3\" title=\"Accessory slot — keepsakes and acces"
-    },
-    {
-     "trusted": true,
-     "x": 349,
-     "y": 131,
-     "control": "<button class=\"sheet-x\" data-x=\"\" aria-label=\"Close\">✕</button>"
-    },
-    {
-     "trusted": true,
-     "x": 195,
-     "y": 675.25,
-     "control": "<button type=\"button\" class=\"pl-go\" data-pl=\"next\"><span>Go on to creek meadow</span><svg "
+     "y": 704.25,
+     "control": "<button type=\"button\" class=\"pl-go\" data-pl=\"next\"><span>Go on to the old trail</span><svg"
     }
    ],
    "sdChoices": 4,
    "monsterNow": {
-    "tx": 3,
-    "ty": 3,
+    "tx": 4,
+    "ty": 6,
     "mx": 4,
-    "my": 5,
+    "my": 3,
     "stance": null,
     "hp": 150
    }
@@ -1593,11 +1562,11 @@
      "x": 20,
      "y": 417.078125,
      "width": 350,
-     "height": 112,
-     "bottom": 529.078125
+     "height": 172,
+     "bottom": 589.078125
     }
    },
-   "bearer": "gen_uwxjd8o",
+   "bearer": "gen_caumuc3",
    "day": 1,
    "part": 0,
    "home": false,
@@ -1605,27 +1574,34 @@
    "kcal": 2158,
    "ticks": 96,
    "pos": [
-    3,
-    3
+    4,
+    6
    ],
    "fight": true,
    "player": {
-    "x": 8,
-    "y": 5,
+    "x": 0,
+    "y": 0,
     "moves": 0,
     "acted": false
    },
    "sheet": null,
+   "talk": null,
    "worn": [
-    "acc1:carpenters_square",
-    "acc2:home_key",
-    "acc3:thermos",
-    "acc4:photo_album"
+    "acc1:reading_glasses",
+    "acc2:energy_bar_wrapper",
+    "acc3:field_suture_kit",
+    "acc4:home_key"
    ],
-   "threat": "The thing with headlights for eyes, standing too still 4 paces · looks unhurt",
+   "threat": "The thing with headlights for eyes, standing too still 4 paces · looks unhurt · ✋ hesitating",
    "standoff": null,
    "message": "It watches you · it feels like death.",
    "controls": [
+    {
+     "id": null,
+     "data": "plFc=act:ability:patient_aim.take_aim",
+     "text": "Take Aim Ability.",
+     "disabled": false
+    },
     {
      "id": null,
      "data": "plFc=act:shout",
@@ -1653,7 +1629,7 @@
     {
      "id": null,
      "data": "plFcmore=1",
-     "text": "More choices (2)",
+     "text": "More choices (1)",
      "disabled": false
     }
    ],
@@ -1673,31 +1649,19 @@
      "trusted": true,
      "x": 195,
      "y": 520.71875,
-     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798065989524\">Continue</"
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_caumuc3-1798439865047\">Continue</"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514.734375,
-     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Green Whisper</b><br><span class=\"small\">Days "
+     "y": 440.984375,
+     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small\">The dark"
     },
     {
      "trusted": true,
      "x": 105,
-     "y": 560,
-     "control": "<button type=\"button\" class=\"pl-kind on\" data-pl-kind=\"forage\" aria-pressed=\"true\">\n      "
-    },
-    {
-     "trusted": true,
-     "x": 195,
-     "y": 476,
-     "control": "<button type=\"button\" class=\"pl-text\" data-pl=\"other\">Another way (1/3)</button>"
-    },
-    {
-     "trusted": true,
-     "x": 194.9921875,
-     "y": 476,
-     "control": "<button type=\"button\" class=\"pl-text\" data-pl=\"other\">Another way (2/3)</button>"
+     "y": 634,
+     "control": "<button type=\"button\" class=\"pl-kind\" data-pl-kind=\"explore\" aria-pressed=\"false\">\n       "
     },
     {
      "trusted": true,
@@ -1708,20 +1672,26 @@
     {
      "trusted": true,
      "x": 195,
-     "y": 489.25,
+     "y": 518.25,
      "control": "<button type=\"button\" class=\"pl-choice\" data-pl-vc=\"talk\" data-vg=\"0\"><span>Sit &amp; talk"
     },
     {
      "trusted": true,
-     "x": 72.2890625,
+     "x": 73.59375,
      "y": 800,
-     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">More here (11)</button>"
+     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">More here (14)</button>"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 738.25,
-     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-act=\"Gather fallen\" data-cx=\"6\" data-cy=\"2"
+     "y": 746,
+     "control": "<button type=\"button\" class=\"pl-choice pl-field\" data-pl-fc=\"work:1\"><span>Work the ground"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 725.25,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-act=\"Gather fallen\" data-cx=\"4\" data-cy=\"0"
     },
     {
      "trusted": true,
@@ -1738,68 +1708,50 @@
     {
      "trusted": true,
      "x": 195,
-     "y": 530,
+     "y": 474,
      "control": "<button type=\"button\" class=\"pl-row\" data-pl-menu=\"pack\"><span>Pack</span><svg width=\"18\" "
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": "<button class=\"btn ghost sm\" data-equip-w=\"0\">Equip</button>"
+     "y": 170,
+     "control": "<button type=\"button\" class=\"pf-line\" data-pk-line=\"gear\"><b>Gear</b><i>Home key, Dog Tags"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": "<button class=\"btn ghost sm\" data-donate=\"1\">Donate</button>"
+     "y": 219.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pk-item=\"0\"><span>Home key</span><small>0.1 k"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": null
+     "y": 277.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pk-v=\"wearacc\"><span>Wear</span><small>Keepsa"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": "<button class=\"btn ghost sm\" data-donate=\"2\">Donate</button>"
+     "y": 805,
+     "control": "<button type=\"button\" class=\"pl-primary\" data-pk=\"close\">Back to the day</button>"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"3\" title=\"Accessory slot — keepsakes and acces"
+     "y": 704.25,
+     "control": "<button type=\"button\" class=\"pl-go\" data-pl=\"next\"><span>Go on to the old trail</span><svg"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 413.828125,
-     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"3\" title=\"Accessory slot — keepsakes and acces"
-    },
-    {
-     "trusted": true,
-     "x": 349,
-     "y": 131,
-     "control": "<button class=\"sheet-x\" data-x=\"\" aria-label=\"Close\">✕</button>"
-    },
-    {
-     "trusted": true,
-     "x": 195,
-     "y": 675.25,
-     "control": "<button type=\"button\" class=\"pl-go\" data-pl=\"next\"><span>Go on to creek meadow</span><svg "
-    },
-    {
-     "trusted": true,
-     "x": 195,
-     "y": 489.25,
+     "y": 495.25,
      "control": "<button type=\"button\" class=\"pl-choice\" data-pl-sd=\"strike\"><span>Strike first</span><smal"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 570.578125,
-     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-fc=\"move:side:right\"><span>Sideways, right"
+     "y": 443.078125,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-fc=\"move:back\"><span>Back off</span><small"
     }
    ],
    "turnStart": 3,
@@ -1841,7 +1793,7 @@
      "bottom": 619.078125
     }
    },
-   "bearer": "gen_uwxjd8o",
+   "bearer": "gen_caumuc3",
    "day": 1,
    "part": 0,
    "home": false,
@@ -1849,22 +1801,23 @@
    "kcal": 2158,
    "ticks": 96,
    "pos": [
-    3,
-    3
+    4,
+    6
    ],
    "fight": true,
    "player": {
-    "x": 8,
-    "y": 5,
+    "x": 0,
+    "y": 0,
     "moves": 3,
     "acted": false
    },
    "sheet": null,
+   "talk": null,
    "worn": [
-    "acc1:carpenters_square",
-    "acc2:home_key",
-    "acc3:thermos",
-    "acc4:photo_album"
+    "acc1:reading_glasses",
+    "acc2:energy_bar_wrapper",
+    "acc3:field_suture_kit",
+    "acc4:home_key"
    ],
    "threat": "The thing with headlights for eyes, standing too still 4 paces · looks unhurt",
    "standoff": null,
@@ -1879,7 +1832,7 @@
     {
      "id": null,
      "data": "plFc=move:side:right",
-     "text": "Sideways, right 3 steps. Off the line between you and it, 3 squares away.",
+     "text": "Sideways, right 3 steps. Off the line between you and it, 4 squares away.",
      "disabled": false
     },
     {
@@ -1923,31 +1876,19 @@
      "trusted": true,
      "x": 195,
      "y": 520.71875,
-     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798065989524\">Continue</"
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_caumuc3-1798439865047\">Continue</"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514.734375,
-     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Green Whisper</b><br><span class=\"small\">Days "
+     "y": 440.984375,
+     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small\">The dark"
     },
     {
      "trusted": true,
      "x": 105,
-     "y": 560,
-     "control": "<button type=\"button\" class=\"pl-kind on\" data-pl-kind=\"forage\" aria-pressed=\"true\">\n      "
-    },
-    {
-     "trusted": true,
-     "x": 195,
-     "y": 476,
-     "control": "<button type=\"button\" class=\"pl-text\" data-pl=\"other\">Another way (1/3)</button>"
-    },
-    {
-     "trusted": true,
-     "x": 194.9921875,
-     "y": 476,
-     "control": "<button type=\"button\" class=\"pl-text\" data-pl=\"other\">Another way (2/3)</button>"
+     "y": 634,
+     "control": "<button type=\"button\" class=\"pl-kind\" data-pl-kind=\"explore\" aria-pressed=\"false\">\n       "
     },
     {
      "trusted": true,
@@ -1958,20 +1899,26 @@
     {
      "trusted": true,
      "x": 195,
-     "y": 489.25,
+     "y": 518.25,
      "control": "<button type=\"button\" class=\"pl-choice\" data-pl-vc=\"talk\" data-vg=\"0\"><span>Sit &amp; talk"
     },
     {
      "trusted": true,
-     "x": 72.2890625,
+     "x": 73.59375,
      "y": 800,
-     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">More here (11)</button>"
+     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">More here (14)</button>"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 738.25,
-     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-act=\"Gather fallen\" data-cx=\"6\" data-cy=\"2"
+     "y": 746,
+     "control": "<button type=\"button\" class=\"pl-choice pl-field\" data-pl-fc=\"work:1\"><span>Work the ground"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 725.25,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-act=\"Gather fallen\" data-cx=\"4\" data-cy=\"0"
     },
     {
      "trusted": true,
@@ -1988,73 +1935,55 @@
     {
      "trusted": true,
      "x": 195,
-     "y": 530,
+     "y": 474,
      "control": "<button type=\"button\" class=\"pl-row\" data-pl-menu=\"pack\"><span>Pack</span><svg width=\"18\" "
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": "<button class=\"btn ghost sm\" data-equip-w=\"0\">Equip</button>"
+     "y": 170,
+     "control": "<button type=\"button\" class=\"pf-line\" data-pk-line=\"gear\"><b>Gear</b><i>Home key, Dog Tags"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": "<button class=\"btn ghost sm\" data-donate=\"1\">Donate</button>"
+     "y": 219.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pk-item=\"0\"><span>Home key</span><small>0.1 k"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": null
+     "y": 277.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pk-v=\"wearacc\"><span>Wear</span><small>Keepsa"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": "<button class=\"btn ghost sm\" data-donate=\"2\">Donate</button>"
+     "y": 805,
+     "control": "<button type=\"button\" class=\"pl-primary\" data-pk=\"close\">Back to the day</button>"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"3\" title=\"Accessory slot — keepsakes and acces"
+     "y": 704.25,
+     "control": "<button type=\"button\" class=\"pl-go\" data-pl=\"next\"><span>Go on to the old trail</span><svg"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 413.828125,
-     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"3\" title=\"Accessory slot — keepsakes and acces"
-    },
-    {
-     "trusted": true,
-     "x": 349,
-     "y": 131,
-     "control": "<button class=\"sheet-x\" data-x=\"\" aria-label=\"Close\">✕</button>"
-    },
-    {
-     "trusted": true,
-     "x": 195,
-     "y": 675.25,
-     "control": "<button type=\"button\" class=\"pl-go\" data-pl=\"next\"><span>Go on to creek meadow</span><svg "
-    },
-    {
-     "trusted": true,
-     "x": 195,
-     "y": 489.25,
+     "y": 495.25,
      "control": "<button type=\"button\" class=\"pl-choice\" data-pl-sd=\"strike\"><span>Strike first</span><smal"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 570.578125,
-     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-fc=\"move:side:right\"><span>Sideways, right"
+     "y": 443.078125,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-fc=\"move:back\"><span>Back off</span><small"
     },
     {
      "trusted": true,
      "x": 105.5,
-     "y": 587.578125,
+     "y": 647.578125,
      "control": "<button type=\"button\" class=\"pl-choice\" data-pl-fc=\"end:hold\"><span>Hold still</span><smal"
     }
    ],
@@ -2085,18 +2014,18 @@
      "x": 20,
      "y": 285.75,
      "width": 350,
-     "height": 61.5,
-     "bottom": 347.25
+     "height": 85.5,
+     "bottom": 371.25
     },
     ".pl-choices": {
      "x": 20,
-     "y": 492.25,
+     "y": 516.25,
      "width": 350,
-     "height": 181,
-     "bottom": 673.25
+     "height": 235,
+     "bottom": 751.25
     }
    },
-   "bearer": "gen_uwxjd8o",
+   "bearer": "gen_caumuc3",
    "day": 1,
    "part": 0,
    "home": false,
@@ -2104,19 +2033,20 @@
    "kcal": 2158,
    "ticks": 96,
    "pos": [
-    3,
-    3
+    4,
+    6
    ],
    "fight": false,
    "player": null,
    "sheet": null,
+   "talk": null,
    "worn": [
-    "acc1:carpenters_square",
-    "acc2:home_key",
-    "acc3:thermos",
-    "acc4:photo_album"
+    "acc1:reading_glasses",
+    "acc2:energy_bar_wrapper",
+    "acc3:field_suture_kit",
+    "acc4:home_key"
    ],
-   "threat": "A big brown bat cutting arcs through the dusk Hasn't seen you · 3 paces",
+   "threat": null,
    "standoff": null,
    "message": "You escape. The thicket keeps its secrets. You lived to tell it — the thing with headlights for eyes, standing too still's moves are burned into your memory. (1/2 — one more survived encounter and you'll have its trick.) You escaped.",
    "controls": [
@@ -2128,26 +2058,32 @@
     },
     {
      "id": null,
-     "data": "plFc=creep",
-     "text": "Creep closer One quiet step. A creep is noticed slowest.",
+     "data": "plFc=patch:2,1",
+     "text": "Forage the green 4 unfamiliar",
      "disabled": false
     },
     {
      "id": null,
-     "data": "plFc=walk",
-     "text": "Walk straight in A step closer. Head-on reads as a threat.",
+     "data": "plAct=Examine,cx=0,cy=0",
+     "text": "Examine Look closely",
      "disabled": false
     },
     {
      "id": null,
-     "data": "plFc=hold",
-     "text": "Hold still One still beat. Quieter than walking.",
+     "data": "plHeld=scout,heldId=scout",
+     "text": "Scout the old trail Look it over first · a while",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pl=next",
+     "text": "Go on to the old trail",
      "disabled": false
     },
     {
      "id": null,
      "data": "pl=more",
-     "text": "More here (9)",
+     "text": "More here (8)",
      "disabled": false
     },
     {
@@ -2173,31 +2109,19 @@
      "trusted": true,
      "x": 195,
      "y": 520.71875,
-     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798065989524\">Continue</"
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_caumuc3-1798439865047\">Continue</"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514.734375,
-     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Green Whisper</b><br><span class=\"small\">Days "
+     "y": 440.984375,
+     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small\">The dark"
     },
     {
      "trusted": true,
      "x": 105,
-     "y": 560,
-     "control": "<button type=\"button\" class=\"pl-kind on\" data-pl-kind=\"forage\" aria-pressed=\"true\">\n      "
-    },
-    {
-     "trusted": true,
-     "x": 195,
-     "y": 476,
-     "control": "<button type=\"button\" class=\"pl-text\" data-pl=\"other\">Another way (1/3)</button>"
-    },
-    {
-     "trusted": true,
-     "x": 194.9921875,
-     "y": 476,
-     "control": "<button type=\"button\" class=\"pl-text\" data-pl=\"other\">Another way (2/3)</button>"
+     "y": 634,
+     "control": "<button type=\"button\" class=\"pl-kind\" data-pl-kind=\"explore\" aria-pressed=\"false\">\n       "
     },
     {
      "trusted": true,
@@ -2208,20 +2132,26 @@
     {
      "trusted": true,
      "x": 195,
-     "y": 489.25,
+     "y": 518.25,
      "control": "<button type=\"button\" class=\"pl-choice\" data-pl-vc=\"talk\" data-vg=\"0\"><span>Sit &amp; talk"
     },
     {
      "trusted": true,
-     "x": 72.2890625,
+     "x": 73.59375,
      "y": 800,
-     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">More here (11)</button>"
+     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">More here (14)</button>"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 738.25,
-     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-act=\"Gather fallen\" data-cx=\"6\" data-cy=\"2"
+     "y": 746,
+     "control": "<button type=\"button\" class=\"pl-choice pl-field\" data-pl-fc=\"work:1\"><span>Work the ground"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 725.25,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-act=\"Gather fallen\" data-cx=\"4\" data-cy=\"0"
     },
     {
      "trusted": true,
@@ -2238,73 +2168,55 @@
     {
      "trusted": true,
      "x": 195,
-     "y": 530,
+     "y": 474,
      "control": "<button type=\"button\" class=\"pl-row\" data-pl-menu=\"pack\"><span>Pack</span><svg width=\"18\" "
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": "<button class=\"btn ghost sm\" data-equip-w=\"0\">Equip</button>"
+     "y": 170,
+     "control": "<button type=\"button\" class=\"pf-line\" data-pk-line=\"gear\"><b>Gear</b><i>Home key, Dog Tags"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": "<button class=\"btn ghost sm\" data-donate=\"1\">Donate</button>"
+     "y": 219.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pk-item=\"0\"><span>Home key</span><small>0.1 k"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": null
+     "y": 277.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pk-v=\"wearacc\"><span>Wear</span><small>Keepsa"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": "<button class=\"btn ghost sm\" data-donate=\"2\">Donate</button>"
+     "y": 805,
+     "control": "<button type=\"button\" class=\"pl-primary\" data-pk=\"close\">Back to the day</button>"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"3\" title=\"Accessory slot — keepsakes and acces"
+     "y": 704.25,
+     "control": "<button type=\"button\" class=\"pl-go\" data-pl=\"next\"><span>Go on to the old trail</span><svg"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 413.828125,
-     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"3\" title=\"Accessory slot — keepsakes and acces"
-    },
-    {
-     "trusted": true,
-     "x": 349,
-     "y": 131,
-     "control": "<button class=\"sheet-x\" data-x=\"\" aria-label=\"Close\">✕</button>"
-    },
-    {
-     "trusted": true,
-     "x": 195,
-     "y": 675.25,
-     "control": "<button type=\"button\" class=\"pl-go\" data-pl=\"next\"><span>Go on to creek meadow</span><svg "
-    },
-    {
-     "trusted": true,
-     "x": 195,
-     "y": 489.25,
+     "y": 495.25,
      "control": "<button type=\"button\" class=\"pl-choice\" data-pl-sd=\"strike\"><span>Strike first</span><smal"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 570.578125,
-     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-fc=\"move:side:right\"><span>Sideways, right"
+     "y": 443.078125,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-fc=\"move:back\"><span>Back off</span><small"
     },
     {
      "trusted": true,
      "x": 105.5,
-     "y": 587.578125,
+     "y": 647.578125,
      "control": "<button type=\"button\" class=\"pl-choice\" data-pl-fc=\"end:hold\"><span>Hold still</span><smal"
     },
     {
@@ -2335,25 +2247,32 @@
      "x": 0,
      "y": 0,
      "width": 390,
-     "height": 244.75,
-     "bottom": 244.75
+     "height": 354,
+     "bottom": 354
     },
-    ".pl-title": {
+    ".pf-head": {
      "x": 20,
-     "y": 250.75,
+     "y": 358,
      "width": 350,
-     "height": 61.5,
-     "bottom": 312.25
+     "height": 32,
+     "bottom": 390
     },
-    ".pl-foot": {
+    ".pf-lines": {
      "x": 20,
-     "y": 708,
+     "y": 498,
      "width": 350,
-     "height": 114,
-     "bottom": 822
+     "height": 274,
+     "bottom": 772
+    },
+    ".pf-foot": {
+     "x": 20,
+     "y": 780,
+     "width": 350,
+     "height": 50,
+     "bottom": 830
     }
    },
-   "bearer": "gen_uwxjd8o",
+   "bearer": "gen_caumuc3",
    "day": 1,
    "part": 0,
    "home": true,
@@ -2367,15 +2286,16 @@
    "fight": false,
    "player": null,
    "sheet": null,
+   "talk": null,
    "worn": [
-    "acc1:carpenters_square",
-    "acc2:home_key",
-    "acc3:thermos",
-    "acc4:photo_album"
+    "acc1:reading_glasses",
+    "acc2:energy_bar_wrapper",
+    "acc3:field_suture_kit",
+    "acc4:home_key"
    ],
    "threat": null,
    "standoff": null,
-   "message": "You keep a day's food (1400 kcal) — nothing extra for the pantry this time. You walk back into Haven. 3 Codex entries. The village is glad to see you.",
+   "message": "You keep a day's food (1400 kcal) — nothing extra for the pantry this time. You walk back into Haven. 2 Codex entries. The village is glad to see you.",
    "controls": [
     {
      "id": null,
@@ -2385,26 +2305,26 @@
     },
     {
      "id": null,
-     "data": "plAct=Forage,cx=6,cy=6",
-     "text": "Forage Gather what grows",
+     "data": "plLine=stores",
+     "text": "Stores Food: 1 night",
      "disabled": false
     },
     {
      "id": null,
-     "data": "plAct=Clear brush (a while),cx=6,cy=6",
-     "text": "Clear brush A while",
+     "data": "plLine=people",
+     "text": "Haven's people 11 at the fire Sit and talk",
      "disabled": false
     },
     {
      "id": null,
-     "data": "plAct=Garden,cx=3,cy=0",
-     "text": "Garden",
+     "data": "plLine=v:village_0",
+     "text": "Cranehaven No ties News",
      "disabled": false
     },
     {
      "id": null,
-     "data": "plh=list",
-     "text": "Haven's people 11 at the fire · talk, help, the fire's business",
+     "data": "plLine=around",
+     "text": "Around Haven forage, clear brush, start a fire",
      "disabled": false
     },
     {
@@ -2416,7 +2336,7 @@
     {
      "id": null,
      "data": "pl=fire",
-     "text": "Go to the fire",
+     "text": "Go to the fire The whole day goes with it",
      "disabled": false
     }
    ],
@@ -2436,31 +2356,19 @@
      "trusted": true,
      "x": 195,
      "y": 520.71875,
-     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798065989524\">Continue</"
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_caumuc3-1798439865047\">Continue</"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514.734375,
-     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Green Whisper</b><br><span class=\"small\">Days "
+     "y": 440.984375,
+     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small\">The dark"
     },
     {
      "trusted": true,
      "x": 105,
-     "y": 560,
-     "control": "<button type=\"button\" class=\"pl-kind on\" data-pl-kind=\"forage\" aria-pressed=\"true\">\n      "
-    },
-    {
-     "trusted": true,
-     "x": 195,
-     "y": 476,
-     "control": "<button type=\"button\" class=\"pl-text\" data-pl=\"other\">Another way (1/3)</button>"
-    },
-    {
-     "trusted": true,
-     "x": 194.9921875,
-     "y": 476,
-     "control": "<button type=\"button\" class=\"pl-text\" data-pl=\"other\">Another way (2/3)</button>"
+     "y": 634,
+     "control": "<button type=\"button\" class=\"pl-kind\" data-pl-kind=\"explore\" aria-pressed=\"false\">\n       "
     },
     {
      "trusted": true,
@@ -2471,20 +2379,26 @@
     {
      "trusted": true,
      "x": 195,
-     "y": 489.25,
+     "y": 518.25,
      "control": "<button type=\"button\" class=\"pl-choice\" data-pl-vc=\"talk\" data-vg=\"0\"><span>Sit &amp; talk"
     },
     {
      "trusted": true,
-     "x": 72.2890625,
+     "x": 73.59375,
      "y": 800,
-     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">More here (11)</button>"
+     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">More here (14)</button>"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 738.25,
-     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-act=\"Gather fallen\" data-cx=\"6\" data-cy=\"2"
+     "y": 746,
+     "control": "<button type=\"button\" class=\"pl-choice pl-field\" data-pl-fc=\"work:1\"><span>Work the ground"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 725.25,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-act=\"Gather fallen\" data-cx=\"4\" data-cy=\"0"
     },
     {
      "trusted": true,
@@ -2501,73 +2415,55 @@
     {
      "trusted": true,
      "x": 195,
-     "y": 530,
+     "y": 474,
      "control": "<button type=\"button\" class=\"pl-row\" data-pl-menu=\"pack\"><span>Pack</span><svg width=\"18\" "
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": "<button class=\"btn ghost sm\" data-equip-w=\"0\">Equip</button>"
+     "y": 170,
+     "control": "<button type=\"button\" class=\"pf-line\" data-pk-line=\"gear\"><b>Gear</b><i>Home key, Dog Tags"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": "<button class=\"btn ghost sm\" data-donate=\"1\">Donate</button>"
+     "y": 219.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pk-item=\"0\"><span>Home key</span><small>0.1 k"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": null
+     "y": 277.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pk-v=\"wearacc\"><span>Wear</span><small>Keepsa"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": "<button class=\"btn ghost sm\" data-donate=\"2\">Donate</button>"
+     "y": 805,
+     "control": "<button type=\"button\" class=\"pl-primary\" data-pk=\"close\">Back to the day</button>"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"3\" title=\"Accessory slot — keepsakes and acces"
+     "y": 704.25,
+     "control": "<button type=\"button\" class=\"pl-go\" data-pl=\"next\"><span>Go on to the old trail</span><svg"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 413.828125,
-     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"3\" title=\"Accessory slot — keepsakes and acces"
-    },
-    {
-     "trusted": true,
-     "x": 349,
-     "y": 131,
-     "control": "<button class=\"sheet-x\" data-x=\"\" aria-label=\"Close\">✕</button>"
-    },
-    {
-     "trusted": true,
-     "x": 195,
-     "y": 675.25,
-     "control": "<button type=\"button\" class=\"pl-go\" data-pl=\"next\"><span>Go on to creek meadow</span><svg "
-    },
-    {
-     "trusted": true,
-     "x": 195,
-     "y": 489.25,
+     "y": 495.25,
      "control": "<button type=\"button\" class=\"pl-choice\" data-pl-sd=\"strike\"><span>Strike first</span><smal"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 570.578125,
-     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-fc=\"move:side:right\"><span>Sideways, right"
+     "y": 443.078125,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-fc=\"move:back\"><span>Back off</span><small"
     },
     {
      "trusted": true,
      "x": 105.5,
-     "y": 587.578125,
+     "y": 647.578125,
      "control": "<button type=\"button\" class=\"pl-choice\" data-pl-fc=\"end:hold\"><span>Hold still</span><smal"
     },
     {
@@ -2586,8 +2482,8 @@
   },
   {
    "label": "conversation choices",
-   "screen": "field",
-   "field": "chat",
+   "screen": "talk",
+   "field": null,
    "viewport": [
     390,
     844
@@ -2598,42 +2494,42 @@
     844
    ],
    "rects": {
-    ".detail": {
-     "x": 8,
-     "y": 108,
-     "width": 374,
-     "height": 374,
-     "bottom": 482
+    ".pl-art": {
+     "x": 0,
+     "y": 0,
+     "width": 390,
+     "height": 88,
+     "bottom": 88
     },
-    ".ord-narration": {
-     "x": 8,
-     "y": 502,
-     "width": 374,
-     "height": 140,
-     "bottom": 642
+    ".pf-head": {
+     "x": 20,
+     "y": 92,
+     "width": 350,
+     "height": 32,
+     "bottom": 124
     },
-    ".ord-controls": {
-     "x": 8,
-     "y": 646,
-     "width": 374,
-     "height": 144,
-     "bottom": 790
+    ".pl-talk": {
+     "x": 20,
+     "y": 227,
+     "width": 350,
+     "height": 268,
+     "bottom": 495
     },
-    ".ord-lowermenu": {
-     "x": 8,
-     "y": 794,
-     "width": 374,
-     "height": 44,
-     "bottom": 838
+    ".pf-foot": {
+     "x": 20,
+     "y": 780,
+     "width": 350,
+     "height": 50,
+     "bottom": 830
     }
    },
-   "bearer": "gen_uwxjd8o",
+   "bearer": "gen_caumuc3",
    "day": 1,
    "part": 0,
    "home": true,
    "hp": 100,
-   "kcal": 2112,
-   "ticks": 115,
+   "kcal": 2116,
+   "ticks": 113,
    "pos": [
     4,
     4
@@ -2641,38 +2537,104 @@
    "fight": false,
    "player": null,
    "sheet": null,
+   "talk": {
+    "vid": "gen_jmeihqe",
+    "active": true,
+    "said": 1,
+    "card": true
+   },
    "worn": [
-    "acc1:carpenters_square",
-    "acc2:home_key",
-    "acc3:thermos",
-    "acc4:photo_album"
+    "acc1:reading_glasses",
+    "acc2:energy_bar_wrapper",
+    "acc3:field_suture_kit",
+    "acc4:home_key"
    ],
    "threat": null,
    "standoff": null,
-   "message": "💬 Priya Peterson ▸\n✕\n\"So what's your plan here? Just... get through it?\"",
+   "message": "\"What do you make of all this? Really.\"",
    "controls": [
     {
      "id": null,
-     "data": "cid=ans:q_plan:a_survive",
-     "text": "\"One day at a time.\"",
+     "data": "pl=menu",
+     "text": "",
      "disabled": false
     },
     {
      "id": null,
-     "data": "cid=ans:q_plan:a_lead",
-     "text": "\"Keep this group alive. All of us.\"",
+     "data": "plLine=stores",
+     "text": "Stores Food: 1 night",
      "disabled": false
     },
     {
      "id": null,
-     "data": "replyPage=",
-     "text": "Next · 1/4 →",
+     "data": "plLine=people",
+     "text": "Haven's people 11 at the fire Sit and talk",
      "disabled": false
     },
     {
      "id": null,
-     "data": "allReplies=",
-     "text": "All replies…",
+     "data": "plh=talk-person",
+     "text": "Talking with Elijah ›",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plh=talk-hist",
+     "text": "What was said",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plhReply=ans:q_think:a_end",
+     "text": "\"The world's ended. We're what's left.\"",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plhReply=ans:q_think:a_test",
+     "text": "\"Something's testing us.\"",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plhReply=ans:q_think:a_chance",
+     "text": "\"A second chance. Maybe.\"",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plh=reply-page",
+     "text": "More replies (1/3)",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plh=talk-end",
+     "text": "End it",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plLine=quiet",
+     "text": "Quiet tonight Cranehaven",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plLine=around",
+     "text": "Around Haven forage, clear brush, start a fire",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pl=again",
+     "text": "Set out again",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pl=fire",
+     "text": "Go to the fire The whole day goes with it",
      "disabled": false
     }
    ],
@@ -2692,31 +2654,19 @@
      "trusted": true,
      "x": 195,
      "y": 520.71875,
-     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798065989524\">Continue</"
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_caumuc3-1798439865047\">Continue</"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514.734375,
-     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Green Whisper</b><br><span class=\"small\">Days "
+     "y": 440.984375,
+     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small\">The dark"
     },
     {
      "trusted": true,
      "x": 105,
-     "y": 560,
-     "control": "<button type=\"button\" class=\"pl-kind on\" data-pl-kind=\"forage\" aria-pressed=\"true\">\n      "
-    },
-    {
-     "trusted": true,
-     "x": 195,
-     "y": 476,
-     "control": "<button type=\"button\" class=\"pl-text\" data-pl=\"other\">Another way (1/3)</button>"
-    },
-    {
-     "trusted": true,
-     "x": 194.9921875,
-     "y": 476,
-     "control": "<button type=\"button\" class=\"pl-text\" data-pl=\"other\">Another way (2/3)</button>"
+     "y": 634,
+     "control": "<button type=\"button\" class=\"pl-kind\" data-pl-kind=\"explore\" aria-pressed=\"false\">\n       "
     },
     {
      "trusted": true,
@@ -2727,20 +2677,26 @@
     {
      "trusted": true,
      "x": 195,
-     "y": 489.25,
+     "y": 518.25,
      "control": "<button type=\"button\" class=\"pl-choice\" data-pl-vc=\"talk\" data-vg=\"0\"><span>Sit &amp; talk"
     },
     {
      "trusted": true,
-     "x": 72.2890625,
+     "x": 73.59375,
      "y": 800,
-     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">More here (11)</button>"
+     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">More here (14)</button>"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 738.25,
-     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-act=\"Gather fallen\" data-cx=\"6\" data-cy=\"2"
+     "y": 746,
+     "control": "<button type=\"button\" class=\"pl-choice pl-field\" data-pl-fc=\"work:1\"><span>Work the ground"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 725.25,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-act=\"Gather fallen\" data-cx=\"4\" data-cy=\"0"
     },
     {
      "trusted": true,
@@ -2757,73 +2713,55 @@
     {
      "trusted": true,
      "x": 195,
-     "y": 530,
+     "y": 474,
      "control": "<button type=\"button\" class=\"pl-row\" data-pl-menu=\"pack\"><span>Pack</span><svg width=\"18\" "
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": "<button class=\"btn ghost sm\" data-equip-w=\"0\">Equip</button>"
+     "y": 170,
+     "control": "<button type=\"button\" class=\"pf-line\" data-pk-line=\"gear\"><b>Gear</b><i>Home key, Dog Tags"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": "<button class=\"btn ghost sm\" data-donate=\"1\">Donate</button>"
+     "y": 219.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pk-item=\"0\"><span>Home key</span><small>0.1 k"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": null
+     "y": 277.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pk-v=\"wearacc\"><span>Wear</span><small>Keepsa"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": "<button class=\"btn ghost sm\" data-donate=\"2\">Donate</button>"
+     "y": 805,
+     "control": "<button type=\"button\" class=\"pl-primary\" data-pk=\"close\">Back to the day</button>"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"3\" title=\"Accessory slot — keepsakes and acces"
+     "y": 704.25,
+     "control": "<button type=\"button\" class=\"pl-go\" data-pl=\"next\"><span>Go on to the old trail</span><svg"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 413.828125,
-     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"3\" title=\"Accessory slot — keepsakes and acces"
-    },
-    {
-     "trusted": true,
-     "x": 349,
-     "y": 131,
-     "control": "<button class=\"sheet-x\" data-x=\"\" aria-label=\"Close\">✕</button>"
-    },
-    {
-     "trusted": true,
-     "x": 195,
-     "y": 675.25,
-     "control": "<button type=\"button\" class=\"pl-go\" data-pl=\"next\"><span>Go on to creek meadow</span><svg "
-    },
-    {
-     "trusted": true,
-     "x": 195,
-     "y": 489.25,
+     "y": 495.25,
      "control": "<button type=\"button\" class=\"pl-choice\" data-pl-sd=\"strike\"><span>Strike first</span><smal"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 570.578125,
-     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-fc=\"move:side:right\"><span>Sideways, right"
+     "y": 443.078125,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-fc=\"move:back\"><span>Back off</span><small"
     },
     {
      "trusted": true,
      "x": 105.5,
-     "y": 587.578125,
+     "y": 647.578125,
      "control": "<button type=\"button\" class=\"pl-choice\" data-pl-fc=\"end:hold\"><span>Hold still</span><smal"
     },
     {
@@ -2840,58 +2778,28 @@
     },
     {
      "trusted": true,
-     "x": 352,
-     "y": 28,
-     "control": "<button type=\"button\" class=\"pl-more\" data-pl=\"menu\" aria-label=\"Pack, people, codex and m"
+     "x": 195,
+     "y": 568,
+     "control": "<button type=\"button\" class=\"pf-line\" data-pl-line=\"people\"><b>Haven's people</b><i>11 at "
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 698,
-     "control": "<button type=\"button\" class=\"pl-row\" data-pl-menu=\"classic\"><span>Classic view</span><svg "
+     "y": 305.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-plh-person=\"gen_jmeihqe\"><span>A person, mayb"
     },
     {
      "trusted": true,
-     "x": 355,
-     "y": 763,
-     "control": "<button class=\"dpbtn\" data-dx=\"1\" data-dy=\"1\" aria-label=\"step southeast\">↘</button>"
-    },
-    {
-     "trusted": true,
-     "x": 355,
-     "y": 763,
-     "control": "<button class=\"dpbtn\" data-dx=\"1\" data-dy=\"1\" aria-label=\"step southeast\">↘</button>"
-    },
-    {
-     "trusted": true,
-     "x": 174,
-     "y": 766,
-     "control": "<button class=\"ctx-btn\" data-ctx=\"1\">Go inside ↘</button>"
-    },
-    {
-     "trusted": true,
-     "x": 62,
-     "y": 766,
-     "control": "<button class=\"ctx-btn\" data-ctx=\"0\">Talk …</button>"
-    },
-    {
-     "trusted": true,
-     "x": 174,
-     "y": 718,
-     "control": "<button class=\"btn sm target-pick\" data-tidx=\"0\">↑ A person, maybe 60s</button>"
-    },
-    {
-     "trusted": true,
-     "x": 62,
-     "y": 718,
-     "control": "<button class=\"btn sm\" data-act=\"talk\">💬 Talk (10 kcal)</button>"
+     "x": 195,
+     "y": 407,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-plh-do=\"talk\"><span>Talk</span><small>10 kcal"
     }
    ]
   },
   {
    "label": "paged choices",
-   "screen": "field",
-   "field": "chat",
+   "screen": "talk",
+   "field": null,
    "viewport": [
     390,
     844
@@ -2902,42 +2810,42 @@
     844
    ],
    "rects": {
-    ".detail": {
-     "x": 8,
-     "y": 108,
-     "width": 374,
-     "height": 374,
-     "bottom": 482
+    ".pl-art": {
+     "x": 0,
+     "y": 0,
+     "width": 390,
+     "height": 88,
+     "bottom": 88
     },
-    ".ord-narration": {
-     "x": 8,
-     "y": 502,
-     "width": 374,
-     "height": 140,
-     "bottom": 642
+    ".pf-head": {
+     "x": 20,
+     "y": 92,
+     "width": 350,
+     "height": 32,
+     "bottom": 124
     },
-    ".ord-controls": {
-     "x": 8,
-     "y": 646,
-     "width": 374,
-     "height": 144,
-     "bottom": 790
+    ".pl-talk": {
+     "x": 20,
+     "y": 227,
+     "width": 350,
+     "height": 268,
+     "bottom": 495
     },
-    ".ord-lowermenu": {
-     "x": 8,
-     "y": 794,
-     "width": 374,
-     "height": 44,
-     "bottom": 838
+    ".pf-foot": {
+     "x": 20,
+     "y": 780,
+     "width": 350,
+     "height": 50,
+     "bottom": 830
     }
    },
-   "bearer": "gen_uwxjd8o",
+   "bearer": "gen_caumuc3",
    "day": 1,
    "part": 0,
    "home": true,
    "hp": 100,
-   "kcal": 2112,
-   "ticks": 115,
+   "kcal": 2116,
+   "ticks": 113,
    "pos": [
     4,
     4
@@ -2945,38 +2853,104 @@
    "fight": false,
    "player": null,
    "sheet": null,
+   "talk": {
+    "vid": "gen_jmeihqe",
+    "active": true,
+    "said": 1,
+    "card": true
+   },
    "worn": [
-    "acc1:carpenters_square",
-    "acc2:home_key",
-    "acc3:thermos",
-    "acc4:photo_album"
+    "acc1:reading_glasses",
+    "acc2:energy_bar_wrapper",
+    "acc3:field_suture_kit",
+    "acc4:home_key"
    ],
    "threat": null,
    "standoff": null,
-   "message": "💬 Priya Peterson ▸\n✕\n\"So what's your plan here? Just... get through it?\"",
+   "message": "\"What do you make of all this? Really.\"",
    "controls": [
     {
      "id": null,
-     "data": "cid=ans:q_plan:a_survive",
-     "text": "\"One day at a time.\"",
+     "data": "pl=menu",
+     "text": "",
      "disabled": false
     },
     {
      "id": null,
-     "data": "cid=ans:q_plan:a_lead",
-     "text": "\"Keep this group alive. All of us.\"",
+     "data": "plLine=stores",
+     "text": "Stores Food: 1 night",
      "disabled": false
     },
     {
      "id": null,
-     "data": "replyPage=",
-     "text": "Next · 1/4 →",
+     "data": "plLine=people",
+     "text": "Haven's people 11 at the fire Sit and talk",
      "disabled": false
     },
     {
      "id": null,
-     "data": "allReplies=",
-     "text": "All replies…",
+     "data": "plh=talk-person",
+     "text": "Talking with Elijah ›",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plh=talk-hist",
+     "text": "What was said",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plhReply=ans:q_think:a_end",
+     "text": "\"The world's ended. We're what's left.\"",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plhReply=ans:q_think:a_test",
+     "text": "\"Something's testing us.\"",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plhReply=ans:q_think:a_chance",
+     "text": "\"A second chance. Maybe.\"",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plh=reply-page",
+     "text": "More replies (1/3)",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plh=talk-end",
+     "text": "End it",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plLine=quiet",
+     "text": "Quiet tonight Cranehaven",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plLine=around",
+     "text": "Around Haven forage, clear brush, start a fire",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pl=again",
+     "text": "Set out again",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pl=fire",
+     "text": "Go to the fire The whole day goes with it",
      "disabled": false
     }
    ],
@@ -2996,31 +2970,19 @@
      "trusted": true,
      "x": 195,
      "y": 520.71875,
-     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798065989524\">Continue</"
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_caumuc3-1798439865047\">Continue</"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514.734375,
-     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Green Whisper</b><br><span class=\"small\">Days "
+     "y": 440.984375,
+     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small\">The dark"
     },
     {
      "trusted": true,
      "x": 105,
-     "y": 560,
-     "control": "<button type=\"button\" class=\"pl-kind on\" data-pl-kind=\"forage\" aria-pressed=\"true\">\n      "
-    },
-    {
-     "trusted": true,
-     "x": 195,
-     "y": 476,
-     "control": "<button type=\"button\" class=\"pl-text\" data-pl=\"other\">Another way (1/3)</button>"
-    },
-    {
-     "trusted": true,
-     "x": 194.9921875,
-     "y": 476,
-     "control": "<button type=\"button\" class=\"pl-text\" data-pl=\"other\">Another way (2/3)</button>"
+     "y": 634,
+     "control": "<button type=\"button\" class=\"pl-kind\" data-pl-kind=\"explore\" aria-pressed=\"false\">\n       "
     },
     {
      "trusted": true,
@@ -3031,20 +2993,26 @@
     {
      "trusted": true,
      "x": 195,
-     "y": 489.25,
+     "y": 518.25,
      "control": "<button type=\"button\" class=\"pl-choice\" data-pl-vc=\"talk\" data-vg=\"0\"><span>Sit &amp; talk"
     },
     {
      "trusted": true,
-     "x": 72.2890625,
+     "x": 73.59375,
      "y": 800,
-     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">More here (11)</button>"
+     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">More here (14)</button>"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 738.25,
-     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-act=\"Gather fallen\" data-cx=\"6\" data-cy=\"2"
+     "y": 746,
+     "control": "<button type=\"button\" class=\"pl-choice pl-field\" data-pl-fc=\"work:1\"><span>Work the ground"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 725.25,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-act=\"Gather fallen\" data-cx=\"4\" data-cy=\"0"
     },
     {
      "trusted": true,
@@ -3061,73 +3029,55 @@
     {
      "trusted": true,
      "x": 195,
-     "y": 530,
+     "y": 474,
      "control": "<button type=\"button\" class=\"pl-row\" data-pl-menu=\"pack\"><span>Pack</span><svg width=\"18\" "
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": "<button class=\"btn ghost sm\" data-equip-w=\"0\">Equip</button>"
+     "y": 170,
+     "control": "<button type=\"button\" class=\"pf-line\" data-pk-line=\"gear\"><b>Gear</b><i>Home key, Dog Tags"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": "<button class=\"btn ghost sm\" data-donate=\"1\">Donate</button>"
+     "y": 219.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pk-item=\"0\"><span>Home key</span><small>0.1 k"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": null
+     "y": 277.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pk-v=\"wearacc\"><span>Wear</span><small>Keepsa"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": "<button class=\"btn ghost sm\" data-donate=\"2\">Donate</button>"
+     "y": 805,
+     "control": "<button type=\"button\" class=\"pl-primary\" data-pk=\"close\">Back to the day</button>"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"3\" title=\"Accessory slot — keepsakes and acces"
+     "y": 704.25,
+     "control": "<button type=\"button\" class=\"pl-go\" data-pl=\"next\"><span>Go on to the old trail</span><svg"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 413.828125,
-     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"3\" title=\"Accessory slot — keepsakes and acces"
-    },
-    {
-     "trusted": true,
-     "x": 349,
-     "y": 131,
-     "control": "<button class=\"sheet-x\" data-x=\"\" aria-label=\"Close\">✕</button>"
-    },
-    {
-     "trusted": true,
-     "x": 195,
-     "y": 675.25,
-     "control": "<button type=\"button\" class=\"pl-go\" data-pl=\"next\"><span>Go on to creek meadow</span><svg "
-    },
-    {
-     "trusted": true,
-     "x": 195,
-     "y": 489.25,
+     "y": 495.25,
      "control": "<button type=\"button\" class=\"pl-choice\" data-pl-sd=\"strike\"><span>Strike first</span><smal"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 570.578125,
-     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-fc=\"move:side:right\"><span>Sideways, right"
+     "y": 443.078125,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-fc=\"move:back\"><span>Back off</span><small"
     },
     {
      "trusted": true,
      "x": 105.5,
-     "y": 587.578125,
+     "y": 647.578125,
      "control": "<button type=\"button\" class=\"pl-choice\" data-pl-fc=\"end:hold\"><span>Hold still</span><smal"
     },
     {
@@ -3144,90 +3094,53 @@
     },
     {
      "trusted": true,
-     "x": 352,
-     "y": 28,
-     "control": "<button type=\"button\" class=\"pl-more\" data-pl=\"menu\" aria-label=\"Pack, people, codex and m"
+     "x": 195,
+     "y": 568,
+     "control": "<button type=\"button\" class=\"pf-line\" data-pl-line=\"people\"><b>Haven's people</b><i>11 at "
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 698,
-     "control": "<button type=\"button\" class=\"pl-row\" data-pl-menu=\"classic\"><span>Classic view</span><svg "
+     "y": 305.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-plh-person=\"gen_jmeihqe\"><span>A person, mayb"
     },
     {
      "trusted": true,
-     "x": 355,
-     "y": 763,
-     "control": "<button class=\"dpbtn\" data-dx=\"1\" data-dy=\"1\" aria-label=\"step southeast\">↘</button>"
+     "x": 195,
+     "y": 407,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-plh-do=\"talk\"><span>Talk</span><small>10 kcal"
     },
     {
      "trusted": true,
-     "x": 355,
-     "y": 763,
-     "control": "<button class=\"dpbtn\" data-dx=\"1\" data-dy=\"1\" aria-label=\"step southeast\">↘</button>"
+     "x": 83.84375,
+     "y": 473,
+     "control": "<button type=\"button\" class=\"pl-text left\" data-plh=\"reply-page\">More replies (1/3)</butto"
     },
     {
      "trusted": true,
-     "x": 174,
-     "y": 766,
-     "control": "<button class=\"ctx-btn\" data-ctx=\"1\">Go inside ↘</button>"
+     "x": 84.9921875,
+     "y": 473,
+     "control": "<button type=\"button\" class=\"pl-text left\" data-plh=\"reply-page\">More replies (2/3)</butto"
     },
     {
      "trusted": true,
-     "x": 62,
-     "y": 766,
-     "control": "<button class=\"ctx-btn\" data-ctx=\"0\">Talk …</button>"
-    },
-    {
-     "trusted": true,
-     "x": 174,
-     "y": 718,
-     "control": "<button class=\"btn sm target-pick\" data-tidx=\"0\">↑ A person, maybe 60s</button>"
-    },
-    {
-     "trusted": true,
-     "x": 62,
-     "y": 718,
-     "control": "<button class=\"btn sm\" data-act=\"talk\">💬 Talk (10 kcal)</button>"
-    },
-    {
-     "trusted": true,
-     "x": 62,
-     "y": 766,
-     "control": "<button class=\"self-btn\" data-reply-page=\"\">Next · 1/4 →</button>"
-    },
-    {
-     "trusted": true,
-     "x": 62,
-     "y": 766,
-     "control": "<button class=\"self-btn\" data-reply-page=\"\">Next · 2/4 →</button>"
-    },
-    {
-     "trusted": true,
-     "x": 62,
-     "y": 766,
-     "control": "<button class=\"self-btn\" data-reply-page=\"\">Next · 3/4 →</button>"
-    },
-    {
-     "trusted": true,
-     "x": 62,
-     "y": 766,
-     "control": "<button class=\"self-btn\" data-reply-page=\"\">Next · 4/4 →</button>"
+     "x": 84.9921875,
+     "y": 373,
+     "control": "<button type=\"button\" class=\"pl-text left\" data-plh=\"reply-page\">More replies (3/3)</butto"
     }
    ],
-   "pages": 4,
-   "pageTaps": 4,
+   "pages": 3,
+   "pageTaps": 3,
    "choices": [
-    "\"One day at a time.\"\n\"Keep this group alive. All of us.\"\nNext · 1/4 →\nAll replies…",
-    "\"Figure out what happened. Why.\"\n\"Haven't decided yet.\"\nNext · 2/4 →\nAll replies…",
-    "(change the subject)\n\"I should go.\"\nNext · 3/4 →\nAll replies…",
-    "\"...\"\nNext · 4/4 →\nAll replies…"
+    "\"The world's ended. We're what's left.\"\n\"Something's testing us.\"\n\"A second chance. Maybe.\"",
+    "\"I'd rather not say.\"\n(change the subject)\n\"I should go.\"",
+    "\"...\""
    ]
   },
   {
    "label": "real reply",
-   "screen": "field",
-   "field": "chat",
+   "screen": "talk",
+   "field": null,
    "viewport": [
     390,
     844
@@ -3238,42 +3151,42 @@
     844
    ],
    "rects": {
-    ".detail": {
-     "x": 8,
-     "y": 108,
-     "width": 374,
-     "height": 374,
-     "bottom": 482
+    ".pl-art": {
+     "x": 0,
+     "y": 0,
+     "width": 390,
+     "height": 88,
+     "bottom": 88
     },
-    ".ord-narration": {
-     "x": 8,
-     "y": 502,
-     "width": 374,
-     "height": 140,
-     "bottom": 642
+    ".pf-head": {
+     "x": 20,
+     "y": 92,
+     "width": 350,
+     "height": 32,
+     "bottom": 124
     },
-    ".ord-controls": {
-     "x": 8,
-     "y": 646,
-     "width": 374,
-     "height": 144,
-     "bottom": 790
+    ".pl-talk": {
+     "x": 20,
+     "y": 227,
+     "width": 350,
+     "height": 314,
+     "bottom": 541
     },
-    ".ord-lowermenu": {
-     "x": 8,
-     "y": 794,
-     "width": 374,
-     "height": 44,
-     "bottom": 838
+    ".pf-foot": {
+     "x": 20,
+     "y": 780,
+     "width": 350,
+     "height": 50,
+     "bottom": 830
     }
    },
-   "bearer": "gen_uwxjd8o",
+   "bearer": "gen_caumuc3",
    "day": 1,
    "part": 0,
    "home": true,
    "hp": 100,
-   "kcal": 2112,
-   "ticks": 116,
+   "kcal": 2116,
+   "ticks": 114,
    "pos": [
     4,
     4
@@ -3281,38 +3194,104 @@
    "fight": false,
    "player": null,
    "sheet": null,
+   "talk": {
+    "vid": "gen_jmeihqe",
+    "active": true,
+    "said": 3,
+    "card": true
+   },
    "worn": [
-    "acc1:carpenters_square",
-    "acc2:home_key",
-    "acc3:thermos",
-    "acc4:photo_album"
+    "acc1:reading_glasses",
+    "acc2:energy_bar_wrapper",
+    "acc3:field_suture_kit",
+    "acc4:home_key"
    ],
    "threat": null,
    "standoff": null,
-   "message": "💬 Priya Peterson ▸\n✕\n\"Honest. I can work with honest.\"",
+   "message": "\"The world's ended. We're what's left.\"\n\n\"Bleak. Probably true. I keep looking for the part where it's not.\"",
    "controls": [
     {
      "id": null,
-     "data": "cid=goon",
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plLine=stores",
+     "text": "Stores Food: 1 night",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plLine=people",
+     "text": "Haven's people 11 at the fire Sit and talk",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plh=talk-person",
+     "text": "Talking with Elijah ›",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plh=talk-hist",
+     "text": "What was said",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plhReply=goon",
      "text": "\"Go on.\"",
      "disabled": false
     },
     {
      "id": null,
-     "data": "cid=recap",
+     "data": "plhReply=recap",
      "text": "\"Wait — what were we talking about?\"",
      "disabled": false
     },
     {
      "id": null,
-     "data": "replyPage=",
-     "text": "Next · 1/3 →",
+     "data": "plhReply=dlg:subject",
+     "text": "\"Can I ask you something else?\"",
      "disabled": false
     },
     {
      "id": null,
-     "data": "allReplies=",
-     "text": "All replies…",
+     "data": "plh=reply-page",
+     "text": "More replies (1/2)",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plh=talk-end",
+     "text": "End it",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plLine=quiet",
+     "text": "Quiet tonight Cranehaven",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plLine=around",
+     "text": "Around Haven forage, clear brush, start a fire",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pl=again",
+     "text": "Set out again",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pl=fire",
+     "text": "Go to the fire The whole day goes with it",
      "disabled": false
     }
    ],
@@ -3332,31 +3311,19 @@
      "trusted": true,
      "x": 195,
      "y": 520.71875,
-     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798065989524\">Continue</"
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_caumuc3-1798439865047\">Continue</"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514.734375,
-     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Green Whisper</b><br><span class=\"small\">Days "
+     "y": 440.984375,
+     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small\">The dark"
     },
     {
      "trusted": true,
      "x": 105,
-     "y": 560,
-     "control": "<button type=\"button\" class=\"pl-kind on\" data-pl-kind=\"forage\" aria-pressed=\"true\">\n      "
-    },
-    {
-     "trusted": true,
-     "x": 195,
-     "y": 476,
-     "control": "<button type=\"button\" class=\"pl-text\" data-pl=\"other\">Another way (1/3)</button>"
-    },
-    {
-     "trusted": true,
-     "x": 194.9921875,
-     "y": 476,
-     "control": "<button type=\"button\" class=\"pl-text\" data-pl=\"other\">Another way (2/3)</button>"
+     "y": 634,
+     "control": "<button type=\"button\" class=\"pl-kind\" data-pl-kind=\"explore\" aria-pressed=\"false\">\n       "
     },
     {
      "trusted": true,
@@ -3367,20 +3334,26 @@
     {
      "trusted": true,
      "x": 195,
-     "y": 489.25,
+     "y": 518.25,
      "control": "<button type=\"button\" class=\"pl-choice\" data-pl-vc=\"talk\" data-vg=\"0\"><span>Sit &amp; talk"
     },
     {
      "trusted": true,
-     "x": 72.2890625,
+     "x": 73.59375,
      "y": 800,
-     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">More here (11)</button>"
+     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">More here (14)</button>"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 738.25,
-     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-act=\"Gather fallen\" data-cx=\"6\" data-cy=\"2"
+     "y": 746,
+     "control": "<button type=\"button\" class=\"pl-choice pl-field\" data-pl-fc=\"work:1\"><span>Work the ground"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 725.25,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-act=\"Gather fallen\" data-cx=\"4\" data-cy=\"0"
     },
     {
      "trusted": true,
@@ -3397,73 +3370,55 @@
     {
      "trusted": true,
      "x": 195,
-     "y": 530,
+     "y": 474,
      "control": "<button type=\"button\" class=\"pl-row\" data-pl-menu=\"pack\"><span>Pack</span><svg width=\"18\" "
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": "<button class=\"btn ghost sm\" data-equip-w=\"0\">Equip</button>"
+     "y": 170,
+     "control": "<button type=\"button\" class=\"pf-line\" data-pk-line=\"gear\"><b>Gear</b><i>Home key, Dog Tags"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": "<button class=\"btn ghost sm\" data-donate=\"1\">Donate</button>"
+     "y": 219.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pk-item=\"0\"><span>Home key</span><small>0.1 k"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": null
+     "y": 277.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pk-v=\"wearacc\"><span>Wear</span><small>Keepsa"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": "<button class=\"btn ghost sm\" data-donate=\"2\">Donate</button>"
+     "y": 805,
+     "control": "<button type=\"button\" class=\"pl-primary\" data-pk=\"close\">Back to the day</button>"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"3\" title=\"Accessory slot — keepsakes and acces"
+     "y": 704.25,
+     "control": "<button type=\"button\" class=\"pl-go\" data-pl=\"next\"><span>Go on to the old trail</span><svg"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 413.828125,
-     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"3\" title=\"Accessory slot — keepsakes and acces"
-    },
-    {
-     "trusted": true,
-     "x": 349,
-     "y": 131,
-     "control": "<button class=\"sheet-x\" data-x=\"\" aria-label=\"Close\">✕</button>"
-    },
-    {
-     "trusted": true,
-     "x": 195,
-     "y": 675.25,
-     "control": "<button type=\"button\" class=\"pl-go\" data-pl=\"next\"><span>Go on to creek meadow</span><svg "
-    },
-    {
-     "trusted": true,
-     "x": 195,
-     "y": 489.25,
+     "y": 495.25,
      "control": "<button type=\"button\" class=\"pl-choice\" data-pl-sd=\"strike\"><span>Strike first</span><smal"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 570.578125,
-     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-fc=\"move:side:right\"><span>Sideways, right"
+     "y": 443.078125,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-fc=\"move:back\"><span>Back off</span><small"
     },
     {
      "trusted": true,
      "x": 105.5,
-     "y": 587.578125,
+     "y": 647.578125,
      "control": "<button type=\"button\" class=\"pl-choice\" data-pl-fc=\"end:hold\"><span>Hold still</span><smal"
     },
     {
@@ -3480,81 +3435,45 @@
     },
     {
      "trusted": true,
-     "x": 352,
-     "y": 28,
-     "control": "<button type=\"button\" class=\"pl-more\" data-pl=\"menu\" aria-label=\"Pack, people, codex and m"
+     "x": 195,
+     "y": 568,
+     "control": "<button type=\"button\" class=\"pf-line\" data-pl-line=\"people\"><b>Haven's people</b><i>11 at "
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 698,
-     "control": "<button type=\"button\" class=\"pl-row\" data-pl-menu=\"classic\"><span>Classic view</span><svg "
+     "y": 305.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-plh-person=\"gen_jmeihqe\"><span>A person, mayb"
     },
     {
      "trusted": true,
-     "x": 355,
-     "y": 763,
-     "control": "<button class=\"dpbtn\" data-dx=\"1\" data-dy=\"1\" aria-label=\"step southeast\">↘</button>"
+     "x": 195,
+     "y": 407,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-plh-do=\"talk\"><span>Talk</span><small>10 kcal"
     },
     {
      "trusted": true,
-     "x": 355,
-     "y": 763,
-     "control": "<button class=\"dpbtn\" data-dx=\"1\" data-dy=\"1\" aria-label=\"step southeast\">↘</button>"
+     "x": 83.84375,
+     "y": 473,
+     "control": "<button type=\"button\" class=\"pl-text left\" data-plh=\"reply-page\">More replies (1/3)</butto"
     },
     {
      "trusted": true,
-     "x": 174,
-     "y": 766,
-     "control": "<button class=\"ctx-btn\" data-ctx=\"1\">Go inside ↘</button>"
+     "x": 84.9921875,
+     "y": 473,
+     "control": "<button type=\"button\" class=\"pl-text left\" data-plh=\"reply-page\">More replies (2/3)</butto"
     },
     {
      "trusted": true,
-     "x": 62,
-     "y": 766,
-     "control": "<button class=\"ctx-btn\" data-ctx=\"0\">Talk …</button>"
+     "x": 84.9921875,
+     "y": 373,
+     "control": "<button type=\"button\" class=\"pl-text left\" data-plh=\"reply-page\">More replies (3/3)</butto"
     },
     {
      "trusted": true,
-     "x": 174,
-     "y": 718,
-     "control": "<button class=\"btn sm target-pick\" data-tidx=\"0\">↑ A person, maybe 60s</button>"
-    },
-    {
-     "trusted": true,
-     "x": 62,
-     "y": 718,
-     "control": "<button class=\"btn sm\" data-act=\"talk\">💬 Talk (10 kcal)</button>"
-    },
-    {
-     "trusted": true,
-     "x": 62,
-     "y": 766,
-     "control": "<button class=\"self-btn\" data-reply-page=\"\">Next · 1/4 →</button>"
-    },
-    {
-     "trusted": true,
-     "x": 62,
-     "y": 766,
-     "control": "<button class=\"self-btn\" data-reply-page=\"\">Next · 2/4 →</button>"
-    },
-    {
-     "trusted": true,
-     "x": 62,
-     "y": 766,
-     "control": "<button class=\"self-btn\" data-reply-page=\"\">Next · 3/4 →</button>"
-    },
-    {
-     "trusted": true,
-     "x": 62,
-     "y": 766,
-     "control": "<button class=\"self-btn\" data-reply-page=\"\">Next · 4/4 →</button>"
-    },
-    {
-     "trusted": true,
-     "x": 118,
-     "y": 670,
-     "control": "<button class=\"btn sm dlg-choice\" data-cid=\"ans:q_plan:a_survive\">\"One day at a time.\"</bu"
+     "x": 195,
+     "y": 321,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-plh-reply=\"ans:q_think:a_end\"><span>\"The worl"
     }
    ]
   },
@@ -3594,13 +3513,13 @@
      "bottom": 822
     }
    },
-   "bearer": "gen_uwxjd8o",
+   "bearer": "gen_caumuc3",
    "day": 1,
    "part": 2,
    "home": true,
    "hp": 100,
-   "kcal": 2112,
-   "ticks": 372,
+   "kcal": 2116,
+   "ticks": 370,
    "pos": [
     4,
     4
@@ -3608,11 +3527,12 @@
    "fight": false,
    "player": null,
    "sheet": null,
+   "talk": null,
    "worn": [
-    "acc1:carpenters_square",
-    "acc2:home_key",
-    "acc3:thermos",
-    "acc4:photo_album"
+    "acc1:reading_glasses",
+    "acc2:energy_bar_wrapper",
+    "acc3:field_suture_kit",
+    "acc4:home_key"
    ],
    "threat": null,
    "standoff": null,
@@ -3647,31 +3567,19 @@
      "trusted": true,
      "x": 195,
      "y": 520.71875,
-     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798065989524\">Continue</"
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_caumuc3-1798439865047\">Continue</"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514.734375,
-     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Green Whisper</b><br><span class=\"small\">Days "
+     "y": 440.984375,
+     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small\">The dark"
     },
     {
      "trusted": true,
      "x": 105,
-     "y": 560,
-     "control": "<button type=\"button\" class=\"pl-kind on\" data-pl-kind=\"forage\" aria-pressed=\"true\">\n      "
-    },
-    {
-     "trusted": true,
-     "x": 195,
-     "y": 476,
-     "control": "<button type=\"button\" class=\"pl-text\" data-pl=\"other\">Another way (1/3)</button>"
-    },
-    {
-     "trusted": true,
-     "x": 194.9921875,
-     "y": 476,
-     "control": "<button type=\"button\" class=\"pl-text\" data-pl=\"other\">Another way (2/3)</button>"
+     "y": 634,
+     "control": "<button type=\"button\" class=\"pl-kind\" data-pl-kind=\"explore\" aria-pressed=\"false\">\n       "
     },
     {
      "trusted": true,
@@ -3682,20 +3590,26 @@
     {
      "trusted": true,
      "x": 195,
-     "y": 489.25,
+     "y": 518.25,
      "control": "<button type=\"button\" class=\"pl-choice\" data-pl-vc=\"talk\" data-vg=\"0\"><span>Sit &amp; talk"
     },
     {
      "trusted": true,
-     "x": 72.2890625,
+     "x": 73.59375,
      "y": 800,
-     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">More here (11)</button>"
+     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">More here (14)</button>"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 738.25,
-     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-act=\"Gather fallen\" data-cx=\"6\" data-cy=\"2"
+     "y": 746,
+     "control": "<button type=\"button\" class=\"pl-choice pl-field\" data-pl-fc=\"work:1\"><span>Work the ground"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 725.25,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-act=\"Gather fallen\" data-cx=\"4\" data-cy=\"0"
     },
     {
      "trusted": true,
@@ -3712,73 +3626,55 @@
     {
      "trusted": true,
      "x": 195,
-     "y": 530,
+     "y": 474,
      "control": "<button type=\"button\" class=\"pl-row\" data-pl-menu=\"pack\"><span>Pack</span><svg width=\"18\" "
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": "<button class=\"btn ghost sm\" data-equip-w=\"0\">Equip</button>"
+     "y": 170,
+     "control": "<button type=\"button\" class=\"pf-line\" data-pk-line=\"gear\"><b>Gear</b><i>Home key, Dog Tags"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": "<button class=\"btn ghost sm\" data-donate=\"1\">Donate</button>"
+     "y": 219.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pk-item=\"0\"><span>Home key</span><small>0.1 k"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": null
+     "y": 277.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pk-v=\"wearacc\"><span>Wear</span><small>Keepsa"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": "<button class=\"btn ghost sm\" data-donate=\"2\">Donate</button>"
+     "y": 805,
+     "control": "<button type=\"button\" class=\"pl-primary\" data-pk=\"close\">Back to the day</button>"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 514,
-     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"3\" title=\"Accessory slot — keepsakes and acces"
+     "y": 704.25,
+     "control": "<button type=\"button\" class=\"pl-go\" data-pl=\"next\"><span>Go on to the old trail</span><svg"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 413.828125,
-     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"3\" title=\"Accessory slot — keepsakes and acces"
-    },
-    {
-     "trusted": true,
-     "x": 349,
-     "y": 131,
-     "control": "<button class=\"sheet-x\" data-x=\"\" aria-label=\"Close\">✕</button>"
-    },
-    {
-     "trusted": true,
-     "x": 195,
-     "y": 675.25,
-     "control": "<button type=\"button\" class=\"pl-go\" data-pl=\"next\"><span>Go on to creek meadow</span><svg "
-    },
-    {
-     "trusted": true,
-     "x": 195,
-     "y": 489.25,
+     "y": 495.25,
      "control": "<button type=\"button\" class=\"pl-choice\" data-pl-sd=\"strike\"><span>Strike first</span><smal"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 570.578125,
-     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-fc=\"move:side:right\"><span>Sideways, right"
+     "y": 443.078125,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-fc=\"move:back\"><span>Back off</span><small"
     },
     {
      "trusted": true,
      "x": 105.5,
-     "y": 587.578125,
+     "y": 647.578125,
      "control": "<button type=\"button\" class=\"pl-choice\" data-pl-fc=\"end:hold\"><span>Hold still</span><smal"
     },
     {
@@ -3795,99 +3691,63 @@
     },
     {
      "trusted": true,
-     "x": 352,
-     "y": 28,
-     "control": "<button type=\"button\" class=\"pl-more\" data-pl=\"menu\" aria-label=\"Pack, people, codex and m"
+     "x": 195,
+     "y": 568,
+     "control": "<button type=\"button\" class=\"pf-line\" data-pl-line=\"people\"><b>Haven's people</b><i>11 at "
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 698,
-     "control": "<button type=\"button\" class=\"pl-row\" data-pl-menu=\"classic\"><span>Classic view</span><svg "
-    },
-    {
-     "trusted": true,
-     "x": 355,
-     "y": 763,
-     "control": "<button class=\"dpbtn\" data-dx=\"1\" data-dy=\"1\" aria-label=\"step southeast\">↘</button>"
-    },
-    {
-     "trusted": true,
-     "x": 355,
-     "y": 763,
-     "control": "<button class=\"dpbtn\" data-dx=\"1\" data-dy=\"1\" aria-label=\"step southeast\">↘</button>"
-    },
-    {
-     "trusted": true,
-     "x": 174,
-     "y": 766,
-     "control": "<button class=\"ctx-btn\" data-ctx=\"1\">Go inside ↘</button>"
-    },
-    {
-     "trusted": true,
-     "x": 62,
-     "y": 766,
-     "control": "<button class=\"ctx-btn\" data-ctx=\"0\">Talk …</button>"
-    },
-    {
-     "trusted": true,
-     "x": 174,
-     "y": 718,
-     "control": "<button class=\"btn sm target-pick\" data-tidx=\"0\">↑ A person, maybe 60s</button>"
-    },
-    {
-     "trusted": true,
-     "x": 62,
-     "y": 718,
-     "control": "<button class=\"btn sm\" data-act=\"talk\">💬 Talk (10 kcal)</button>"
-    },
-    {
-     "trusted": true,
-     "x": 62,
-     "y": 766,
-     "control": "<button class=\"self-btn\" data-reply-page=\"\">Next · 1/4 →</button>"
-    },
-    {
-     "trusted": true,
-     "x": 62,
-     "y": 766,
-     "control": "<button class=\"self-btn\" data-reply-page=\"\">Next · 2/4 →</button>"
-    },
-    {
-     "trusted": true,
-     "x": 62,
-     "y": 766,
-     "control": "<button class=\"self-btn\" data-reply-page=\"\">Next · 3/4 →</button>"
-    },
-    {
-     "trusted": true,
-     "x": 62,
-     "y": 766,
-     "control": "<button class=\"self-btn\" data-reply-page=\"\">Next · 4/4 →</button>"
-    },
-    {
-     "trusted": true,
-     "x": 118,
-     "y": 670,
-     "control": "<button class=\"btn sm dlg-choice\" data-cid=\"ans:q_plan:a_survive\">\"One day at a time.\"</bu"
-    },
-    {
-     "trusted": true,
-     "x": 350,
-     "y": 527,
-     "control": "<button class=\"dlg-x\" id=\"dlg-end\" aria-label=\"end conversation\">✕</button>"
+     "y": 305.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-plh-person=\"gen_jmeihqe\"><span>A person, mayb"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 29.5,
-     "control": "<button id=\"pl-return\" type=\"button\" class=\"pl-return\">Back to the day</button>"
+     "y": 407,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-plh-do=\"talk\"><span>Talk</span><small>10 kcal"
+    },
+    {
+     "trusted": true,
+     "x": 83.84375,
+     "y": 473,
+     "control": "<button type=\"button\" class=\"pl-text left\" data-plh=\"reply-page\">More replies (1/3)</butto"
+    },
+    {
+     "trusted": true,
+     "x": 84.9921875,
+     "y": 473,
+     "control": "<button type=\"button\" class=\"pl-text left\" data-plh=\"reply-page\">More replies (2/3)</butto"
+    },
+    {
+     "trusted": true,
+     "x": 84.9921875,
+     "y": 373,
+     "control": "<button type=\"button\" class=\"pl-text left\" data-plh=\"reply-page\">More replies (3/3)</butto"
     },
     {
      "trusted": true,
      "x": 195,
-     "y": 795,
-     "control": "<button type=\"button\" class=\"pl-primary\" data-pl=\"fire\">Go to the fire</button>"
+     "y": 321,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-plh-reply=\"ans:q_think:a_end\"><span>\"The worl"
+    },
+    {
+     "trusted": true,
+     "x": 346.484375,
+     "y": 519,
+     "control": "<button type=\"button\" class=\"pl-text\" data-plh=\"talk-end\">End it</button>"
+    },
+    {
+     "trusted": true,
+     "x": 347.6796875,
+     "y": 590.5,
+     "control": "<button type=\"button\" class=\"pl-text\" data-plh=\"close\">Close</button>"
+    },
+    {
+     "trusted": true,
+     "x": 265.5,
+     "y": 805,
+     "control": "<button type=\"button\" class=\"pl-primary\" data-pl=\"fire\">Go to the fire<small>The whole day"
     }
    ]
   },
@@ -3914,10 +3774,10 @@
     },
     ".pl-route": {
      "x": 38,
-     "y": 397.5,
+     "y": 426.390625,
      "width": 314,
      "height": 44.5,
-     "bottom": 442
+     "bottom": 470.890625
     },
     ".pl-foot": {
      "x": 0,
@@ -3927,12 +3787,12 @@
      "bottom": 844
     }
    },
-   "bearer": "gen_uwxjd8o",
+   "bearer": "gen_caumuc3",
    "day": 2,
    "part": 0,
    "home": true,
    "hp": 100,
-   "kcal": 1572,
+   "kcal": 1615,
    "ticks": 0,
    "pos": [
     4,
@@ -3941,15 +3801,16 @@
    "fight": false,
    "player": null,
    "sheet": null,
+   "talk": null,
    "worn": [
-    "acc1:carpenters_square",
-    "acc2:home_key",
-    "acc3:thermos",
-    "acc4:photo_album"
+    "acc1:reading_glasses",
+    "acc2:energy_bar_wrapper",
+    "acc3:field_suture_kit",
+    "acc4:home_key"
    ],
    "threat": null,
    "standoff": null,
-   "message": "Creekside grove\n1 leg · back by midday",
+   "message": "The old trail\n1 leg · a short walk",
    "controls": [
     {
      "id": null,
@@ -3984,7 +3845,7 @@
     {
      "id": null,
      "data": "plKind=visit",
-     "text": "Visit Emberhold",
+     "text": "Visit Cranehaven",
      "disabled": false
     },
     {
@@ -4016,747 +3877,798 @@
      "trusted": true,
      "x": 195,
      "y": 520.71875,
-     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798065989524\">Continue</"
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_caumuc3-1798439865047\">Continue</"
     }
    ],
    "saved": {
     "day": 2,
-    "kcal": 1572,
+    "kcal": 1615,
     "ticks": 0,
-    "bearer": "gen_uwxjd8o"
+    "bearer": "gen_caumuc3"
    },
    "fresh": true
   }
  ],
  "networkInputs": {
-  "/src/css/main.css?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "dfefc9114dd11275f8c70fd617a2d053fef6d8f937eb17782187bba7d402b9e7"
+  "/src/css/main.css?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "e814b71fee5b2bccfa83d7a0a2d1f98e2ca2796bb955454bdd9cdd1270945114"
   },
   "/": {
-   "normalizedSha256": "a48d9c3a7a5edbee371e9294c6f39c986634bee0e1378ad4247e4b7a4b5c6ddb"
+   "normalizedSha256": "7ab7b1d856ad065f2402fea644e4f9e639549bfe5484cfc602bdbb332268f997"
   },
-  "/src/js/engine/state.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "a4209f76283c6fff75b8196752e87878b8ffe9f12529c9c3bbbc646456a37c24"
+  "/src/css/playloop.css?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "a3a8ffd746802197dc3e08a214416765b8e060b6d80cc14846376432f5865ee2"
   },
-  "/src/css/playloop.css?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "f6862c8c3027e3c99c1f293bd1bd9e6bbb6e9c81dcb173721f3b31a4b14c593d"
-  },
-  "/src/css/playloop-scatter.css?v=d8eaf1dea-20261219-112428": {
+  "/src/css/playloop-scatter.css?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "d00e36fa62239b34c3136dbd7cdeed2bf464764c8ef538730bcece596cf0a13b"
   },
-  "/src/js/engine/modifiers.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "10dc51bea0d0f17ccee01a3d6048c884695e5b3aae5ad3ea087d1e6c05557984"
+  "/src/js/engine/farCopy.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "62f9ac4fa41fe1414e3a149e023ae607336c660415987c46b65df94436e238c2"
   },
-  "/src/js/engine/calories.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "a7988aa0fb6578d6e1370e2aa0d619a5f8863cf203cd74af26f6474a969a4839"
+  "/src/js/engine/state.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "9b0b8bab701b2b1b0a6120badedd2b72fc316ec0eb3fb21a8eea351bb2d1d38a"
   },
-  "/src/js/engine/day.js?v=d8eaf1dea-20261219-112428": {
+  "/src/js/engine/day.js?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "764b1d5e776401c1ed66751c9f7f17e625cddf07c0f2bd221c2940ce6d7bb94c"
   },
-  "/src/js/engine/forage.js?v=d8eaf1dea-20261219-112428": {
+  "/src/js/engine/calories.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "45376c1ad84fd5821b7da34e1823653d5581e9c318cb0b5d034397684eb7c7b2"
+  },
+  "/src/js/engine/triggers.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "ccf68d170158349a6d24da52e9fd1477c0f9f044822007a84d792d728eaacb95"
+  },
+  "/src/js/engine/modifiers.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "88ae269a2638c3dd7eaac46f09532a138801e73408b7ab078ea9af52c03e6737"
+  },
+  "/src/js/engine/forage.js?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "c9eaa4c2fbd176c25ea8563c780fd3c646d89806bc55cbc52ab13dc645721236"
   },
-  "/src/js/engine/triggers.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "803296dea99c2b44061d5540e8130c04db2b539b30810d757a155e841883fb8f"
-  },
-  "/src/js/engine/combat.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "142acb04d428082732d12eb6d305fa15136ca28ba93951025c0c48501bc12c9c"
-  },
-  "/src/js/audio-registry.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "3d51209436865033edf63d471f01b0b3f07bcb1202b97d5d11221036d93a791b"
-  },
-  "/src/js/encounters.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "424bafa8ba5df4fc367c79203f6a5d0d47f6493434295a55f47c9343b9fb3653"
-  },
-  "/src/js/text.js?v=d8eaf1dea-20261219-112428": {
+  "/src/js/text.js?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "50ee22026d71a661942b0209f9e92a15b897e857fef19d7c89c17e0e2bfe59a0"
   },
-  "/src/js/convo-mood.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "d9c55b58d5dbc4a568e59c0e433f09a512f3c41ff455dba8ef05a5808d2a56c2"
+  "/src/js/audio-registry.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "3d51209436865033edf63d471f01b0b3f07bcb1202b97d5d11221036d93a791b"
   },
-  "/src/js/naming-rite.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "5d101e64f7467efc20f5619c34540eec33dc903261d8bde753bb732938d45008"
+  "/src/js/engine/combat.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "410930547e733bc0218ef39190716bfe5d7a2ff006394a8fb1e0d2f26c2454a0"
   },
-  "/src/js/conversation.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "826efa459b90c8eb3c395c490a5be12018c93b3139042d2041d48972aca4a43d"
+  "/src/js/convo-mood.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "b19076cc6499e31b14e50ea13779e1856c3734639b23f1f9dfc8dca6cbd24d9e"
   },
-  "/src/js/convo-wants.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "6d3b76918e8323e0bb3c0c880e25cc963e3753a2d6426d03ed0e328e3c4134f8"
+  "/src/js/naming-rite.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "0060ac90d98481eb68597512807d28296c92ee45729618d796ea3160bc20757f"
   },
-  "/src/js/convoTopics.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "722658bbdabc775183c6b1495310d234565a405740d5aca0e886605400cd58dc"
+  "/src/js/encounters.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "5577719e35cb3e704c2720d213a04d990dacaaeee3fa28f8b5982a9d8419ed9b"
   },
-  "/src/js/convo-dialogue.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "79b678cb64188ccb3d346cadb0f260eea5a98f79ee9952abb629a4fafa9cb8eb"
+  "/src/js/convoTopics.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "4c6539e0795dbb28e5d4685c8475c184ee8f266cbcbf93ae7b1aedfd05a30833"
   },
-  "/src/js/voice-system.js?v=d8eaf1dea-20261219-112428": {
+  "/src/js/convo-scene.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "e51629be8feb3c792fef152b5eb5689e6f84e175ea429ff23b6e753db6d93158"
+  },
+  "/src/js/convo-beats.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "9976bba53599c762e8f25e3c5f40f37597ee3f0d872cd1f059fc375cfdae5819"
+  },
+  "/src/js/convo-wants.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "e17fa441a309446c281f8eb3886ee7d56558b7a3ae4b4b659262292bdbc011e4"
+  },
+  "/src/js/convo-dialogue.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "891c94dfc5459df1544f4bfc244ab22feef3781346c2dbb4f566fb9909cb8d29"
+  },
+  "/src/js/voice-system.js?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "c292cfe937d57099d489a47f50f72cbe7000a3a610aa081ae380db275e78e086"
   },
-  "/src/js/convo-scene.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "0dfb2f9af0b3e8cb8f289cbc272b8f1e15ec754ac2f476d322e30340fdcf5b12"
-  },
-  "/src/js/examine.js?v=d8eaf1dea-20261219-112428": {
+  "/src/js/examine.js?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "eb64d6753f39c23eb5e7bd69c353ebddbe0d60adc6e35b8c1f2bc624e07997cd"
   },
-  "/src/js/voice-piper.js?v=d8eaf1dea-20261219-112428": {
+  "/src/js/conversation.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "207ee4502ea145797fce25d648e730883db3a4e9988ae0cbd41ef4006232f5c3"
+  },
+  "/src/js/voice-piper.js?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "f0ce3ed323a808f9e36daf4e793e54c6025b49df76f2b5cb64b1cb3dcddcaf66"
   },
-  "/src/js/equipment.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "405e52846c1dfcff377c78c4b9ddb89b16d13c092225d6509df27507478ac3ce"
+  "/src/js/equipment.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "7876c3944d8f1f39fbee882f5babac691507d85459c1d9ac3c12f6ebc72a3b59"
   },
-  "/src/js/favor-water.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "16012df0a3dd07363646f9cba2775f98c18d0a2099275d2050e5ca006a34caeb"
+  "/src/js/favor-outing.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "1f8009439b36d0bc648a8b074cd7657aa1e69bbf5b3dc00485f05d21f4edf633"
   },
-  "/src/js/journal.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "d5128d4ea6acee20fb96a960df9981eb075161b8ae688ad7267292103c9de6ba"
+  "/src/js/favor-water.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "ef903eafdd1f8214130a723b1b15bdc6dc4700fb542ca0e8b68c081354f1ce1c"
   },
-  "/src/js/favor-outing.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "8b479d3a2cb4c4ec8b18671caf78d5197798847262681f14c317151e22245aa7"
+  "/src/js/journal.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "69788b401283f645c904ed4ff2ae8b63ce8355ae75746629b6568fd323f0faea"
   },
-  "/src/js/favor-forage.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "483dc8f3abd570ed6348d6b323277d14c0b731f5e542967b0b3c52cd4d971f0d"
+  "/src/js/favor-forage.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "d55bf4777bedbf671ad4d889179bfb7c399682977ff8c02b47d21f622b976c44"
   },
-  "/src/js/galactic-cast.js?v=d8eaf1dea-20261219-112428": {
+  "/src/js/party.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "9698c9bcefdacd96b6a106c81fe8f93ff6fb9ef69b84948a27ad4011b04fb9a8"
+  },
+  "/src/js/galactic-cast.js?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "c5757bbc1a3581959a73e85e7c2c96d74b328e029958b2375cd9aeede6b199e1"
   },
-  "/src/js/party.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "6b2bb1121125374749f31930d262fbb32e0d2e1284a2fc83beeb7a1b666b5bca"
-  },
-  "/src/js/broadcast.js?v=d8eaf1dea-20261219-112428": {
+  "/src/js/broadcast.js?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "18e8b425b4cbcc0ef0a005a8521c0db40795164f259cd9101ab24c05ff232b8e"
   },
-  "/src/js/party-formal.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "9008e63465ae5008431bcd0cbf05503e62580ede026576e25d803f9c368f246b"
+  "/src/js/party-formal.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "e18cb4a972550cfe90f2151a00ef3da48ea33042174029c78eddf6f9829e5f94"
   },
-  "/src/js/contestEngine.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "05bcb89d766dcaa39be77224198d44090a4c9ffb97e416597ed2385572f6dd93"
+  "/src/js/truth.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "3b03e555b3fbcab33be0240614ea36ac186fa991e988e24d0b898c331d449ce7"
   },
-  "/src/js/truth.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "b7600a8f432a2b5d6b892dc5736923b43555b24fea9928313bbabd741cd0c5cc"
+  "/src/js/contestEngine.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "bcf43138236caee722a1ca424cd9c80b624794dcce21e577282e1ae426bead1b"
   },
-  "/src/js/perceive.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "68e40e7954c6384159c099c49f8114228a392809247f9a5926f4f7111bfdf865"
+  "/src/js/perceive.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "8038ccb884f985e198a44e07b27d28c1de2f7af2684204db0d1bd8d031784ffc"
   },
-  "/src/js/carexplore.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "f2bec771497f84a87390c6ab7bf76904eb93c01455dbc52943807a22a1f95ad2"
+  "/src/js/storage.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "2e17b466c3dd43158964b4a9e1268f91bbbfe7ffd846008b853a59ec6cfe60a0"
   },
-  "/src/js/storage.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "08c88c8250a305d034f30bf96fceea4f7db64c2426248eebdf49cbc294977616"
+  "/src/js/carexplore.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "2857aa5c3099736cbbfd5d7786510c17ffc2a15d66874b2c3ed38f674ba2e072"
   },
-  "/src/js/alienPlayers.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "c1ecb733eec964db73df62d113ea6d2349d268f8b3a4993531bf1ac54bd39108"
+  "/src/js/alienPlayers.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "18212bec658ea2a2f809328bdf7b17d9a9242fdbee4fd49249610858bf63edce"
   },
-  "/src/js/justice.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "7798014c8b6a8c457381a4d0cb60ea1b64da4d5e96608ce1c9a0d78d2d1e0f30"
+  "/src/js/contests.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "12e01ada08d604675a480a9e3da69678f46e83eb69f00178ba1e144e8c820453"
   },
-  "/src/js/corpses.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "f0ba857b4f9ee18529e1ab171462d7efe1304560fd2ce1f60109b2e793668f37"
+  "/src/js/justice.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "ffd66b4b464756b4e6bb8e71cc3c831c87dfea348289297c32a9c4b88f33dd24"
   },
-  "/src/js/food.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "9c5e076186ed0e34c16ba88b762200b3798aa528118b0a6b02d3d8ab2a30c8bf"
+  "/src/js/corruption.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "ae313c714c9d644eac119aa4a88debb610dfacf75e58ad18207768b9f9d4a619"
   },
-  "/src/js/lifeseed.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "b2a5ebeca6b627eed72899e28cfa34e02add9951cfc7a2eb909869409d13f699"
+  "/src/js/corpses.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "9de97dc3057856e7039ee69bbc6c8d64c84a0baf981e5bfe472d4c7b14350127"
   },
-  "/src/js/convo-beats.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "0bce9789a4d2c0569390645e9ddcf5310e5ec12865a3d8cba8a2745bd7264a03"
+  "/src/js/food.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "0bcbc8ac419813e3fe75e928910f1577723eee68cdb53499dc099d1024347ae1"
   },
-  "/src/js/corruption.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "12c05c18a403ac1bfbb3f8a5c4fd0651ddd7755f3cc14a7b674b88549d45b955"
+  "/src/js/lifeseed.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "718a7a10b54c56d853e7f1165bb4e10f9f5ea7bf4a501b6d1aeddeb2cb5341e2"
   },
-  "/src/js/spawn-knack.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "d0cbeaacab05609414554bccabad286d15a0a3c1ba139687f46a45be03fc6b26"
+  "/src/js/spawn-knack.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "e8f8084da37af505c36f2ffb19b24e829f8c8afcd1adbee26082cdbdbf40c334"
   },
-  "/src/js/trial-deeds.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "262bbf8b227b7386b39b40fe909a58ba5a47b842cf1400e9bc59c69887faa5cd"
+  "/src/js/trial-deeds.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "86895e6569a351c703ab1a81c40c77162a97ef98178c4c8972f428376f600994"
   },
-  "/src/js/betrayal.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "7f9e994ae2dbd54b02b4fc0467615dc0e05ef2ae8714e9fea5d3fc0292599c80"
+  "/src/js/practice-deeds.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "14a7af12d03f1a770fdfd9dc16c604f58b19ee3419a0cd6427f47e96ef2c147d"
   },
-  "/src/js/practice-deeds.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "94e03a67a6436212a2fef920f1460769e5c305a6be7e3bbb2d27b365a1f22859"
+  "/src/js/betrayal.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "93f436510199014014b40d2855141f9fbdb01cdc57f6a3b8c17c9326455bc671"
   },
-  "/src/js/tracks.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "861439830b7670dfef2f68267d1f61d564b4f8e5a549cb27690a4811fb9306a1"
+  "/src/js/tracks.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "0012e692ebce22043611317bf4b43043457ddeb6aaaf6da6e781c27285ce01e5"
   },
-  "/src/js/contests.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "bb6605ed2100dd65a3fa27a46aab16197fe3159fe57cbc73633c51651f3c6bac"
-  },
-  "/src/js/progression.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "3ffd8bf75b1f839d1b26ad3750e6c8c20b4b2d9023b3f98a36421dbb37f43116"
-  },
-  "/src/js/waveLedger.js?v=d8eaf1dea-20261219-112428": {
+  "/src/js/waveLedger.js?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "263607a6d28e8560b7b06231d22d9464830794320d0886908423a4fd21493cb0"
   },
-  "/src/js/villager-build.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "1dc2f0f79fe4cbf71d11aaf7583bf301764a9250152b3d8944935c437a4107d8"
-  },
-  "/src/js/standing.js?v=d8eaf1dea-20261219-112428": {
+  "/src/js/standing.js?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "c94cc3886ab13d4321dfebf5859ef47565983b76f3a50c759483700cd1b27095"
   },
-  "/src/js/ladder.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "aa4dc7730d07d541246674e1657e102cfb9449f6436c26c924d448ba4d1beb2e"
+  "/src/js/villager-build.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "567dd95e25892f23aeabd1acb285fa3ada2985a08ce9a3e44ee516114335b169"
   },
-  "/src/js/exposure.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "a088065bb45161648232152b0e15a33a56fc29ee902a2d24237ab210a628f997"
+  "/src/js/progression.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "6f8e6bdfcf4bcc0d61f1c21ddc02ee8ca141e3942e275f54882b8f05b001a9c8"
   },
-  "/src/js/feastBuff.js?v=d8eaf1dea-20261219-112428": {
+  "/src/js/ladder.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "b5e3965fca035fc1b0379040e408b78d2d98e7a1daf5e4b42d4dd4d41e7b68e6"
+  },
+  "/src/js/feastBuff.js?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "565a93b3a64e4ea1d0931ddcfc94171ffff72256ad6c623d4444660393ada798"
   },
-  "/src/js/ledger.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "35daa3f0028efb6c2a5072a9a6d4efdf43b7894cc741bab286c76ee6ca969f9f"
+  "/src/js/exposure.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "a088065bb45161648232152b0e15a33a56fc29ee902a2d24237ab210a628f997"
   },
-  "/src/js/abilityActions.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "722b80f61693e575f914301e2ba98eac9cb04729fc0d3ce38e763a0fe71292bc"
+  "/src/js/ledger.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "b20b19a2ddd1c0dc414ebee07b5b02ed05bc9287c59b08cc6cfe0befa75b3089"
   },
-  "/src/js/buildarounds.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "0e790a0855ff627d2586b756425760ef5b8a124dd45d698c1ba51b260d7fe2d1"
+  "/src/js/buildarounds.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "c7b29b190404f1eff64fcf1ae352059a188cf2af03bc376c077afd28562f4b5d"
   },
-  "/src/js/foodPower.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "51a76b1545f7177a61931512535701832e5566ae1362494e977209c8e5665724"
+  "/src/js/foodPower.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "87d3924e490ef11ef6d22b75ed97b15acb9146a31880dc6242d33c8cc46e9819"
   },
-  "/src/js/monsterBehaviors.js?v=d8eaf1dea-20261219-112428": {
+  "/src/js/abilityActions.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "8964fd5750673223e62ea54f4c8ba3799fe4a816868eccedddd00eb8b219ab70"
+  },
+  "/src/js/monsterBehaviors.js?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "47f5e5a0f7335ce3ddcaf19a588707648db99362042acd4bc5f6a2595b215f6a"
   },
-  "/src/js/foodStore.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "ab83d70e27eb27d6d939344ad2bac0d9a73abd3b3d8420b387ae8aa0573ee78f"
+  "/src/js/partyTactics.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "5e92b635466592958e9b1b2742f53481e42ba7c86e7fea1cfec466cac2cd271d"
   },
-  "/src/js/partyTactics.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "704ce45da6634aaf99f3c5f60db77d0d8458aa570885a0c36a27186d546c0cbc"
+  "/src/js/foodStore.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "4740acc8fadaaf69624228d6d58c6cf9624841786e1afada5b6186b2e4554051"
   },
-  "/src/js/sigW3a.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "5529ba16cd6f205c9862e4976c785a21cc1e3ef67948e68aac4454f263b6e46c"
+  "/src/js/statusEffects.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "58776e25abd043f0e4f6215dda35159ceb60a58b49abd0a2586b9f83230bf119"
   },
-  "/src/js/game.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "1c31124d801c1a6fade9235016f9f16dec325d39a8ba0b35c8fa92c5500690cf"
+  "/src/js/sigW3a.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "b76515427bcebb1e6919f9f6bd9eed1adb29c3b99f61d71ab339ca967233dc7f"
   },
-  "/src/js/statusEffects.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "9e7f45684ab90453698940728b9b8f0f9cf32fb1e05446c3ad8291152852a3c6"
+  "/src/js/game.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "6c92786b508d3d38891c8261427568a06abb1758a9c255d5bea34f33ac81b990"
   },
-  "/src/js/sigW3b.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "a15800c559a615c10b3d86e5ce729ac1c0caec2201bc4f2d81e557fd5d3d511c"
+  "/src/js/sigW3b.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "35ec58f14fd2f5d1b3e2465ba50778c32691f0222c68fade93c23c80509a5e8c"
   },
-  "/src/js/metaProgression.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "ffb59b07a50e98a29efeafcb94d9c73ea49af228c5a6c51685e772fa6d0a78f6"
+  "/src/js/sigW3c.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "12fcd79e7a0d70439c73e74293bdb99add9091dfaff96c132de613ab577b27a3"
   },
-  "/src/js/sigW3c.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "2e0261f916f19618519838a99532ebaf486a92c73c4b09887af42998f1a33242"
+  "/src/js/metaProgression.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "b5561b09b6acd1af652354d460146e76644e6c2a144285db45f88142db20020a"
   },
-  "/src/js/sigW4.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "744fd075f8c64d6e1103d8fdeee78d68d6a40c7d1943c46161272684cecc6bcc"
+  "/src/js/sigW4.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "da17ad23a0be0dbcfd7fe8f63beaf617537132fb84f2164c6dac9f48c69a4a54"
   },
-  "/src/js/sigW5.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "77f12ca4f8b99ecbf74f537cca2a94c59f15bd0a577ca36beb56c48f4e702f11"
+  "/src/js/sigW5.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "51443c8d6a55e1091d7d168ef0669c7cdb004fb584d725e438d32e7db824ce2d"
   },
-  "/src/js/npc-triggers.js?v=d8eaf1dea-20261219-112428": {
+  "/src/js/villager-agency.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "c98528d161d8533d2bfad0af06242658976facf50380d463a15e523dcfcd9737"
+  },
+  "/src/js/npc-triggers.js?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "d2e7f6282ae28897e14b6f404bbd6abeff4199c850511fce119382f0a101bd88"
   },
-  "/src/js/villager-agency.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "6a1fe35d285d47bfac045276fb507e9a5d93febe18e24c95fb78f16a7187ec0b"
-  },
-  "/src/js/party-wiring.js?v=d8eaf1dea-20261219-112428": {
+  "/src/js/party-wiring.js?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "55fa1b9a0163e546bac99ac07f0b18a9dd4c3289c805d8bc52c456898e08b97a"
   },
-  "/src/js/party-bond.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "ca89a84bd1c3d32eb3d113d388817d548a7dd9773f94e93de52a0598e8adaa59"
+  "/src/js/party-bond.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "5d33683d2310bc3f586f15be3a950e9799ace62a0d7a495d9ce4a8f1af58ac00"
   },
-  "/src/js/win-plan.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "6a14d87083651afe61bb91b70198f02be5da323842feaa8f38e4284359e216a8"
+  "/src/js/win-plan.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "3e8495e73caba215ff3eb88ef09da89372e3963171b8da1b97c15bdd9fd75020"
   },
-  "/src/js/villager-goals.js?v=d8eaf1dea-20261219-112428": {
+  "/src/js/fieldFights.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "04fd3d9185c3b43ce8f1917cd887d0f9ee036a8a77579b3a15d7c3fa7eaf3723"
+  },
+  "/src/js/villager-goals.js?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "b63fc179d8be347610a49770665ed6a43afca37719263cd39509caaaba8120bc"
   },
-  "/src/js/fieldFights.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "d188962503257a18df47154c1fb6361c6893bf6794bef7e1029089b76ce0f27a"
+  "/src/js/villager-objectives.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "085d93135ad35dadce1278a7fb721911c610c2846ae3693d92068916ff29a15a"
   },
-  "/src/js/villager-brain.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "839cf99f279b1d8e4892be0b6bdec65ba675c921feb2f08ad04d3f8ca81190a3"
+  "/src/js/ofUse.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "78c50ac33352adfd0d1383b778f69020d4ceaf5825bfff3d951009fc8d12847c"
   },
-  "/src/js/minds.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "1191ad87f71d0e4a086f6366f0d76ac4668dfb7a0b05d2bf3c82aefcdc242f15"
+  "/src/js/minds.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "54aa3edee6a2ebf3ab1ceb29897f3151c9224adb6dc53a53318eb0be70733c5b"
   },
-  "/src/js/villager-objectives.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "b9f6d3d500232760f0aaf37f4b42c2529a21f54674a4ef10104dcfdc14c47b7e"
+  "/src/js/villager-brain.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "61b8fbbca873d1c39df815a0841b312db328674e49793b5611d3688cf17e6393"
   },
-  "/src/js/bond-initiation.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "c8e198e5b42c552daf6522ca5c610218270540d4fbad2777f0c7deb2950a6994"
+  "/src/js/villager-mapmem.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "ebb2a0c78d4a818e0108411a5bea84e95b07fd142f84ff2004c0acf2728d4ce5"
   },
-  "/src/js/fallen-memorial.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "b6071d176453ad2cd65d31206d6d51167964bf4e6f391c826197dd5cf4b570a2"
+  "/src/js/codex-people.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "7cc572698450d5e8b9092e7fd2a0e77e7dc425d7a040ba70db984ba0d2b661ca"
   },
-  "/src/js/villager-mapmem.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "144e74773ebbf157564f6a05c56b45b9a6ede037823e004dcbc137654ec6ebf3"
+  "/src/js/killCarry.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "45dd82d8a260b6beec0f38ba3be91780095262b6e8287db2ca88d0592b17d16c"
   },
-  "/src/js/codex-people.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "b03097b148b92b2f1ccc7a7734592ba44974165e567345c54564ffc2301c0c39"
+  "/src/js/fallen-memorial.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "ed91ccea792ab0a4a1f732524e476597f548c661648f5abf36936ee4b249b8ae"
   },
-  "/src/js/graves.js?v=d8eaf1dea-20261219-112428": {
+  "/src/js/graves.js?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "1dce3fccbb526b8c374d88f7dd10185868ae4b3f5591dfb23d39542f6723403f"
   },
-  "/src/js/membership.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "91a1184ce663feba7ce6e4f627b84b652488016d064570764ec4af86276467e1"
+  "/src/js/bond-initiation.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "085a3c95d82e57053935d5b7647c333693c4caac9eaedacd97bf51f1ccb4a4ff"
   },
-  "/src/js/gardenCultivation.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "a0fe58d7806dba8e67f06d3f046529579256220093e4552398552c067f391aa4"
+  "/src/js/shelter.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "9f93b01378a06c3a01412dad6fdf0bcb6623d3ce90389eaf15dc1ed24bde6d7a"
   },
-  "/src/js/shelter.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "980d85600188c3a5ef4a7bd1d60bf28113e2bfdfc51806af5e016f5b7979c2e8"
+  "/src/js/gardenCultivation.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "8ecc7f7de1dd9aa3a95ee652b67111e1e874da896a07ece8f2f5d7b57f07ba48"
   },
-  "/src/js/scaleDiscovery.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "54f07b07e677d0b0b663cf6427ea313689f8c3f21fc397a1864787d23ffde343"
+  "/src/js/havenGrowth.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "e93c83beba8de637936fe7914915be00fd335e0af0370dd5d4751a38ab434911"
   },
-  "/src/js/havenGrowth.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "a9b098cd0a7ec2d3e855936e60a74e83a250345f4738858e56cb938df0198081"
+  "/src/js/scaleDiscovery.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "b803ba521df298f06b305f8c1cb17718a6de6b1f79218f88d9fff5871406e3d2"
   },
-  "/src/js/hierarchy.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "a43c4ac37f1c93d047fddb87d2e7ad8e4e160f36d67537b9198acbde808cd4bf"
+  "/src/js/membership.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "a5380e42bf23ce039df33ddba2ef4295d9e90b23d0c22a62569cf1b96d4c1ef9"
   },
-  "/src/js/pods.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "fd455d1f185439ba41902af29ec5d6e2b9a8e99599b6376035453ebaceed4f99"
+  "/src/js/hierarchy.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "cc7dea5cbafcf257f94b0aed8455b32f059ade781d12b8182fb9ba65b5d9b83d"
   },
-  "/src/js/comms.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "8e93eb2e09522cb97c069c281443e980d58cf1ca3af1c83fa2e7e8bfe96e5f75"
+  "/src/js/comms.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "e5da509201928c7ddbe14b1b4b41fea3212e6a5d670e5082bab7a3a55325e627"
   },
-  "/src/js/finale-campaign.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "a9e2c8ba100933138d3da30d03b8487b15411da080c7866e5bc3af164d3d71dc"
+  "/src/js/finale-campaign.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "5f2c30e59f961999eae32f24637ecac23dcadacb5df33f0b2dce6453b6906038"
   },
-  "/src/js/table.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "1c8ef47dfc8a6a7678d50e9a5aa77d1f20411b3737634d8efb6184cbc0a3f1f7"
+  "/src/js/pods.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "8ef109f6774421233fef49466d40bba68b90ad8dc6b7b39a10bb14ac0c2a7bb2"
   },
-  "/src/js/pantheon.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "db2db7fe0e43dd8ca4f766ec128147840dabc71077c6301de55fe0e7d9f5ddd4"
+  "/src/js/table.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "e797cc141eb2f44536b5c5decd72ad263a499b980b434861414680059d349d80"
   },
-  "/src/js/records.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "9c4b9e4f7f98cfa7823ecd34f5f730ee4af9e964fb48a97930349bb3989e372e"
+  "/src/js/titans.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "9440d09e145169f03996bfdd1686e4ee188be70e53a4c6e8c6c3fcf4186ad4eb"
   },
-  "/src/js/titans.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "16c5493d8c332aa997edb8669c199ab9d0c5df0daa06e3fdce93d3ad746fdf28"
-  },
-  "/src/js/godhood.js?v=d8eaf1dea-20261219-112428": {
+  "/src/js/godhood.js?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "661defcbc81c1899c362b0ca515cfe6cc63bbfcdda256b7e559b28c191e4d581"
   },
-  "/src/js/table-feared.js?v=d8eaf1dea-20261219-112428": {
+  "/src/js/records.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "9c4b9e4f7f98cfa7823ecd34f5f730ee4af9e964fb48a97930349bb3989e372e"
+  },
+  "/src/js/pantheon.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "db2db7fe0e43dd8ca4f766ec128147840dabc71077c6301de55fe0e7d9f5ddd4"
+  },
+  "/src/js/table-feared.js?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "b0750670bd11667de87afd5228caf73e7d875afb7b3783a2b2b6a361c4767fe8"
   },
-  "/src/js/table-indispensable.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "19ec1de77ac4f85bc46cf65f9521c09d4e9d7a8194f1b2f53381135172e1a187"
+  "/src/js/table-indispensable.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "788424ad2eb86fab0277cf89e180fa07c1b8c774f1541525e24ecc0ec19aca9e"
   },
-  "/src/js/table-beloved.js?v=d8eaf1dea-20261219-112428": {
+  "/src/js/table-beloved.js?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "01366b24c5adfed6c7fc822ead307cc00d60327487588ea539272ba06fa225dd"
   },
-  "/src/js/table-witness.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "44746f8fb0dcbd0359f3a276498b68a651c3ad1873e1e1af4c18e3b817719939"
-  },
-  "/src/js/table-assimilated.js?v=d8eaf1dea-20261219-112428": {
+  "/src/js/table-assimilated.js?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "5e2434cbb44f5a0c80e7a5052ec6213b168601a342f168e007ebe92262b31cb2"
   },
-  "/src/js/table-defiant.js?v=d8eaf1dea-20261219-112428": {
+  "/src/js/table-witness.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "44746f8fb0dcbd0359f3a276498b68a651c3ad1873e1e1af4c18e3b817719939"
+  },
+  "/src/js/table-defiant.js?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "cb8edd98d3cd23ef5ec1bb6c8c8f8ea09c6000c9544631a436df838646eaf496"
   },
-  "/src/js/relay-ext.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "f31d6801dd4033ab82901a8eeb90c1cadc19a73d01100522868db8846cb7741d"
+  "/src/js/relay-ext.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "39ad8859da6b78e14b5468a3d0085bf5f0c75b1913dbcc3b95e09599c54a5a97"
   },
-  "/src/js/relay-dialogue.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "2fc4ad6ee7ca769ead64cab699d8c5a3047e59c35983786f6639d509eca1afb2"
+  "/src/js/relay-dialogue.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "d4b0565cfa09d01312f75c35b268df4737fe238a1ec8a51a8b2988c9ccc060d0"
   },
-  "/src/js/table-relay.js?v=d8eaf1dea-20261219-112428": {
+  "/src/js/table-relay.js?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "607c0dd4048bcbc419028524a1cf2ac89c7f5ca9640372f51d48328cf136eb87"
   },
-  "/src/js/table-storm.js?v=d8eaf1dea-20261219-112428": {
+  "/src/js/table-storm.js?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "8c6c9a54974c2eeef77643536cc0c92f7cfb6b0b10d0fedf6edadc97ebcb6dea"
   },
-  "/src/js/safetynets.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "7a8cf62ce24bc0cac988220e82238aec8040df37ae531f7c4cf37a7240881d11"
+  "/src/js/roads.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "2836b45ec5016de810302b7eeca9883bb453093583d074a2880cbc1fb199c374"
   },
-  "/src/js/villageAgency.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "d0efb897a00cb214da00721f41f80933d00e546be312460942e7bdf85d52efd7"
+  "/src/js/safetynets.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "2cfe9abb7a9c25fefd334b3bb9c699565026ea72ca7f4e9fd6a7d5093cb63c80"
   },
-  "/src/js/memdepth.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "58bee7841bb5aa1dac4ed63c5676f25a47aca9e5a6dea89f0d4fa35b33e4e000"
+  "/src/js/villageAgency.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "adf9cbb9dd4ec4926b218206a7ef93d8df00b3cb2602576a93e015685446d12e"
   },
-  "/src/js/roads.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "3944e3b3a72f94ecf4aa7cd71d1dcea3b5d3f11cdcccbcf2722e0dd8ba74a3a0"
+  "/src/js/memdepth.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "86b2b7258eb080cd8f2c17e53e7ff0a4923f1c549212562739b17e1cc6e11928"
   },
-  "/src/js/difficultyCurve.js?v=d8eaf1dea-20261219-112428": {
+  "/src/js/difficultyCurve.js?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "a0a69643c55439bc78cd15049493100d02b5281f0357694883f11c44dad63fbd"
   },
-  "/src/js/villagePressure.js?v=d8eaf1dea-20261219-112428": {
+  "/src/js/villagePressure.js?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "4ad8b95a43a10956e1fae20d0d043a5e5603e9555a8f5634b7413ab20700e59a"
   },
-  "/src/js/overtime.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "a233074d65ad799333a9b81bae64ac420d82e2339d2c5fdba0d937ce8240435f"
+  "/src/js/havenWork.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "b3abba5e33545fc88531d591e46819ae019a86f54210f4117a4de62f8d2aa1a5"
   },
-  "/src/js/havenWork.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "8912420d83c01037d3cfbfe132e89671b64c92de6ef3dc34027020378ba88d6e"
+  "/src/js/network-campaign.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "ed402f3827bc2276189f14d0e1c47396c0d9b1fb3e8e0d18fd818be2f03c3e1b"
   },
-  "/src/js/network-campaign.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "cdff2c43d1602de5784ed52f6520e74db83d047ed6c731b1db10daee16824217"
+  "/src/js/overtime.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "06d3e587866ff83679f4a35b77b560ce68887b3cb561f2094f0a131ef2a39fbf"
   },
-  "/src/js/stageBeats.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "3090494fec8902a63e52669571dcd148bde06d38ddcf94350ff176b53100e045"
+  "/src/js/stageBeats.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "b29df8e5f25e31b8188e139f9e3e2943120aa516addf25d9e26c9291f0bb3b00"
   },
-  "/src/js/debug-scenarios.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "11b6d50a4007f1cac5af2ba28afe0f7237d76c5661f56d6344f00a03edf61440"
+  "/src/js/skill-teaching.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "befb15a69a7f67ca03a924d1bab509428850b5359ea519b7f6ceba315b98c466"
   },
-  "/src/js/villager-learning.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "0492c1a5dd057a5daf33e1269702bbbfc355046dfedd596053d3b39910f96481"
-  },
-  "/src/js/skill-teaching.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "68db8fb6c9299d71b40c46a0db225624320cbcee4899578b85fe51cddecbb49d"
-  },
-  "/src/js/keepsakes.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "f33463b66f1652ac7ead1d4b319824110621fbba98d14ce2cbcc788b82f45d89"
-  },
-  "/src/js/person-trust.js?v=d8eaf1dea-20261219-112428": {
+  "/src/js/person-trust.js?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "8cd80cf4b585940240a7215ed56b6ad591b517df942791ccc89f06c745305448"
   },
-  "/src/js/companion-score.js?v=d8eaf1dea-20261219-112428": {
+  "/src/js/villager-learning.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "bdbd737f7c19e94117314505d5c3fc1c732a3de686baa7381383192fcf00601a"
+  },
+  "/src/js/villager-magic.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "0d1a1ac64d881c7c274ae503795f8c722dd216c068a7eb1e4c1d2de63bab1692"
+  },
+  "/src/js/keepsakes.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "a182bb6d4524e9f402a1f7d8573ae9eab7228df7f50a641b3de68e880c28380d"
+  },
+  "/src/js/debug-scenarios.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "11b6d50a4007f1cac5af2ba28afe0f7237d76c5661f56d6344f00a03edf61440"
+  },
+  "/src/js/companion-score.js?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "ed64e5f39c4e48ef03064ae02f1bba896849fe3c5d3ffabbff6c8236069848d9"
   },
-  "/src/js/world.js?v=d8eaf1dea-20261219-112428": {
+  "/src/js/world.js?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "930a7430eec0592342ef0b80fd00eee07e7155c3f1d6f9a387881494854c5dce"
   },
-  "/src/js/nomad.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "04ea7c738d8493c1aad5877d1304180ea448d7c30766849ca1e47805b441cccb"
+  "/src/js/nomad.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "056035cb2f304038d587c0c5b33355bdd0b87f77bdc5e285be209a30bc052324"
   },
-  "/src/js/nomad-scenes.js?v=d8eaf1dea-20261219-112428": {
+  "/src/js/nomad-wild.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "3780e2095f2fab0523fb68af48719d75e37adc55d5173069e4c19a70b81da6da"
+  },
+  "/src/js/nomad-scenes.js?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "9705a63dc8d40eeb19f0cc38d0cbf39eb57ae01f2eef2a617aa66bc42a7eac49"
   },
-  "/src/js/nomad-wild.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "7c29da9512574dd19017f328c0699b81e15531ef3c9a98f89f2c8cc220f54518"
+  "/src/js/nomad-drive.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "9d67ea0008d37ffd6716ae7890afbfe8698c1d4244823e7c8dfeeed9c6d55a6b"
   },
-  "/src/js/nomad-drive.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "ba571a39b55ae5efe50e23442a2cb89120e1ee43a3012707fe4aed82b8fa3575"
+  "/src/js/temperature.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "0ed4b6612453e2efdc75e76343f2e9e115c3ecaf12ad6dbe149e2d99a21fe74a"
   },
-  "/src/js/temperature.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "853cea339e5ac8bd288ba512d93f44de23d6c61b4d66f5a3b326d0e1975739b4"
+  "/src/js/villager-roster.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "e17086e1acd540a8de672097411231c0afc4f4f009b01b86cb5c4b66f81a0b4c"
   },
-  "/src/js/challengeOptions.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "6e47c4330a4999989bef46317797b01dfd1b41264d20d08fad9e9f20a65aef4f"
+  "/src/js/challengeOptions.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "ccaee9047fc09782443a0abf2ba72372dda464485d704754fd590db55374109e"
   },
-  "/src/js/villager-roster.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "54b037f05c2df616acc775c4d481cab9d50c98b4d635dd992f18269ba714abb8"
+  "/src/js/wayfarers.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "4ff2f20c59c6eccd25453b1948ad7c3d35a34a2cc440603aff6b1f5473754614"
   },
-  "/src/js/wayfarers.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "7b35c40d44ffbbf3ba166567463118e294f17b657a636db475e45aee78eece70"
+  "/src/js/landmarks.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "96e39349c5c5b77d23cce989dcd17a6ead62c409dc2253b15c7dd2965814c662"
   },
-  "/src/js/godpath.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "dbf497f0137026196047020ae9b20aaf7336239ef3456ae70ab85b02a6247f3e"
-  },
-  "/src/js/godverbs.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "9d079d3f1adb687bd5ff02c77ac9c506de1065030efede786792ded06c9d0db7"
-  },
-  "/src/js/landmarks.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "287ca1befb572e14f22cf2ccdf4de24d398ff63ad7663e510f89ce43d39b877c"
-  },
-  "/src/js/endingKey.js?v=d8eaf1dea-20261219-112428": {
+  "/src/js/endingKey.js?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "c5f097faccc9039991077590d3e4e10e64fcc9ad0b12b8d96473a2dc5b8e7d0d"
   },
-  "/src/js/build.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "fa02f6988637299ea5a745110217611f76b6ac96664303ac8dbe21e21fe8fdcc"
-  },
-  "/src/js/finishLog.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "ea3521eff3fbe769af8e2018b3b15457053af917e2c7dfefdab15badc2c30aa0"
-  },
-  "/src/js/telemetry-hooks.js?v=d8eaf1dea-20261219-112428": {
+  "/src/js/telemetry-hooks.js?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "71707ad9185c6f88354a71cb062a6933eeb984debb43cd42fa9c02f2845f51e9"
   },
-  "/src/js/whereAreWe.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "83f683797f251a32cbe4f53805d20e95780e7bba05335217e4018d920a17697d"
+  "/src/js/godverbs.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "a4e4149d33859ded8bb4eb4fcdbf9a8f8931e7f170bb7a95717177c7ae677abc"
   },
-  "/src/js/feel.js?v=d8eaf1dea-20261219-112428": {
+  "/src/js/finishLog.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "ea3521eff3fbe769af8e2018b3b15457053af917e2c7dfefdab15badc2c30aa0"
+  },
+  "/src/js/build.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "9b0c21b79070785b4ec8e3b1ef543b1c591f74226c387feb4d0e4b5afb580e04"
+  },
+  "/src/js/feel.js?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "97b96144798996dbe63669a477ded0b444d873718b03271e119ea4bb3a2510cb"
   },
-  "/src/js/standoff.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "7ce94489766f52d834ecdb8ab8ed4a3d6dfa181134828937f869fb76a9c0222a"
+  "/src/js/godpath.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "820f364dda09e6b053e2991007eddd1f0b32fcc3593c6c8de09f66e078a45851"
   },
-  "/src/js/placeLore.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "df1562cc5863c4c6910366dfaf2bd96f63c1d8032ac768d04013df32aa069049"
+  "/src/js/whereAreWe.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "83f683797f251a32cbe4f53805d20e95780e7bba05335217e4018d920a17697d"
   },
-  "/src/js/journeys.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "6973cbf89e5d8a3227e3626cf76feaf6cf7afe65b8b077316c2426592978afec"
+  "/src/js/placeLore.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "752dd333eaec7f607c469efd9ea461b42ff5964e2ea62007b2d7db337b8e9575"
   },
-  "/src/js/scatter.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "576f5f7a3793eac53e0995117162da2f2290a7b761c1e8a53b4c532c2c30a7a7"
+  "/src/js/standoff.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "a7d43ade648b36595e3a25d95028bfb3600418f334fd4147e9fb9eef1b1322e7"
   },
-  "/src/js/fightChoices.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "6d4b1bf875d0e2c4a5f65d0b51b7c6c0014c3e1d1de1e8df9fcc0be7cbac6a6d"
+  "/src/js/scatter.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "0da41f1fe7861baf352e31f52649a62a546b1da2fa70f03cc03596f7d8ec5b55"
   },
-  "/src/js/fieldChoices.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "f4ef2adc6fc2257f6328712d37366c1d8fe9246aa79b0beed2064e445e5ef213"
+  "/src/js/journeys.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "395fb6fa01697deba475e5206a79ed64011042c8cfadb4cf5b4b3bd9fd481312"
   },
-  "/src/js/systemFeed.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "d535f8ad1be6e770dd17c2b0d82129d2073868fa969da13b3b642be4e71ba4e0"
+  "/src/js/fightChoices.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "f7da0651e078ce1d2cebbf4c534411b28a89075edbae99e37d725b30bc18381b"
   },
-  "/src/js/rivals.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "fb9808f5c94e99b3051fc03b1b1ba34584c067a6fcc0de8d8ac354295de3bce7"
+  "/src/js/fieldChoices.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "89ffed47a88c462b3090d0c30b9cac6bbe704ef00ee6a3b1d59b65041c37d821"
   },
-  "/src/js/raidSources.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "680e8dcd4c3493450d3fbd23728176df4cbfb4b6e16abe31846528d0c2bab1e9"
+  "/src/js/heldPlaces.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "b26ac20b2f6b9e65156a9917056b37ca0cbe160543ccd5dc60802aac017107c1"
   },
-  "/src/js/heldPlaces.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "b57d746043848b1b696a5cd75c4787a44f6a2c83c346e4e46c8921eef8015d43"
+  "/src/js/raidSources.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "c66fa64f680168236963decbbf99a805a7f71a22aa154fec2344616b765f12e3"
   },
-  "/src/js/playloop-roads.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "e95fabaa8c5ab576b3d7d0b2a75cbe8f04c8537fb5052a5007a3623ff04acf82"
+  "/src/js/rivals.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "74ee1f3e145bd18fbe53485a163649c3cc2bfe270339f203ed610099c7a4180e"
   },
-  "/src/js/fieldStores.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "93cb883015a2601baadc52014bb1f70fed70254f2dfb50a0767bca053046d419"
+  "/src/js/tributeWeek.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "52e365fc363d7e6cf2851479323585aab2cd4be50038e9eb7f5258e6b7cc057d"
   },
-  "/src/js/darkPulls.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "214c3719244f422296833448c7f12dde498f543fd3590a27cc1eb160f0493f16"
+  "/src/js/lootClaims.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "7875989fe3b960b5c03b2f341d5367efaf411e08bfb09d88c0ce9686e01e809d"
   },
-  "/src/js/lootClaims.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "e073eeaafd9a0749b81d948cd976e485c967262d97c1ec1962b40fb7b232fbb7"
+  "/src/js/playloop-roads.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "446001217a74d368664ef2bff298b88aa781b724f12d681cd73b957a906edf67"
   },
-  "/src/js/intuitions.js?v=d8eaf1dea-20261219-112428": {
+  "/src/js/systemFeed.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "604a506a864b56fbef1e061208b0f93ceb9b88d505e2df9a911562f89e327fbf"
+  },
+  "/src/js/intuitions.js?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "e2b1cdbe0d747db97ea15148e6247030fd7823c2da712161605c85cfabb4e99f"
   },
-  "/src/js/move-anim.js?v=d8eaf1dea-20261219-112428": {
+  "/src/js/fieldStores.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "4634745f4452b3137328612301fdf83cf2b71097a8167af3b3d5ff277b1dba34"
+  },
+  "/src/js/standOrRun.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "cc242146bc3357ec1b8220d2bf5cb7f759a3bafdcc7f44b076486a615efb3868"
+  },
+  "/src/js/campVoices.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "6a0a02d142695f2927d2bb88d395c2476ad3e548c0a6da738261fbee022256cc"
+  },
+  "/src/js/burial.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "47004d7ca013dd39f5e6cb382b3f32c809539da22b29950a801e43ad63344d6d"
+  },
+  "/src/js/nightWord.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "6b4ca25914dd4c0450c21f7eaeec4bf29e55b1d7880f7802b58418316fb66d75"
+  },
+  "/src/js/seenWord.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "c842cc4fafa2a6803c3894f4f1d8d1ec48ef8861a44ad10474ff76fc4b438b31"
+  },
+  "/src/js/tableTalk.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "a23c8c0362bfe7bce703bd283ba61b9e6339aa2464f453e4dcf9c6a7987f5f03"
+  },
+  "/src/js/darkPulls.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "47535a18db05ddc5e28bfc3823a74542d8134c11e1b5e92498f64af292bbc7d3"
+  },
+  "/src/js/move-anim.js?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "93237d297f3e044fb9359275cb2fb9d5cfca739fd13733ab0cb622c03c97e9df"
   },
-  "/src/js/presentation.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "0ed78270ad440aebc89a593a10ac80ca2bdb61ec6038a266e4d6c6f8f8dcc7bc"
+  "/src/js/presentation.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "9da4dbe20c4b603aabb1bc20846e7d28e660c92bfe19d5b2db9db4dcad41dec6"
   },
-  "/src/js/drama.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "77859ad0c9e58cc36b8ecabd4717826aa9f30436969ed8ee739d7bff345fe2f9"
+  "/src/js/havenLife.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "34d4459c03e6412d5e21c9c61664337db7e167052349050f7f9dda16eb7aad34"
   },
-  "/src/js/havenLife.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "df73dd4b1b36e88e140de9df56008d4e11f574614e85d724bc3d4e1af95c3522"
-  },
-  "/src/js/regional-audio.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "c6385ee175d7b746b5a86aab2acb45a6ad6e053dcfa57fa309be364fa8166d25"
-  },
-  "/src/js/timeSettlement.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "2bc232ffced5edca2dcb5a0fcafc5b4edf7d7a3b1833a16d6a887c665cb351a9"
-  },
-  "/src/js/tile-scenes.js?v=d8eaf1dea-20261219-112428": {
+  "/src/js/tile-scenes.js?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "07c743d2b508b76bee68799728e0353a2b8d71d8a3fd7d8978f6a1cf7fa7cc86"
   },
-  "/src/js/playloop-field.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "8055706672663a5da45573cf568de62bcda363ddbe9aac3e7e5083829f25d372"
+  "/src/js/drama.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "cc8f10905ee8489d029fc3a5ee69f2af465ae197ef4ac6ce46df1669bbdf09fd"
   },
-  "/src/js/favor-company.js?v=d8eaf1dea-20261219-112428": {
+  "/src/js/regional-audio.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "c6385ee175d7b746b5a86aab2acb45a6ad6e053dcfa57fa309be364fa8166d25"
+  },
+  "/src/js/timeSettlement.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "2bc232ffced5edca2dcb5a0fcafc5b4edf7d7a3b1833a16d6a887c665cb351a9"
+  },
+  "/src/js/favor-company.js?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "923c572495a8a5d3b9a5565bbf3582a04547598d769e6be9a518b41410f3519f"
   },
-  "/src/js/playloop-held.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "5dbab68806e2dac6810d3acafe9746c04712ea02159c5520879bd81fcff1b48b"
+  "/src/js/playloop-held.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "89948e4126257d7bb5b07b73546c83d04a52e4b0c081b4bbece4a604288f1558"
   },
-  "/src/js/playloop-haven.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "f6c2c7e5274966557a67fe9fb8cd5f4a05f04ba678535a7d2ec602e97f6d3c23"
+  "/src/js/playloop-field.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "8ce8b54abc50d9280bbb4bb400b59b7fb06f6d72f6902f5aec440f4c44a59ee4"
   },
-  "/src/js/playloop-feed.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "066ff56a1fabd2a76ea42c73fe7a26db874f1a4d6930e5b37d9729622cfb2d53"
-  },
-  "/src/js/playloop-scatter.js?v=d8eaf1dea-20261219-112428": {
+  "/src/js/playloop-scatter.js?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "33ed7e5afcb3a671d77fbe58ae6964f804daa519dc9ff10ed59f798e05691f33"
   },
-  "/src/js/playloop-fight.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "9b513aeef0bf5864c6afeb4d7627f124c125e1fe51baefc15062baa52772351c"
+  "/src/js/playloop-haven.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "81a25ef50bc5b1328044000717a1d7b7adbf25b5bb64a067314731d37dbfdedc"
   },
-  "/src/js/feel-audio.js?v=d8eaf1dea-20261219-112428": {
+  "/src/js/playloop-nomad.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "d8360e24115953a8cbbb963b66278aca3fe307acb8fa5cd061e464c9b1bb68cc"
+  },
+  "/src/js/theirThings.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "8d525d962d3ff0edfcc5be088e6b1832af1f27f154013600ca04ce382221e57f"
+  },
+  "/src/js/playloop.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "e990952fbf8e6c91f2492483efbeaf107613bbc57dce35e26e0e44e171afa885"
+  },
+  "/src/js/sprites.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "d358d7e24aeedd0354a861cb432a15b3f95dc45caf6686b3a3788300d3955cc3"
+  },
+  "/src/js/raidFight.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "49faa4feb83aa9cae29bf899ff63fb62af9506fa014a87c28befcec61d810afc"
+  },
+  "/src/js/playloop-feed.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "5773814207f705115067550bf75adf0df542d1888b68fa58de49007e99ec1f37"
+  },
+  "/src/js/playloop-contest.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "37d178d36ea39beaaf3ca7f34050d81f0830c1125467b91e0ceeff22d7ca4623"
+  },
+  "/src/js/playloop-fight.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "d95bd37cd7dd0454d806cab536d3c330f08b93c3ab133f240019f67fb8abd151"
+  },
+  "/src/js/playloop-market.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "d2ef2010324220ac084fb4985bb8115c2241c7ac28a86e983a01a152379caa90"
+  },
+  "/src/js/wholeAction.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "2738a759a1819cf0bf4b9db5606a28e94ea5915bb5d8ba9cad4a36994a46eaa1"
+  },
+  "/src/js/feel-audio.js?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "0951fdaa872edb0e2869e42931bf9ce2dd98a348e0cec568be7c38d7ad6c516e"
   },
-  "/src/js/playloop.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "160c838e88e6d6b59e2111bdd736387f0a49ad2e6308b52d0c75f31599fddae2"
+  "/src/js/playloop-pack.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "d3bb7b9a1e67011ba47e2868771fde8486101cbe1c5956ee46e2923769026857"
   },
-  "/src/js/sprites.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "d669c4c73894ade01ce52faff1ea07ef60997f7f457cc5926497262c5974f3bc"
+  "/src/js/app.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "08fb22f8bda2a64b876587abcde29afd557b76e289389586e0da0789ccb8177c"
   },
-  "/src/js/app.js?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "da6765e0b75b9f1f83507e2b8ecda7caaf4132546ea99d27532ff80700fdcc5d"
+  "/src/data/plants.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "7a543d33d8e15043bc63e436bcdebc5013117781f651b48925a6f9391edb6a7c"
   },
-  "/src/data/plants.json?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "add6a58b505b5f17f19f0d7c8df96432af093764271c6b6e21e32b4469b73391"
-  },
-  "/src/data/biomes.json?v=d8eaf1dea-20261219-112428": {
+  "/src/data/biomes.json?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "2584b2332c0a3a37395de1a4d284e68959084e825244ce7dcc0b314fe07f05ca"
   },
-  "/src/data/monsters.json?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "9a37768dc7551bff3fb3efb67c13be8c6c7c673a91a4b7882860d17c5cc87e92"
-  },
-  "/src/data/villagers.json?v=d8eaf1dea-20261219-112428": {
+  "/src/data/villagers.json?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
   },
-  "/src/data/abilities.json?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "57c6e771e23af5ec00b705def0e19a7aad8a22df1566db0640cef093cf20aebf"
+  "/src/data/monsters.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "f46464075e1387e5ebd42986a230ae566d3a620e4f9e55d4b27513645529bbab"
   },
-  "/src/data/items.json?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "9871d9b059b0d8ec05543759e7ef64d188435d72bc005735512f4ac5bc63cfdf"
+  "/src/data/abilities.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "28ef8f16e7cd4f8f999576b8cbce368485f2693f488550e3ffd580f7633a9775"
   },
-  "/src/data/background_survivors.json?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "5a77040f0f458c925c48a0a35ef85b6f4ac3e39f68505e822351fbba772fd8ad"
+  "/src/data/items.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "bfa35f87952ffdce04d1df066503a4ddd4bc6f6e6021899e959e5784a4312d12"
   },
-  "/src/data/cell_defs.json?v=d8eaf1dea-20261219-112428": {
+  "/src/data/cell_defs.json?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "f15efcb7dd51a69230a3a860ea3e85b13bd28be0d3e6e9f624d205e3ca034a61"
   },
-  "/src/data/animals.json?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "f3df1b6459e61477836e6aeeece3d0f3fef77749ec892221a97099d3d303b5f7"
+  "/src/data/animals.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "f6a1173df6f63a180fc487fdb1fcfdd9363b6c06ffbc9f49e4b2c31a21042d1a"
   },
-  "/src/data/recipes.json?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "a448b65c8d1500415f45c8f9c7474b4c9f1d5c95ab77b3fdd6383773af1f6fa4"
+  "/src/data/background_survivors.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "5a77040f0f458c925c48a0a35ef85b6f4ac3e39f68505e822351fbba772fd8ad"
   },
-  "/src/data/books.json?v=d8eaf1dea-20261219-112428": {
+  "/src/data/recipes.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "d397936b806e6517945c754b056c388b95adbf8dab9cff512be56dc2b3e86470"
+  },
+  "/src/data/books.json?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "7032dad04b3610ec81e02411b88b8992391a4dafcb05c78a908512b2b87c3a62"
   },
-  "/src/data/relicEnhancements.json?v=d8eaf1dea-20261219-112428": {
+  "/src/data/relicEnhancements.json?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "41c7d8f198e474f8726150f048913f2b48d1a806ccc3a2f39bc3e3e430fd8443"
   },
-  "/src/data/locations.json?v=d8eaf1dea-20261219-112428": {
+  "/src/data/locations.json?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "3095498a6e031f30b2024b26b5d66321a6f2ca58d5cff16f4d97f74179775bf9"
   },
-  "/src/data/characterGen.json?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "b10c6b1c07ffc334210ec3300a544193900592d19077effb043c8d26db052782"
+  "/src/data/characterGen.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "81e9239ccf57988f13b123c15d5c31856fb6ec7acd4f12460efcf12519048bd6"
   },
-  "/src/data/synergies.json?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "88e7a84dc1c79b9eae805be5f50e217b562e61a00e77c325e553fa5c1ff86ae8"
+  "/src/data/synergies.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "dd4cffdf3350cb2b6f5b4cba87b04d726b667d3f291a1a4a38dd2be538dbafaa"
   },
-  "/src/data/knowledge.json?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "7fac5507d4a8ef837c2c53ae80bbafdbc9a0cbf27bb5381eaa955b3a2c7c6c05"
+  "/src/data/knowledge.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "fce081690fa2ec611f89f8b4053ae75821496d38bb5d54aaafa88106145dba0e"
   },
-  "/src/data/nameCultures.json?v=d8eaf1dea-20261219-112428": {
+  "/src/data/nameCultures.json?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "62091e4c4bfbf03f55ded7e1c1feed974f1b5780c90364939ccf52baeb8bfab9"
   },
-  "/src/data/originPicker.json?v=d8eaf1dea-20261219-112428": {
+  "/src/data/originPicker.json?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "9230855e7544cbc746a6ff4a697bc4de0f230938d7da86557498d0cd0da70cca"
   },
-  "/src/data/foreignSpeech.json?v=d8eaf1dea-20261219-112428": {
+  "/src/data/foreignSpeech.json?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "f0cd02a3445f6554807d1b67d5c3e4b61010f16b6d99fb2140d91a656e3cdd5f"
   },
-  "/src/data/lifeseeds.json?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "3e89d432515eec524708a2bd1ce6a080c9bc7586fad794d6248b771348c0a171"
+  "/src/data/lifeseeds.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "d7cfbe68228ba43860def322ce92d34352d713b80eca27313607b8734e36942e"
   },
-  "/src/data/arrivalText.json?v=d8eaf1dea-20261219-112428": {
+  "/src/data/arrivalText.json?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "97c77ad08574d595dff488e5613a6830bd5780ebd40228902e46f5c5562fdc72"
   },
-  "/src/data/justiceVoice.json?v=d8eaf1dea-20261219-112428": {
+  "/src/data/justiceVoice.json?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "a07176eb668e7c747022b0631af70ca0fa609f8e7815c832b611cdf7474dba09"
   },
-  "/src/data/alienPlayers.json?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "77741e3d32b19ca8bd9accfc4fe08d22ee3c0ad3164f57e59d31ced192c9d549"
+  "/src/data/alienPlayers.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "843cbf8d2094b285a69151dcde1ba8138aebe4313513bf4487487635e2e3fcdc"
   },
-  "/src/data/regions.json?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "cd1a6a4d5172b7fb134b5d4a456f809a2954c14d05f905ebb6175cdaef3711a4"
+  "/src/data/regions.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "dc5c9751d1c7c68094a1f58794a2c4f41865a31fb930b35bef6fda4bf2d87dc6"
   },
-  "/src/data/monsterBehaviors.json?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "a9ffbd7ae182490ed4e7ba490768959c304c01edd7c1dbc39b6c17dda1205e57"
+  "/src/data/monsterBehaviors.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "2bfb4204a7d7131b087696855661de892bd13b0af10389ff8c3fcb082ecc389a"
   },
-  "/src/data/contests.json?v=d8eaf1dea-20261219-112428": {
+  "/src/data/contests.json?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "a34e81d2e5288c0889e00a82b466f312d9bcd90bec9067311718d44239eeb13e"
   },
-  "/src/data/events.json?v=d8eaf1dea-20261219-112428": {
+  "/src/data/events.json?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "f64536bd54d1d5a4dbd0b96dd7a90b047e2b29ba47b1a5afdb21e75cd1d4f75b"
   },
-  "/src/data/statusEffects.json?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "f7cc35d37b25a45f5065f93f4c1af29bf085ac794fb2df7436acb8ad1612405e"
+  "/src/data/statusEffects.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "2ec8ca335543fc87403e204909a497590fc845025f924ebc9929bc67e80af0c7"
   },
-  "/src/data/cooking.json?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "8cf2ecc58f6afca94e94c551513ee8f9e3d904b58a54d0f3cbdad56cc69ae3da"
+  "/src/data/cooking.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "f3e2a3566b34fa2d950b84ae52a739521b90be9a603772078f8f31e61e365e87"
   },
-  "/src/data/build-notes.json?v=d8eaf1dea-20261219-112428": {
+  "/src/data/build-notes.json?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "3ea228ab383a97c2a084544e248077d17db7606e1022c79601bd09a5c3a6dc8c"
   },
-  "/src/data/wave-ledger.json?v=d8eaf1dea-20261219-112428": {
+  "/src/data/wave-ledger.json?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "aefe31ef9daccb3b0a60aec740192ed166a72649681c7d59625e9bb410f3b348"
   },
-  "/src/data/feast-surge.json?v=d8eaf1dea-20261219-112428": {
+  "/src/data/feast-surge.json?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "8e6348df6c525696fb429f0cd845ffdd48251c0a26691f2a390c8ba3d407925e"
   },
-  "/src/data/evolutions.json?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "59e6ce117284acf2990a3320325609a89a9801cd341e6e347f2b5ffd5aca6f31"
+  "/src/data/evolutions.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "83446eb6df801c60c192d49f20f8a0eaf1b1900e43a86d69dd3f8b568fe5396e"
   },
-  "/src/data/titans.json?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "57425a231edf64cf30ae3cf9e9c15d1f9c1c804d4973d45710dffe22667f3319"
+  "/src/data/titans.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "c3fc442d77408971e6748add90489aef199e6a2c89f0e93622e9f4e854a414df"
   },
-  "/src/data/godpaths.json?v=d8eaf1dea-20261219-112428": {
+  "/src/data/godpaths.json?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "ffc19ba9153c203cb5102395f9f98df800487537f4e5bbe3d13e170513c3082b"
   },
-  "/src/data/tracks.json?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "f6253be9e1d2d730d2807669a7ce6e85e1cbc5697451e0cef1f682979ede3c41"
+  "/src/data/tracks.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "dfd79c4547f3788271db693290038656c1737c09afcc307e954ebe160c04954e"
   },
-  "/src/data/reward-economy.json?v=d8eaf1dea-20261219-112428": {
+  "/src/data/reward-economy.json?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "095f264df7deb8f95b62ea9754f951b7be2ff3be87fbf3e2117cade6e9abdff6"
   },
-  "/src/data/gardening.json?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "bcc44f1418dcb6bc8abdc324241248e85b07f5b95e4c8cf6dcfa4d3da5e8d3b3"
+  "/src/data/gardening.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "6e03ac5953a158565ca5b45e1437fee9702585abed11c0f8d242135ad6aea3d9"
   },
-  "/src/data/favor-rules.json?v=d8eaf1dea-20261219-112428": {
+  "/src/data/favor-rules.json?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "d212907d8058f7bc6c08ffe015914013cd8c6be9157aaf467293a0c05f029e48"
   },
-  "/src/data/ladder-capstones.json?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "16d7cd34c2ec98cd85b91238b7fa16fafb77870feae7ca86db8f0bd570374019"
-  },
-  "/src/data/pellet-boost.json?v=d8eaf1dea-20261219-112428": {
+  "/src/data/pellet-boost.json?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "c30d8d0a480d0d60820ec3372d990355fe146ab7f0cd52dcd7e1cd51d2bae0c4"
   },
-  "/src/data/roads.json?v=d8eaf1dea-20261219-112428": {
+  "/src/data/ladder-capstones.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "96a232e912faef922e3cb089fd92ed2c2611d7ba1766b98b7e996da53f019a08"
+  },
+  "/src/data/migration.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "89c016e546478e70aacd92230517f3854128014cef3c263f8c841e57c082d8fc"
+  },
+  "/src/data/roads.json?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "33383204301cf8e2edc231a9e1eb4606910ec693916bb78e853821b3482685a0"
   },
-  "/src/data/migration.json?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "909fdc3f47c0bfb420b7d9bb25ccf34b1b059e21e50dd9b443cf0c13d8bc246c"
+  "/version.json?t=my6wnspi": {
+   "normalizedSha256": "db4c7d2edd3a6e3a890eb4bf6748eed4d25cae0e30ebfb39b77bcaf8b6fa862c"
   },
-  "/version.json?t=my0q2c6j": {
-   "normalizedSha256": "2520c247b5fd7668ee0470fdd856effc4c7e236e4c817b6aee734c45eb9787c6"
+  "/src/data/keepsakes.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "ad3b63c1dfffb86d6afab1a57c680330e9215c1b25016f187378a2bfbe945949"
   },
-  "/src/data/keepsakes.json?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "c20876a752cb14390635988f694e82b7fb66f60b4f5d45f927fc3edfe68b1385"
+  "/src/data/presentation.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "0ce7c123fe7b3b17ee32728dd6450170e0a0aa8390ae607b2eccb6e29491c8a3"
   },
-  "/version.json?t=my0q2dbq": {
-   "normalizedSha256": "2520c247b5fd7668ee0470fdd856effc4c7e236e4c817b6aee734c45eb9787c6"
+  "/src/audio/system/manifest.json": {
+   "normalizedSha256": "436e425f27ad5ac75b1031eac9e7351ad08f4e21e6b8139a43c83ab333c673db"
   },
-  "/src/data/presentation.json?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "852277ad61ed1b123b2b61bddfaaa2977127c9ec6edab9d206273a194646ed96"
+  "/version.json?t=my6wntny": {
+   "normalizedSha256": "db4c7d2edd3a6e3a890eb4bf6748eed4d25cae0e30ebfb39b77bcaf8b6fa862c"
   },
-  "/src/data/intuitions.json?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "2d8466775a88cee8b39ba83dca71afcb5614f6c69ab9d1d92647e8f02bece296"
+  "/src/data/intuitions.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "a32c25a925f3e89713828fc5defe067bf43de3ea4942153611fb1e4fb673a66b"
   },
-  "/src/data/climates.json?v=d8eaf1dea-20261219-112428": {
+  "/src/data/climates.json?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "ea0f76c82546f4681f6557fa9a70f943464ad918f8dbef37f0e258c50c59eebe"
   },
-  "/src/data/table-beats.json?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "4b5c0494273d3114900e544af9db49c13a3f8deca32bbe2513a81931252358c4"
+  "/src/data/table-beats.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "533891ff315032126dca54bc110cbdbc9c3dfd9e3704bfddea4835173e8e6595"
   },
-  "/src/data/table-endings.json?v=d8eaf1dea-20261219-112428": {
+  "/src/data/table-endings.json?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "8114c18207ac9a64e242ce545540d7b14dd3d154d5c5db81491e122aff1b73da"
   },
-  "/src/data/challenge-options.json?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "c9acf736651916ceb629efdd36d867521717fd33b9addbb09b6f1c5b878e7d1f"
+  "/src/data/challenge-options.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "6d90288884e045967150b55b2cdafdbcbc7aa0c39b3b813591848e7220bc3c41"
   },
-  "/src/data/stage-beats.json?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "12251b4bed88febca290405e19adc06794f26ce7a3b02ceaa9747ab5cfa01bfc"
+  "/src/data/party-orders.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "ad02311d5a157b5a5f6e8f953c35339e9c03879fdfa2797f583c1f2b9aa88a1d"
   },
-  "/src/data/early-variety.json?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "54f80e0c63dabe75430ab526ea8f3bbc7866727760976cfef373d33e47da33b0"
+  "/src/data/stage-beats.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "8bfdd037edf772f5926cf34318cfb33ab19d15edb4b19e59f3b75092ac5747e3"
   },
-  "/src/data/place-lore.json?v=d8eaf1dea-20261219-112428": {
+  "/src/data/early-variety.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "4e08fd05d17e784ab812d0249522d0c35fb49ef596ec74dae08b0f4d97b26261"
+  },
+  "/src/data/place-lore.json?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "fae6f79ff7a7f403944be8b18e13e75ce726a969ed977e401223edf40459d700"
   },
-  "/src/data/difficulty-curve.json?v=d8eaf1dea-20261219-112428": {
+  "/src/data/difficulty-curve.json?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "b749bcd1807f7c9ba2e46a7619673e9b069ade9233c94803355b562b8d86fe74"
   },
-  "/src/data/haven-work.json?v=d8eaf1dea-20261219-112428": {
-   "normalizedSha256": "11d9370975b608a237ac52427969d85941b98dbcc42497ae9ec3752cf6a17555"
+  "/src/data/haven-work.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "303a8140aed7acdb02342bfa738cafcf7db49b5b364deda249e3b6d174033048"
   },
-  "/src/data/darkPulls.json?v=d8eaf1dea-20261219-112428": {
+  "/src/data/darkPulls.json?v=92e1a9350d-20261227-214250": {
    "normalizedSha256": "c52270ffbb254874ff3f8ec11d5120570eae8ca47859c4cfcee85a204450f621"
   },
-  "/version.json?t=my0q3nmt": {
-   "normalizedSha256": "2520c247b5fd7668ee0470fdd856effc4c7e236e4c817b6aee734c45eb9787c6"
+  "/version.json?t=my6wp3z1": {
+   "normalizedSha256": "db4c7d2edd3a6e3a890eb4bf6748eed4d25cae0e30ebfb39b77bcaf8b6fa862c"
   },
-  "/version.json?t=my0q43fz": {
-   "normalizedSha256": "2520c247b5fd7668ee0470fdd856effc4c7e236e4c817b6aee734c45eb9787c6"
+  "/version.json?t=my6wp8o9": {
+   "normalizedSha256": "db4c7d2edd3a6e3a890eb4bf6748eed4d25cae0e30ebfb39b77bcaf8b6fa862c"
   }
  },
- "networkFailures": [
-  {
-   "url": "/src/audio/system/manifest.json",
-   "error": "cdpSession.send: Protocol error (Network.getResponseBody): No resource with given identifier found"
-  },
-  {
-   "url": "/src/data/presentation.json?v=d8eaf1dea-20261219-112428",
-   "error": "cdpSession.send: Protocol error (Network.getResponseBody): No resource with given identifier found"
-  }
- ],
+ "networkFailures": [],
  "pageErrors": [],
  "failure": null
 }
