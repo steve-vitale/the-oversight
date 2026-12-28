@@ -477,7 +477,7 @@
     if (inp) inp.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = root.querySelector('[data-plh="name-go"]'); if (b) b.click(); } });
     on('[data-plh-reply]', el => { if (ui.think) return; const from = saidLen(), id = el.dataset.plhReply; run(() => { const r = g.havenTalkReply(ui.vid, id); ui.page = 0; if (r && r.ended) { ui.open = 'person'; ui.think = null; } else pause(from, id, false); }); });
     on('[data-plh="reply-page"]', () => { ui.page++; rr(); });
-    on('[data-plh="talk-person"]', () => { ui.think = null; ui.open = 'person'; ui.result = null; ui.hist = false; rr(); });
+    on('[data-plh="talk-person"]', () => { ui.open = 'person'; ui.think = null; ui.result = null; ui.hist = false; rr(); });
     on('[data-plh="talk-back"]', () => { ui.open = 'talk'; ui.page = 0; rr(); });
     on('[data-plh="talk-hist"]', () => { ui.hist = !ui.hist; rr(); });
     on('[data-plh="talk-end"]', () => run(() => { ui.think = null; g.havenTalkEnd(ui.vid); ui.open = 'person'; }));
