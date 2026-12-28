@@ -8312,7 +8312,7 @@
    "area": "instruments",
    "why": "lead 2026-12-17, w7's death anatomy (evidence/2026-12-17/fights-monsters-w7): the card player stands through a windup it cannot place yet; test-bot-warnings.js must see it step",
    "file": "scripts/lib/fight-choice-bot.js",
-   "find": "  if (!st.dodged && v.moveLeft > 0 && process.env.FB_NOTELLSTEP !== '1' && foes.some(",
+   "find": "  if (!stalled && !st.dodged && v.moveLeft > 0 && process.env.FB_NOTELLSTEP !== '1' && foes.some(",
    "replace": "  if (false && foes.some(",
    "checks": [
     {
@@ -53948,6 +53948,32 @@
    "checks": [
     {
      "cmd": "scripts/test-pantry-crumbs.js"
+    }
+   ]
+  },
+  {
+   "id": "choice-bot-stall-steps-back",
+   "area": "instruments",
+   "why": "the fight-choice bot alone keeps stepping back from a blow it cannot dodge and never strikes: the stall reading no longer stops the tell-step (seed 9404 Haven fight)",
+   "file": "scripts/lib/fight-choice-bot.js",
+   "find": "if (!stalled && !st.dodged && v.moveLeft > 0",
+   "replace": "if (!st.dodged && v.moveLeft > 0",
+   "checks": [
+    {
+     "cmd": "scripts/test-choice-bot-stall.js"
+    }
+   ]
+  },
+  {
+   "id": "choice-bot-stall-never-read",
+   "area": "instruments",
+   "why": "the fight-choice bot never reads a stall (alone, three turns, nothing weakened), so it keeps throwing sand and holding still",
+   "file": "scripts/lib/fight-choice-bot.js",
+   "find": "    stalled = done <= 0;",
+   "replace": "    stalled = false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-choice-bot-stall.js"
     }
    ]
   }
