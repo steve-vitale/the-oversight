@@ -132,6 +132,7 @@ const MEASURE = {
   },
   'skills-make-or-break'(R, g) { return strip(R, g, 'skills'); },
   'abilities-make-or-break'(R, g) { return strip(R, g, 'abilities'); },
+  'synergies-make-or-break'(R, g) { return strip(R, g, 'synergies'); },
   'abilities-used'(R, g) {
     const t = g.threshold, defs = {};
     for (const r of R.none) Object.assign(defs, r.abilityDefs || {});

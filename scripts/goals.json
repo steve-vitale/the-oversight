@@ -170,6 +170,24 @@
    "ledger": "C15"
   },
   {
+   "id": "synergies-make-or-break",
+   "source": "docs/godpath/STEVE-ANSWERS.md",
+   "steve": "the abilities and skills earned and developed as well as the choices of synergistic ones should make or break the game.",
+   "measure": "The same pairing, with every ability held as before but no synergy ever active or found, for the player or the villagers (arm synergies): the choice of synergistic abilities against the same abilities without what their combination adds.",
+   "threshold": {
+    "residentDaysLossMin": 0.1,
+    "lostMoreMin": 3
+   },
+   "rule": "1 - resident-days(cut) / resident-days(none) >= residentDaysLossMin, or runs lost with them removed but not in none, minus the reverse, >= lostMoreMin, for every policy. A Haven that scatters is lost. Resident-days of each pair are read over the same sampled days (2026-12-23, Steve: \"Change scoring when justified like this.\"): a won run is cut at its win, a fallen run counts zero people after its fall; the whole-run figure is printed beside it (residentDaysLossOld).",
+   "thresholdBy": "proposed",
+   "arms": [
+    "none",
+    "synergies"
+   ],
+   "ledger": "C15",
+   "thresholdNote": "The same marks as abilities-make-or-break (2026-12-28, lane fights)."
+  },
+  {
    "id": "abilities-used",
    "source": "docs/godpath/STEVE-ANSWERS.md",
    "steve": "All build types and abilities being gained and actually used?",
@@ -191,7 +209,7 @@
    "steve": "All build types and abilities being gained and actually used?",
    "measure": "Every build path in abilities.json (hunter, forager, brawler and the rest) is held by somebody, player or villager, at a run's end, somewhere in the panel.",
    "threshold": {
-    "pathShareMin": 1.0
+    "pathShareMin": 1
    },
    "rule": "paths held at some run's end / all paths >= pathShareMin, for every policy",
    "thresholdBy": "steve",

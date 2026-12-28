@@ -11,7 +11,7 @@
 // run when the fight is lost and the card says running gets clear.
 //
 //   const B = require('./fight-choice-bot');
-//   const st = B.state({ committed, pack });   // one per fight (pack: use healing from the pack when hurt)
+//   const st = B.state({ committed });   // one per fight
 //   B.turn(P, st)                        // one press; P = {fightChoices, fightChoose}
 //   B.drive(Game, st)                    // a whole fight (sims: tbAdvance between turns)
 'use strict';
@@ -35,7 +35,7 @@ function seen(f) { return f.hp != null ? f.hp : (LOOK[f.look] != null ? LOOK[f.l
 // game's buildScore); without it the bot plays the grid player's plan alone.
 function state(o) {
   o = o || {};
-  return { build: typeof o.build === 'function' ? o.build : null, weapons: typeof o.weapons === 'function' ? o.weapons : null, pack: !!o.pack, turn: 0, round: -1, used: {}, abil: {}, log: [], dodged: false, closed: false, backed: false, flipped: false, hist: [], committed: !!o.committed, hp0: null, loaded: false, escTried: false };
+  return { build: typeof o.build === 'function' ? o.build : null, weapons: typeof o.weapons === 'function' ? o.weapons : null, turn: 0, round: -1, used: {}, abil: {}, log: [], dodged: false, closed: false, backed: false, flipped: false, hist: [], committed: !!o.committed, hp0: null, loaded: false, escTried: false };
 }
 
 // Start of a new turn of yours: remember how the fight looked.
@@ -304,16 +304,6 @@ function turn(P, st) {
     // Somebody in reach is bleeding their last, and the card says so: hold it.
     const hold = C.find(c => c.check && c.check.kind === 'hold' && c.check.ends);
     if (hold) return press(hold);
-    // Hurt, with something in the pack the card says heals (st.pack: the
-    // play-loop player; the grid player's capable policy uses nothing from
-    // the pack mid-fight, so the parity arm leaves it off): use it, the
-    // biggest heal that is not wasted first. FB_NOPACK=1 is the A/B arm.
-    if (st.pack && process.env.FB_NOPACK !== '1' && you.maxHp) {
-      const lost = you.maxHp - you.hp;
-      const heals = pre('act:use:').map(c => ({ c, n: +((/Heals up to (\d+)/.exec(c.promise || '') || [])[1] || 0) })).filter(x => x.n > 0);
-      const fit = heals.filter(x => x.n <= lost).sort((a, b) => b.n - a.n)[0] || (hpf < 0.4 ? heals.sort((a, b) => a.n - b.n)[0] : null);
-      if (fit && (hpf < 0.5 || lost >= fit.n)) { st.packUsed = (st.packUsed || 0) + 1; return press(fit.c); }
-    }
     // The monster's own counter, when the card offers one (not every turn
     // the same: a verb pressed last turn waits a turn).
     const sig = pre('act:sig:').filter(c => !c.risky && !(st.used[c.id] >= st.turn - 1))[0];
