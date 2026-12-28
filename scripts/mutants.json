@@ -50437,6 +50437,19 @@
      "cmd": "scripts/test-playloop-nomad.js"
     }
    ]
+  },
+  {
+   "id": "seen-word-wrap-sighting-dropped",
+   "area": "godpath",
+   "why": "advancePart's wrap must keep a sighting (through G.seenWordNote) for each person who saw a beast off Haven.",
+   "file": "src/js/seenWord.js",
+   "find": "G.seenWordNote(id, m.id, m.tx, m.ty, 'saw');",
+   "replace": "void id;",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
   }
  ]
 }

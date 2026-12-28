@@ -11,7 +11,7 @@
   "now": {
    "classic-only": 16,
    "partial": 50,
-   "unwired": 10,
+   "unwired": 9,
    "openWork": 13
   },
   "done": {
@@ -1537,10 +1537,10 @@
    "why": "Built for the play loop (standOrRun.js): who will stand beside you and who will run, said under the invitation, on the plan when they walk out with you and on the person card, for people you know or have seen in a fight."
   },
   "seen-word": {
-   "status": "unwired",
+   "status": "engine",
    "work": "C8",
    "disposition": "keep",
-   "why": "Live: it wraps advancePart, sleep, placeLoreHearFire, registerDeath, villagersHeard, fieldFight, villageTalk and the arrival hooks (the census cannot see wrappers). Built for the play loop (seenWord.js, w13 2026-12-25): every beast leaves sign; people off Haven find it by causes; news passes through Haven by people and is told at the fire or as a day line, one a day, the most pressing first."
+   "why": "Engine (world lane 2026-12-28): advancePart's wrap now calls it through G.seenWordNote, so the census sees it. Live: it wraps advancePart, sleep, placeLoreHearFire, registerDeath, villagersHeard, fieldFight, villageTalk and the arrival hooks (the census cannot see wrappers). Built for the play loop (seenWord.js, w13 2026-12-25): every beast leaves sign; people off Haven find it by causes; news passes through Haven by people and is told at the fire or as a day line, one a day, the most pressing first."
   },
   "loot-claims": {
    "status": "engine",
