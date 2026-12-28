@@ -53143,6 +53143,32 @@
      "cmd": "scripts/test-fight-every-monster.js"
     }
    ]
+  },
+  {
+   "id": "stranger-fight-off-card",
+   "area": "combat",
+   "why": "C2 alienPlayers: a stranger met past the standoff is fought on the place screen's card (fightInPlace takes a person, kind hostile); sent to the grid it is classic-only again",
+   "file": "src/js/fightChoices.js",
+   "find": "function inPlace() {",
+   "replace": "function inPlace() { const _R0 = read(); if (_R0 && _R0.foes.some(m => m.alienPid)) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-life-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "stranger-group-not-in-turn",
+   "area": "combat",
+   "why": "C2 alienPlayers: a group of rivals joins the fight in turn through state.alienGroup; with only the first written, the rest never come",
+   "file": "src/js/alienPlayers.js",
+   "find": "this.state.alienGroup = { pids: pids, current: 0 };",
+   "replace": "this.state.alienGroup = { pids: [first], current: 0 };",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-life-playloop.js"
+    }
+   ]
   }
  ]
 }

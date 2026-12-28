@@ -10,9 +10,9 @@
   },
   "now": {
    "classic-only": 0,
-   "partial": 13,
+   "partial": 12,
    "unwired": 0,
-   "openWork": 6
+   "openWork": 5
   },
   "done": {
    "classic-only": 0,
@@ -139,9 +139,9 @@
   {
    "id": "C2",
    "title": "The System's voice and the contests, in the play loop",
-   "status": "in-progress",
+   "status": "done",
    "steve": "Where are you at on the system/contests? We had so many good system lines that were very funny. Lots of contest work.",
-   "today": "The System's lines reach the play loop through systemFeed. Contests and shows are played wholly in the place screen, in the fight's form (playloop-contest.js): every phase of the 44 contests and 30 shows, watched or played, the summons, the arena fights of the Pit, the Gauntlet and the Siege, and an ending view. Most overnight lines are contest and show narration and wait in the dawn list. 'The System notes' lines are filtered as bookkeeping on purpose (growth is felt, not named). Still classic: the alien-player life past the standoff (playground, reveals) and the contest countdown row.",
+   "today": "Done (2026-12-28). The System's lines reach the play loop through systemFeed, counted produced against shown by a test. Contests and shows are played wholly in the place screen, in the fight's form (playloop-contest.js): every phase of the 44 contests and 30 shows, watched or played, on air with LIVE and the crowd, the summons, the arena fights, an ending view, and the countdown at first light. The alien players' life past the standoff is in the play loop: their fights on the card, groups in turn, the strip and the reveal said on the place screen. 'The System notes' lines are filtered as bookkeeping on purpose (growth is felt, not named). Nothing of C2 is classic-only.",
    "doneWhen": [
     "Every System line the engine produces reaches a play-loop surface or is filtered for a recorded reason",
     "Contests are played in the place-screen form, with their authored phases and commentary",
@@ -167,14 +167,17 @@
     "alienPlayers at first light (2026-12-27): the playground's broadcast lines reach the play loop's dawn and night lists, none unseen; a reveal (\"You understand now: that wasn't human ...\") weighed 0 in missWeight and was dropped from \"Said overnight\": apRevealAlien now flags its entry (missFloor 4, mutant alien-reveal-unflagged killed). First light's strip opens a lone line too long to show (Read), never a disabled cut line (mutant dawn-strip-cut-disabled killed). Browser checks at 390x736 and 390x844 by touch.",
     "challenge (2026-12-27): the build-read conversation replies (convoBuildChoices: worn Truth Lenses' \"Say that again.\" and the rest of kind 'convo') are offered in the play loop's talk at the fire once it turns to a new subject, and taken there through havenTalkReply (a doubt about the lie is noted; once a day per person). Mutants talk-subject-no-build-replies and build-reply-not-taken killed. challenge is native.",
     "One pair of quotes on a marked System line (2026-12-28): the alien feed's lines (◈ \"...\") read SYSTEM: \"◈ \"...\"\" in the play loop's lists; sysSay now keeps the mark and drops its own opening quote (test-alien-reveal-dawn.js with controls for plain and opening-only lines; mutant sys-mark-quote-doubled killed; browser 390x736/844).",
-    "A build reply says only its words (2026-12-28): the menu keeps what opens it (\"(needs Truth Lenses)\", as the original label did), but the transcript echoed it as if said; the original convoBuildTurn stripped it. conversation.js's build branch now records the words said (doneSaid), so the selected-words rule keeps them (test-playloop-build-replies.js; mutant build-reply-label-echoed killed; browser 390x736/844)."
+    "A build reply says only its words (2026-12-28): the menu keeps what opens it (\"(needs Truth Lenses)\", as the original label did), but the transcript echoed it as if said; the original convoBuildTurn stripped it. conversation.js's build branch now records the words said (doneSaid), so the selected-words rule keeps them (test-playloop-build-replies.js; mutant build-reply-label-echoed killed; browser 390x736/844).",
+    "The alien players past the standoff (2026-12-28): the ledger's last classic piece, their fight, waited on C11; C11's card takes a person (kind hostile), so a stranger met in the standoff is fought on the card, a group of rivals in turn (apStartGroupEncounter, state.alienGroup), and the fight's end (defeat beat, armour stripped, the reveal, the crowd) is the line under the place after the last press, the rest behind its more. scripts/test-stranger-life-playloop.js (quick; seeds 7, 42, 99, 3; --control sends strangers to the grid and fails 9 checks); mutants stranger-fight-off-card, stranger-group-not-in-turn killed; scripts/stranger-life-browser.js by trusted touch at 390x844 and 390x736 (standoff, card, the place after). Done-when checked: every System line reaches a surface or is filtered for a reason (test-system-feed.js), contests are played in the place-screen form with their phases and commentary (test-contest-place.js), and the produced/shown count is a test (test-system-feed.js)."
    ],
    "proof": [
     "scripts/test-system-feed.js",
     "scripts/godpath/test-contest-place.js",
     "scripts/contest-place-browser.js",
     "scripts/godpath/test-alien-reveal-dawn.js",
-    "scripts/godpath/test-playloop-build-replies.js"
+    "scripts/godpath/test-playloop-build-replies.js",
+    "scripts/test-stranger-life-playloop.js",
+    "scripts/stranger-life-browser.js"
    ]
   },
   {
@@ -577,10 +580,10 @@
    "why": "Every action the classic ability bar offers has a place in the play loop (re-read 2026-12-28, lane fights): explore, field and camp entries on the place and Haven screens (journeys placeSkillActions/placeSkillDo, 2026-12-15); social ones in the play loop's talk, aimed at whom you are talking with as the classic bar aimed them (abilityActions socialAbilityChoices/socialAbilityDo through useAbility; havenLife havenTalkState lists them before leaving, and what it did is said in the talk); combat ones, targeted (Link, Mend, Blink, the foe-aimed) and not, on the place screen's fight card (fightChoices from combatBarAbilityActions and abilityTargetChoices). The classic bar's targeted path (target 'villager') has no ability using it. The god path's Name the Price (choiceAvailable, the market) belongs to godverbs.js, lane long. scripts/test-fights-lane-reach.js (every bar action out of a fight on the place screen or in the talk, every combat one on the card), scripts/test-talk-social-abilities.js, scripts/talk-abilities-browser.js."
   },
   "alienPlayers": {
-   "status": "partial",
+   "status": "native",
    "work": "C2",
    "disposition": "convert",
-   "why": "Its rules run every day whatever the screen. A stranger is met in the play loop's standoff (seen coming at the edge of the place; leave, hide, talk or strike first: strangerSight/strangerHere, review 2026-12-17). The playground (strangers who kill, raid, burn and duel off-screen) speaks on the broadcast and reaches first light and the night through systemFeed, none unseen; a reveal is flagged (missFloor) so first light's \"Said overnight\" offers it whole, and the codex catches up through the menu's Codex (test-alien-reveal-dawn.js, 2026-12-27). Their fight still plays on the classic screens: that waits on C11."
+   "why": "Its rules run every day whatever the screen, and every part the player meets is in the play loop. A stranger is seen coming at the edge of a place and met in the standoff (leave, hide, talk or strike first: strangerSight/strangerHere, review 2026-12-17). Their fight is played on the place screen's card (a person is kind hostile, which fightInPlace takes; their gear and beam on the card: test-stranger-gear.js, test-stranger-standoff.js), a group of rivals in turn through the same card, and what the end says (the defeat beat, the armour stripped off the body, the reveal it brings, the crowd) is the line under the place, the rest one tap away and a cut reveal whole at first light (missFloor). The playground speaks on the broadcast to first light and the night through systemFeed, none unseen, and the Codex catches up through the menu (2026-12-28: test-stranger-life-playloop.js, quick, --control; mutants stranger-fight-off-card, stranger-group-not-in-turn; scripts/stranger-life-browser.js by touch at 390x844/736)."
   },
   "audio-registry": {
    "status": "infrastructure",
