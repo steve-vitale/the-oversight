@@ -436,17 +436,22 @@
   {
    "id": "goal-garden-barren",
    "area": "goals",
-   "why": "a bed gives nothing at harvest, magic or not: the gardens-worth-it goal must notice",
+   "why": "a bed gives nothing at harvest, magic or not, in the real-rates beds (cultivation version 2) as in older ones: the gardens-worth-it goal must notice",
    "edits": [
     {
      "file": "src/js/gardenCultivation.js",
      "find": "return Math.max(0, Math.round(base * (1 + .25 * (level - 1)) * this.gardenWeedFactor(plot) * (plot.magicYield || 1)));",
      "replace": "return 0;"
+    },
+    {
+     "file": "src/js/gardenCultivation.js",
+     "find": "return Math.max(0, all - (plot.pickedUnits || 0));",
+     "replace": "return 0;"
     }
    ],
    "checks": [
     {
-     "cmd": "scripts/goals-eval.js --goal gardens-worth-it --n 8 --par 8 --strict"
+     "cmd": "scripts/goals-eval.js --goal gardens-worth-it --n 16 --par 8 --strict"
     }
    ]
   },
