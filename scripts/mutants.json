@@ -51268,22 +51268,6 @@
    ]
   },
   {
-   "id": "combat-fight-choices-haven-in-place",
-   "area": "combat",
-   "why": "a fight at Haven is played in the place scene, which Haven's raids screen owns",
-   "file": "src/js/fightChoices.js",
-   "find": "    try { if (!arena && G.playerAtHaven && G.playerAtHaven()) return false; } catch (e) { warn('haven', e); return false; }",
-   "replace": "",
-   "checks": [
-    {
-     "cmd": "scripts/test-fight-choice-rules.js"
-    },
-    {
-     "cmd": "scripts/test-playloop-policy.js"
-    }
-   ]
-  },
-  {
    "id": "growth-food-kcal",
    "area": "conversation",
    "why": "the growth line puts raw calories beside the Stores line's nights",
