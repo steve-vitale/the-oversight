@@ -50320,6 +50320,84 @@
      "cmd": "scripts/godpath/test-weregild-paid.js"
     }
    ]
+  },
+  {
+   "id": "noticed-skip-ignored",
+   "area": "journeys",
+   "why": "The place screen's perception line says again what the screen already shows (the threat, the animal, whoever walks with you)",
+   "file": "src/js/perceive.js",
+   "find": "if (text && !skip.has(kind)) hints.push",
+   "replace": "if (text) hints.push",
+   "checks": [
+    {
+     "cmd": "scripts/test-place-noticed.js"
+    }
+   ]
+  },
+  {
+   "id": "noticed-withyou-said",
+   "area": "journeys",
+   "why": "Someone walking with you is said again as nearby",
+   "file": "src/js/perceive.js",
+   "find": "if (skip.has('withYou') && ",
+   "replace": "if (false && ",
+   "checks": [
+    {
+     "cmd": "scripts/test-place-noticed.js"
+    }
+   ]
+  },
+  {
+   "id": "noticed-not-asked",
+   "area": "journeys",
+   "why": "The play loop's place screen never draws what you notice there",
+   "file": "src/js/playloop.js",
+   "find": "noticed = (sense || bodyLine || !g.perceptionHints) ? [] : g.perceptionHints({ skip: said });",
+   "replace": "noticed = [];",
+   "checks": [
+    {
+     "cmd": "scripts/test-place-noticed.js"
+    }
+   ]
+  },
+  {
+   "id": "wake-card-unshown",
+   "area": "journeys",
+   "why": "After a death the play loop never shows who you are now",
+   "file": "src/js/playloop.js",
+   "find": "g.state.fallenSeen === lf.n) return wakeCard();",
+   "replace": "g.state.fallenSeen === lf.n) return '';",
+   "checks": [
+    {
+     "cmd": "scripts/test-wake-card-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "wake-card-never-seen",
+   "area": "journeys",
+   "why": "I am <name> now leaves the wake card standing",
+   "file": "src/js/playloop.js",
+   "find": "try { if (g.dismissWakeCard()) g.save(); }",
+   "replace": "try { g.save(); }",
+   "checks": [
+    {
+     "cmd": "scripts/test-wake-card-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "wake-card-stale-shown",
+   "area": "journeys",
+   "why": "A card from a death days ago shows as if it had just happened",
+   "file": "src/js/playloop.js",
+   "find": "if (!wc || !g.wakeCardHTML || (wc.day || 0) < (((g.state.scholar || {}).day || 0) - 1)) return '';",
+   "replace": "if (!wc || !g.wakeCardHTML) return '';",
+   "checks": [
+    {
+     "cmd": "scripts/test-wake-card-playloop.js"
+    }
+   ]
   }
  ]
 }

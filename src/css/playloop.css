@@ -125,6 +125,10 @@ body.playloop #screen { padding: 0; margin: 0; }
 .pl-fallen h2 { margin: 0; font-size: calc(24px * var(--plkh, 1)); line-height: calc(30px * var(--plkh, 1)); font-weight: 700; color: var(--pl-text); }
 .pl-fallen .pl-body p { margin: 0 0 8px; font-size: calc(15px * var(--plk, 1)); line-height: calc(21px * var(--plk, 1)); color: var(--pl-body); }
 .pl-fallen .pl-choice { background: var(--pl-s3); }
+/* Who you are now (villager-roster.js wakeCardHTML, after a death): the classic card's own markup, whole on one phone screen. */
+.pl-wake .pl-body { max-height: 58dvh; gap: 0; }
+.pl-wake .pl-body p { margin: 0 0 4px; font-size: calc(13px * var(--plk, 1)); line-height: calc(18px * var(--plk, 1)); }
+.pl-wake .pl-body h3 { font-size: calc(20px * var(--plkh, 1)); line-height: calc(26px * var(--plkh, 1)); color: var(--pl-text); }
 
 /* night */
 .pl-sec { display: flex; flex-direction: column; gap: 10px; }

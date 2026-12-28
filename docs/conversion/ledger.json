@@ -9,7 +9,7 @@
    "openWork": 13
   },
   "now": {
-   "classic-only": 19,
+   "classic-only": 18,
    "partial": 52,
    "unwired": 11,
    "openWork": 13
@@ -162,7 +162,7 @@
    "title": "A place teaches what the original game teaches",
    "status": "in-progress",
    "steve": "A place should teach other stuff, again see the original built game.",
-   "today": "Places now teach from the codex (placeTaught). Still classic-only: the journal's deeper reading, perception hints (peripheral notices), ground reading as a line, water. Water has no per-place knowledge store in the engine: what is learned about water arrives as sickness and its lines. Examine reaches the place scene as Look closely (field depth 2026-12-16).",
+   "today": "Places now teach from the codex (placeTaught). Still classic-only: the journal's deeper reading, the journal's deeper reading. Perception hints, ground reading and water as a line are on the place screen (2026-12-28). Water has no per-place knowledge store in the engine: what is learned about water arrives as sickness and its lines. Examine reaches the place scene as Look closely (field depth 2026-12-16).",
    "doneWhen": [
     "The place screen and the night show what was learned at a place from the existing knowledge systems, never a new parallel one",
     "If you don't know, it doesn't show"
@@ -178,11 +178,14 @@
     "The place screen shows what the place has taught as a quiet line under the message (the classic perception line's manner); the night's The map learned leads each place with what it taught today. Browser proof by touch at 390x736 and 390x844 (prepared: two lessons granted at the place by script)",
     "scripts/test-place-teaches.js proves crediting, the K0 rule, knowledge-gated words, Haven exclusion and that the bot's real days earn lessons (seeds 7, 42, 99)",
     "Sweep (evidence/2026-12-15/place-teaches, playloop, 8 seeds x 30 days): 18.1 lessons a run across 9.5 places (0.48 a day): monsters seen 8.7, plants 3.6, counters 2.2, strikes 3.0, people 1.5, animals 1.2, a recipe and a technique. Haven gains 62 a run (fire, counter, teaching). Before this nothing was credited or shown",
-    "Field depth (2026-12-16): the place scene's field choices say only what the bearer knows. An unknown animal is read by its descriptor; a forage patch names a plant only once it is known (a bush once its patch was recognized), else \"N unfamiliar\"; a known poison is said and the choice marked; the wind is named only to a bearer with hunting practice, the Tracker gift, ambush or stalk, or a hunter's past. Look closely (examineCell) reaches the place scene. scripts/test-hunt-fish-forage.js; mutants prey-wind-told-unknowing and food-forage-names-unknown (mustKill) killed"
+    "Field depth (2026-12-16): the place scene's field choices say only what the bearer knows. An unknown animal is read by its descriptor; a forage patch names a plant only once it is known (a bush once its patch was recognized), else \"N unfamiliar\"; a known poison is said and the choice marked; the wind is named only to a bearer with hunting practice, the Tracker gift, ambush or stalk, or a hunter's past. Look closely (examineCell) reaches the place scene. scripts/test-hunt-fish-forage.js; mutants prey-wind-told-unknowing and food-forage-names-unknown (mustKill) killed",
+    "What you notice (knowing lane 2026-12-28): perceive.js perceptionHints, the classic line under the grid, shares the place screen's quiet line with the lessons (two notes at most, one each when both): a tree and what your tools make of it, the water's look (murky, stagnant), something of yours buried there, ground worth a closer look, someone out there. What the screen says itself is skipped by kind (opts.skip: the threat, the hunt row's animal, the forage rows' patches, whoever walks with you); no opts is the classic line unchanged. scripts/test-place-noticed.js (24 checks; the real screen drawn by scripts/lib/playloop-html.js; the bot's real days on seeds 7 and 42 notice things the screen says nowhere else); mutants noticed-skip-ignored, noticed-withyou-said, noticed-not-asked killed; scripts/knowing-browser.js scene noticed by touch at 390x736 and 390x844 (prepared: a tree beside the bearer)"
    ],
    "proof": [
     "scripts/test-place-teaches.js",
-    "scripts/test-hunt-fish-forage.js"
+    "scripts/test-hunt-fish-forage.js",
+    "scripts/test-place-noticed.js",
+    "scripts/knowing-browser.js"
    ]
   },
   {
@@ -363,14 +366,16 @@
    "sim": "Existing social metrics per policy.",
    "done": [
     "Evening asks, Haven's people, conversations, use-names, graves, feasts, shelter, links, neighbours, standing and the relay played in the play loop (test-haven-talk.js, test-haven-talk-asks.js, phone proof)",
-    "The human dead on the map (w9 2026-12-24): a person's body, found or told, offers the classic cell's five actions on the place screen and at Haven's evening fire (Look closely, Search the body through the pack sheet, Say a few words, Bury them with the marker at the fire, Butcher the body), with the classic functions, conditions and time said before the press; the ground's risk names the same death (journeys bodiesHere/bodyItems/bodyDo; test-bodies-playloop.js, screen-truth r-bodies)"
+    "The human dead on the map (w9 2026-12-24): a person's body, found or told, offers the classic cell's five actions on the place screen and at Haven's evening fire (Look closely, Search the body through the pack sheet, Say a few words, Bury them with the marker at the fire, Butcher the body), with the classic functions, conditions and time said before the press; the ground's risk names the same death (journeys bodiesHere/bodyItems/bodyDo; test-bodies-playloop.js, screen-truth r-bodies)",
+    "Who you are now (knowing lane 2026-12-28): after the play loop's fallen card is carried on, the classic wake card (villager-roster.js wakeCardHTML: the new body, its abilities, what it wears and speaks, what went with the old body) with its button, \"I am <name> now\" (dismissWakeCard). Before, a play-loop player never saw it and the card stayed unseen all run. A card from an older death is not shown. scripts/test-wake-card-playloop.js (real playerDeath, the real screen); mutants wake-card-unshown, wake-card-never-seen, wake-card-stale-shown killed; scripts/knowing-browser.js scene wake by touch at 390x736 and 390x844, the whole card read without scrolling"
    ],
    "proof": [
     "scripts/test-haven-talk.js",
     "scripts/test-haven-talk-asks.js",
     "evidence/2026-12-16/playloop-haven-phone/README.md",
     "evidence/2026-12-16/haven-life-coverage/README.md",
-    "scripts/test-bodies-playloop.js"
+    "scripts/test-bodies-playloop.js",
+    "scripts/test-wake-card-playloop.js"
    ]
   },
   {
@@ -1000,10 +1005,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "perceive": {
-   "status": "classic-only",
+   "status": "native",
    "work": "C3",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Every note the classic line under the grid gave is on the play loop's place screen (knowing lane 2026-12-28): perceptionHints shares the lesson's quiet line, less what the screen already says itself (the threat, the hunt row's animal, the forage rows' patches, whoever walks with you: opts.skip). Tree and tools, the water's look, your buried goods, ground worth a closer look, someone out there."
   },
   "person-trust": {
    "status": "engine",
@@ -1440,7 +1445,7 @@
    "status": "partial",
    "work": "C12",
    "disposition": "convert",
-   "why": "The play loop's menu asks officeRoster whether a roster exists before it offers People (2026-12-16, so day 1 opens no empty roster); the roster itself and its decisions are still the classic sheet. Port its decisions into the play loop; its content and rules stay."
+   "why": "Who you are now after a death (the wake card: pendingWakeCard, wakeCardHTML, dismissWakeCard) follows the play loop's fallen card with the classic card's own markup and button (knowing lane 2026-12-28). The play loop's menu asks officeRoster whether a roster exists before it offers People (2026-12-16); the roster list itself (officeRosterHTML) still opens in the classic view."
   },
   "voice-piper": {
    "status": "infrastructure",

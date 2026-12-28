@@ -858,6 +858,18 @@
     const b0 = bodies[0];
     const bodyLine = b0 ? `${b0.ash ? (b0.who ? cap(String(b0.who).split(' ')[0]) + "'s ashes lie" : 'Ashes lie') : (b0.who ? cap(b0.who) + ' lies' : b0.looks ? cap(b0.looks) + ', lies' : 'Someone you don\'t recognize lies')} here, ${b0.when}.${bodies.length > 1 ? ` ${bodies.length - 1} more dead with them.` : ''}` : '';
     if (bodyLine) taught = [];
+    // What you notice here (C3: perceive.js perceptionHints, the classic
+    // line under the grid: a tree and what your tools make of it, the
+    // water's look, something of yours buried, ground worth a closer look,
+    // someone out here), less what this screen says itself: the threat, the
+    // animal its hunt row names, the patches its forage rows name, whoever
+    // walks with you. It shares the lesson's line: two notes at most.
+    let noticed = [];
+    try {
+      const said = ['withYou'].concat(enc ? ['danger'] : [], fh.length ? ['animal'] : [], fo.some(r => /data-pl-fc="patch:/.test(r)) ? ['forage'] : []);
+      noticed = (sense || bodyLine || !g.perceptionHints) ? [] : g.perceptionHints({ skip: said });
+    } catch (e) { console.warn('[playloop] noticed', e); }
+    const quiet = noticed.slice(0, taught.length ? 1 : 2).concat(taught.map(l => l.text)).slice(0, 2);
     // lately holds back older lines unless one is held open; those it
     // holds back, or that a message or the waking line stands in front of,
     // are never shown, so they stay unread (missed).
@@ -873,7 +885,7 @@
         <div class="pl-title"><h1>${esc(name)}</h1><span>${esc(known)}${gives ? ' · ' + esc(gives) : ''}${riskTxt ? ' · ' + riskTxt : ''}${S.PlayLoopHeld ? S.PlayLoopHeld.title(g, x, y) : ''}</span>${placeWhy}</div>
         ${line ? `<p class="pl-line" data-pl="line">${esc(line)}</p>` : ''}
         ${sense && !pending ? `<p class="pl-sense">${esc(sense)}</p>` : ''}
-        ${taught.length && !pending ? `<p class="pl-taught">${esc(taught.map(l => l.text).join(' · '))}</p>` : ''}
+        ${quiet.length && !pending ? `<p class="pl-taught">${esc(quiet.join(' · '))}</p>` : ''}
         ${bodyLine && !pending ? `<p class="pl-taught pl-dead">${esc(bodyLine)}</p>` : ''}
         ${news}
         ${pending || `<div class="pl-choices${ui.more ? ' scroll' : ''}">${(ui.more ? opened : main).join('')}
@@ -929,7 +941,7 @@
     try {
       const lf = g.state.lastFall;
       const lin = g.lineage ? g.lineage() : [];
-      if (!lf || lf.n !== lin.length || g.state.fallenSeen === lf.n) return '';
+      if (!lf || lf.n !== lin.length || g.state.fallenSeen === lf.n) return wakeCard();
       const who = lin[lin.length - 1] || {};
       const place = g.journeyPlaceName(lf.x, lf.y);
       const log = (g.log || []).map(e => String((e && e.text) || e));
@@ -953,6 +965,23 @@
         <div class="pl-body">${[how, dead, pick, wake, next].concat(unfinished).filter(Boolean).map(t => `<p>${esc(t)}</p>`).join('')}</div>
         <div class="pl-choices"><button type="button" class="pl-choice" data-pl="fallen"><span>Carry on</span></button></div></div>`;
     } catch (e) { console.warn('[playloop] fallen', e); return ''; }
+  }
+
+  // Who you are now (villager-roster.js: the classic wake card, its own
+  // markup and words): after the death is carried on, the new body's
+  // abilities, what it wears and speaks, and what went with the old one,
+  // until the player says "I am <name> now" (dismissWakeCard, as the classic
+  // card's button). A card from an older death stays unseen and unshown.
+  function wakeCard() {
+    const g = G();
+    try {
+      const wc = g.pendingWakeCard ? g.pendingWakeCard() : null;
+      if (!wc || !g.wakeCardHTML || (wc.day || 0) < (((g.state.scholar || {}).day || 0) - 1)) return '';
+      const first = String(wc.name || '').split(' ')[0] || 'someone else';
+      return `<div class="pl-card pl-fallen pl-wake"><div class="pl-eyebrow">Who you are now</div>
+        <div class="pl-body">${g.wakeCardHTML(wc)}</div>
+        <div class="pl-choices"><button type="button" class="pl-choice" data-pl="wake"><span>I am ${esc(first)} now</span></button></div></div>`;
+    } catch (e) { console.warn('[playloop] wake card', e); return ''; }
   }
 
   // ---------- the counter ----------
@@ -1742,6 +1771,7 @@
       if (over > 0) el.style.maxHeight = Math.max(46, Math.floor(el.getBoundingClientRect().height - over)) + 'px';
     });
     // Carry on: the death has been said; its unfinished line goes with it.
+    on('[data-pl="wake"]', () => { try { if (g.dismissWakeCard()) g.save(); } catch (e) { console.warn('[playloop] wake', e); } rerender(); });
     on('[data-pl="fallen"]', () => { const lf = g.state.lastFall; g.state.fallenSeen = lf ? lf.n : null; ui.msg = null; g.spentWord = null; markLog(); ui.mark.quiet = true; rerender(); });
     on('[data-pl="clear"]', () => { const b = ui.block; ui.block = null; act(() => g.clearBlockage(b.x ?? b.tx, b.y ?? b.ty)); });
     on('[data-pl="face"]', () => { ui.msg = null; try { g.startCombat(); } catch (e) { console.warn('[playloop] face', e); } settled(); rerender(); });
