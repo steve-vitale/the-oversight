@@ -156,12 +156,14 @@
     "The presentation ladder in the play loop (2026-12-28): the painted land climbs from the same colours at stage 0 to richer by stage 4 (presentationTint, presentation.json sceneTint.satLift, a visual v1 for Steve's eyes), earned on Codex depth and days, never days alone; the alien script glitch shows through the play loop's System lines once the System has arrived. scripts/godpath/test-playloop-ladder.js (quick); mutants killed; trusted-touch browser checks at 390x844 and 390x736.",
     "The contest countdown at first light (2026-12-28): while a grab is pending, first light leads with the contest, when, and everyone it takes by name (you for the bearer), from the engine's pendingContest, as the classic status card's row did (Steve 2026-10-06: \"the countdown is the dread\"). test-contest-countdown.js (quick; mutants dawn-forgets-the-grab, countdown-names-one); trusted-touch browser check at 390x736 and 390x844.",
     "The stage's headliners at first light (2026-12-28): stageBeats.js stageHeadlinerLine says who is out, which way from Haven and how long, once for both screens (the classic Haven panel's inline copy now reads it; a den says it claimed ground instead of \"0 days left\"); first light carries it in the play loop. test-dawn-headliners.js (quick; mutants dawn-forgets-the-headliners, headliner-den-counts-down); trusted-touch browser check at 390x736 and 390x844.",
-    "Lead review fixes (2026-12-28): first light's one-line strip reads the headliner's short form (stageHeadlinerLine(true): the name and how long first, then which way; the whole line stays in the opened list; mutant dawn-strip-long-headliner killed); the alien glitch keeps the classic rate and moment (presentation.json: chance 0.3, 40 s apart, 450 ms, then removed) and is drawn only over a System line the player can actually see, never over a line scrolled out of its box onto the choices (app.js maybeAlienGlitch). Browser checks at 390x736 and 390x844: at rest nothing covers the strip."
+    "Lead review fixes (2026-12-28): first light's one-line strip reads the headliner's short form (stageHeadlinerLine(true): the name and how long first, then which way; the whole line stays in the opened list; mutant dawn-strip-long-headliner killed); the alien glitch keeps the classic rate and moment (presentation.json: chance 0.3, 40 s apart, 450 ms, then removed) and is drawn only over a System line the player can actually see, never over a line scrolled out of its box onto the choices (app.js maybeAlienGlitch). Browser checks at 390x736 and 390x844: at rest nothing covers the strip.",
+    "alienPlayers at first light (2026-12-27): the playground's broadcast lines reach the play loop's dawn and night lists, none unseen; a reveal (\"You understand now: that wasn't human ...\") weighed 0 in missWeight and was dropped from \"Said overnight\": apRevealAlien now flags its entry (missFloor 4, mutant alien-reveal-unflagged killed). First light's strip opens a lone line too long to show (Read), never a disabled cut line (mutant dawn-strip-cut-disabled killed). Browser checks at 390x736 and 390x844 by touch."
    ],
    "proof": [
     "scripts/test-system-feed.js",
     "scripts/godpath/test-contest-place.js",
-    "scripts/contest-place-browser.js"
+    "scripts/contest-place-browser.js",
+    "scripts/godpath/test-alien-reveal-dawn.js"
    ]
   },
   {
@@ -491,7 +493,7 @@
    "status": "partial",
    "work": "C2",
    "disposition": "convert",
-   "why": "Its rules run every day whatever the screen. A stranger is now met in the play loop's standoff (seen coming at the edge of the place; leave, hide, talk or strike first: strangerSight/strangerHere, review 2026-12-17); their fight and the rest of the alien-player life (playground, reveals) still play on the classic screens."
+   "why": "Its rules run every day whatever the screen. A stranger is met in the play loop's standoff (seen coming at the edge of the place; leave, hide, talk or strike first: strangerSight/strangerHere, review 2026-12-17). The playground (strangers who kill, raid, burn and duel off-screen) speaks on the broadcast and reaches first light and the night through systemFeed, none unseen; a reveal is flagged (missFloor) so first light's \"Said overnight\" offers it whole, and the codex catches up through the menu's Codex (test-alien-reveal-dawn.js, 2026-12-27). Their fight still plays on the classic screens: that waits on C11."
   },
   "audio-registry": {
    "status": "infrastructure",

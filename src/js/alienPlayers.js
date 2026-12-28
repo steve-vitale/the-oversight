@@ -361,6 +361,13 @@
       var p = this.apPersona(pid);
       if (p && this.state.systemArrived) {
         this.say('◈ You understand now: that wasn\'t human. That was ' + p.name + ' — ' + p.title + ' — wearing a person like a suit. (' + how + ')');
+        // FIRST LIGHT (C2, 2026-12-27): learning who a stranger is must show in
+        // the play loop's "Said overnight" (systemFeed missWeight reads the
+        // entry's missFloor); unflagged it ranked as routine and was dropped.
+        try {
+          var _re = this.log && this.log[this.log.length - 1];
+          if (_re && typeof _re === 'object' && /^◈ You understand now/.test(String(_re.text || ''))) { _re.missFloor = 4; _re.missWhy = 'reveal'; }
+        } catch (eRf) { console.warn('[alien] reveal flag', eRf); }
       }
       // CODEX (Steve 2026-10-08): the book catches up to the truth.
       try { this.apCodexEntry(pid); } catch (e) {}

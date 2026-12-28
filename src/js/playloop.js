@@ -480,6 +480,7 @@
   // First light's strip and list: who left or died, the night word, the
   // broadcast, then lines said overnight no screen showed; one strip, one
   // list, nothing twice.
+  const STRIP_CHARS = 38; // what one strip line holds at 390 px before it is cut
   function dawnCount(word, morning) {
     return (morning.gone || []).length + word.length + morning.top.length + morning.rest.length + (morning.miss || []).length;
   }
@@ -488,8 +489,11 @@
     const first = gone.length ? gone[0] : word.length ? (word[0].short || word[0].text) : cast.length ? castBody(cast[0]) : miss[0];
     if (!first) return '';
     const more = dawnCount(word, morning) - 1;
-    const tag = open ? (word.length ? 'Map' : 'Fewer') : more ? `+${more} more` : word.length ? 'Read' : '';
-    return `<button type="button" class="pl-cast-strip${word.length ? ' pl-night-strip' : ''}" data-pl="dawn-cast"${more || word.length ? '' : ' disabled'}><span class="pl-cast-line">${esc(first)}</span>${tag ? `<small>${tag}</small>` : ''}</button>`;
+    // A lone line longer than the strip shows is cut ("..."): it opens to be
+    // read whole, never a disabled strip (a reveal learned overnight, C2).
+    const cut = String(first).length > STRIP_CHARS;
+    const tag = open ? (word.length ? 'Map' : 'Fewer') : more ? `+${more} more` : word.length || cut ? 'Read' : '';
+    return `<button type="button" class="pl-cast-strip${word.length ? ' pl-night-strip' : ''}" data-pl="dawn-cast"${more || word.length || cut ? '' : ' disabled'}><span class="pl-cast-line">${esc(first)}</span>${tag ? `<small>${tag}</small>` : ''}</button>`;
   }
   function nightList(word, morning) {
     const gone = morning.gone || [], cast = morning.top.concat(morning.rest), miss = morning.miss || [];

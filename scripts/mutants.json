@@ -51152,6 +51152,32 @@
      "cmd": "scripts/godpath/test-playloop-broadcast-cards.js"
     }
    ]
+  },
+  {
+   "id": "alien-reveal-unflagged",
+   "area": "godpath",
+   "why": "apRevealAlien flags its line so the play loop's first light offers it in \"Said overnight\" (systemFeed missWeight). test-alien-reveal-dawn.js must see the reveal dropped.",
+   "file": "src/js/alienPlayers.js",
+   "find": "_re.missFloor = 4; _re.missWhy = 'reveal';",
+   "replace": "_re.missWhy = 'reveal';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-alien-reveal-dawn.js"
+    }
+   ]
+  },
+  {
+   "id": "dawn-strip-cut-disabled",
+   "area": "godpath",
+   "why": "A lone first-light line longer than the strip holds is cut, so the strip opens it (Read); disabled, the line was unreadable. test-alien-reveal-dawn.js must see the strip disabled.",
+   "file": "src/js/playloop.js",
+   "find": "data-pl=\"dawn-cast\"${more || word.length || cut ? '' : ' disabled'}",
+   "replace": "data-pl=\"dawn-cast\"${more || word.length ? '' : ' disabled'}",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-alien-reveal-dawn.js"
+    }
+   ]
   }
  ]
 }
