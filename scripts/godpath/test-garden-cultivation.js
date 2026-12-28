@@ -117,5 +117,15 @@ const K=require('./lib'),T=K.reporter('Garden cultivation');
  fresh();v.water={clean:100,dirty:0};G.stockPantry(150000,'Foraged food',{foodKind:'plant'});G.enterBuilding();const {workGarden}=require('../policies/competent');const gardenContext={notes:[]};workGarden(G,gardenContext);
  T.ok('the real controller prepares allowed ground and returns to the hall',G.gardenPlots().length===Math.min(4,G.gardenCapacity())&&s.insideHaven===true&&!!v.gardenKeeper);
  const standing=v.gardenKeeper;T.ok('the controller reserves its caretaker rather than promising an absent person',G.gardenKeeperReady(standing)&&G.getPerson(standing)&&!G.getPerson(standing).dead);
+ // Reserved, not only ready today: the caretaker the controller appointed
+ // picks a voluntary forage, and the standing order keeps them at the fire
+ // (villager-objectives objMaybeDepart). Danger held at go so only the
+ // order is under test; the control is a resident not keeping the beds.
+ {const H=G.gardenHome(),vv=G.state.village,other=vv.roster.find(id=>id!==G.villagerId&&id!==standing&&G.getPerson(id)&&!G.getPerson(id).dead);
+  const ready=id=>{vv.nodePos[id]={nx:H.x,ny:H.y};if(vv.away)delete vv.away[id];Object.assign(G.objOf(id),{kind:'FORAGE',purpose:'forage',state:'ready',indoor:false,tx:H.x,ty:Math.max(0,H.y-1),companion:null,targetVid:null,solo:true});};
+  const danger0=G.objDanger;G.objDanger=function(){return{verdict:'go'};};
+  try{ready(standing);ready(other);G.objMaybeDepart(standing,G.npcNode(standing),true,H.x,H.y);G.objMaybeDepart(other,G.npcNode(other),true,H.x,H.y);}finally{G.objDanger=danger0;}
+  T.ok('the caretaker it reserved stays at the fire when they pick a forage',!(vv.away||{})[standing]&&G.gardenKeeperReady(standing),JSON.stringify({away:(vv.away||{})[standing]||null,kind:G.objOf(standing).kind}));
+  T.ok('control: a resident not keeping the beds walks out on the same forage',!!other&&!!(vv.away||{})[other],JSON.stringify({other,obj:other&&G.objOf(other)}));}
  T.done();
 })().catch(e=>{console.error(e.stack);process.exitCode=1;});

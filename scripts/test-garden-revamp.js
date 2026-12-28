@@ -79,6 +79,10 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   v.npcAbilities[strong] = [{ id: 'green_whisper', level: 2 }];
   v.npcAbilities[keeper] = [];
   v.gardenKeeper = keeper;
+  // The player named this caretaker, so no green hand asks for the beds
+  // (gardenKeeperOffer): a cast in the day must come from the magic turn,
+  // not from a holder who took the beds over and worked them.
+  v.gardenKeeperNamed = true;
   bed = fresh();
   const casters = G.gardenMagicCasters().map(c => c.vid);
   ok('both green hands at Haven can cast, strongest first, the caretaker is not one', casters[0] === strong && casters.includes(weak) && !casters.includes(keeper), JSON.stringify(casters));
@@ -87,6 +91,7 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   const st0 = G.state.village.assignments; G.state.village.assignments = {};
   await quietLog(() => G.resolveAssignments());
   G.state.village.assignments = st0;
+  ok('the named caretaker still keeps the beds: the cast was the magic turn, not a garden day', v.gardenKeeper === keeper, JSON.stringify({ keeper, now: v.gardenKeeper }));
   const cast = bed.magicDay === today() ? 1 : 0;
   ok('a day\'s magic turn (in the real resolveAssignments) casts on the growing bed', cast >= 1 && bed.magicDay === today() && bed.magicGrowth === G.gardenMagicPlan(strong).growth && bed.magicOwner === strong, JSON.stringify({ cast, bed }));
   ok('the caster pays from their own belly', G.npcNeeds(strong).hunger > h0, JSON.stringify({ h0, h1: G.npcNeeds(strong).hunger }));
