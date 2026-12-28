@@ -10,7 +10,7 @@
   },
   "now": {
    "classic-only": 0,
-   "partial": 33,
+   "partial": 27,
    "unwired": 2,
    "openWork": 12
   },
@@ -570,10 +570,10 @@
    "why": "The shared engine: the pure grid helpers (rolls, distance, turn order, pattern cells) every fight runs on, the place screen's card as much as the grid. Like the calorie and day engines, it carries over unchanged."
   },
   "comms": {
-   "status": "partial",
+   "status": "native",
    "work": "C7",
    "disposition": "convert",
-   "why": "The relay's log, confrontation, probes, reroutes and communion are gatherings in the play loop's evening (havenLife.js 'relay'); the rest stays with C7."
+   "why": "Every classic call is reached from the play loop (aid calls, the relay's log, confrontation, probes, reroutes, communion: havenLife.js asks and rows). What comms says by itself (a crisis at the door, an aid party gone home with its debt, a linked fire that cannot answer) was only in the classic log; it is now flagged by what said it (comms.js mustShowSaid), so the play loop's night and first light offer it when unread (world lane 2026-12-28; test-world-lines-must-show.js, evidence/2026-12-28/world-lines-phone)."
   },
   "companion-score": {
    "status": "engine",
@@ -642,10 +642,10 @@
    "why": "Native (field lane, 2026-12-28). The human dead are played in the play loop (journeys bodiesHere/bodyItems/bodyDo, the classic body's five actions, w9 2026-12-24); a beast's or animal's carcass now is too: journeys carcassesHere gives the place screen the classic cell's \"A carcass\" (Search the carcass, Look closely), and the pack's body sheet takes its meat, hide, glands and any System gift through corpseTakeItem/UseItem/EatItem/LootAll at the classic time (scripts/test-carcass-playloop.js). Left in the classic view only: corpseGlyph (the grid's map glyph; the play loop has no grid) and corpseAt/corpseDesc (the classic cell popup's lookup and random line; the place screen says the body or carcass in its own line)."
   },
   "corruption": {
-   "status": "partial",
+   "status": "native",
    "work": "C8",
    "disposition": "convert",
-   "why": "The play loop reaches its desecration (Butcher the body, corpseButcher, through the human dead on the map, C12; w9 2026-12-24); the rest is reached only through the classic view. Port its other decisions; its content and rules stay."
+   "why": "The play loop reaches its acts: butchering the human dead (corpseButcher, place screen) and eating human meat from the pack (eatOne routes meat_human to eatCannibal); the number never shows, as in the classic. What corruption says by itself (cravings, a neighbour turned, a body found butchered, a care package, the dark one's violence) was only in the classic log; corruptionTick's lines are now offered at night when unread (world lane 2026-12-28; test-world-lines-must-show.js)."
   },
   "day-engine": {
    "status": "engine-core",
@@ -885,10 +885,10 @@
    "why": "Built for the play loop."
   },
   "justice": {
-   "status": "partial",
+   "status": "native",
    "work": "C7",
    "disposition": "keep",
-   "why": "Its rules run every day whatever the screen. A villager who turned on you is talked to from the place screen's fight card (tbTalkRead says whether words reach them); confronting and the uprising's aftermath are its work item."
+   "why": "A villager who turned on you is talked to from the place screen's fight card (tbTalkTactics, tbPlayerTalk, tbTalkRead), the confrontation and restitution are asks at the fire (justiceRespond); no classic call is left. The heat's felt cues (conversations stop at the fire; the air thins) were only in the classic log; they are now offered at night when unread (mustShowSaid; world lane 2026-12-28; test-world-lines-must-show.js)."
   },
   "keepsakes": {
    "status": "native",
@@ -1164,22 +1164,22 @@
    "why": "Art, audio, text or tooling: carries over as it is."
   },
   "relay": {
-   "status": "partial",
+   "status": "native",
    "work": "C7",
    "disposition": "convert",
-   "why": "Appointing the switchboard keeper and the relay's scenes are evening asks in the play loop (havenLife.js 'relay', 'relayscene'); the rest stays with C7."
+   "why": "Appointing the switchboard keeper, claiming the relay, every relay verb and the relay's scenes are asks and rows at the play loop's fire; no classic call is left. What the relay says by itself while held (the wires wearing on the holder, the System wanting a conversation) is now offered at night when unread (relayTick through mustShowSaid; world lane 2026-12-28; test-world-lines-must-show.js)."
   },
   "relay-dialogue": {
-   "status": "partial",
+   "status": "native",
    "work": "C7",
    "disposition": "convert",
-   "why": "The relay's scenes are answered in the play loop's evening (relayAnswer); the rest stays with C7."
+   "why": "The relay's scenes are answered at the play loop's fire (relayAnswer, relaySceneById, relayLeanLabel, relayHas); no classic call is left. Its only other lines answer a press (relayLeanNoticed follows an answer) and show under it (world lane audit 2026-12-28, evidence/2026-12-28/world-lines-phone)."
   },
   "roads": {
-   "status": "partial",
+   "status": "native",
    "work": "C7",
    "disposition": "convert",
-   "why": "Road-village encounters come as an evening ask in the play loop (havenLife.js 'roadvillage'); the rest stays with C7."
+   "why": "Road-village encounters are an ask at the play loop's fire and sowing a feud a row (havenLife.js); no classic call is left. What the roads say by themselves (a realm torn by a feud, the Storm Front, the Broken Crown and its fading) was only in the classic log; roadsDaily's lines are now offered at night when unread, and the Broken Crown's claim is the national ask (world lane 2026-12-28; test-world-lines-must-show.js)."
   },
   "runRecords": {
    "status": "engine",

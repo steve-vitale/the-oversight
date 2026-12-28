@@ -7146,6 +7146,18 @@
       return r;
     };
   }
+  // commonsTick wrap (C7, world lane 2026-12-28): what the commons says
+  // overnight (another haven's crews on Haven's ground, their runner, their
+  // torches) is how Haven learns a neighbour works the same places. The
+  // classic log kept every word; the play loop shows a line said off-screen
+  // only when it matters (systemFeed.js missWeight), and these words scored
+  // nothing. Each line commonsTick says is flagged on its log entry, never by
+  // its words, so it is offered at night or first light.
+  const _commonsTick = Game.commonsTick;
+  if (_commonsTick) Game.commonsTick = function () {
+    const self = this, args = arguments;
+    return this.mustShowSaid ? this.mustShowSaid('the shared ground', () => _commonsTick.apply(self, args)) : _commonsTick.apply(this, arguments);
+  };
   // villageMeal wrap: outsiders eat last. On probation — or with trust below
   // 15 at a joined village — you get half shares at their fire. (The home
   // village's trust-scaled shares live in the base implementation.)

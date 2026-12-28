@@ -50,3 +50,27 @@ SCENES['world-stash-take'] = async (P, ok) => {
   ok('a touch moves five logs from the stash into the pack', after.pack === had + 5 && after.stash === 2, { had, pack: after.pack, stash: after.stash });
   ok('one screen: nothing scrolls', await P.page.evaluate(() => document.documentElement.scrollHeight <= innerHeight));
 };
+
+// world-commons-dawn (C7 doneWhen 1): another haven working Haven's ground
+// is learned in the play loop. commonsTick runs as the day ends; at first
+// light its line is in the strip or the opened list (said overnight).
+SCENES['world-commons-dawn'] = async (P, ok) => {
+  await P.tap('[data-pl="stay"]'); await P.sheets();
+  await P.page.waitForSelector('.pl-evening', { timeout: 8000 }).catch(() => {});
+  // PREPARED: one neighbour's crews have stripped the shared ground past the first rumour's mark (commons state, as noteSharedStrain leaves it).
+  await P.prep(G => { const ov = G.state.otherVillages[0]; ov.commons = { strainUs: 6, strainThem: 0, tension: 10, deal: null, depleteMult: 1, strainTiles: [], rumorStage: 0 }; });
+  for (let i = 0; i < 6 && await P.has('.pl-ask'); i++) await P.tap('button', 'Not now');
+  await P.tap('[data-pl="fire"]'); await P.sheets();
+  ok('the night is up', await P.has('[data-pl="sleep"]'));
+  await P.tap('[data-pl="sleep"]'); await P.sheets();
+  await P.page.waitForSelector('[data-pl="setout"]', { timeout: 10000 }).catch(() => {});
+  ok('first light is up', await P.has('[data-pl="setout"]'));
+  const said = await P.page.evaluate(() => (Scattering.Game.log || []).some(e => /Fresh-cut stems/.test(e.text || '')));
+  ok('fixture: the commons said its first rumour overnight', said);
+  if (await P.has('[data-pl="dawn-cast"]')) await P.tap('[data-pl="dawn-cast"]');
+  await P.page.waitForTimeout(300);
+  const seen = await P.page.evaluate(() => [...document.querySelectorAll('.pl-cast-line')].map(p => p.textContent).filter(t => /Fresh-cut stems/.test(t)));
+  await P.page.evaluate(() => { const e = [...document.querySelectorAll('.pl-cast-line')].find(p => /Fresh-cut stems/.test(p.textContent)); if (e) e.scrollIntoView({ block: 'center' }); });
+  await P.shot('world-commons-dawn');
+  ok('first light tells you someone else works Haven\'s ground', seen.length >= 1, seen);
+};

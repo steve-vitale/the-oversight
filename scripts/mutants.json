@@ -51786,6 +51786,97 @@
      "cmd": "scripts/test-stash-takes-play.js"
     }
    ]
+  },
+  {
+   "id": "must-show-helper-unflagged",
+   "area": "godpath",
+   "why": "mustShowSaid flags what is said inside it for the play loop's night.",
+   "file": "src/js/comms.js",
+   "find": "if (e && typeof e === 'object' && !((e.missFloor | 0) >= 3)) { e.missFloor = 3; e.missWhy = why; }",
+   "replace": "if (e && typeof e === 'object' && !((e.missFloor | 0) >= 3)) { e.missWhy = why; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-world-lines-must-show.js"
+    }
+   ]
+  },
+  {
+   "id": "must-show-comms-door",
+   "area": "godpath",
+   "why": "A crisis at Haven's door is offered at night if unread.",
+   "file": "src/js/comms.js",
+   "find": "    self.mustShowSaid(why, function () { self.say(text); });",
+   "replace": "    self.say(text);",
+   "checks": [
+    {
+     "cmd": "scripts/test-world-lines-must-show.js"
+    }
+   ]
+  },
+  {
+   "id": "must-show-justice-cold",
+   "area": "godpath",
+   "why": "The heat's felt cue is offered at night if unread.",
+   "file": "src/js/justice.js",
+   "find": "if (this.mustShowSaid) this.mustShowSaid('suspicion at the fire',",
+   "replace": "if (false) this.mustShowSaid('suspicion at the fire',",
+   "checks": [
+    {
+     "cmd": "scripts/test-world-lines-must-show.js"
+    }
+   ]
+  },
+  {
+   "id": "must-show-roads",
+   "area": "godpath",
+   "why": "What the roads' daily says is offered at night if unread.",
+   "file": "src/js/roads.js",
+   "find": "return this.mustShowSaid ? this.mustShowSaid('the roads',",
+   "replace": "return false ? this.mustShowSaid('the roads',",
+   "checks": [
+    {
+     "cmd": "scripts/test-world-lines-must-show.js"
+    }
+   ]
+  },
+  {
+   "id": "must-show-corruption",
+   "area": "godpath",
+   "why": "What corruption's tick says is offered at night if unread.",
+   "file": "src/js/corruption.js",
+   "find": "return this.mustShowSaid ? this.mustShowSaid('corruption',",
+   "replace": "return false ? this.mustShowSaid('corruption',",
+   "checks": [
+    {
+     "cmd": "scripts/test-world-lines-must-show.js"
+    }
+   ]
+  },
+  {
+   "id": "must-show-relay",
+   "area": "godpath",
+   "why": "What the relay's daily says while held is offered at night if unread.",
+   "file": "src/js/relay-ext.js",
+   "find": "return this.mustShowSaid ? this.mustShowSaid('the relay',",
+   "replace": "return false ? this.mustShowSaid('the relay',",
+   "checks": [
+    {
+     "cmd": "scripts/test-world-lines-must-show.js"
+    }
+   ]
+  },
+  {
+   "id": "must-show-commons",
+   "area": "godpath",
+   "why": "Another haven on the shared ground (commonsTick) is offered at night if unread.",
+   "file": "src/js/betrayal.js",
+   "find": "return this.mustShowSaid ? this.mustShowSaid('the shared ground',",
+   "replace": "return false ? this.mustShowSaid('the shared ground',",
+   "checks": [
+    {
+     "cmd": "scripts/test-commons-learned.js"
+    }
+   ]
   }
  ]
 }
