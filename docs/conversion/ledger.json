@@ -464,10 +464,12 @@
     "scripts/titan-alone-browser.js",
     "scripts/test-fight-table-finale.js",
     "scripts/fight-table-finale-browser.js",
-    "scripts/test-fight-every-monster.js"
+    "scripts/test-fight-every-monster.js",
+    "scripts/test-choice-bot-stall.js"
    ],
    "done": [
-    "Every monster is played on the place screen's card: scripts/test-fight-every-monster.js (72 of 72 in place, choices drawn), scripts/test-fight-sig-verbs.js (every signature answer), test-titan-alone-card.js, test-fight-table-finale.js, haven-raid parity (fight-parity.js --cohort raid)."
+    "Every monster is played on the place screen's card: scripts/test-fight-every-monster.js (72 of 72 in place, choices drawn), scripts/test-fight-sig-verbs.js (every signature answer), test-titan-alone-card.js, test-fight-table-finale.js, haven-raid parity (fight-parity.js --cohort raid).",
+    "2026-12-28: the choice bot no longer stalls a fight it fights alone (020fbba76e): a blow it cannot dodge (the Hushpuppy's Harass) no longer keeps it stepping back out of reach; alone, three turns with nothing weakened, it closes and strikes. Seed 9404 Haven fork lost at round 50 -> won in 8; bisect holdout 27101-27132: Table wins 26 -> 28 of 32 (Haven off the card: 31), first bearer through day 60 0.84 -> 0.94, both \"the wild\" bearer deaths gone. evidence/2026-12-28/choice-bot-stall."
    ]
   },
   {
