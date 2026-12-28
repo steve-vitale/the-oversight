@@ -53143,6 +53143,32 @@
      "cmd": "scripts/test-fight-every-monster.js"
     }
    ]
+  },
+  {
+   "id": "hit-line-names-by-id",
+   "area": "combat",
+   "why": "the fight log names a monster by its internal id (\"Rahul hits finale for 6.\"): an id-only shortName used as a label",
+   "file": "src/js/game.js",
+   "find": "if (mid && String(cfg.shortName).toLowerCase() === String(mid).toLowerCase()) return null;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-hit-names.js"
+    }
+   ]
+  },
+  {
+   "id": "hit-line-target-unnamed",
+   "area": "combat",
+   "why": "the hit line names its target by the bare short label or the stale fighter name, not the display name the card shows",
+   "file": "src/js/game.js",
+   "find": "this.say(`${_srcName} hit${sourceLabel === 'you' ? '' : 's'} ${t.kind === 'player' ? 'you' : this.encObjectName(t)} for ${final}.`);",
+   "replace": "this.say(`${_srcName} hit${sourceLabel === 'you' ? '' : 's'} ${t.kind === 'player' ? 'you' : (this.encShortLabel(t) || t.name)} for ${final}.`);",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-hit-names.js"
+    }
+   ]
   }
  ]
 }

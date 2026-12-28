@@ -44961,7 +44961,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // sentence — it gets a capital, whatever the caller passed.
         const _srcName = sourceLabel === 'you' ? 'You'
           : String(sourceLabel).charAt(0).toUpperCase() + String(sourceLabel).slice(1);
-        this.say(`${_srcName} hit${sourceLabel === 'you' ? '' : 's'} ${t.kind === 'player' ? 'you' : (this.encShortLabel(t) || t.name)} for ${final}.`);
+        this.say(`${_srcName} hit${sourceLabel === 'you' ? '' : 's'} ${t.kind === 'player' ? 'you' : this.encObjectName(t)} for ${final}.`);
       }
       // WOUND SOUND (Steve 2026-10-06): a solid hit on a monster gets an
       // audible flinch — throttled to once per combat round so multi-hit
@@ -46609,6 +46609,25 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // composing them after "the"/"The" doubles the article ("the a toad").
     // Strip the leading article for sentence composition. Post-naming names
     // ("Headlight Harry 1") have no article: no-op.
+    // encObjectName(m): who is hit, mid-sentence: the short label with its
+    // article ("the hum-mouse 2"), else the fighter's own (gated) name with a
+    // leading "The" lowered ("the Finale"); a descriptor keeps its own words.
+    encObjectName(m) {
+      const short = this.encShortLabel(m);
+      if (short) return 'the ' + short;
+      // A listed monster once named (the village's name, or the System's true
+      // name): the display name the card shows now, its pack number kept.
+      const mid = m && m.mdef && m.mdef.id;
+      if (mid && m.kind === 'monster' && this.monsterDisplayName) {
+        const dn = String(this.monsterDisplayName(mid) || '');
+        const e = (this.state.codex.monsters || {})[mid];
+        if (dn && ((e && e.villageName === dn) || (this.state.systemArrived && dn === m.mdef.name))) {
+          const num = String(m.name || '').match(/ (\d+)$/);
+          return dn.replace(/^The /, 'the ') + (num ? ' ' + num[1] : '');
+        }
+      }
+      return String((m && m.name) || 'it').replace(/^The /, 'the ');
+    },
     encTheName(m) {
       const n = String((m && m.name) || 'it');
       return n.replace(/^((an?)|the)\s+/i, '');
@@ -46672,6 +46691,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const mid = m.mdef ? m.mdef.id : null;
         const e = mid ? (this.state.codex.monsters || {})[mid] : null;
         if ((!e || !e.villageName) && !this.state.systemArrived) return null;
+        // A shortName that is only the monster's id ("finale", "spool") is
+        // the internal id, not a name: callers fall back to the fighter's own
+        // name, the display name the card shows ("the Finale"; lead 2026-12-28).
+        if (mid && String(cfg.shortName).toLowerCase() === String(mid).toLowerCase()) return null;
         const n = String(m.name || '').match(/ (\d+)$/);
         return cfg.shortName + (n ? ' ' + n[1] : '');
       }
