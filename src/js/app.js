@@ -18449,10 +18449,8 @@
                     c.options.map(o => `<div><button class="btn sm${o.ok ? '' : ' ghost'}" data-stage-choice="${esc(c.stage)}|${esc(o.id)}"${o.ok ? '' : ' disabled'}>${esc(o.label)}</button><p class="small">${esc(o.desc || '')}${o.ok ? '' : ` (${esc(o.why || 'not now')})`}</p></div>`).join('') +
                     `</div></section>`;
                 }
-                const hls = Game.stageHeadliners ? Game.stageHeadliners() : [];
-                if (hls.length) {
-                  html += `<div style="margin-top:4px"><p class="small">🎯 <b>Headliners — last reported:</b> ` + hls.map(h => `${esc(h.name)}, ${esc(Game._stageDirection ? Game._stageDirection(h.tx, h.ty) : 'near Haven')}${h.seeking ? ' — coming for Haven' : ` — ${h.daysLeft} day${h.daysLeft === 1 ? '' : 's'} left`}`).join('; ') + `. They can move.</p></div>`;
-                }
+                const hl = Game.stageHeadlinerLine ? Game.stageHeadlinerLine() : '';
+                if (hl) html += `<div style="margin-top:4px"><p class="small">${esc(hl)}</p></div>`;
               } catch (e) { console.warn('stage beats html', e); }
               if (Game.state.pendingGlobal) {
                 html += `<div style="margin-top:4px"><p class="small">📡 <b>The Watchers:</b> the world feed wants Haven.<br><button class="btn sm" data-global="champion">📡 Send the champion (7 days)</button> <button class="btn sm ghost" data-global="feast">🍲 Feast the cameras (5,000 kcal)</button> <button class="btn sm ghost" data-global="decline">Decline on camera</button></p></div>`;

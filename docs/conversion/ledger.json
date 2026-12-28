@@ -10,7 +10,7 @@
   },
   "now": {
    "classic-only": 16,
-   "partial": 49,
+   "partial": 48,
    "unwired": 11,
    "openWork": 13
   },
@@ -152,7 +152,8 @@
     "Contests in the place screen (2026-12-23): src/js/playloop-contest.js draws each phase, its choices, the result of the last choice, the meter as a sign and the ending in the fight's form; an arena opened at Haven is fought there too (fightChoices.js inPlace). A beast that runs or is calmed in the arena no longer ends the contest as your own flight. Browser proof with real touch at 390x736 and 390x844, one of each kind, with Continue in the middle and the same numbers as the classic screen for the same choices (scripts/contest-place-browser.js, evidence/2026-12-23/contests-place/)",
     "Broadcast mode in the place screen (2026-12-28): a show or watched contest on air says LIVE and whether you are in it or watching in its pill (broadcastWatching), and each booth line carries the crowd's reaction from the broadcast ticker, as the classic box's LIVE bug, ribbon and ticker did; the player's own contest is not on air (control). test-contest-place.js; mutants contest-off-air, contest-crowd-silent, contest-always-yours killed.",
     "The presentation ladder in the play loop (2026-12-28): the painted land climbs from the same colours at stage 0 to richer by stage 4 (presentationTint, presentation.json sceneTint.satLift, a visual v1 for Steve's eyes), earned on Codex depth and days, never days alone; the alien script glitch shows through the play loop's System lines once the System has arrived. scripts/godpath/test-playloop-ladder.js (quick); mutants killed; trusted-touch browser checks at 390x844 and 390x736.",
-    "The contest countdown at first light (2026-12-28): while a grab is pending, first light leads with the contest, when, and everyone it takes by name (you for the bearer), from the engine's pendingContest, as the classic status card's row did (Steve 2026-10-06: \"the countdown is the dread\"). test-contest-countdown.js (quick; mutants dawn-forgets-the-grab, countdown-names-one); trusted-touch browser check at 390x736 and 390x844."
+    "The contest countdown at first light (2026-12-28): while a grab is pending, first light leads with the contest, when, and everyone it takes by name (you for the bearer), from the engine's pendingContest, as the classic status card's row did (Steve 2026-10-06: \"the countdown is the dread\"). test-contest-countdown.js (quick; mutants dawn-forgets-the-grab, countdown-names-one); trusted-touch browser check at 390x736 and 390x844.",
+    "The stage's headliners at first light (2026-12-28): stageBeats.js stageHeadlinerLine says who is out, which way from Haven and how long, once for both screens (the classic Haven panel's inline copy now reads it; a den says it claimed ground instead of \"0 days left\"); first light carries it in the play loop. test-dawn-headliners.js (quick; mutants dawn-forgets-the-headliners, headliner-den-counts-down); trusted-touch browser check at 390x736 and 390x844."
    ],
    "proof": [
     "scripts/test-system-feed.js",
@@ -1225,10 +1226,10 @@
    "why": "Art, audio, text or tooling: carries over as it is."
   },
   "stageBeats": {
-   "status": "partial",
+   "status": "native",
    "work": "C2",
    "disposition": "convert",
-   "why": "Stage beats come as evening asks in the play loop (havenLife.js 'stage'), with their authored words; the rest stays with C2."
+   "why": "Stage beats come as evening asks in the play loop (havenLife.js 'stage'), with their authored words; the headliners last reported (who, which way from Haven, how long, coming for Haven or claimed ground) are said at first light (2026-12-28), from the line the classic Haven panel now reads too (stageBeats.js stageHeadlinerLine). test-stage-beats.js, test-dawn-headliners.js."
   },
   "standing": {
    "status": "engine",

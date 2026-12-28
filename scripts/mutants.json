@@ -50437,6 +50437,32 @@
      "cmd": "scripts/godpath/test-contest-countdown.js"
     }
    ]
+  },
+  {
+   "id": "dawn-forgets-the-headliners",
+   "area": "journeys",
+   "why": "First light says the stage's headliners last reported, as the classic Haven panel did. A dawn that never reads them must be seen by test-dawn-headliners.js.",
+   "file": "src/js/playloop.js",
+   "find": "if (hl) word = word.concat([{ kind: 'headliner', text: hl }]);",
+   "replace": "if (false) word = word;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dawn-headliners.js"
+    }
+   ]
+  },
+  {
+   "id": "headliner-den-counts-down",
+   "area": "journeys",
+   "why": "A headliner that has claimed ground says so; counting it down to \"0 days left\" hides the den. test-dawn-headliners.js must see it.",
+   "file": "src/js/stageBeats.js",
+   "find": " : h.claimed ? ' \\u2014 it has claimed ground there' : ",
+   "replace": " : ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dawn-headliners.js"
+    }
+   ]
   }
  ]
 }

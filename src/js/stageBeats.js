@@ -6,6 +6,7 @@
 //   - stageBeatsState() -> state.stageBeats {stages, headliners, effects, cohort, kills}
 //   - stageBeatsTick() -> daily: detect new stages, fire their beats, run headliners and effects
 //   - stageHeadliners() -> the active headliners [{hlId, stage, mid, name, tx, ty, daysLeft, seeking}]
+//   - stageHeadlinerLine() -> the headliners last reported, in one line ('' when none): name, which way from Haven, and the days left, coming for Haven, or claimed ground; read at Haven (classic) and at first light (play loop)
 //   - stageChoicesOpen() -> open stage choices [{stage, title, prompt, options:[{id,label,desc,ok,why}]}]
 //   - answerStageChoice(stage, optionId) -> {ok, why?}
 //   - stageRoamDelta() -> the roaming-cap change from answered choices still running
@@ -315,6 +316,17 @@
         }
       } catch (e) { warn('stageHeadliners', e); }
       return out;
+    },
+    // The headliners last reported, as one line: the classic Haven panel's
+    // and the play loop's first light read the same words.
+    stageHeadlinerLine() {
+      try {
+        const hls = this.stageHeadliners();
+        if (!hls.length) return '';
+        const one = (h) => `${h.name}, ${this._stageDirection ? this._stageDirection(h.tx, h.ty) : 'near Haven'}` +
+          (h.seeking ? ' \u2014 coming for Haven' : h.claimed ? ' \u2014 it has claimed ground there' : ` \u2014 ${h.daysLeft} day${h.daysLeft === 1 ? '' : 's'} left`);
+        return `\u{1F3AF} Headliners \u2014 last reported: ${hls.map(one).join('; ')}. They can move.`;
+      } catch (e) { warn('stageHeadlinerLine', e); return ''; }
     },
     stageChoicesOpen() {
       const out = [];

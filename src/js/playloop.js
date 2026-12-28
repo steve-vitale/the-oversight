@@ -512,6 +512,8 @@
       try { meet = g.dawnMeetingPlan ? g.dawnMeetingPlan() : null; word = g.nightWord ? g.nightWord() : []; }
       catch (e) { console.warn('[playloop] night word', e); }
     }
+    // The stage's headliners last reported (stageBeats.js), as at Haven in the classic view.
+    try { const hl = g.stageHeadlinerLine ? g.stageHeadlinerLine() : ''; if (hl) word = word.concat([{ kind: 'headliner', text: hl }]); } catch (e) { console.warn('[playloop] headliners', e); }
     // A grab announced (contests.js pendingContest): who, and when, leads first light (playloop-contest.js).
     try { const cd = S.PlayLoopContest && S.PlayLoopContest.countdown(g); if (cd) word = [{ kind: 'contest', text: cd }].concat(word); } catch (e) { console.warn('[playloop] contest countdown', e); }
     if (meet && ui.meetDay !== st.day) { ui.meetDay = st.day; ui.pick = 'forage'; ui.plan = 0; }

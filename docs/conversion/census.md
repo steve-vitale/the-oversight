@@ -150,7 +150,7 @@ Systems: 191. Reached from the play loop: 98. Classic screens only: 25. Engine o
 | skill-teaching | `skill-teaching.js` | engine | 0/14 | 0 |
 | spawn-knack | `spawn-knack.js` | play-loop | 3/14 | 3 |
 | sprites | `sprites.js` | unwired | 0/1 | 0 |
-| stageBeats | `stageBeats.js` | play-loop | 2/10 | 1 |
+| stageBeats | `stageBeats.js` | play-loop | 3/11 | 0 |
 | stand-or-run | `standOrRun.js` | play-loop | 2/4 | 0 |
 | standing | `standing.js` | engine | 0/7 | 0 |
 | standoff | `standoff.js` | play-loop | 6/11 | 0 |
