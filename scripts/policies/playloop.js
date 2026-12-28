@@ -1807,6 +1807,7 @@ function choiceFight(P, ctx) {
   if (!ctx.plFight || ctx.plFight.id !== v.fight) {
     const army = ((v.scene && v.scene.allies) || []).some(a => a.kind === 'ally');
     ctx.plFight = { id: v.fight, st: FB.state({ committed: army, build: buildKit(P, ctx), weapons: P.weapons }) };
+    ctx.plFight.st.pack = true; // the play-loop player uses the pack's healing when hurt (C15)
     bump(ctx, 'plChoiceFights');
     strangerMet(P, ctx, v);
   }
@@ -1814,10 +1815,12 @@ function choiceFight(P, ctx) {
   if (averseRun(P, ctx, v)) return true;
   const look = (x) => JSON.stringify(x && x.mine ? [x.round, x.moveLeft, x.acted, x.scene && x.scene.you.x, x.scene && x.scene.you.y] : null);
   const before = look(v);
+  const packBefore = ctx.plFight.st.packUsed || 0;
   try { FB.turn(P, ctx.plFight.st); } catch (e) { note(ctx, 'choice turn: ' + e.message); }
   // The kit's verb counts once it is on the card's log (pressed, not just named).
   const fst = ctx.plFight.st;
   if (fst.kitWant && fst.log[fst.log.length - 1] === fst.kitWant.id) { bump(ctx, 'plKitUsed'); bump(ctx, 'plKit_' + fst.kitWant.key); }
+  if ((fst.packUsed || 0) > packBefore) bump(ctx, 'plPackUsed');
   fst.kitWant = null;
   bump(ctx, 'plChoicePresses');
   const w = P.fightChoices();
