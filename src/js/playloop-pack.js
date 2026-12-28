@@ -283,7 +283,7 @@
       const leaves = tw && tw.words ? `<p class="pk-note${tw.past ? ' hot' : ''}">${esc(tw.words + (tw.past ? ' ' + tw.mark + '.' : ''))}</p>` : '';
       return `<div class="pf-sec">Take · ${esc(row.name)}</div><p class="pk-note">${esc(note)}</p>${leaves}
         ${max ? `<div class="pk-step"><button type="button" data-pk="tminus" aria-label="One fewer">−</button><b>${ui.n}${unit}</b><button type="button" data-pk="tplus" aria-label="One more">+</button><span>of ${max}${unit}</span></div>
-        <div class="pl-choices">${btn('data-pk="tconfirm"', `Take ${ui.n}${unit}`, '')}${btn('data-pk="tall"', 'What fits', '')}</div>` : ''}
+        <div class="pl-choices">${btn('data-pk="tconfirm"', `Take ${ui.n}${unit}`, '')}${btn(`data-pk="tall" data-fit="${max}"`, 'What fits', '')}</div>` : ''}
         <div class="pl-foot-row"><span></span><button type="button" class="pl-text" data-pk="back">Back</button></div>`;
     }
     const first = r.note && r.note.words ? String(r.note.words).split(';')[0].replace(/\.$/, '') + '.' : '';
@@ -383,7 +383,7 @@
     on('[data-pk-take]', el => { ui.take = el.dataset.pkTake; ui.takeName = el.querySelector('span') ? el.querySelector('span').textContent : null; ui.n = 1; ui.said = null; rr(); });
     on('[data-pk="tminus"]', () => { ui.n = Math.max(1, ui.n - 1); rr(); });
     on('[data-pk="tplus"]', () => { ui.n = ui.n + 1; rr(); });
-    on('[data-pk="tall"]', () => { const r = safe(() => G().pantryTakeRead(), null), k = ui.take; const row = r && r.ok ? (k === 'water' ? r.water : r.rows.find(x => x.key === k)) : null; if (row) ui.n = Math.max(1, row.fit); rr(); });
+    on('[data-pk="tall"]', el => { ui.n = Math.max(1, +el.dataset.fit || 1); rr(); });
     on('[data-pk="tconfirm"]', () => { const k = ui.take, n = ui.n, nm = ui.takeName; ui.take = null; if (k == null) return rr(); run(() => G().pantryTakeDo(k, n, nm), null); rr(); });
     on('[data-pk="minus"]', () => { ui.n = Math.max(1, ui.n - 1); rr(); });
     on('[data-pk="plus"]', () => { ui.n = ui.n + 1; rr(); });

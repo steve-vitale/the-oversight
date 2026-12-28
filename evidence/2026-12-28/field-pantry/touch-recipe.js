@@ -123,7 +123,8 @@ async function openPack(H) { await H.tap('[data-pl="menu"]'); await H.tap('[data
       const lst = await H.text('.pl-counter') || '';
       H.check('More at the counter lists everything else on it (the nettle as the bearer knows it)', /Something else on the counter/.test(lst) && /Acorns/.test(lst) && /Cooked dock/.test(lst) && (lst.match(/Ready: pack it/g) || []).length === 2, lst);
       await H.shot('counter-list');
-      const di = await page.evaluate(() => Scattering.Game.prepStash().findIndex(i => i.name === 'Cooked dock'));
+      // The list's own position of the batch (the row holds the thing it drew).
+      const di = await page.evaluate(() => [...document.querySelectorAll('[data-pl-cpick]')].find(b => /Cooked dock/.test(b.innerText)).dataset.plCpick);
       await swipeTo(H, `[data-pl-cpick="${di}"]`);
       await H.tap(`[data-pl-cpick="${di}"]`);
       const card = await H.text('.pl-counter') || '';
