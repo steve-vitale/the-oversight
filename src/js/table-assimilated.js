@@ -9,8 +9,7 @@
   if (!Game) return;
 
   function meterLine(T) {
-    const m = T.meters || {};
-    return `comfort ${m.comfort | 0} · self ${m.self | 0}`;
+    return Game.tableMetersWords(T, [['comfort', 'comfort'], ['self', 'self']]);
   }
 
   const DEF = {
@@ -29,15 +28,15 @@
     },
     abilities: {
       shared: [
-        { id: 'soft-landing', name: 'Soft Landing', desc: 'You negotiated the pillows first. Comfort starts at 2.', grant: { comfort: 2 } },
+        { id: 'soft-landing', name: 'Soft Landing', desc: 'You negotiated the pillows first. You start with some comfort.', grant: { comfort: 2 } },
         { id: 'orientation', name: 'Orientation', desc: 'You read the intake manual. You know what\'s coming, which is its own small power.' },
       ],
       light: [
         { id: 'dead-drop', name: 'Dead Drop', desc: 'The smuggling plan — where the truth goes inside. (Set in the final beat.)' },
-        { id: 'locket', name: 'Locket', desc: 'The grief, kept. A locket clicks open and shut in a drawer of your mind. Self +1.', grant: { self: 1 } },
+        { id: 'locket', name: 'Locket', desc: 'The grief, kept. A locket clicks open and shut in a drawer of your mind. Your self holds a little firmer.', grant: { self: 1 } },
       ],
       dark: [
-        { id: 'true-face', name: 'True Face', desc: 'They love your sincerity — you mean it. Comfort +2.', grant: { comfort: 2 } },
+        { id: 'true-face', name: 'True Face', desc: 'They love your sincerity — you mean it. Your comfort grows.', grant: { comfort: 2 } },
         { id: 'first-tithe', name: 'First Tithe', desc: 'Name the first thing you give up. (Offered in the final beat.)' },
       ],
     },

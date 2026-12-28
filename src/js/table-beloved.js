@@ -9,7 +9,7 @@
   if (!Game) return;
 
   function meterLine(T) {
-    return `audience ${((T.meters || {}).audience | 0)}`;
+    return Game.tableMetersWords(T, [['audience', 'audience']]);
   }
   // The cast: notability-first, the show's own casting law. Names only —
   // the finale is an ensemble piece, and the ensemble is real villagers.
@@ -64,22 +64,22 @@
       let vw = 0;
       try { vw = (typeof Game.havenViewership === 'function') ? Game.havenViewership() : 0; } catch (e) {}
       const ff = fanFavor();
-      if (score < 6) return { earned: false, strength: 0, why: `The audience doesn't know you yet (showmanship+protected ${score}, needs 6).` };
+      if (score < 6) return { earned: false, strength: 0, why: `The audience doesn't know you yet (your shows and the people you protected: ${Game.tableNearWords(score, 6)}).` };
       if (vw < 12 && ff <= 0) return { earned: false, strength: 0, why: 'No audience — the show isn\'t watching and no fan club carries your name.' };
       const strength = Math.min(100, 20 + (vw | 0) + ((L.showmanship | 0) * 2) + Math.min(20, ff));
-      return { earned: true, strength, why: `Viewership ${Math.round(vw)}, fan favor ${ff} — the galaxy's favorite, by the numbers.` };
+      return { earned: true, strength, why: `A galaxy watching${ff > 0 ? ' and fans who carry your name' : ''} — the galaxy's favorite.` };
     },
     abilities: {
       shared: [
-        { id: 'spotlight', name: 'Spotlight', desc: 'The room is already warm. Audience starts at 2.', grant: { audience: 2 } },
+        { id: 'spotlight', name: 'Spotlight', desc: 'The room is already warm. The audience starts a little on your side.', grant: { audience: 2 } },
         { id: 'callback', name: 'Callback', desc: 'One bad act can be redone. (Offered once, after a bad beat.)' },
       ],
       light: [
-        { id: 'standing-o', name: 'Standing-O', desc: 'Genuine love doesn\'t crater: the audience can\'t fall below 0 while you hold it.', grant: function (T) { T.meterFloors = T.meterFloors || {}; T.meterFloors.audience = 0; return {}; } },
+        { id: 'standing-o', name: 'Standing-O', desc: 'Genuine love doesn\'t crater: the audience can\'t turn against you while you hold it.', grant: function (T) { T.meterFloors = T.meterFloors || {}; T.meterFloors.audience = 0; return {}; } },
         { id: 'eulogy', name: 'Eulogy', desc: 'The quiet ones\' act lands harder than any headliner. (Offered in the final beat.)' },
       ],
       dark: [
-        { id: 'plant', name: 'Plant', desc: 'A cheering section, planted. +2 now — pray they never check the seating chart.', grant: { audience: 2 } },
+        { id: 'plant', name: 'Plant', desc: 'A cheering section, planted. The audience warms now — pray they never check the seating chart.', grant: { audience: 2 } },
         { id: 'editbay', name: 'Edit Bay', desc: 'Final cut on your own legend. (Offered in the final beat.)' },
       ],
     },

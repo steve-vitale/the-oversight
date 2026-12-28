@@ -9,7 +9,7 @@
   if (!Game) return;
 
   function meterLine(T) {
-    return `swing ${((T.meters || {}).swing | 0)}`;
+    return Game.tableMetersWords(T, [['swing', 'swing']]);
   }
   // SEAT-TAKER VARIATION (Steve 2026-10-26, item 495): the Witness trial
   // turns on WHO is in the seat, so its beats vary by sitter while the
@@ -170,21 +170,21 @@
     prereq(seat) {
       const L = (typeof Game.ledger === 'function') ? Game.ledger() : {};
       if (!seat || seat.seat === 'none') return { earned: false, strength: 0, why: 'No seat at the table.' };
-      if ((L.exposed | 0) < 3) return { earned: false, strength: 0, why: `You didn't keep the list (${L.exposed | 0} exposures on record — the trial needs 3).` };
+      if ((L.exposed | 0) < 3) return { earned: false, strength: 0, why: `You didn't keep the list (your exposures on record: ${Game.tableNearWords(L.exposed, 3)} — the trial needs more).` };
       const strength = Math.min(100, 25 + ((L.exposed | 0) * 8));
-      return { earned: true, strength, why: `${L.exposed | 0} exposures on the record. The docket is real.` };
+      return { earned: true, strength, why: 'Exposure after exposure on the record. The docket is real.' };
     },
     abilities: {
       shared: [
-        { id: 'docket', name: 'Docket', desc: 'The list is complete and paginated. Swing starts at 1.', grant: { swing: 1 } },
+        { id: 'docket', name: 'Docket', desc: 'The list is complete and paginated. The swing starts a little your way.', grant: { swing: 1 } },
         { id: 'subpoena', name: 'Subpoena', desc: 'You may call one witness of your choosing. (Offered in the second beat.)' },
       ],
       light: [
-        { id: 'clean-hands', name: 'Clean Hands', desc: 'You submit your own ledger as evidence too. Swing +2.', grant: { swing: 2 } },
+        { id: 'clean-hands', name: 'Clean Hands', desc: 'You submit your own ledger as evidence too. The swing moves your way.', grant: { swing: 2 } },
         { id: 'precedent', name: 'Precedent', desc: 'One ruling that binds the future. (Offered in the final beat.)' },
       ],
       dark: [
-        { id: 'gavel', name: 'Gavel', desc: 'The room fears the verdict before it hears the charges. Swing +2.', grant: { swing: 2 } },
+        { id: 'gavel', name: 'Gavel', desc: 'The room fears the verdict before it hears the charges. The swing moves your way.', grant: { swing: 2 } },
         { id: 'blood', name: 'Blood', desc: 'Give them what they chant for. (Offered in the final beat.)' },
       ],
     },
@@ -195,8 +195,8 @@
           // V1 — the opening is read BY the sitter. Self: today's text.
           const first = sitterFirst(T);
           const lines = first
-            ? [`OPENING — THE CHARGES. ${L.exposed | 0} exposures. Bribes, buried plots, rounding errors — the moots heard them first, and the moots remember. The judges sit very still. Beings of light can flinch; ${first} reads them now. How does ${first} read them?`]
-            : [`OPENING — THE CHARGES. ${L.exposed | 0} exposures. Bribes, buried plots, rounding errors — the moots heard them first, and the moots remember. The judges sit very still. Beings of light can flinch; you're about to see it. How do you read them?`];
+            ? [`OPENING — THE CHARGES. Exposure after exposure. Bribes, buried plots, rounding errors — the moots heard them first, and the moots remember. The judges sit very still. Beings of light can flinch; ${first} reads them now. How does ${first} read them?`]
+            : [`OPENING — THE CHARGES. Exposure after exposure. Bribes, buried plots, rounding errors — the moots heard them first, and the moots remember. The judges sit very still. Beings of light can flinch; you're about to see it. How do you read them?`];
           // The sitter's own standing, from their real ascension score —
           // named only when the score's own notes say it.
           try {

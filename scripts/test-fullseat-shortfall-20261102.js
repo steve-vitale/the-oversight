@@ -193,10 +193,13 @@ async function main() {
     const short = fresh.find(l => /For a full seat, the ledger still wants:/.test(l));
     ok(!!short, 'AUDIT nov2: no shortfall line spoken; says=' + JSON.stringify(fresh.slice(0, 6)));
     if (short) {
-      ok(/wave-4 monsters faced/.test(short) && /wave-5 monsters faced/.test(short),
+      // Said at the sitting in words since 2026-12-28 (no counts on the Table
+      // screen; updated on purpose): the waves are named, the counts are not.
+      // fullSeatShortfall().line keeps the counts (checked above).
+      ok(/fourth and fifth waves' monsters faced/.test(short),
         'AUDIT nov2: shortfall line misses a wave: ' + short);
-      ok(/only 2 of 3/.test(short) && /only 1 of 2/.test(short),
-        'AUDIT nov2: shortfall line misses a count: ' + short);
+      ok(!/\d/.test(short),
+        'AUDIT nov2: shortfall line says a count on the Table screen: ' + short);
     }
     ok(!!fresh.find(l => /THE AUDIT/.test(l)), 'AUDIT nov2: no audit line spoken');
   }

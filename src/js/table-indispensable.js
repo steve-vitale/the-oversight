@@ -9,8 +9,7 @@
   if (!Game) return;
 
   function meterLine(T) {
-    const m = T.meters || {};
-    return `leverage ${m.leverage | 0} · cage ${m.cage | 0}`;
+    return Game.tableMetersWords(T, [['leverage', 'leverage'], ['cage', 'cage']]);
   }
   // The cage check: if the cage outruns leverage by 4+, it closed while
   // you were drafting. Mirrors the runner's abilMods (positive gains only).
@@ -51,13 +50,13 @@
       if (!seat || seat.seat !== 'full') return { earned: false, strength: 0, why: 'The Indispensable needs a full seat — the galaxy must actually need you, not just notice you.' };
       const score = ((L.brokerage | 0) + (L.might | 0) + (L.foodShared | 0));
       if ((L.foodShared | 0) <= 0) return { earned: false, strength: 0, why: 'You never shared the food truth. They can\'t need a teacher who never taught.' };
-      if (score < 10) return { earned: false, strength: 0, why: `Your standing isn't load-bearing yet (brokerage+might+foodShared ${score}, needs 10).` };
+      if (score < 10) return { earned: false, strength: 0, why: `Your standing isn't load-bearing yet (your trade, your might and the food you shared: ${Game.tableNearWords(score, 10)}).` };
       const strength = Math.min(100, 30 + ((L.foodShared | 0) * 3) + ((L.brokerage | 0) * 2));
       return { earned: true, strength, why: `Full seat. You taught the trick${fedAny() ? ', and you fed people with it' : ''} — they need the teacher, not just the trick.` };
     },
     abilities: {
       shared: [
-        { id: 'ledger-eye', name: 'Ledger-eye', desc: 'You see the mispricing before they finish the sentence. Leverage starts at 2.', grant: { leverage: 2 } },
+        { id: 'ledger-eye', name: 'Ledger-eye', desc: 'You see the mispricing before they finish the sentence. You start with some leverage.', grant: { leverage: 2 } },
       ],
       light: [
         // Anchor lives on the light branch (2026-10-11): it was shared, which
@@ -65,19 +64,19 @@
         // halved every cage gain). The honest branch has real numbers; the
         // gilded-cage branch inflates them — and the cage closes faster.
         { id: 'anchor', name: 'Anchor', desc: 'Your supply numbers are real — the cage tightens half as fast.', grant: { abilMods: { cageMult: 0.5 } } },
-        { id: 'openhand', name: 'Openhand', desc: 'Given freely, the teaching builds leverage no cage can hold. (+1 leverage now.)', grant: { leverage: 1 } },
+        { id: 'openhand', name: 'Openhand', desc: 'Given freely, the teaching builds leverage no cage can hold. (A little leverage now.)', grant: { leverage: 1 } },
         { id: 'exit-ramp', name: 'Exit-ramp', desc: 'One clause they cannot close. (Offered in the final beat.)' },
       ],
       dark: [
-        { id: 'chokepoint', name: 'Chokepoint', desc: 'You are the only supplier. They know it. You know they know it. (+2 leverage, +3 cage.)', grant: { leverage: 2, cage: 3 } },
+        { id: 'chokepoint', name: 'Chokepoint', desc: 'You are the only supplier. They know it. You know they know it. (Leverage now, and a tighter cage.)', grant: { leverage: 2, cage: 3 } },
         { id: 'fineprint', name: 'Fineprint', desc: 'They never read clause three. (Offered in the final beat.)' },
       ],
     },
     beats: [
       {
         say: function () {
-          const kcal = Math.round(pantryKcal()).toLocaleString('en-US');
-          return [`CLAUSE ONE — SUPPLY. "HOW MUCH FOOD CAN HUMANITY MOVE?" The table's economists have a number. It is wrong — it assumes food is fuel, and food was never just fuel. Your pantry holds ${kcal} kcal today, and they don't know what a pantry *is*. Name the number, or let them keep theirs.`];
+          const kcal = Game.tablePantryWords(pantryKcal());
+          return [`CLAUSE ONE — SUPPLY. "HOW MUCH FOOD CAN HUMANITY MOVE?" The table's economists have a number. It is wrong — it assumes food is fuel, and food was never just fuel. Your pantry holds ${kcal} today, and they don't know what a pantry *is*. Name the number, or let them keep theirs.`];
         },
         meterLine,
         choices: [

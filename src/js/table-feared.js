@@ -15,8 +15,7 @@
   if (!Game) return;
 
   function meterLine(T) {
-    const m = T.meters || {};
-    return `alien-terror ${m.terror | 0} · villager-horror ${m.horror | 0}`;
+    return Game.tableMetersWords(T, [['terror', 'alien terror'], ['horror', 'villager horror']]);
   }
   // The tightrope, made real (2026-10-11): horror is ABSOLUTE — your own
   // people have a finite tolerance. The old check (horror > terror+3 on one
@@ -53,13 +52,13 @@
       const distinct = Object.keys(deeds).length;
       if (!seat || seat.seat === 'none') return { earned: false, strength: 0, why: 'No seat at the table.' };
       const score = ((L.might | 0) + (L.killed | 0));
-      if (score < 6) return { earned: false, strength: 0, why: `The table has seen fiercer ledgers (might+killed ${score} — the footage isn't there yet).` };
+      if (score < 6) return { earned: false, strength: 0, why: `The table has seen fiercer ledgers (your might and your kills: ${this.tableNearWords(score, 6)} — the footage isn't there yet).` };
       const strength = Math.min(100, 25 + distinct * 3 + ((L.might | 0) * 2));
-      return { earned: true, strength, why: `${distinct} distinct monsters faced blow-by-blow. The footage exists, and it plays unasked.` };
+      return { earned: true, strength, why: 'Monster after monster, faced blow-by-blow. The footage exists, and it plays unasked.' };
     },
     abilities: {
       shared: [
-        { id: 'dreadfield', name: 'Dreadfield', desc: 'The room feels you before you speak. Alien-terror starts at 2.', grant: { terror: 2 } },
+        { id: 'dreadfield', name: 'Dreadfield', desc: 'The room feels you before you speak. Alien terror starts a little on your side.', grant: { terror: 2 } },
         { id: 'wartable', name: 'War-table', desc: 'You read the table\'s fear the way you read weather. The Nielsen flinches first — you saw it.' },
       ],
       light: [
@@ -67,8 +66,8 @@
         { id: 'shieldbearer', name: 'Shieldbearer', desc: 'Spend terror to calm horror — the shield, not the sword. (Offered in the final beat.)' },
       ],
       dark: [
-        { id: 'redharvest', name: 'Red Harvest', desc: 'Your kills feed the broadcast. Every three kills this run is +1 terror, here and now.', grant: function () { const L = (this.ledger && this.ledger()) || {}; return { terror: Math.min(4, ((L.killed | 0) / 3) | 0) }; } },
-        { id: 'exemplum', name: 'Exemplum', desc: 'Name another village as the example. Terror +3, horror +3. (Offered in the final beat.)' },
+        { id: 'redharvest', name: 'Red Harvest', desc: 'Your kills feed the broadcast. Every three kills this run add to the terror, here and now.', grant: function () { const L = (this.ledger && this.ledger()) || {}; return { terror: Math.min(4, ((L.killed | 0) / 3) | 0) }; } },
+        { id: 'exemplum', name: 'Exemplum', desc: 'Name another village as the example. Terror and horror both surge. (Offered in the final beat.)' },
       ],
     },
     beats: [
