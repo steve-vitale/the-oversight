@@ -50320,6 +50320,45 @@
      "cmd": "scripts/godpath/test-weregild-paid.js"
     }
    ]
+  },
+  {
+   "id": "contest-off-air",
+   "area": "contests",
+   "why": "A watched show says LIVE in the place screen, as the classic box's LIVE bug did (broadcast.js). Dropping the on-air state hides it; test-contest-place.js must see it.",
+   "file": "src/js/playloop-contest.js",
+   "find": "const bc = !ending && g.state.broadcast && g.state.broadcast.live ? g.state.broadcast : null;",
+   "replace": "const bc = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-contest-place.js"
+    }
+   ]
+  },
+  {
+   "id": "contest-crowd-silent",
+   "area": "contests",
+   "why": "The booth's lines carry the crowd's reaction from the broadcast ticker, as the classic ticker did. A crowd that never reacts must be seen by test-contest-place.js.",
+   "file": "src/js/playloop-contest.js",
+   "find": "return hit ? (hit.crowd || (g.broadcastCrowd ? g.broadcastCrowd(hit.type) : '')) : '';",
+   "replace": "return '';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-contest-place.js"
+    }
+   ]
+  },
+  {
+   "id": "contest-always-yours",
+   "area": "contests",
+   "why": "Whether you are in the show or watching comes from broadcastWatching. Saying it is always yours mislabels a watched show; test-contest-place.js must see it.",
+   "file": "src/js/playloop-contest.js",
+   "find": "const watching = !ending && !!g.broadcastWatching && g.broadcastWatching(from);",
+   "replace": "const watching = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-contest-place.js"
+    }
+   ]
   }
  ]
 }
