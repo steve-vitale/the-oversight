@@ -63,3 +63,18 @@ costs kcal, a Wait that never hands the turn back, Continue not fresh or not
 the saved dawn, an untrusted touch, a pack that wore nothing. Mutants
 `phone-proof-missing-stage` and `phone-proof-tampered-receipt` (area
 instruments, which now names the validator and its test) are killed.
+
+## Refresh 2026-12-28 (lane long, C16)
+
+The retained receipts were stale after the goal lanes' merges. Re-recorded
+through the real recipe (replay-r1.js, seed in the receipts) on the merged
+checkout. The first run passed 17 stages at 844 and failed at 736 at the
+escape stage: the place after Run (a four-line escape message, the quiet
+noticed line "Saw the thing with headlights for eyes", three rows and Go on)
+ran the page to 775 of 736. Fixed in src/css/playloop.css's short-phone
+block the same way the field lane fixed the sense line (dc95849999): with a
+noticed line (.pl-taught) the message clamps to two lines, its more tap still
+opens it whole (one line, 752 of 736, was not enough). Re-run: 17 stages at
+both heights; refreshed with scripts/phone-frame-proof-update.js; shots/ holds
+six of the new stages (11-escape-736 is the fixed screen). The failing 736
+receipts are kept outside the repo (D:/owtmp/goal/long-out/pf, pf2).
