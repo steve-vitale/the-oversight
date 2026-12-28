@@ -54015,6 +54015,110 @@
      "cmd": "scripts/godpath/test-rivals-knowledge.js"
     }
    ]
+  },
+  {
+   "id": "two-masters-no-master-seen",
+   "area": "brain",
+   "why": "Haven's master is never seen, so a second fire can take Haven and be paid as well (C26)",
+   "file": "src/js/tributeWeek.js",
+   "find": "          if (l && l.status === 'active' && l.subordinate === HOME && l.kind !== 'covenant' && l.kind !== 'trade') return l;",
+   "replace": "          if (false) return l;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-two-masters.js"
+    }
+   ]
+  },
+  {
+   "id": "two-masters-bold-weak-raids",
+   "area": "brain",
+   "why": "a hard master raids a Haven that leaves it whatever its strength (C26: by who it is and how strong)",
+   "file": "src/js/tributeWeek.js",
+   "find": "      if (r.hard && strong) {",
+   "replace": "      if (r.hard) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-two-masters.js"
+    }
+   ]
+  },
+  {
+   "id": "two-masters-word-ignores-strength",
+   "area": "brain",
+   "why": "the first master stands against a second it is weaker than (C26)",
+   "file": "src/js/tributeWeek.js",
+   "find": "      else if (!can) why = `they are fewer than ${m.secondName}`;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-two-masters.js"
+    }
+   ]
+  },
+  {
+   "id": "two-masters-counter-accept-both",
+   "area": "brain",
+   "why": "a counter that takes Haven is accepted while Haven serves another master (C26)",
+   "file": "src/js/hierarchy.js",
+   "find": "        if (how === 'accept' || (how === 'sweeten' && (c.opts || {}).asSubordinate)) {",
+   "replace": "        if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-two-masters.js"
+    }
+   ]
+  },
+  {
+   "id": "two-masters-envoy-paid-both",
+   "area": "brain",
+   "why": "a rival's envoy is paid while Haven serves another master (C26)",
+   "file": "src/js/rivals.js",
+   "find": "        if (how === 'pay') return { ok: false, why: `Haven already serves ${m2.firstName}. It cannot pay both.` };",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-two-masters.js"
+    }
+   ]
+  },
+  {
+   "id": "two-masters-propose-second-bow",
+   "area": "brain",
+   "why": "Haven offers to bow to a second master (C26)",
+   "file": "src/js/hierarchy.js",
+   "find": "      if (_m2) { this.say('Haven already serves ' + _m2.firstName + '. It cannot serve two masters.'); return null; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-two-masters.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-second-master-accepts",
+   "area": "instruments",
+   "why": "the play-loop bot answers a second master's counter by the old accept, never by word or refusal (C26)",
+   "file": "scripts/policies/playloop.js",
+   "find": "      if ((a.choices || []).some(c => c.id === 'change')) { const pick = by('word') || by('refuse'); if (pick) bump(ctx, 'plSecond_' + pick.id); return pick; }\n      const left = leavesNights(a.text);",
+   "replace": "      const left = leavesNights(a.text);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-two-masters.js"
+    }
+   ]
+  },
+  {
+   "id": "two-masters-bow-row-open",
+   "area": "brain",
+   "why": "the fire offers a bow to a second master while Haven serves one (C26)",
+   "file": "src/js/havenLife.js",
+   "find": "label: `Bow to ${nm} (4k kcal/wk)`, sub: opTxt, ok: !m2,",
+   "replace": "label: `Bow to ${nm} (4k kcal/wk)`, sub: opTxt, ok: true,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-two-masters.js"
+    }
+   ]
   }
  ]
 }

@@ -23,6 +23,12 @@
 //   - tributeWeekSettle(link, settledWeek, short): the master's answer at the week's end (hierarchy.js linkTick)
 //   - tributeDemandWhy(link) -> 'tribute' | 'aid' | 'counsel' | null: why the master calls on the obligation this week, if it does
 //   - tributeToMaster(link, kcal) -> kcal: food Haven sends or the master's wagons take lands in the master's own stores; its famine lifts at a night a head (the feeding rule)
+//   - havenMasterLink() -> link | null: the fire Haven serves now (a hierarchy link, Haven the subordinate; not a covenant or a charter)
+//   - secondMasterRead(secondId) -> {link, first, firstName, ...} | null: a second fire wants Haven while Haven serves the first (null when it serves none, or serves this one)
+//   - secondMasterChoices(secondId, weekKcal, wordSent) -> [{id, label, sub, ok, why}]: refuse | change | word, each priced in Haven's nights of food
+//   - changeMasters(secondId, weekKcal) -> {ok, reaction}: Haven bows to the second; the first answers by who it is and how strong (firstMasterReacts)
+//   - firstMasterReacts(link) -> {kind: 'raid' | 'arrears' | 'letgo', took}: a master Haven leaves (no roll)
+//   - sendWordToMaster(secondId) -> {ok, stands, why}: the first deals with the second if it would and could, by its own standing and strength
 // rules:
 //   - one_card_four_answers: the week is one card with at most four answers (pay, part, one other, refuse), each priced in Haven's nights or people
 //   - the_answer_is_not_shown: the master's answer comes when its wagons come; the card shows only Haven's side
@@ -31,6 +37,7 @@
 //   - grain_back_is_rare_by_its_causes: a master sends grain to a hungry Haven only from its own pantry, by its own plenty, a kind leader and a long-kept bond
 //   - no_roll: every answer here is the master's temperament, its stores, its regard for Haven and what it sees
 //   - tribute_is_conserved: every kcal that leaves Haven as tribute (paid, taken, or a call answered) reaches the master's pantry; none vanishes, none appears
+//   - one_master: Haven never pays two masters at once; a second's demand is answered refuse, change masters, or send word to the first (Steve's pick in the question UI, 2026-12-28)
 // consumes:
 //   - hierarchyState, _ovName, _otherVillage, _linkNote, _trustGain, _removePantryKcal, payTribute, primaryDemand, mshipState, _availableRepresentative, _repName, linkStanding (hierarchy.js, membership.js)
 //   - villageLeaderTemper (raidSources.js), raidState, Game.data.migration.rivals (dominateBold, hungryDays, refuseIntent)
@@ -281,6 +288,112 @@
       ov.pantryKcal = Math.max(0, ov.pantryKcal || 0) + kcal;
       if (ov.famine && ov.pantryKcal >= (ov.population | 0) * 2000) ov.famine = false;
       return kcal;
+    },
+
+    // TWO MASTERS (Steve's pick in the question UI, 2026-12-28, of the
+    // lead's proposal: "no paying both; refuse, change masters, or set the
+    // first against the second"). Before this Haven could bow to two fires
+    // and pay both (bearer-meal 64, seed 79856: 20,000 kcal of tribute in 7
+    // days). A second fire may still demand Haven, by a counter-offer that
+    // takes Haven (hierarchy.js) or a rival's envoy (rivals.js). Haven's
+    // answers: refuse; change masters, after which the first answers by who
+    // leads it and how strong it is, never a roll; or send word to the first
+    // and let it deal with the second. The card says what each costs in
+    // Haven's nights of food and who the first master is.
+    havenMasterLink() {
+      try {
+        for (const l of (this.hierarchyState ? this.hierarchyState() : [])) {
+          if (l && l.status === 'active' && l.subordinate === HOME && l.kind !== 'covenant' && l.kind !== 'trade') return l;
+        }
+      } catch (e) { warn('master link', e); }
+      return null;
+    },
+    secondMasterRead(secondId) {
+      const link = this.havenMasterLink();
+      if (!link || !secondId || link.primary === secondId) return null;
+      return { link, first: link.primary, firstName: this._ovName(link.primary), secondName: this._ovName(secondId), arrears: Math.max(0, Math.round(link.arrears || 0)), weekKcal: Math.max(0, Math.round(link.tributeKcalPerWeek || 0)) };
+    },
+    secondMasterChoices(secondId, weekKcal, wordSent) {
+      const m = this.secondMasterRead(secondId);
+      if (!m) return [];
+      const shelf = this._tributeShelf();
+      let week = '';
+      try { week = `A week of ${m.secondName}: ${fmt(weekKcal)} kcal. ${this._tributeWords(weekKcal, shelf)}`; } catch (e) { warn('second week', e); }
+      const owes = m.arrears > 0 ? ` Haven still owes ${m.firstName} ${fmt(m.arrears)} kcal.` : '';
+      const out = [
+        { id: 'refuse', label: `Refuse: Haven keeps to ${m.firstName}`, sub: `Costs Haven no food. ${m.secondName} will remember it.`, ok: true, why: '' },
+        { id: 'change', label: `Change masters: bow to ${m.secondName}`, sub: `${week}${owes} ${m.firstName} answers by who they are.`.trim(), ok: true, why: '' },
+        { id: 'word', label: `Send word to ${m.firstName}`, sub: `Costs Haven no food. ${m.firstName} decides whether to stand for Haven.`, ok: !wordSent, why: wordSent ? `${m.firstName} has already answered.` : '' },
+      ];
+      return out;
+    },
+    // What a master does when Haven leaves it, by who leads it and what it
+    // has: a hard master (a bold leader, or a grudge against Haven) with more
+    // people than Haven comes for it, on the warned raid ladder (raidSources:
+    // its resolve set at raids.raidAt, so the rumour, the scouts and the raid
+    // follow, never at once); otherwise one that is owed calls the debt in
+    // (its wagons take what Haven owes from the shelf, keeping Haven
+    // hardKeepNights of food; the rest stays owed on the broken link and
+    // rides with any new one); otherwise it lets Haven go.
+    firstMasterReacts(link) {
+      const C = this.tributeWeekCfg();
+      const r = this.masterRead(link);
+      const nm = this._ovName(link.primary);
+      const v = this.state.village || {};
+      const strong = ((r.ov && r.ov.population) | 0) > ((v.roster || []).length | 0);
+      if (r.hard && strong) {
+        try {
+          const RS = this.raidState ? this.raidState() : null;
+          const R = (((this.data || {}).migration || {}).raids) || {};
+          if (RS && r.ov) {
+            const s = RS.villages[r.ov.id] = RS.villages[r.ov.id] || { intent: 0, stage: 0, stageDay: 0, lastRaid: -999 };
+            s.intent = Math.max(num(s.intent, 0), num(R.raidAt, 1));
+          }
+        } catch (e) { warn('leave raid', e); }
+        this.say(`${nm} will not let Haven go. Word comes back that ${r.temper ? 'their ' + r.temper + ' leader is' : 'they are'} calling their people together.`);
+        return { kind: 'raid', took: 0 };
+      }
+      const owed = Math.max(0, Math.round(link.arrears || 0));
+      if (owed > 0) {
+        const keep = num(C.hardKeepNights, 2) * this._tributeDraw();
+        const can = Math.max(0, this._tributeShelf() - keep);
+        const took = Math.min(owed, can) > 0 ? (this._removePantryKcal(Math.min(owed, can)) || 0) : 0;
+        this.tributeToMaster(link, took);
+        link.arrears = owed - took;
+        this.say(`${nm} calls in what Haven owes. Their wagons take ${fmt(took)} kcal off the shelf${link.arrears > 0 ? `, and ${fmt(link.arrears)} more stays owed` : ''}.`);
+        return { kind: 'arrears', took };
+      }
+      this.say(`${nm} lets Haven go. They will think less of Haven for it.`);
+      return { kind: 'letgo', took: 0 };
+    },
+    changeMasters(secondId, weekKcal) {
+      const m = this.secondMasterRead(secondId);
+      if (!m) return { ok: false, why: 'Haven serves no other master.' };
+      this.say(`Haven leaves ${m.firstName} for ${m.secondName}.`);
+      const reaction = this.firstMasterReacts(m.link);
+      try { this.breakLink(m.link.id, 'changed'); } catch (e) { warn('change break', e); }
+      let link = null;
+      try { link = this._formLink(secondId, { asSubordinate: true, tributeKcalPerWeek: Math.max(1, Math.round(weekKcal || 0)) }, null); } catch (e) { warn('change form', e); }
+      return { ok: !!link, reaction, link };
+    },
+    sendWordToMaster(secondId) {
+      const m = this.secondMasterRead(secondId);
+      if (!m) return { ok: false, why: 'Haven serves no other master.' };
+      const r = this.masterRead(m.link);
+      const two = this._otherVillage ? this._otherVillage(secondId) : null;
+      const can = ((r.ov && r.ov.population) | 0) > ((two && two.population) | 0);
+      let why = '';
+      if (r.mHungry) why = 'their own people are hungry';
+      else if (r.grudge) why = 'they think too little of Haven to stand for it';
+      else if (!can) why = `they are fewer than ${m.secondName}`;
+      if (!why) {
+        this._trustGain(m.link, 2);
+        this._linkNote(m.link, 'word', `Stood for Haven against ${m.secondName}.`);
+        this.say(`${m.firstName} sends word to ${m.secondName}: Haven is theirs. ${m.secondName} lets it lie.`);
+        return { ok: true, stands: true };
+      }
+      this.say(`${m.firstName} will not stand against ${m.secondName} for Haven: ${why}. The demand still stands.`);
+      return { ok: true, stands: false, why };
     },
 
     _tributeDraw() {

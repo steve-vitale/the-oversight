@@ -2331,6 +2331,10 @@ function askChoice(P, a, ctx) {
     // w8 2026-12-25): the bot takes terms that leave its people AFFORD_DAYS
     // of food, and walks away from terms that would leave them short.
     case 'counter': {
+      // A second master (tributeWeek.js secondMasterChoices): Haven pays one
+      // fire, never two. The bot sends word to the first while it can, and
+      // otherwise keeps to the first; it does not change masters.
+      if ((a.choices || []).some(c => c.id === 'change')) { const pick = by('word') || by('refuse'); if (pick) bump(ctx, 'plSecond_' + pick.id); return pick; }
       const left = leavesNights(a.text);
       if (left != null && left < AFFORD_DAYS && by('walk')) { bump(ctx, 'plCounterWalk'); return by('walk'); }
       return by('accept');
@@ -2396,6 +2400,7 @@ function askChoice(P, a, ctx) {
     // raid. PL_NEWCARDS=old is the first-choice bot.
     case 'tribute': {
       if (NEWCARDS_OLD()) return open[0];
+      if ((a.choices || []).some(c => c.id === 'change')) { const pick = by('word') || by('refuse'); if (pick) bump(ctx, 'plSecond_' + pick.id); return pick; }
       if (spare(ask)) return by('pay') || by('refuse');
       if (averse(ctx)) return by('pay') || by('refuse');
       if (H.people >= LINE_PEOPLE) return by('refuse');

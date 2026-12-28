@@ -24,7 +24,7 @@
 //   - rivalsDaily(): every village's people work their day; ranks, firsts, tribute and yokes follow
 //   - rivalFirsts() -> [{village, name, what: 'rung'|'seat', stage, day}]: the rungs and seats a rival took before Haven
 //   - rivalDemands() -> [{villageId, name, kcal, day, until}]: tribute a rival is asking of Haven (the tribute ask)
-//   - answerRivalDemand(villageId, how) -> {ok, why}: pay | refuse
+//   - answerRivalDemand(villageId, how) -> {ok, why}: pay | refuse; while Haven serves another master refuse | change | word (tributeWeek.js)
 //   - rivalCreditFight(ov, personId, deed): a rival's person fought (raid defence, strikes); same fight deeds as Haven's
 //   - _rivalGround(ov, r, work, day): what their people work they learn (plants by foraging, the land's animals by hunting); an unapproached fire takes its ground daily (stripUnapproached)
 //   - _rivalProfile(ov) -> knowledgeProfile: what they know (made as the catch-up sim makes it)
@@ -460,6 +460,21 @@
       if (!q || q.answered || d > q.until) return { ok: false, why: 'No such demand.' };
       const ov = (this.state.otherVillages || []).find(o => o && o.id === villageId);
       if (!ov) return { ok: false, why: 'They are gone.' };
+      // A SECOND MASTER (tributeWeek.js): while Haven serves another fire the
+      // envoy is answered refuse, change masters or send word to the first;
+      // paying both is not offered.
+      const m2 = this.secondMasterRead ? this.secondMasterRead(villageId) : null;
+      if (m2) {
+        if (how === 'pay') return { ok: false, why: `Haven already serves ${m2.firstName}. It cannot pay both.` };
+        if (how === 'change') { q.answered = 'changed'; q.answeredDay = d; R.log.push({ day: d, kind: 'tribute-changed', village: ov.id, from: m2.first }); return this.changeMasters(villageId, q.kcal); }
+        if (how === 'word') {
+          if (q.wordSent) return { ok: false, why: `${m2.firstName} has already answered.` };
+          q.wordSent = true;
+          const w = this.sendWordToMaster(villageId);
+          if (w && w.stands) { q.answered = 'word'; q.answeredDay = d; R.log.push({ day: d, kind: 'tribute-warned-off', village: ov.id, by: m2.first }); }
+          return w;
+        }
+      }
       q.answered = how; q.answeredDay = d;
       if (how === 'pay') {
         let have = 0;
