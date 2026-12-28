@@ -85,7 +85,9 @@ const competent = require('../policies/competent');
   const says = K.captureSays(G);
   t = walk('feared', BOLD);
   says.restore();
-  T.ok('limping run: the price is said aloud at the door, with its terms', says.some(l => /THE TABLE PRICES THE RUN/.test(l) && /5 bearers lost/.test(l) && /4 people left/.test(l)), says.filter(l => /PRICES/.test(l)).join(' | '));
+  // In words since 2026-12-28 (no counts on the Table screen; updated on
+  // purpose): the terms are named for or against the run, never counted.
+  T.ok('limping run: the price is said aloud at the door, with its terms', says.some(l => /THE TABLE PRICES THE RUN/.test(l) && /against you: [^;]*the bearers lost on the way/.test(l) && /against you: [^;]*the people left in Haven/.test(l) && !/\d/.test(l)), says.filter(l => /PRICES/.test(l)).join(' | '));
   T.ok('limping run: the same door and the same answers FAIL at the bar', t.phase === 'downgrade' && (t.failedDoors || []).indexOf('feared') >= 0 && /underwhelmed/.test(((t.fails || [])[0] || {}).reason || ''), JSON.stringify({ phase: t.phase, fails: t.fails, open: t.opening && t.opening.open }));
   T.ok('limping run: bearer deaths are a price, not a gate (the door was offered and walked)', t.opening && t.opening.open < 0 && t.opening.terms.some(x => x.fact === 'bearers' && x.n < 0));
   T.ok('limping run: failure offers smaller doors, the run is not over', !G.over && options().length > 0 && options().every(o => /^downgrade:/.test(o.id)));

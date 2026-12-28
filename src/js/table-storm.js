@@ -9,8 +9,7 @@
   if (!Game) return;
 
   function meterLine(T) {
-    const m = T.meters || {};
-    return `awe ${m.awe | 0} · alarm ${m.alarm | 0}`;
+    return Game.tableMetersWords(T, [['awe', 'awe'], ['alarm', 'alarm']]);
   }
   // chaosRead: the chaos road's record, read defensively. A missing roads
   // module reads as no chaos at all: the door fails closed.
@@ -75,13 +74,13 @@
     prereq(seat) {
       if (!seat || seat.seat === 'none') return { earned: false, strength: 0, why: 'No seat at the table.' };
       const c = chaosRead(this);
-      if (c.deeds < 3) return { earned: false, strength: 0, why: `The table has seen bigger fires (${c.deeds} deeds of chaos on the record, needs 3).` };
+      if (c.deeds < 3) return { earned: false, strength: 0, why: `The table has seen bigger fires (your deeds of chaos on the record: ${this.tableNearWords(c.deeds, 3)}).` };
       const strength = Math.min(100, 20 + c.deeds * 4 + c.victims * 5 + c.polities * 10 + (c.realm ? 15 : 0) + Math.min(10, Math.round(c.score / 10)));
-      return { earned: true, strength, why: `${c.deeds} deeds of chaos against ${c.victims} ${c.victims === 1 ? 'fire' : 'fires'}${c.polities ? `, ${c.polities} realm${c.polities > 1 ? 's' : ''} broken` : ''}. The region is smoke, and the table watched it burn.` };
+      return { earned: true, strength, why: `Deeds of chaos against ${c.victims === 1 ? 'a single fire' : 'fire after fire'}${c.polities ? `, ${c.polities > 1 ? 'realms' : 'a realm'} broken` : ''}. The region is smoke, and the table watched it burn.` };
     },
     abilities: {
       shared: [
-        { id: 'eye-of-storm', name: 'Eye of the Storm', desc: 'Everything around you is moving. You are not. Awe starts at 1.', grant: { awe: 1 } },
+        { id: 'eye-of-storm', name: 'Eye of the Storm', desc: 'Everything around you is moving. You are not. You start with a little awe.', grant: { awe: 1 } },
         { id: 'smoke-reader', name: 'Smoke Reader', desc: 'You know which delegates hate each other. You made a living of it.' },
       ],
       light: [
@@ -89,7 +88,7 @@
         { id: 'new-growth', name: 'New Growth', desc: 'Something grew where you burned. (Offered in the final beat.)' },
       ],
       dark: [
-        { id: 'wildfire', name: 'Wildfire', desc: 'Every fire you lit is in the room with you. Awe +2, alarm +1.', grant: { awe: 2, alarm: 1 } },
+        { id: 'wildfire', name: 'Wildfire', desc: 'Every fire you lit is in the room with you. Awe grows, and so does alarm.', grant: { awe: 2, alarm: 1 } },
         { id: 'kindling', name: 'Kindling', desc: 'The table is made of wood too. (Offered in the final beat.)' },
       ],
     },
@@ -97,7 +96,7 @@
       {
         say: function () {
           const c = chaosRead(Game);
-          return [`BEAT ONE — THE FOOTAGE OF FIRE. The table plays your region back to you: ${c.plunders ? `${c.plunders} ${c.plunders === 1 ? 'raid' : 'raids'} that took and left` : 'no raids'}, ${c.feuds ? `${c.feuds} ${c.feuds === 1 ? 'feud' : 'feuds'} you started between other people` : 'no feuds'}${c.polities ? `, a realm coming apart in the middle of a sentence` : ''}${c.baits ? `, a titan walking into someone else's fields because you led it there` : ''}. "Explain yourself," a delegate says. The System shushes it. It wants to hear this too.`];
+          return [`BEAT ONE — THE FOOTAGE OF FIRE. The table plays your region back to you: ${c.plunders ? (c.plunders === 1 ? 'a raid that took and left' : 'raid after raid that took and left') : 'no raids'}, ${c.feuds ? (c.feuds === 1 ? 'a feud you started between other people' : 'feud after feud you started between other people') : 'no feuds'}${c.polities ? `, a realm coming apart in the middle of a sentence` : ''}${c.baits ? `, a titan walking into someone else's fields because you led it there` : ''}. "Explain yourself," a delegate says. The System shushes it. It wants to hear this too.`];
         },
         meterLine,
         choices: function () {
@@ -106,10 +105,10 @@
             { id: 'own', label: 'Own it. Every fire.', effects: alarmCheck({ awe: 2, alarm: 1 }), say: ['"I lit them." No excuse, no reason given. The table has never heard a contestant say that. It is very quiet, and very interested.'] },
             { id: 'show', label: 'Blame the show. The System wanted drama.', effects: alarmCheck({ awe: 1, alarm: -1 }), say: ['"You built a game that pays for fires. I played it." The System laughs too loud. The delegates look at the System, and for one beat, not at you.'] },
             {
-              id: 'ashes', label: `Show what grew in the ashes.${fled ? ` (${fled} came to Haven)` : ''}`,
+              id: 'ashes', label: `Show what grew in the ashes.${fled ? ` (${fled === 1 ? 'someone' : 'people'} came to Haven)` : ''}`,
               effects: alarmCheck({ awe: fled >= 3 ? 2 : 1, alarm: -2 }),
               say: [fled
-                ? `You show them the faces: ${fled} people who came out of the smoke and found a fire that was still burning, on purpose, for them. The table didn't know chaos had a door in it.`
+                ? `You show them the faces: ${fled === 1 ? 'someone' : 'people'} who came out of the smoke and found a fire that was still burning, on purpose, for them. The table didn't know chaos had a door in it.`
                 : 'You show them the ashes and what is growing there. It is mostly weeds. The table looks anyway; weeds are a start.'],
             },
           ];

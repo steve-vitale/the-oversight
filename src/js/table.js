@@ -5,7 +5,15 @@
 //   - tableSeat()
 //   - lesserWaveGaps(detail) -> {early, late}: whether the lesser seat's wave bars still stand short; a kind of wave 3 or higher faced beyond its own bar stands in for a missing wave-1 or wave-2 kind (tableSeat, tableMissingBars and tableTalk read it)
 //   - lesserShort(detail) -> the lesser seat's terms still short, by name ([] when met); tableSeat decides the lesser seat by it (win-plan.js w5seekWants reads it)
-//   - tableSeatLine()
+//   - tableSeatLine(seat, words): the sitting's audit; words=true says it with no counts (the Table screen)
+//   - tableShortWords()
+//   - tableOpenWords()
+//   - tableReadWords()
+//   - tableStandingWords()
+//   - tableNearWords()
+//   - tablePantryWords()
+//   - tableLevelWord()
+//   - tableMetersWords()
 //   - tableWithdrawLine()
 //   - tableMissingBars()
 //   - tableHoldingLine()
@@ -386,8 +394,16 @@
     // heard an audit that pretended those deeds didn't exist. It now names
     // nonzero w4/w5 counts (voicing only — pricing unchanged). With no
     // w4/w5 deeds the line is byte-identical to the old voicing.
-    tableSeatLine(seat) {
+    // words (lead 2026-12-28): the sitting says it with no counts on the
+    // Table screen; without it the counts stay for the plan and the probes.
+    tableSeatLine(seat, words) {
       const d = (seat && seat.detail) || {};
+      if (words) {
+        const names = ['Unranked', 'Village Standing', 'Regional Standing', 'National Standing'];
+        const lad = typeof d.ladderPeakStage === 'number' ? ` The village's highest climb: ${names[d.ladderPeakStage | 0] || 'National Standing'}.` : '';
+        if (seat && seat.seat === 'full') return `A full seat. ${d.rank || 'National'} standing, every wave faced, the deeds complete. The table rises when you enter.${lad}`;
+        return `A lesser seat — ${d.rank || 'regional'} standing; waves faced, contests survived and crises weathered, but not all that a full seat asks. The table does not rise. It prices.${lad}`;
+      }
       // LADDER leg 2 (Q10): the audit names the ladder with ladderLine() —
       // stage, counted points, capped tracks — so the climb is never
       // silent. A seat built without ladder detail (old callers,
@@ -429,18 +445,24 @@
         }
         const need = { w1: 5, w2: 5, w3: 4, w4: 3, w5: 2 };
         const missing = [];
+        // words: the same shortfall, said at the sitting without the counts
+        // (lead 2026-12-28: no counts on the Table screen). missing/line
+        // keep their numbers for the Haven panel, the plan and the drivers.
+        const words = [];
+        const waves = [];
         for (let w = 1; w <= 5; w++) {
           const have = (d['w' + w] | 0);
-          if (have < need['w' + w]) missing.push(`only ${have} of ${need['w' + w]} different wave-${w} monsters faced`);
+          if (have < need['w' + w]) { missing.push(`only ${have} of ${need['w' + w]} different wave-${w} monsters faced`); waves.push(['first', 'second', 'third', 'fourth', 'fifth'][w - 1]); }
         }
+        if (waves.length) words.push(`more of the ${waves.length > 1 ? waves.slice(0, -1).join(', ') + ' and ' + waves[waves.length - 1] : waves[0]} wave${waves.length > 1 ? 's\'' : '\'s'} monsters faced`);
         const contestsN = (d.contestsN | 0);
-        if (contestsN < 3) missing.push(`only ${contestsN} of 3 contests survived`);
+        if (contestsN < 3) { missing.push(`only ${contestsN} of 3 contests survived`); words.push('more contests survived'); }
         const crisesN = (d.crisesN | 0);
-        if (crisesN < 3) missing.push(`only ${crisesN} of 3 crises weathered`);
+        if (crisesN < 3) { missing.push(`only ${crisesN} of 3 crises weathered`); words.push('more crises weathered'); }
         const rank = d.rank || 'village';
-        if (rank !== 'national' && rank !== 'global') missing.push(`standing is ${rank} — the full seat asks for national standing or higher`);
+        if (rank !== 'national' && rank !== 'global') { missing.push(`standing is ${rank} — the full seat asks for national standing or higher`); words.push(`national standing or higher (yours is ${rank})`); }
         const stage = (d.stage | 0);
-        if (stage < 2) missing.push(`integration too shallow (stage ${stage} of 2 needed)`);
+        if (stage < 2) { missing.push(`integration too shallow (stage ${stage} of 2 needed)`); words.push('the System deeper in you'); }
         // LADDER (leg 2, brief §b.4, Q10): the full seat also needs ladder
         // peak stage >= National (ladderCfg thresholds[2]) AND a delivered
         // capstone deed. The cap is never silent: when the peak is short,
@@ -459,8 +481,9 @@
           if (lad.peak < 3) {
             const names = ['Unranked', 'Village Standing', 'Regional Standing', 'National Standing'];
             missing.push(`only ${lad.counted | 0} of ${(((typeof this.ladderCfg === 'function') ? this.ladderCfg().thresholds : null) || [])[2]} counted ladder points toward National Standing (highest climb: ${names[lad.peak] || 'Unranked'})${lad.line ? ' — ' + lad.line : ''}`);
+            words.push(`a village that has climbed to National Standing (its highest climb: ${names[lad.peak] || 'Unranked'})`);
           }
-          if (!lad.capstone) missing.push('no capstone deed delivered (military tribute, trade charter, or feast embassy)');
+          if (!lad.capstone) { missing.push('no capstone deed delivered (military tribute, trade charter, or feast embassy)'); words.push('a capstone deed delivered (military tribute, trade charter, or feast embassy)'); }
         }
         // Food-thesis (LADDER leg 2): the keepsake lesson ALONE.
         // deedGateReady() reports it combined (foodDeeds), but the surge
@@ -474,12 +497,13 @@
           if (pg && typeof pg === 'object') sentiment = !!pg.sentimentTaught;
         } catch (e) {}
         if (sentiment === null) {
-          if (!d.foodDeeds) missing.push('the food-thesis deed is unfinished');
+          if (!d.foodDeeds) { missing.push('the food-thesis deed is unfinished'); words.push('the food-thesis deed finished'); }
         } else if (!sentiment) {
           missing.push('the keepsake lesson has not yet been taught');
+          words.push('the keepsake lesson taught');
         }
-        if (!missing.length) return { ready: true, missing: [], line: '' };
-        return { ready: false, missing, line: `For a full seat, the ledger still wants: ${missing.join('; ')}.` };
+        if (!missing.length) return { ready: true, missing: [], line: '', words: '' };
+        return { ready: false, missing, line: `For a full seat, the ledger still wants: ${missing.join('; ')}.`, words: `For a full seat, the ledger still wants: ${words.join('; ')}.` };
       } catch (e) { return { ready: false, missing: [], line: '' }; }
     },
 
@@ -924,7 +948,11 @@
           for (const w of [4, 5]) {
             const rd = (typeof this.waveUnlockReady === 'function') ? this.waveUnlockReady(w) : null;
             if (rd && !rd.ready && typeof this._readinessBarLine === 'function') {
-              out.bars.push({ wave: w, line: String(this._readinessBarLine(rd) || '') });
+              // words: the same shortfall without the counts, for the Table
+              // screen (lead 2026-12-28); line keeps them for the records.
+              const SHORT = { armor: 'armor its fighters', weapons: 'put weapons in hands', tricks: 'learn their tricks', veterans: 'blood its fighters' };
+              const ws = (rd.short || []).map(k => SHORT[k]).filter(Boolean);
+              out.bars.push({ wave: w, line: String(this._readinessBarLine(rd) || ''), words: ws.length ? ws.join(', ') : '' });
             }
           }
         }
@@ -979,7 +1007,8 @@
               if (k.by === 'p' || k.by === 'player') who = 'you';
               else if (k.by && typeof this.disp === 'function') who = this.disp(k.by) || 'Haven';
             } catch (e2) { who = 'Haven'; }
-            return `On day ${k.day}, ${who} put down ${art}`;
+            // No day number on the Table screen (lead 2026-12-28).
+            return `${who.charAt(0).toUpperCase() + who.slice(1)} put down ${art}`;
           };
           // The same tooth twice back-to-back (two kills, same day/killer/
           // monster — e.g. two Big Louds in one fight) names ONCE with a
@@ -990,11 +1019,11 @@
           let ks;
           if (kills.length >= 2 && nameOf(kills[1]) === n0) {
             ks = `◈ THE WAR PATH — ${framings[frame]} ${n0} twice.`;
-            if (kills.length > 2) ks += ` ${kills.length - 2} more ${kills.length - 2 === 1 ? 'tooth' : 'teeth'} after that.`;
+            if (kills.length > 2) ks += kills.length - 2 === 1 ? ' Another tooth after that.' : ' More teeth after that.';
           } else {
             ks = `◈ THE WAR PATH — ${framings[frame]} ${n0}.`;
             if (kills.length === 2) ks += ` ${nameOf(kills[1])}.`;
-            else if (kills.length > 2) ks += ` ${nameOf(kills[1])} — and ${kills.length - 2} more ${kills.length - 2 === 1 ? 'tooth' : 'teeth'} after.`;
+            else if (kills.length > 2) ks += ` ${nameOf(kills[1])} — and ${kills.length - 2 === 1 ? 'another tooth' : 'more teeth'} after.`;
           }
           lines.push(ks);
         }
@@ -1022,9 +1051,10 @@
           for (const art of engArts) bits.push(`They faced ${art} and lived to sit here.`);
         }
         const nEng = (rec.engagements || []).length;
-        if (nEng > 2) bits.push(`${nEng - 2} more of the later drafts faced besides.`);
+        if (nEng > 2) bits.push('More of the later drafts faced besides.');
         for (const b of (rec.bars || [])) {
-          if (b.line) bits.push(`Even now the wave-${b.wave} bar reads: ${b.line}.`);
+          if (b.words) bits.push(`Even now the ${['first', 'second', 'third', 'fourth', 'fifth'][b.wave - 1] || 'next'} wave's bar wants the village to ${b.words}.`);
+          else if (b.line) bits.push(`Even now the wave-${b.wave} bar reads: ${b.line}.`);
         }
         if (bits.length) {
           // With kills voiced above, this is the continuing aside; with no
@@ -1059,7 +1089,7 @@
         }
         if (!people.length) return '';
         const named = people.slice(0, 3).join('; ');
-        const more = people.length > 3 ? ` ${people.length - 3} more besides.` : '';
+        const more = people.length > 3 ? ' More besides.' : '';
         return `◈ THE LATE WAR — not every veteran killed anything. ${named.charAt(0).toUpperCase() + named.slice(1)}.${more}`;
       } catch (e) { console.warn('tableLateWarDeedLine', e && e.message); return ''; }
     },
@@ -1377,20 +1407,20 @@
       return out;
     },
     // _lateWarDeedPhrase(fact): what the price line names, in deeds.
-    _lateWarDeedPhrase(fact) {
+    _lateWarDeedPhrase(fact, words) {
       const WORD = { kill: 'killed', carried: 'carried someone out', sheltered: 'held the shelter', runner: 'ran for help and came back', creep: 'crept a held place' };
       try {
         if (fact === 'veterans') {
           const v = this.tableLateWarVeterans(), c = {};
           for (const id of v.ids) for (const d of (v.by[id] || [])) c[d] = (c[d] || 0) + 1;
-          const parts = Object.keys(WORD).filter(k => c[k]).map(k => `${c[k]} ${WORD[k]}`);
+          const parts = Object.keys(WORD).filter(k => c[k]).map(k => words ? WORD[k] : `${c[k]} ${WORD[k]}`);
           return parts.length ? parts.join(', ') : 'no one';
         }
         if (fact === 'lateKills') {
           const a = this.tableLateWarAnswered(), parts = [];
-          if (a.kills) parts.push(`${a.kills} by kills`);
-          if (a.by.help) parts.push(`${Math.floor(a.by.help)} by a neighbour's help`);
-          if (a.by.runner) parts.push(`${Math.floor(a.by.runner)} by a runner`);
+          if (a.kills) parts.push(words ? 'by kills' : `${a.kills} by kills`);
+          if (a.by.help) parts.push(words ? 'by a neighbour\'s help' : `${Math.floor(a.by.help)} by a neighbour's help`);
+          if (a.by.runner) parts.push(words ? 'by a runner' : `${Math.floor(a.by.runner)} by a runner`);
           return parts.length ? parts.join(', ') : 'none';
         }
       } catch (e) { console.warn('lateWar phrase', e && e.message); }
@@ -1419,11 +1449,17 @@
           if (t.max != null) n = Math.min(t.max, n);
           let say = String(t.say || t.fact).replace('{have}', String(have));
           if (say.indexOf('{deeds}') >= 0) say = say.replace('{deeds}', this._lateWarDeedPhrase(t.fact));
-          out.terms.push({ fact: t.fact, have, n, say });
+          // words: what the screen says, never the count (lead 2026-12-28).
+          let words = String(t.words || t.fact);
+          if (words.indexOf('{deeds}') >= 0) words = words.replace('{deeds}', this._lateWarDeedPhrase(t.fact, true));
+          out.terms.push({ fact: t.fact, have, n, say, words });
           out.open += n;
         }
-        const parts = out.terms.filter(t => t.n).map(t => `${t.say} ${t.n > 0 ? '+' + t.n : '−' + (-t.n)}`);
-        out.line = parts.length ? parts.join(', ') : 'nothing added, nothing docked';
+        // In words (lead 2026-12-28): what counts for the run and what
+        // against it, "heavily" where a term weighs three or more.
+        const side = (pos) => out.terms.filter(t => pos ? t.n > 0 : t.n < 0).map(t => t.words + (Math.abs(t.n) >= 3 ? ' (heavily)' : ''));
+        const forU = side(true), against = side(false);
+        out.line = (forU.length || against.length) ? [forU.length ? 'for you: ' + forU.join(', ') : '', against.length ? 'against you: ' + against.join(', ') : ''].filter(Boolean).join('; ') : 'nothing added, nothing docked';
       } catch (e) { console.warn('tablePrice', e); }
       return out;
     },
@@ -1545,6 +1581,28 @@
     // "your veterans, and you have enough" / "and you are short".
     tableReadWords(d) {
       return `your ${d.fact}, and you ${d.met ? 'have enough' : 'are short'}`;
+    },
+    // tableLevelWord(v): one meter's level, in a word, never the number
+    // (lead 2026-12-28). Neutral: a level, not a judgement of good or bad.
+    tableLevelWord(v) {
+      const n = v | 0;
+      return n <= -5 ? 'sunk deep' : n < 0 ? 'sunk' : n === 0 ? 'quiet' : n <= 3 ? 'faint' : n <= 8 ? 'building' : n <= 14 ? 'high' : 'towering';
+    },
+    // tableMetersWords(T, pairs): a path's meter line in words, for its
+    // meterLine: pairs are [meterKey, label].
+    tableMetersWords(T, pairs) {
+      const m = (T && T.meters) || {};
+      return pairs.map(([k, label]) => `${label} ${this.tableLevelWord(m[k])}`).join(' · ');
+    },
+    // tableNearWords(have, need): how close a door's prereq is, in words.
+    tableNearWords(have, need) {
+      const r = need > 0 ? Math.max(0, have | 0) / need : 0;
+      return r < 0.34 ? 'far from it' : r < 0.67 ? 'getting there' : 'nearly there';
+    },
+    // tablePantryWords(kcal): what the pantry holds, in words, not kcal.
+    tablePantryWords(kcal) {
+      const k = +kcal || 0;
+      return k <= 0 ? 'nothing at all' : k < 5000 ? 'a few days of food' : k < 15000 ? 'a few weeks of food' : k < 40000 ? 'a good store of food' : 'a deep store of food';
     },
     // tableStandingWords(s): how a claim stands, in words, never the number.
     tableStandingWords(s) {
@@ -1986,7 +2044,7 @@
       // THE AUDIT — the table prices the run aloud.
       // (journey-endgame r35: the seat line is built by tableSeatLine so
       // the voicing is proof-testable; wave-4/5 deeds are named when nonzero.)
-      const seatLine = this.tableSeatLine(seat);
+      const seatLine = this.tableSeatLine(seat, true);
       this.say(`◈ THE AUDIT — the System reads your run back to you, and the galaxy listens. ${seatLine}`);
       // FULL-SEAT SHORTFALL (gap round 2026-11-02, item 2): a lesser seat
       // is offered, but the audit never said what a full seat still
@@ -1998,7 +2056,7 @@
       try {
         if (seat.seat === 'lesser' && typeof this.fullSeatShortfall === 'function') {
           const fs = this.fullSeatShortfall(seat);
-          if (fs && fs.line) this.say(`◈ ${fs.line}`);
+          if (fs && (fs.words || fs.line)) this.say(`◈ ${fs.words || fs.line}`);
         }
       } catch (e) { console.warn('table full-seat shortfall', e); }
       // SEAT-TAKER VOICE: a villager sitter is named aloud at the sitting,
@@ -2930,7 +2988,8 @@
         const bar0 = this.tableBar(T);
         if (bar0) {
           T.meters[bar0.main] = (T.meters[bar0.main] | 0) + price.open;
-          this.say(`◈ THE TABLE PRICES THE RUN — ${price.line}. You open at ${bar0.main} ${T.meters[bar0.main] | 0}; the table wants ${bar0.bar} before the last choice.`);
+          const b0 = { main: bar0.main, have: T.meters[bar0.main] | 0, bar: bar0.bar };
+          this.say(`◈ THE TABLE PRICES THE RUN — ${price.line}. As you open, ${b0.have >= b0.bar ? `the ${b0.main} already holds what the table wants` : this.tableShortWords(b0, true)} before the last choice.`);
         } else T.opening = null;
       } catch (e) { console.warn('table price at the door', e); T.opening = null; }
       else this.say('The smaller door has no bar left to clear. The table has already taken what it wanted from you tonight.');

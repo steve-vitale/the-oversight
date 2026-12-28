@@ -53580,6 +53580,207 @@
      "cmd": "scripts/test-table-endings-20261014.js"
     }
    ]
+  },
+  {
+   "id": "table-meter-line-count",
+   "area": "godpath",
+   "why": "A path's meter line shows its numbers (audience -5), not words.",
+   "file": "src/js/table.js",
+   "find": "return pairs.map(([k, label]) => `${label} ${this.tableLevelWord(m[k])}`).join(' · ');",
+   "replace": "return pairs.map(([k, label]) => `${label} ${m[k] | 0}`).join(' · ');",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-no-counts.js"
+    }
+   ]
+  },
+  {
+   "id": "table-price-line-count",
+   "area": "godpath",
+   "why": "The run's price at the door is said as counted terms (5 bearers lost −2).",
+   "file": "src/js/table.js",
+   "find": "const side = (pos) => out.terms.filter(t => pos ? t.n > 0 : t.n < 0).map(t => t.words + (Math.abs(t.n) >= 3 ? ' (heavily)' : ''));",
+   "replace": "const side = (pos) => out.terms.filter(t => pos ? t.n > 0 : t.n < 0).map(t => t.say + ' ' + t.n);",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-no-counts.js"
+    },
+    {
+     "cmd": "scripts/godpath/test-table-losable.js"
+    }
+   ]
+  },
+  {
+   "id": "table-open-count",
+   "area": "godpath",
+   "why": "The door opens with the meter and bar as numbers (You open at terror -5; the table wants 17).",
+   "file": "src/js/table.js",
+   "find": "As you open, ${b0.have >= b0.bar ? `the ${b0.main} already holds what the table wants` : this.tableShortWords(b0, true)} before the last choice.",
+   "replace": "You open at ${b0.main} ${b0.have}; the table wants ${b0.bar} before the last choice.",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-no-counts.js"
+    }
+   ]
+  },
+  {
+   "id": "table-audit-count",
+   "area": "godpath",
+   "why": "The sitting's audit reads the seat's counts (waves 1–5 faced (3/4/2/1/0)).",
+   "file": "src/js/table.js",
+   "find": "const seatLine = this.tableSeatLine(seat, true);",
+   "replace": "const seatLine = this.tableSeatLine(seat);",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-no-counts.js"
+    }
+   ]
+  },
+  {
+   "id": "table-fullseat-shortfall-count",
+   "area": "godpath",
+   "why": "A lesser seat's sitting says what a full seat wants as counts (only 3 of 5).",
+   "file": "src/js/table.js",
+   "find": "if (fs && (fs.words || fs.line)) this.say(`◈ ${fs.words || fs.line}`);",
+   "replace": "if (fs && fs.line) this.say(`◈ ${fs.line}`);",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-no-counts.js"
+    },
+    {
+     "cmd": "scripts/test-fullseat-shortfall-20261102.js"
+    }
+   ]
+  },
+  {
+   "id": "relay-why-stage-number",
+   "area": "godpath",
+   "why": "The Relay's door reason names the integration stage number and the bond count.",
+   "file": "src/js/table-relay.js",
+   "find": "why: `The System runs deep in you now, deeper than most ever go. The matrix doesn't care about your kingdom — it cares how deep you are. (the System's bond ${Game.tableLevelWord(bond)})` }",
+   "replace": "why: `Stage-3 neural integration. The matrix doesn't care about your kingdom — it cares how deep you are. (sysbond ${bond})` }",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-no-counts.js"
+    }
+   ]
+  },
+  {
+   "id": "defiant-why-count",
+   "area": "godpath",
+   "why": "The Defiant's door reason shows the defiance count and what it needs (defiance 1, needs 4).",
+   "file": "src/js/table-defiant.js",
+   "find": "(your refusals on the record: ${Game.tableNearWords(L.defiance, 4)})",
+   "replace": "(defiance ${L.defiance | 0}, needs 4)",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-no-counts.js"
+    }
+   ]
+  },
+  {
+   "id": "storm-why-count",
+   "area": "godpath",
+   "why": "The Storm's door reason counts the chaos deeds (0 deeds of chaos on the record, needs 3).",
+   "file": "src/js/table-storm.js",
+   "find": "(your deeds of chaos on the record: ${this.tableNearWords(c.deeds, 3)})",
+   "replace": "(${c.deeds} deeds of chaos on the record, needs 3)",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-no-counts.js"
+    }
+   ]
+  },
+  {
+   "id": "beloved-ability-count",
+   "area": "godpath",
+   "why": "The Spotlight ability says its grant as a number (Audience starts at 2).",
+   "file": "src/js/table-beloved.js",
+   "find": "The audience starts a little on your side.",
+   "replace": "Audience starts at 2.",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-no-counts.js"
+    }
+   ]
+  },
+  {
+   "id": "defiant-pantry-kcal",
+   "area": "godpath",
+   "why": "The Defiant's first price shows the pantry in kcal.",
+   "file": "src/js/table-defiant.js",
+   "find": "const kcal = Game.tablePantryWords(pantryKcal());",
+   "replace": "const kcal = Math.round(pantryKcal()).toLocaleString('en-US') + ' kcal';",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-no-counts.js"
+    }
+   ]
+  },
+  {
+   "id": "relay-meter-line-count",
+   "area": "godpath",
+   "why": "The Relay's meter line shows merge N/8 and the bond count.",
+   "file": "src/js/table-relay.js",
+   "find": "return `merge ${Game.tableLevelWord(m.merge)} · the System's bond ${Game.tableLevelWord(bond)} · grounding ${gt} · leaning ${lean}`;",
+   "replace": "return `merge ${(m.merge | 0)}/8 · sysbond ${bond} · grounding ${gt} · leaning ${lean}`;",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-no-counts.js"
+    }
+   ]
+  },
+  {
+   "id": "competent-door-standings-prose",
+   "area": "instruments",
+   "why": "The competent bot's door-choice arm parses standings from the prose, which now has none.",
+   "file": "scripts/policies/competent.js",
+   "find": "  if (Game && typeof Game.tableEarnedPaths === 'function') {\n    try {\n      const down = /weakened terms/",
+   "replace": "  if (false) {\n    try {\n      const down = /weakened terms/",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-no-counts.js"
+    }
+   ]
+  },
+  {
+   "id": "table-warpath-day",
+   "area": "godpath",
+   "why": "The war path at the sitting names each kill's day (On day 40, you put down ...).",
+   "file": "src/js/table.js",
+   "find": "            return `${who.charAt(0).toUpperCase() + who.slice(1)} put down ${art}`;",
+   "replace": "            return `On day ${k.day}, ${who} put down ${art}`;",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-no-counts.js"
+    }
+   ]
+  },
+  {
+   "id": "table-warpath-drafts-count",
+   "area": "godpath",
+   "why": "The war path counts the later drafts faced (2 more of the later drafts).",
+   "file": "src/js/table.js",
+   "find": "        if (nEng > 2) bits.push('More of the later drafts faced besides.');",
+   "replace": "        if (nEng > 2) bits.push(`${nEng - 2} more of the later drafts faced besides.`);",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-no-counts.js"
+    }
+   ]
+  },
+  {
+   "id": "table-warpath-bar-count",
+   "area": "godpath",
+   "why": "The war path reads a wave bar with its counts (1 of 4 fighters armored).",
+   "file": "src/js/table.js",
+   "find": "          if (b.words) bits.push(",
+   "replace": "          if (false) bits.push(",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-no-counts.js"
+    }
+   ]
   }
  ]
 }

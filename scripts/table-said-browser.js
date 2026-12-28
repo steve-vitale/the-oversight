@@ -36,6 +36,13 @@ function set() {
   return !!(tp && tp.ready);
 }
 
+// clear(H): a readability shot waits until every drama card and touch ring
+// (drama.js spawn, data-anim) has left the screen, then a beat more.
+async function clear(H) {
+  await H.page.waitForFunction(() => !document.querySelector('[data-anim]'), null, { timeout: 15000 }).catch(() => H.check('the overlays cleared before the shot', false));
+  await H.page.waitForTimeout(400);
+}
+
 (async () => {
   const run = await P.open({ out: OUT, seed: 7 });
   for (const h of [844, 736]) {
@@ -49,7 +56,7 @@ function set() {
       H.check('the Table screen is drawn', await H.has('[data-plh-table]'));
       H.check('it asks who sits', /seat:/.test(await H.page.evaluate(() => [...document.querySelectorAll('[data-plh-table]')].map(b => b.dataset.plhTable).join(' '))));
       await H.fits('the Table screen after the seat');
-      await H.page.waitForTimeout(3000); await H.shot('seat');
+      await clear(H); await H.shot('seat');
       const seen = {};
       for (let i = 0; i < 8; i++) {
         if (!(await H.has('[data-plh-table]'))) break;
@@ -64,23 +71,27 @@ function set() {
           H.check('the falter line says its reason once, and no count', !/\d/.test(fl) && fl.toLowerCase().indexOf(key) === fl.toLowerCase().lastIndexOf(key), fl.slice(0, 240));
         }
         if (i === 0) H.check('who sits taken, the run\'s audit is read', /AUDIT/.test(now || ''), now && now.slice(0, 300));
+        if (i === 0) { await H.page.evaluate(() => { const b = document.querySelector('.pl-table-prompt'); if (b) b.scrollTop = 0; }); await clear(H); await H.shot('audit'); }
         // The screen's numbers are words (lead 2026-12-28): the door list's
         // standing, price and reads, the stakes bar, the smaller doors'
         // terms; and 'The ring dims.' is said once (falter line + prompt).
         const scr = await H.page.evaluate(() => { const b = document.querySelector('.pl-table-prompt'); return (b ? b.innerText : '') + '\n' + [...document.querySelectorAll('[data-plh-table]')].map(x => x.innerText).join('\n'); });
-        const counted = /\(standing:? \d|you have \d|price on this door|\d+ of \d+ needed|needs [a-z ]+ \d/i.exec(scr);
-        H.check('answer ' + (i + 1) + ': the Table screen says its numbers in words', !counted, counted && scr.slice(Math.max(0, counted.index - 80), counted.index + 80));
+        // No count anywhere on the Table screen: what was said, the prompt
+        // (meter lines, door reasons, the pantry) and every option.
+        const said = await H.text('[data-plh="table-said"]');
+        const counted = /[^.!?—\n]*\d[^.!?—\n]*/.exec(scr + '\n' + (said || ''));
+        H.check('answer ' + (i + 1) + ': the Table screen shows no counts at all', !counted, counted && counted[0].slice(0, 200));
         const dims = (scr.match(/the ring dims/gi) || []).length;
         H.check('answer ' + (i + 1) + ': the ring dims at most once', dims <= 1, dims);
         if (/leans/.test(scr)) seen.doors = true; if (/THE BAR/.test(scr)) seen.bar = true; if (/weakened terms/.test(scr)) seen.smaller = true;
         // A picture of the words: the prompt box scrolled (a view aid, not a
         // press) to the door list's price or the stakes bar.
         const at = /leans/.test(scr) ? 'leans' : /THE BAR/.test(scr) ? 'THE BAR' : null;
-        if (at) { await H.page.evaluate(w => { const b = document.querySelector('.pl-table-prompt'); const e = b && [...b.querySelectorAll('p, li, div')].reverse().find(x => x.innerText && x.innerText.includes(w)); if (e) b.scrollTop = Math.max(0, e.offsetTop - b.offsetTop - 40); }, at); await H.page.waitForTimeout(400); await H.shot('words-' + (i + 1)); }
+        if (at) { await H.page.evaluate(w => { const b = document.querySelector('.pl-table-prompt'); const e = b && [...b.querySelectorAll('p, li, div')].reverse().find(x => x.innerText && x.innerText.includes(w)); if (e) b.scrollTop = Math.max(0, e.offsetTop - b.offsetTop - 40); }, at); await clear(H); await H.shot('words-' + (i + 1)); }
         const box = await H.page.evaluate(() => { const b = document.querySelector('.pl-table-prompt'); return b ? { sh: b.scrollHeight, ch: b.clientHeight, ov: getComputedStyle(b).overflowY } : null; });
         H.check('answer ' + (i + 1) + ': the prompt box scrolls inside the screen', box && (box.sh <= box.ch || box.ov === 'auto'), box);
         await H.fits('the Table screen after answer ' + (i + 1));
-        await H.page.waitForTimeout(3000); await H.shot('answer-' + (i + 1));
+        await clear(H); await H.shot('answer-' + (i + 1));
       }
       console.log('# screens seen: ' + JSON.stringify(seen));
       H.check('the door list (its price in words) was on screen', !!seen.doors, seen);

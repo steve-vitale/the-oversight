@@ -9,8 +9,7 @@
   if (!Game) return;
 
   function meterLine(T) {
-    const m = T.meters || {};
-    return `paid ${m.paid | 0} · dignity ${m.dignity | 0}`;
+    return Game.tableMetersWords(T, [['paid', 'paid'], ['dignity', 'dignity']]);
   }
   function pantryKcal() {
     try {
@@ -102,34 +101,34 @@
     prereq(seat) {
       const L = (typeof Game.ledger === 'function') ? Game.ledger() : {};
       if (!seat || seat.seat === 'none') return { earned: false, strength: 0, why: 'No seat at the table.' };
-      if ((L.defiance | 0) < 4) return { earned: false, strength: 0, why: `The table doesn't believe your 'no' yet (defiance ${L.defiance | 0}, needs 4).` };
+      if ((L.defiance | 0) < 4) return { earned: false, strength: 0, why: `The table doesn't believe your 'no' yet (your refusals on the record: ${Game.tableNearWords(L.defiance, 4)}).` };
       const strength = Math.min(100, 20 + ((L.defiance | 0) * 4));
-      return { earned: true, strength, why: `Defiance ${L.defiance | 0} on the record. The 'no' is earned.` };
+      return { earned: true, strength, why: 'Defiance on the record, again and again. The \'no\' is earned.' };
     },
     abilities: {
       shared: [
-        { id: 'empty-hands', name: 'Empty Hands', desc: 'You came with nothing to take. The table respects it. Dignity starts at 1.', grant: { dignity: 1 } },
+        { id: 'empty-hands', name: 'Empty Hands', desc: 'You came with nothing to take. The table respects it. You start with a little dignity.', grant: { dignity: 1 } },
         { id: 'long-road', name: 'Long Road', desc: 'Once, the walk covers a price you cannot pay.' },
       ],
       light: [
-        { id: 'paid-in-full', name: 'Paid in Full', desc: 'Every price paid cleanly — no debts follow you out. Dignity +1.', grant: { dignity: 1 } },
+        { id: 'paid-in-full', name: 'Paid in Full', desc: 'Every price paid cleanly — no debts follow you out. Your dignity grows a little.', grant: { dignity: 1 } },
         { id: 'door-ajar', name: 'Door Ajar', desc: 'Others can follow where you walk. (The walk is a road, not a door.)' },
       ],
       dark: [
-        { id: 'salt', name: 'Salt', desc: 'The road behind you is salted. Paid +2, dignity -1.', grant: { paid: 2, dignity: -1 } },
+        { id: 'salt', name: 'Salt', desc: 'The road behind you is salted. You pay more, and your dignity slips.', grant: { paid: 2, dignity: -1 } },
         { id: 'pyre', name: 'Pyre', desc: 'What burns, burns bright. (Offered in the final beat.)' },
       ],
     },
     beats: [
       {
         say: function () {
-          const kcal = Math.round(pantryKcal()).toLocaleString('en-US');
-          return [`PRICE ONE — THE TRIBUTE SHIPS. "FOOD," the System says. "FOR THE ROAD WE ARE LOSING." Your pantry holds ${kcal} kcal. A full harvest would feed the walk for a season — and empty Haven's shelves. How much food leaves with the walk?`];
+          const kcal = Game.tablePantryWords(pantryKcal());
+          return [`PRICE ONE — THE TRIBUTE SHIPS. "FOOD," the System says. "FOR THE ROAD WE ARE LOSING." Your pantry holds ${kcal}. A full harvest would feed the walk for a season — and empty Haven's shelves. How much food leaves with the walk?`];
         },
         meterLine,
         choices: [
           {
-            id: 'harvest', label: 'A full harvest. (20,000 kcal)',
+            id: 'harvest', label: 'A full harvest. (a season\'s food off the shelves)',
             effects: function (T) {
               const wasCovered = !!T.longRoadCovered;
               const eff = payOrStall({ paid: 3 }, () => pantryKcal() < 20000, 'the pantry is too thin — the shelves would be bare and the table knows it')(T);

@@ -2323,8 +2323,24 @@ const DOORCHOICE_NAMES = { 'the feared': 'feared', 'the indispensable': 'indispe
 // lines carry no standing in the paths prompt; downgrade
 // lines are ◇ with weakened standing — both parsed, the
 // caller intersects with offered option ids).
-function doorChoiceStandings(prompt) {
+// Since 2026-12-28 the screen says standing in words ("a fair claim"), so
+// with Game given the standings are read from the state the words come
+// from: tableEarnedPaths strength, and a smaller door's weakened standing
+// (table.js tableFail: max(5, strength - 25 x weakened)). The prompt parse
+// stays for a caller without Game (the sim-doorchoice-a fixtures).
+function doorChoiceStandings(prompt, Game) {
   const out = {};
+  if (Game && typeof Game.tableEarnedPaths === 'function') {
+    try {
+      const down = /weakened terms/.test(String(prompt || ''));
+      const T = typeof Game.tableState === 'function' ? (Game.tableState() || {}) : {};
+      for (const p of (Game.tableEarnedPaths() || [])) {
+        if (down) out[p.id] = Math.max(5, (p.strength | 0) - 25 * (T.weakened | 0));
+        else if (p.earned && p.strength) out[p.id] = p.strength | 0;
+      }
+    } catch (e) { console.warn('[competent] door standings', e && e.message); }
+    return out;
+  }
   if (typeof prompt !== 'string' || !prompt) return out;
   for (const chunk of prompt.split('<p>')) {
     const m = chunk.match(/<b>[◈◇]\s*(the [^<]+)<\/b>/i);
@@ -2358,6 +2374,10 @@ function doorTieOn() { return process.env.DOORTIE === '1'; }
 // Parse why-line count sums per door from the paths prompt.
 // Returns { id: signal } for every named door line; the
 // caller intersects with the tied-max offered pool.
+// Since 2026-12-28 the why-lines print no counts (the Table screen says
+// no numbers), so this player-visible signal is 0 for every door and the
+// tie breaks by presented order: the experiment's premise (printed counts)
+// is gone, and reading hidden state instead would change what it measured.
 function doorTieSignals(prompt) {
   const out = {};
   if (typeof prompt !== 'string' || !prompt) return out;
@@ -2442,7 +2462,7 @@ function doorChoicePick(tc, opts, ctx, Game) {
     } else ctx.doorchoiceDowngradeOffers = (ctx.doorchoiceDowngradeOffers || 0) + 1;
   }
   const prompt = tc && tc.prompt;
-  const standings = doorChoiceStandings(prompt);
+  const standings = doorChoiceStandings(prompt, Game);
   const parsed = {};
   let best = null, bestStanding = -1, allParsed = true;
   for (let i = 0; i < opts.length; i++) {
