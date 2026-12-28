@@ -1530,7 +1530,7 @@
    "area": "abilities",
    "why": "a press is answered but the skill never runs",
    "file": "src/js/journeys.js",
-   "find": "      const r = G.activateAbility(id);\n      // What the action taught",
+   "find": "      const r = target != null ? G.activateAbility(id, target) : G.activateAbility(id);\n      // What the action taught",
    "replace": "      const r = void 0;\n      // What the action taught",
    "checks": [
     {
@@ -1543,8 +1543,8 @@
    "area": "abilities",
    "why": "an unavailable action is offered as ready (a dead button)",
    "file": "src/js/journeys.js",
-   "find": "available: !!a.available, why: a.why || null }));",
-   "replace": "available: true, why: a.why || null }));",
+   "find": "available: !!a.available, why: a.why || null, choice: !!a.choiceAvailable }));",
+   "replace": "available: true, why: a.why || null, choice: !!a.choiceAvailable }));",
    "checks": [
     {
      "cmd": "scripts/test-playloop-own-actions.js"
@@ -23462,7 +23462,7 @@
    "area": "conversation",
    "why": "The night folds its sections before its buttons leave a phone screen (lead 2026-12-24: Not yet was pushed off 390x736). Never fitting the night must be seen by test-phone-fit.js.",
    "file": "src/js/playloop.js",
-   "find": "if (m === 'night' && !table && !kit && !pack) { try { fitNight(root); }",
+   "find": "if (m === 'night' && !table && !kit && !pack && !market) { try { fitNight(root); }",
    "replace": "if (false) { try { fitNight(root); }",
    "checks": [
     {
@@ -51059,6 +51059,58 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-dawn-headliners.js"
+    }
+   ]
+  },
+  {
+   "id": "market-row-not-offered",
+   "area": "godpath",
+   "why": "A place offers the Market God's Name Your Price as a row that opens the market screen (playloop.js skillRows -> playloop-market.js row). Without it the row only called activateAbility with no item. test-playloop-market.js must see the plain refused row.",
+   "file": "src/js/playloop.js",
+   "find": "const mk = S.PlayLoopMarket ? S.PlayLoopMarket.row(a) : null;",
+   "replace": "const mk = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-playloop-market.js"
+    }
+   ]
+  },
+  {
+   "id": "market-item-dropped",
+   "area": "godpath",
+   "why": "placeSkillDo passes the named item on to activateAbility as the classic market card does. Dropped, the market brings its own pick or nothing. test-playloop-market.js must see Confirm fail to deliver the named item.",
+   "file": "src/js/journeys.js",
+   "find": "const r = target != null ? G.activateAbility(id, target) : G.activateAbility(id);",
+   "replace": "const r = G.activateAbility(id);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-playloop-market.js"
+    }
+   ]
+  },
+  {
+   "id": "market-choice-refused",
+   "area": "godpath",
+   "why": "A choice action runs with a named item even when its default pick is not available (the best weapon already held). test-playloop-market.js must see Confirm refused.",
+   "file": "src/js/journeys.js",
+   "find": "if (!a.available && !(a.choice && target != null))",
+   "replace": "if (!a.available)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-playloop-market.js"
+    }
+   ]
+  },
+  {
+   "id": "market-confirm-blind",
+   "area": "godpath",
+   "why": "Confirm re-quotes and shows changed terms again before charging (classic renderMarketInline). test-playloop-market.js must see a changed quote charged blind.",
+   "file": "src/js/playloop-market.js",
+   "find": "if (JSON.stringify(current) !== JSON.stringify(quoted))",
+   "replace": "if (false)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-playloop-market.js"
     }
    ]
   }

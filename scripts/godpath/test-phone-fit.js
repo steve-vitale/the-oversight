@@ -26,7 +26,7 @@ T.ok('a full screen is the phone screen tall, less the not-saved line when it sh
 T.ok('the night screen is that tall, and its list a flexible scrolling box', /\.pl-night \{ height: var\(--full\); min-height: 0; \}/.test(plc) && /\.pl-night-list \{ flex: 1 1 auto; min-height: 0; overflow-y: auto;/.test(plc));
 T.section('2. folding comes first');
 T.ok('fold order: the map learned, their own roads, told at the fire, the broadcast', /const NIGHT_FOLD = \['learned', 'roads', 'told', 'cast'\];/.test(pl));
-T.ok('the night is fitted after it is drawn', /if \(m === 'night' && !table && !kit && !pack\) \{ try \{ fitNight\(root\); \}/.test(pl));
+T.ok('the night is fitted after it is drawn', /if \(m === 'night' && !table && !kit && !pack && !market\) \{ try \{ fitNight\(root\); \}/.test(pl));
 T.ok('fitNight folds one more section while the list overflows', /if \(list\.scrollHeight <= list\.clientHeight \+ 1\) return;\s*const k = NIGHT_FOLD\.find\(x => nf\.keys\.indexOf\(x\) < 0 && root\.querySelector\(`\.pl-nwrap\[data-nk="\$\{x\}"\]`\)\);\s*if \(!k\) return;\s*nf\.keys\.push\(k\);\s*rerender\(\);/.test(pl));
 T.ok('felt lines, who left and Before you sleep are drawn outside the fold', /\$\{warnSec\}\s*\$\{listOpen \? '' : goneSec\}/.test(night) && !/sec\('(felt|gone|warn)'\)/.test(night));
 T.section('3. nothing folded is lost');

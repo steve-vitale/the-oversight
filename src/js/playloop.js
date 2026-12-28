@@ -957,6 +957,9 @@
     let list = [];
     try { list = g.placeSkillActions ? g.placeSkillActions() : []; } catch (e) { console.warn('[playloop] skill actions', e); }
     for (const a of list) {
+      // The Market God's Name Your Price opens its own screen (playloop-market.js).
+      const mk = S.PlayLoopMarket ? S.PlayLoopMarket.row(a) : null;
+      if (mk) { ((a.choice || a.available) ? out.ready : out.later).push(mk); continue; }
       const what = String(a.available ? (a.desc || '') : (a.why || '')).split(/(?<=[.!?])\s/)[0];
       const small = what.length > 56 ? what.slice(0, 54).replace(/\s+\S*$/, '') + '…' : what;
       (a.available ? out.ready : out.later).push(`<button type="button" class="pl-choice${a.available ? '' : ' dim'}" data-pl-sk="${esc(a.id)}"${a.available ? '' : ' disabled'}><span>${esc(a.name)}</span><small>${esc(small)}</small></button>`);
@@ -1909,6 +1912,7 @@
       if (vil) g.villageCardAction(vil.id, el.dataset.plVc, { giftKcal: +el.dataset.vg || 0 });
     }));
     on('[data-pl-sk]', el => act(() => g.placeSkillDo(el.dataset.plSk)));
+    on('[data-pl-mk="open"]', () => { if (S.PlayLoopMarket) { S.PlayLoopMarket.open(); rerender(); } });
     if (S.PlayLoopHeld) S.PlayLoopHeld.wire(root, act);
     if (S.fieldWire) S.fieldWire(root, act);
     on('[data-pl-act]', el => {
@@ -2176,13 +2180,16 @@
       const sc = S.PlayLoopScatter, kit = sc && sc.takes(st, m) ? { ui, esc, meters, menuBtn, menuSheet, lastLine, walkOn, ensureSnap, rerender, decisionCard, troubleCard, sceneSVG } : null;
       // The pack, opened from the ••• menu, is its own play-loop screen (playloop-pack.js).
       const PK = S.PlayLoopPack, pack = !table && PK && PK.takes(ui) ? { counterCard, menuSheet, rerender } : null;
-      const html = table ? table : pack ? PK.screen(st, pack) : kit ? sc.screen(st, m, kit) : m === 'night' ? nightScreen(st) : m === 'place' ? placeScreen(st) : m === 'evening' ? eveningScreen(st) : dawnScreen(st);
+      // Name Your Price, opened from a place's row, is its own screen (playloop-market.js).
+      const MK = S.PlayLoopMarket, market = !table && !pack && MK && MK.takes() ? { menuSheet, rerender, act } : null;
+      const html = table ? table : pack ? PK.screen(st, pack) : market ? MK.screen(st, market) : kit ? sc.screen(st, m, kit) : m === 'night' ? nightScreen(st) : m === 'place' ? placeScreen(st) : m === 'evening' ? eveningScreen(st) : dawnScreen(st);
       root.innerHTML = html;
       wire(root);
       if (pack) PK.wire(root, pack);
-      if (m === 'evening' && !table && !kit && !pack) { try { fitFire(root); } catch (e) { console.warn('[playloop] fit', e); } }
-      if (m === 'night' && !table && !kit && !pack) { try { fitNight(root); } catch (e) { console.warn('[playloop] night fit', e); } }
-      if (kit && !pack) sc.wire(root, kit);
+      if (market) MK.wire(root, market);
+      if (m === 'evening' && !table && !kit && !pack && !market) { try { fitFire(root); } catch (e) { console.warn('[playloop] fit', e); } }
+      if (m === 'night' && !table && !kit && !pack && !market) { try { fitNight(root); } catch (e) { console.warn('[playloop] night fit', e); } }
+      if (kit && !pack && !market) sc.wire(root, kit);
       pill().classList.add('hidden');
       try { window.scrollTo(0, 0); } catch (e) { /* no scroll in some shells */ }
       return m;
