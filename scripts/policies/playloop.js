@@ -1219,6 +1219,7 @@ function continueDay(P, ctx) {
       ctx.plLastStop = 'interrupted-' + r.interrupted;
       return;
     }
+    if (r.stop === 'encounter') bump(ctx, 'plEncounterStop');
     if (r.stop === 'encounter' && meetTrouble(P, ctx)) { ctx.plLastStop = 'trouble'; return; }
     if (r.stop === 'contest' || r.stop === 'encounter') { ctx.plLastStop = r.stop; return; } // the harness answers it
     if (r.stop === 'monster') continue;
@@ -1241,7 +1242,9 @@ function legsHome(P, j, atTarget) {
   return atTarget ? j.path.length : (j.at || 0);
 }
 function sleepOut(P, ctx, j, atTarget) {
-  if (process.env.PL_NOSLEEPOUT || P.part() < 3 || shownMonster(P)) return false;
+  if (process.env.PL_NOSLEEPOUT || P.part() < 3) return false;
+  bump(ctx, 'plOutAtDusk'); // opportunity: deciding the way home past dusk, away
+  if (shownMonster(P)) return false;
   let r = P.nightOutRead();
   if (!r || !r.ok) return false;
   bump(ctx, 'plNightOutSeen');
@@ -1899,6 +1902,7 @@ function packInFight(P, ctx, v) {
     bump(ctx, 'plPackFight'); bump(ctx, 'plPackFight_' + k); P.fightChoose(c.id); return true;
   };
   if (you.maxHp && you.hp / you.maxHp < PACK_HEAL_AT) {
+    if (!tried[(v.round || 0) + ':low']) { tried[(v.round || 0) + ':low'] = true; bump(ctx, 'plPackFightLow'); } // opportunity: hurt with the action free
     const heals = C.filter(c => /^act:use:/.test(c.id)).map(c => ({ c, n: +((/Heals up to (\d+)/.exec(c.promise || '') || [])[1] || 0) })).filter(x => x.n > 0).sort((a, b) => b.n - a.n);
     if (heals.length && press(heals[0].c, 'heal')) return true;
     const eat = C.find(c => c.id === 'act:eat');
