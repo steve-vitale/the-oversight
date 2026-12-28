@@ -10,7 +10,7 @@
   },
   "now": {
    "classic-only": 5,
-   "partial": 50,
+   "partial": 49,
    "unwired": 4,
    "openWork": 13
   },
@@ -157,13 +157,15 @@
     "The contest countdown at first light (2026-12-28): while a grab is pending, first light leads with the contest, when, and everyone it takes by name (you for the bearer), from the engine's pendingContest, as the classic status card's row did (Steve 2026-10-06: \"the countdown is the dread\"). test-contest-countdown.js (quick; mutants dawn-forgets-the-grab, countdown-names-one); trusted-touch browser check at 390x736 and 390x844.",
     "The stage's headliners at first light (2026-12-28): stageBeats.js stageHeadlinerLine says who is out, which way from Haven and how long, once for both screens (the classic Haven panel's inline copy now reads it; a den says it claimed ground instead of \"0 days left\"); first light carries it in the play loop. test-dawn-headliners.js (quick; mutants dawn-forgets-the-headliners, headliner-den-counts-down); trusted-touch browser check at 390x736 and 390x844.",
     "Lead review fixes (2026-12-28): first light's one-line strip reads the headliner's short form (stageHeadlinerLine(true): the name and how long first, then which way; the whole line stays in the opened list; mutant dawn-strip-long-headliner killed); the alien glitch keeps the classic rate and moment (presentation.json: chance 0.3, 40 s apart, 450 ms, then removed) and is drawn only over a System line the player can actually see, never over a line scrolled out of its box onto the choices (app.js maybeAlienGlitch). Browser checks at 390x736 and 390x844: at rest nothing covers the strip.",
-    "alienPlayers at first light (2026-12-27): the playground's broadcast lines reach the play loop's dawn and night lists, none unseen; a reveal (\"You understand now: that wasn't human ...\") weighed 0 in missWeight and was dropped from \"Said overnight\": apRevealAlien now flags its entry (missFloor 4, mutant alien-reveal-unflagged killed). First light's strip opens a lone line too long to show (Read), never a disabled cut line (mutant dawn-strip-cut-disabled killed). Browser checks at 390x736 and 390x844 by touch."
+    "alienPlayers at first light (2026-12-27): the playground's broadcast lines reach the play loop's dawn and night lists, none unseen; a reveal (\"You understand now: that wasn't human ...\") weighed 0 in missWeight and was dropped from \"Said overnight\": apRevealAlien now flags its entry (missFloor 4, mutant alien-reveal-unflagged killed). First light's strip opens a lone line too long to show (Read), never a disabled cut line (mutant dawn-strip-cut-disabled killed). Browser checks at 390x736 and 390x844 by touch.",
+    "challenge (2026-12-27): the build-read conversation replies (convoBuildChoices: worn Truth Lenses' \"Say that again.\" and the rest of kind 'convo') are offered in the play loop's talk at the fire once it turns to a new subject, and taken there through havenTalkReply (a doubt about the lie is noted; once a day per person). Mutants talk-subject-no-build-replies and build-reply-not-taken killed. challenge is native."
    ],
    "proof": [
     "scripts/test-system-feed.js",
     "scripts/godpath/test-contest-place.js",
     "scripts/contest-place-browser.js",
-    "scripts/godpath/test-alien-reveal-dawn.js"
+    "scripts/godpath/test-alien-reveal-dawn.js",
+    "scripts/godpath/test-playloop-build-replies.js"
    ]
   },
   {
@@ -541,10 +543,10 @@
    "why": "Examine now runs through the play loop's place actions (areaDo); giving food and comfort are still on the classic person sheet."
   },
   "challenge": {
-   "status": "partial",
+   "status": "native",
    "work": "C2",
    "disposition": "convert",
-   "why": "A challenge to the leadership comes as an evening ask in the play loop (havenLife.js 'challenge'); the rest of its decisions stay with C2."
+   "why": "Every decision it adds is played in the play loop: a challenge to the leadership comes as an evening ask (havenLife.js 'challenge'); gated answers ride the evening asks (havenLife challengeSiteOptions); choice beats keep their card at Haven (decisionCard); and the build-read replies are offered and taken in the play loop's talk at the fire, which is the same convoUI/convoTurn (test-playloop-build-replies.js, browser 390x736/844, 2026-12-27)."
   },
   "codex-people": {
    "status": "native",

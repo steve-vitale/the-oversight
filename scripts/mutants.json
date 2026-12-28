@@ -51178,6 +51178,32 @@
      "cmd": "scripts/godpath/test-alien-reveal-dawn.js"
     }
    ]
+  },
+  {
+   "id": "talk-subject-no-build-replies",
+   "area": "godpath",
+   "why": "The talk's new-subject menu carries the build-read replies (challengeOptions convoBuildChoices); the play loop's talk is the same convoUI. test-playloop-build-replies.js must see the lenses reply missing.",
+   "file": "src/js/conversation.js",
+   "find": "try { for (const ch of this.convoBuildChoices(vid)) if (!sub.some(s => s.id === ch.id)) sub.push(ch); }",
+   "replace": "try { }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-playloop-build-replies.js"
+    }
+   ]
+  },
+  {
+   "id": "build-reply-not-taken",
+   "area": "godpath",
+   "why": "A build reply taken in the talk runs convoBuildTurn (the lens reads the lie). test-playloop-build-replies.js must see no doubt noted.",
+   "file": "src/js/conversation.js",
+   "find": "} else if (choiceId.indexOf('build:') === 0 && this.convoBuildTurn) {",
+   "replace": "} else if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-playloop-build-replies.js"
+    }
+   ]
   }
  ]
 }
