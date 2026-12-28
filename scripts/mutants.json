@@ -51074,6 +51074,32 @@
      "cmd": "scripts/test-ground-topic-playloop.js"
     }
    ]
+  },
+  {
+   "id": "keepsake-thread-hidden",
+   "area": "journeys",
+   "why": "the play loop's pack never shows the thread home",
+   "file": "src/js/playloop-pack.js",
+   "find": "const thread = clues.length ?",
+   "replace": "const thread = false ?",
+   "checks": [
+    {
+     "cmd": "scripts/test-keepsake-pack-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "keepsake-growth-hidden",
+   "area": "journeys",
+   "why": "a keepsake's card in the play loop's pack drops its growth",
+   "file": "src/js/playloop-pack.js",
+   "find": "const grown = keepsake(i) ?",
+   "replace": "const grown = false ?",
+   "checks": [
+    {
+     "cmd": "scripts/test-keepsake-pack-playloop.js"
+    }
+   ]
   }
  ]
 }

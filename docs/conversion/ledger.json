@@ -10,7 +10,7 @@
   },
   "now": {
    "classic-only": 7,
-   "partial": 47,
+   "partial": 45,
    "unwired": 4,
    "openWork": 12
   },
@@ -182,14 +182,16 @@
     "Sweep (evidence/2026-12-15/place-teaches, playloop, 8 seeds x 30 days): 18.1 lessons a run across 9.5 places (0.48 a day): monsters seen 8.7, plants 3.6, counters 2.2, strikes 3.0, people 1.5, animals 1.2, a recipe and a technique. Haven gains 62 a run (fire, counter, teaching). Before this nothing was credited or shown",
     "Field depth (2026-12-16): the place scene's field choices say only what the bearer knows. An unknown animal is read by its descriptor; a forage patch names a plant only once it is known (a bush once its patch was recognized), else \"N unfamiliar\"; a known poison is said and the choice marked; the wind is named only to a bearer with hunting practice, the Tracker gift, ambush or stalk, or a hunter's past. Look closely (examineCell) reaches the place scene. scripts/test-hunt-fish-forage.js; mutants prey-wind-told-unknowing and food-forage-names-unknown (mustKill) killed",
     "What you notice (knowing lane 2026-12-28): perceive.js perceptionHints, the classic line under the grid, shares the place screen's quiet line with the lessons (two notes at most, one each when both): a tree and what your tools make of it, the water's look (murky, stagnant), something of yours buried there, ground worth a closer look, someone out there. What the screen says itself is skipped by kind (opts.skip: the threat, the hunt row's animal, the forage rows' patches, whoever walks with you); no opts is the classic line unchanged. scripts/test-place-noticed.js (24 checks; the real screen drawn by scripts/lib/playloop-html.js; the bot's real days on seeds 7 and 42 notice things the screen says nowhere else); mutants noticed-skip-ignored, noticed-withyou-said, noticed-not-asked killed; scripts/knowing-browser.js scene noticed by touch at 390x736 and 390x844 (prepared: a tree beside the bearer)",
-    "What you know of a person (knowing lane 2026-12-28): the classic codex's People page for one person moved from app.js to journal.js (journalPersonHTML; the classic codex calls it too) and opens from Haven's person card (What you know), with codex-people's depth (personDepthHTML). If you don't know, it doesn't show: their work is asked until a talk teaches it. scripts/test-person-journal-playloop.js; mutants journal-page-unreachable, journal-page-no-depth, journal-page-tells-unknown-work killed; scripts/knowing-browser.js scene know by touch at 390x736 and 390x844 (prepared: their name and work learned by talk)"
+    "What you know of a person (knowing lane 2026-12-28): the classic codex's People page for one person moved from app.js to journal.js (journalPersonHTML; the classic codex calls it too) and opens from Haven's person card (What you know), with codex-people's depth (personDepthHTML). If you don't know, it doesn't show: their work is asked until a talk teaches it. scripts/test-person-journal-playloop.js; mutants journal-page-unreachable, journal-page-no-depth, journal-page-tells-unknown-work killed; scripts/knowing-browser.js scene know by touch at 390x736 and 390x844 (prepared: their name and work learned by talk)",
+    "Keepsakes in the pack (knowing lane 2026-12-28): a keepsake's growth on its card and the thread home under Worn, as the classic pack. Hook edit in playloop-pack.js. keepsakes partial to native. scripts/test-keepsake-pack-playloop.js"
    ],
    "proof": [
     "scripts/test-place-teaches.js",
     "scripts/test-hunt-fish-forage.js",
     "scripts/test-place-noticed.js",
     "scripts/knowing-browser.js",
-    "scripts/test-person-journal-playloop.js"
+    "scripts/test-person-journal-playloop.js",
+    "scripts/test-keepsake-pack-playloop.js"
    ]
   },
   {
@@ -391,7 +393,8 @@
     "Time settlement (knowing lane 2026-12-28): proven under the play loop's own Sleep (one durable write after the whole dawn, nested saves deferred) and recorded as the shared engine it is (engine-core), not a classic screen. scripts/test-sleep-settles-playloop.js; mutants playloop-sleep-unsettled, playloop-sleep-uncommitted killed",
     "Growth line in the Stores line's terms (knowing lane 2026-12-28, lead's screenshot review): food bars (calories in the engine) read in nights at the Stores line's own rate ('food stored: 3 nights more', 'a little more', 'food stored ✓'), never a raw kcal figure beside 'Food for 1 night'; the threshold stays the engine's. A person's page asks an unknown with one question mark. Mutants growth-food-kcal, growth-food-rate, journal-page-double-ask killed; knowing-browser scenes know and growth at 390x736 and 390x844",
     "Conversation depth (knowing lane 2026-12-28): the talk card keeps the classic chat's thinking pause (convoHesitationMs; their answer and the next replies wait, a '…' meanwhile, also in What was said), and a talk played on the card is shown to reach convoTopics, convo-wants, convo-mood, convo-scene, convo-beats and convo-dialogue as the classic chat does. conversation and convo-dialogue: partial to native. scripts/test-convo-depth-playloop.js; mutants talk-no-hesitation, talk-hesitation-own-ms, talk-thinking-shows-answer, talk-thinking-keeps-replies killed; knowing-browser scene think at 390x736 and 390x844 (prepared: the first pause held at 3 s for the shot)",
-    "The run's end and the kingdom ending (knowing lane 2026-12-28): the ending is composed by the engine (ledger.js runEndHTML, moved from app.js ending(); its four source-reading tests now read it there, same assertions) and drawn by the play loop in its own frame with Begin a new village; the valued subordinate is said on its link's row at the fire. leadership classic-only to native, hierarchy partial to native. scripts/test-run-end-playloop.js, scripts/test-valued-subordinate-playloop.js"
+    "The run's end and the kingdom ending (knowing lane 2026-12-28): the ending is composed by the engine (ledger.js runEndHTML, moved from app.js ending(); its four source-reading tests now read it there, same assertions) and drawn by the play loop in its own frame with Begin a new village; the valued subordinate is said on its link's row at the fire. leadership classic-only to native, hierarchy partial to native. scripts/test-run-end-playloop.js, scripts/test-valued-subordinate-playloop.js",
+    "Graves recorded native (knowing lane 2026-12-28): the markers already played at the fire (payGraveRespects, examineGrave saying graveDesc); graveAt is the classic grid's cell lookup."
    ],
    "proof": [
     "scripts/test-haven-talk.js",
@@ -822,10 +825,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "graves": {
-   "status": "partial",
+   "status": "native",
    "work": "C12",
    "disposition": "convert",
-   "why": "Its decisions are played in the play loop's evening through havenLife.js (asks, Haven's people, gatherings), with their authored words; the classic screen still draws them as well."
+   "why": "The markers by the fire are Haven's gatherings in the play loop (havenLife.js): a few words at each unpaid marker (payGraveRespects) and Look at the grave markers (examineGrave, which says graveDesc's own words). graveAt is the classic grid's lookup for the cell you stand on; the play loop has no Haven grid, its rows stand where the cells did. Census audit, knowing lane 2026-12-28; proof scripts/test-haven-talk.js (a burial raises a marker; its words are said)."
   },
   "havenGrowth": {
    "status": "native",
@@ -876,10 +879,10 @@
    "why": "Its rules run every day whatever the screen. A villager who turned on you is talked to from the place screen's fight card (tbTalkRead says whether words reach them); confronting and the uprising's aftermath are its work item."
   },
   "keepsakes": {
-   "status": "partial",
+   "status": "native",
    "work": "C3",
    "disposition": "convert",
-   "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest."
+   "why": "Keepsakes are worn, grown and channelled from the play loop's pack (playloop-pack.js), with the classic pack's two keepsake readings now there too: a keepsake's growth on its card (keepsakeLevelText, the classic card's title; its felt words not said twice) and the thread home under Worn (keepsakeClues: a Taken relative's name or place). Hook edit in the field lane's playloop-pack.js (knowing lane 2026-12-28). scripts/test-keepsake-pack-playloop.js; mutants keepsake-thread-hidden, keepsake-growth-hidden killed; knowing-browser scene keepsake at 390x736 and 390x844."
   },
   "ladder": {
    "status": "partial",

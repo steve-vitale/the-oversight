@@ -248,6 +248,34 @@ const SCENES = {
     H.check('their ground and yours are said on the card', /520 kcal/.test(t) && /540 kcal/.test(t), t.slice(0, 500));
     await H.fits('the answer'); await H.shot('answer');
   },
+  // Keepsakes in the play loop's pack: the thread home and a keepsake's growth.
+  async keepsake(H) {
+    await H.newRun();
+    await H.prepare('a phone and a locket worn whose memories open: a Taken brother and grandmother (accrueRelicBond); a ring in the pack', () => {
+      const G = Scattering.Game, s = G.state.scholar, def = id => (G.data.items || []).find(d => d.id === id) || {};
+      const mk = (id, x) => Object.assign({ itemId: id, units: 1, kcalEach: 0, kg: 0.2, name: def(id).name || id, owner: G.villagerId, bonded: true, bond: 0, bondOffered: [], enhancements: [] }, x || {});
+      for (const sl of ['acc1', 'acc2', 'acc3', 'acc4']) delete s.equipped[sl];
+      s.inventory = s.inventory.filter(i => !G.isKeepsake(i));
+      G.vpOf(G.villagerId).lifeseed.people = [{ name: 'Danny Reyes', relation: 'brother', fate: 'went up in the Taking with the boring half' }, { name: 'Ruth Reyes', relation: 'grandmother', fate: 'was taken' }];
+      const a = mk('dead_phone', { bond: 9 }), b = mk('locket', { bond: 9 });
+      s.inventory.push(a, b); G.equipAccessory(s.inventory.indexOf(a)); G.equipAccessory(s.inventory.indexOf(b));
+      s.relicChoices = null; G.accrueRelicBond();
+      s.inventory.push(mk('mothers_ring', { bond: 12 }));
+    });
+    await H.redraw(); await H.sheets();
+    await H.tap('[data-pl="menu"]');
+    await H.tap('[data-pl-menu="pack"]');
+    await H.tap('[data-pk-line="worn"]');
+    const t = await H.text('[data-pk-panel="worn"]') || '';
+    H.check('Worn carries the thread home, in the clues\' words', /The thread home/i.test(t) && /Danny Reyes/.test(t), t.slice(0, 400));
+    await H.fits('the thread home'); await H.shot('thread');
+    const line = await H.page.evaluate(() => { const P = Scattering.PlayLoopPack, s = Scattering.Game.state.scholar, idx = s.inventory.findIndex(i => i.itemId === 'mothers_ring'); const l = P.lines().find(x => x.items.includes(idx)); return { id: l && l.id, idx }; });
+    await H.tap(`[data-pk-line="${line.id}"]`);
+    await H.tap(`[data-pk-item="${line.idx}"]`);
+    const card = await H.text('.pk-grown') || '';
+    H.check('a keepsake\'s card carries its growth', card.length > 5, card);
+    await H.fits('the keepsake card'); await H.shot('card');
+  },
 };
 
 (async () => {

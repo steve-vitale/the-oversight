@@ -15,7 +15,7 @@
 //   - said_in_full: what a press says (the classic pack's own feedback: new lines, time spent, the save note) is shown in full in the line pressed (code: run, screen)
 //   - one_screen: the page never scrolls; an opened line scrolls inside the list; Back to the day stays on screen (code: screen; css .pl-pack)
 // consumes:
-//   - Game.state.scholar.inventory/water/tools/equipped, Game.status, Game.carryCapacity, Game.itemDisplayName, foodMarker, spoilBonusDays, isKeepsake, keepsakeEffectText, isSpoiled, isUsable, isWeapon, isArmor, isMedicine, isStashableMaterial/Tool/Weapon/Armor, knowsTechnique, hasCuttingTool, specialistsHere, nearFire, sentimentTaught, channelLabel, pantryDonationOptions, inCombat
+//   - Game.state.scholar.inventory/water/tools/equipped, Game.status, Game.carryCapacity, Game.itemDisplayName, foodMarker, spoilBonusDays, isKeepsake, keepsakeEffectText, keepsakeLevelText, keepsakeClues, isSpoiled, isUsable, isWeapon, isArmor, isMedicine, isStashableMaterial/Tool/Weapon/Armor, knowsTechnique, hasCuttingTool, specialistsHere, nearFire, sentimentTaught, channelLabel, pantryDonationOptions, inCombat
 //   - Game.readBook/useItem/openFanPackage/eatOne/eatPortions/shellNuts/testCautiously/experimentWith/watchFauna/testMonsterMeat/cleanCarcass/askSpecialist/preserveFood/renderFat/cookFood/equip/equipAccessory/unequip/channelSentiment/donateToPantry/dropItem/donateMaterial/donateTool/donateWeapon/donateArmor/donateMedicine/doAction('drink')/pourWater/filterWater/setTrap/craft/craftRead/kcalShown
 //   - Scattering.ui.packActionFeedback/ksPips (app.js), PlayLoop counterCard (playloop.js)
 (function () {
@@ -209,7 +209,12 @@
         <div class="pl-foot-row"><span></span><button type="button" class="pl-text" data-pk="back">Back</button></div>`;
     }
     const eff = String(safe(() => g.keepsakeEffectText(i), '') || '');
-    return `<div class="pf-sec">${esc(name)} · ${esc(facts(i))}</div>${eff ? `<p class="pk-note">${esc(eff)}</p>` : ''}
+    // A keepsake's growth as the classic pack's card carries it (keepsakes.js
+    // keepsakeLevelText, its tooltip there; a phone has no hover).
+    // Its felt words already sit in the line above (facts): not twice.
+    const felt = keepsake(i) ? String(safe(() => g.keepsakeFelt(i), '') || '') : '';
+    const grown = keepsake(i) ? String(safe(() => g.keepsakeLevelText(i), '') || '').replace(felt && facts(i).includes(felt) ? felt + ' · ' : '\u0000', '') : '';
+    return `<div class="pf-sec">${esc(name)} · ${esc(facts(i))}</div>${eff ? `<p class="pk-note">${esc(eff)}</p>` : ''}${grown ? `<p class="pk-note pk-grown">${esc(grown)}</p>` : ''}
       <div class="pl-choices">${verbs(idx).map(v => v.off ? `<div class="pl-choice dim"><span>${esc(v.label)}</span><small>${esc(v.sub || '')}</small></div>` : btn(`data-pk-v="${v.k}"${v.vid ? ` data-vid="${esc(v.vid)}"` : ''}`, v.label, v.sub || '')).join('')}</div>
       <div class="pl-foot-row"><span></span><button type="button" class="pl-text" data-pk="back">Back</button></div>`;
   }
@@ -293,7 +298,11 @@
     const worn = wornRows();
     const wornNames = Object.values(g.state.scholar.equipped || {}).filter(Boolean).map(x => x.name);
     out.push(line('worn', 'Worn', wornNames.slice(0, 3).join(', ') + (wornNames.length > 3 ? '…' : '') || 'Nothing worn', ''));
-    if (ui.open === 'worn') out.push(panel('worn', `<div class="pl-choices">${worn.join('') || '<p class="pk-note">Nothing worn.</p>'}</div>`));
+    // The thread home (keepsakes.js keepsakeClues): a Taken relative's place
+    // or name, under what you wear as the classic pack's Equipped shows it.
+    const clues = safe(() => g.keepsakeClues(), []) || [];
+    const thread = clues.length ? `<div class="pf-sec">The thread home</div>${clues.map(c => `<p class="pk-note pk-thread">${esc(c.text)}</p>`).join('')}` : '';
+    if (ui.open === 'worn') out.push(panel('worn', `<div class="pl-choices">${worn.join('') || '<p class="pk-note">Nothing worn.</p>'}</div>${thread}`));
     const tools = g.state.scholar.tools || [];
     if (tools.length) {
       out.push(line('tools', 'Tools', tools.map(t => t.name).slice(0, 3).join(', '), ''));
