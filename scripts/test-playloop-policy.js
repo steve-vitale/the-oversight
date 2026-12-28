@@ -215,8 +215,8 @@ function ok(name, cond, extra) {
   }
 
   // 5. Fights: away from Haven, through the fight's choices only (the place
-  // scene's buttons, Game.fightInPlace); at Haven, the classic grid's
-  // handlers (capable). Last: the fixture starts a fresh run.
+  // scene's buttons, Game.fightInPlace); at Haven too (a raid,
+  // C11 2026-12-27: was the classic grid's handlers; design change on purpose). Last: the fixture starts a fresh run.
   {
     const F = require(path.join(ROOT, 'scripts', 'lib', 'fight-fixture.js'));
     const { driveFights } = require(path.join(ROOT, 'scripts', 'sim-harness.js'));
@@ -242,9 +242,9 @@ function ok(name, cond, extra) {
       F.meet(Game, 'gallowdeer', { i: 0, known: true, kit: { weapon: 'hunting_spear' } });
       Game.map.px = Game.state.village.px ?? 4; Game.map.py = Game.state.village.py ?? 4;
       const f1 = Game.tbfight, ctx1 = { notes: [] };
-      const home = !Game.fightInPlace();
+      const home = Game.fightInPlace();
       driveFights(Game, playloop, ctx1);
-      res.push(['a fight at Haven stays with the classic grid\'s handlers', home && !(ctx1.plChoicePresses > 0) && !!ctx1._cap, JSON.stringify({ home, presses: ctx1.plChoicePresses, cap: !!ctx1._cap })]);
+      res.push(['a fight at Haven is fought through the fight\'s choices too', home && (ctx1.plChoicePresses || 0) > 0 && !ctx1._cap, JSON.stringify({ home, presses: ctx1.plChoicePresses, cap: !!ctx1._cap })]);
       if (Game.tbfight === f1 && !f1.over) Game.tbEnd('fled');
     });
     for (const r of res) ok(...r);

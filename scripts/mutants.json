@@ -2093,22 +2093,6 @@
    ]
   },
   {
-   "id": "combat-fight-choices-haven-in-place",
-   "area": "combat",
-   "why": "a fight at Haven is played in the place scene, which Haven's raids screen owns",
-   "file": "src/js/fightChoices.js",
-   "find": "    try { if (!arena && G.playerAtHaven && G.playerAtHaven()) return false; } catch (e) { warn('haven', e); return false; }",
-   "replace": "",
-   "checks": [
-    {
-     "cmd": "scripts/test-fight-choice-rules.js"
-    },
-    {
-     "cmd": "scripts/test-playloop-policy.js"
-    }
-   ]
-  },
-  {
    "id": "instruments-playloop-policy-fights-on-grid",
    "area": "instruments",
    "why": "the play-loop sim policy fights wild fights with the grid player again, so the play-loop sims no longer measure the fight a player gets",
@@ -19951,10 +19935,10 @@
   {
    "id": "arena-at-haven-in-place",
    "area": "contests",
-   "why": "A contest's arena opens at Haven and is fought in the place screen. Dropping the arena exception sends every arena to the classic grid; test-contest-place.js must see it.",
+   "why": "A contest's arena opens at Haven and is fought in the place screen. Dropping the arena exception sends every arena to the classic grid; test-contest-place.js must see it. (Rewritten 2026-12-27: the Haven exclusion it lived beside is gone; the arena sent off the place screen must still be seen.)",
    "file": "src/js/fightChoices.js",
-   "find": "    try { if (!arena && G.playerAtHaven",
-   "replace": "    try { if (G.playerAtHaven",
+   "find": "    // At Haven too (C11, 2026-12-27): a raid on Haven, a den's or a\n",
+   "replace": "    if (G.state && G.state.arenaContest) return false;\n    // At Haven too (C11, 2026-12-27): a raid on Haven, a den's or a\n",
    "checks": [
     {
      "cmd": "scripts/godpath/test-contest-place.js"
@@ -50643,6 +50627,19 @@
    "checks": [
     {
      "cmd": "scripts/test-afflictions-offers.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-raid-off-the-card",
+   "area": "combat",
+   "why": "C11: a raid on Haven is played on the place-screen card once its families passed parity (fight-parity.js --cohort raid); the old Haven exclusion back must fail",
+   "file": "src/js/fightChoices.js",
+   "find": "    // At Haven too (C11, 2026-12-27): a raid on Haven, a den's or a\n",
+   "replace": "    try { if (!(G.state && G.state.arenaContest) && G.playerAtHaven && G.playerAtHaven()) return false; } catch (e) { return false; }\n    // At Haven too (C11, 2026-12-27): a raid on Haven, a den's or a\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choice-rules.js"
     }
    ]
   }

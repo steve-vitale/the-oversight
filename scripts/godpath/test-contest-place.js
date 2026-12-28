@@ -148,11 +148,12 @@ async function arenaRun(mode, seed) {
   T.ok('a village choice beat is not taken over', !CX.takes(G, {}));
   G.state.activeContest = null;
 
-  // Haven: a raid is still the raid screen's, the arena is not Haven.
+  // Haven: a fight at Haven is played on the place scene too (C11
+  // 2026-12-27, raids passed parity; was off it: design change on purpose).
   ready(G);
   T.ok('setup: the bearer is at Haven', G.playerAtHaven());
   G.startCombat('gallowdeer');
-  T.ok('control: a fight at Haven that is not a contest stays off the place scene', G.fightInPlace() === false);
+  T.ok('a fight at Haven that is not a contest is on the place scene too', G.fightInPlace() === true);
   G.tbfight = null;
 
   // The beast that leaves has not beaten you (same rule as the villagers'
