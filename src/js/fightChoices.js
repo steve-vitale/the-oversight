@@ -42,7 +42,7 @@
 //   - earned_danger: an attack is named, and "clear" is offered, only once that monster's attack is known (encTelegraphKnown); before that, moves state movement facts only
 //   - same_turn_shape: a move spends steps (tbPlayerMove), an action spends the action; the engine ends the turn as it always has
 //   - bleeding_shown: who of yours is bleeding stays on the card while it lasts, and says when it is all they have; within reach the wound can be held (game.js tbHoldWound), and 'Beside X' goes to them first
-//   - refused_not_offered: a signature verb the engine refuses without spending anything (its own line says why) is not offered again in that fight
+//   - refused_not_offered: a signature verb the engine refuses without spending anything (its own line says why) is not offered again while the fight stands as it did (the same people in it, the same pack); once someone comes or goes or the pack changes it is offered again, as the grid's button was (the influencer's followers arrive after you first tried). A verb the engine takes (returns true) is taken, even when it changes nothing (reading your notes) (code: refusalStamp)
 //   - known_counter: once a monster's trick is known (found, or its carcass read: codex 'slain'), the choice that performs it says so ("What you know works on it: ..."); unknown, nothing is marked
 //   - sig_signs: the signature's pinned lines (the grid's sig-strip: ratings, a trial's charge, what is pointed at) are on the card as scene.signs, after whom a pack is set on while they stand apart (code: packSign)
 //   - health_earned: a foe's health bar shows once its attack has been survived (known); before that the scene says how it looks in words (unhurt, hurt, badly hurt, staggering, nearly down), never a number
@@ -458,6 +458,24 @@
         }
       }
     }
+    // THE CUTTING-ROOM FLOOR (sigW5.js, the Editor): what it cut lies on a
+    // marked square and is taken back only from beside it (tbEdRetrieve). The
+    // grid drew the square; the card walks you to it.
+    const fl = R.f.edFloor;
+    if (fl && (R.f.edFloorItems || []).length && cheb(fl.x, fl.y, p.mx, p.my) > 1) {
+      const ok = sq.filter(c => cheb(c.x, c.y, fl.x, fl.y) <= 1);
+      if (ok.length) {
+        const c = fewest(ok);
+        out.push({ id: 'move:floor', group: 'move', label: 'To the cutting-room floor', promise: `${wantLabel(c.steps)}. Beside what it cut: from there you can take it back.`,
+          steps: c.steps, dest: [c.x, c.y], check: { kind: 'beside', x: fl.x, y: fl.y } });
+      } else {
+        // Too far for this turn's steps: as near as they go.
+        const c = fewest(sq, c2 => cheb(c2.x, c2.y, fl.x, fl.y) * 10);
+        const d = c && cheb(c.x, c.y, fl.x, fl.y);
+        if (c && d < cheb(fl.x, fl.y, p.mx, p.my)) out.push({ id: 'move:floor', group: 'move', label: 'Toward the cutting-room floor', promise: `${wantLabel(c.steps)}. Ends ${d} squares from what it cut.`,
+          steps: c.steps, dest: [c.x, c.y], check: { kind: 'near', x: fl.x, y: fl.y, d } });
+      }
+    }
     return out;
   }
 
@@ -481,12 +499,14 @@
   // build them as HTML for the grid). Read them as data: label, hint, enabled.
   function sigHtml(R) {
     let html = '';
-    const grab = (fn, args) => { try { const h = fn.apply(G, args || []); if (h) html += h; } catch (e) { warn('sig buttons', e); } };
-    if (G.sigCombatButtonsHTML) grab(G.sigCombatButtonsHTML, [R.foes, R.p]);
-    if (G.sigW3bCombatButtons) grab(G.sigW3bCombatButtons);
-    if (G.sigW3cCombatButtons) grab(G.sigW3cCombatButtons, [R.foes, R.p]);
-    if (G.sigW4CombatButtons) grab(G.sigW4CombatButtons);
-    if (G.sigW5CombatButtons) grab(G.sigW5CombatButtons);
+    // By name: the census (scripts/conversion-census.js) reads these as the
+    // play loop's calls into each wave's file.
+    const grab = (name, args) => { const fn = G[name]; if (typeof fn !== 'function') return; try { const h = fn.apply(G, args || []); if (h) html += h; } catch (e) { warn('sig buttons', e); } };
+    grab('sigCombatButtonsHTML', [R.foes, R.p]);
+    grab('sigW3bCombatButtons');
+    grab('sigW3cCombatButtons', [R.foes, R.p]);
+    grab('sigW4CombatButtons');
+    grab('sigW5CombatButtons');
     return html;
   }
   const unHtml = (t) => String(t).replace(/<[^>]+>/g, '').replace(/&ldquo;|&rdquo;/g, '"').replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&mdash;/g, '—').replace(/&middot;/g, '·').replace(/\s+/g, ' ').trim();
@@ -536,6 +556,14 @@
     const sc = G.state.scholar || {};
     return [f.round, f.turnIdx, flat(f), f.fighters.map(x => flat(x) + '|' + JSON.stringify(x.telegraph || null)).join(';'), (sc.inventory || []).length, sc.kcal].join('#');
   }
+  // What a refusal stood on: who is still in the fight, and what you carry.
+  // A refused answer comes back when either changes.
+  function refusalStamp(R) {
+    const sc = G.state.scholar || {};
+    const who = R.f.fighters.filter(x => x && x.alive !== false && !x.fled && !(x.hp <= 0)).map(x => x.key).join(',');
+    const pack = (sc.inventory || []).map(it => (it ? (it.itemId || it.id) + 'x' + it.units : '')).join(',');
+    return who + '#' + pack;
+  }
   function untouchable(m) {
     try { return !!(G.urIs && G.urIs(m) && m.urWalkout); } catch (e) { warn('untouchable', e); return false; }
   }
@@ -581,10 +609,18 @@
     // SIGNATURE counters (the monster's own answers).
     // The answer to a count that is running (feeding the finale's title card)
     // comes first: the card shows one signature up front, the rest behind More.
-    const due = s => (/^tbFiSacrifice:/.test(s.key) ? 0 : 1);
+    // So does taking back what the Editor cut, once you stand beside its
+    // floor; away from it, that answer (not pressable there) comes last.
+    const beside = !!(f.edFloor && cheb(f.edFloor.x, f.edFloor.y, p.mx, p.my) <= 1);
+    const due = s => (/^tbFiSacrifice:/.test(s.key) || (s.key === 'tbEdRetrieve' && beside) ? 0 : s.key === 'tbEdRetrieve' ? 2 : 1);
     for (const s of sigActions(R).slice().sort((a, b) => due(a) - due(b))) {
-      if ((f._fcRefused || {})[s.key]) continue; // refused once this fight: not offered again
-      out.push({ id: 'act:sig:' + s.key, group: 'act', label: s.label, promise: s.hint || 'Its answer.', sig: true });
+      const no = (f._fcRefused || {})[s.key];
+      if (no && (typeof no === 'string' || no.stamp === refusalStamp(R))) continue; // refused, and nothing it stood on has changed
+      // Taking back what the Editor cut is done from beside the floor only:
+      // away from it the answer is shown, saying so, and not pressable.
+      const fl = s.key === 'tbEdRetrieve' && f.edFloor;
+      const far = fl && cheb(fl.x, fl.y, p.mx, p.my) > 1;
+      out.push(Object.assign({ id: 'act:sig:' + s.key, group: 'act', label: s.label, promise: far ? 'From beside the cutting-room floor only.' : (s.hint || 'Its answer.'), sig: true }, far ? { ok: false } : {}));
     }
     // Feeding the title card is a choice of what ("WHAT you feed it is the
     // choice", sigW5.js). With more than one thing to give, the choice
@@ -1231,10 +1267,10 @@
         // again; the engine's own line says why.
         const before = footprint();
         const log0 = (G.log || []).length;
-        s.call();
-        if (G.tbfight === R.f && !R.f.over && footprint() === before) {
+        const took = s.call();
+        if (took !== true && G.tbfight === R.f && !R.f.over && footprint() === before) {
           const said = (G.log || []).slice(log0).map(e => String((e && e.text) || e)).filter(Boolean).pop() || 'It does not take.';
-          (R.f._fcRefused = R.f._fcRefused || {})[s.key] = said;
+          (R.f._fcRefused = R.f._fcRefused || {})[s.key] = { why: said, stamp: refusalStamp(R) };
           return { ok: false, why: said, choice: c, refused: true };
         }
         return { ok: true, choice: c };

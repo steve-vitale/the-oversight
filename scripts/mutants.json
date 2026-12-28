@@ -50320,6 +50320,58 @@
      "cmd": "scripts/godpath/test-weregild-paid.js"
     }
    ]
+  },
+  {
+   "id": "sig-refused-for-good",
+   "area": "combat",
+   "why": "A signature answer the engine refused once is never offered again in that fight, though what it stood on changed (the Influencer's Out-entertain, refused before its followers arrive, was lost for the fight; lane fights 2026-12-28).",
+   "file": "src/js/fightChoices.js",
+   "find": "if (no && (typeof no === 'string' || no.stamp === refusalStamp(R))) continue;",
+   "replace": "if (no) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-sig-verbs.js"
+    }
+   ]
+  },
+  {
+   "id": "sig-free-answer-refused",
+   "area": "combat",
+   "why": "A signature answer the engine takes without changing the fight (reading your notes to the Rerun) is read as a refusal and taken off the card.",
+   "file": "src/js/fightChoices.js",
+   "find": "if (took !== true && G.tbfight === R.f && !R.f.over && footprint() === before) {",
+   "replace": "if (G.tbfight === R.f && !R.f.over && footprint() === before) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-sig-verbs.js"
+    }
+   ]
+  },
+  {
+   "id": "editor-floor-out-of-reach",
+   "area": "combat",
+   "why": "The card never walks you to the Editor's cutting-room floor, so what it cut can never be taken back from the place screen.",
+   "file": "src/js/fightChoices.js",
+   "find": "const fl = R.f.edFloor;",
+   "replace": "const fl = null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-sig-verbs.js"
+    }
+   ]
+  },
+  {
+   "id": "sig-wave-off-the-card",
+   "area": "combat",
+   "why": "A wave's signature answers (wave 4: the Congregation to the Eater) are left off the place screen's card.",
+   "file": "src/js/fightChoices.js",
+   "find": "grab('sigW4CombatButtons');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-sig-verbs.js"
+    }
+   ]
   }
  ]
 }

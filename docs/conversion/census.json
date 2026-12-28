@@ -7,6 +7,7 @@
   "intuitions.js",
   "havenLife.js",
   "fieldStores.js",
+  "fightChoices.js",
   "playloop-*.js"
  ],
  "systems": [
@@ -15,15 +16,15 @@
    "file": "abilityActions.js",
    "reach": "play-loop",
    "functions": 7,
-   "playLoop": 1,
-   "classicOnly": 1
+   "playLoop": 4,
+   "classicOnly": 0
   },
   {
    "system": "alienPlayers",
    "file": "alienPlayers.js",
    "reach": "play-loop",
    "functions": 112,
-   "playLoop": 5,
+   "playLoop": 8,
    "classicOnly": 0
   },
   {
@@ -127,7 +128,7 @@
    "file": "engine/combat.js",
    "reach": "play-loop",
    "functions": 13,
-   "playLoop": 1,
+   "playLoop": 2,
    "classicOnly": 0
   },
   {
@@ -373,10 +374,10 @@
   {
    "system": "feel",
    "file": "feel.js",
-   "reach": "classic",
+   "reach": "play-loop",
    "functions": 12,
-   "playLoop": 0,
-   "classicOnly": 6
+   "playLoop": 1,
+   "classicOnly": 5
   },
   {
    "system": "feel-audio",
@@ -479,8 +480,8 @@
    "file": "game.js",
    "reach": "play-loop",
    "functions": 106,
-   "playLoop": 23,
-   "classicOnly": 16
+   "playLoop": 31,
+   "classicOnly": 12
   },
   {
    "system": "game-state",
@@ -535,7 +536,7 @@
    "file": "havenLife.js",
    "reach": "play-loop",
    "functions": 17,
-   "playLoop": 13,
+   "playLoop": 14,
    "classicOnly": 0
   },
   {
@@ -597,9 +598,9 @@
   {
    "system": "justice",
    "file": "justice.js",
-   "reach": "engine",
+   "reach": "play-loop",
    "functions": 9,
-   "playLoop": 0,
+   "playLoop": 1,
    "classicOnly": 0
   },
   {
@@ -607,7 +608,7 @@
    "file": "keepsakes.js",
    "reach": "play-loop",
    "functions": 29,
-   "playLoop": 4,
+   "playLoop": 5,
    "classicOnly": 2
   },
   {
@@ -711,8 +712,8 @@
    "file": "move-anim.js",
    "reach": "play-loop",
    "functions": 10,
-   "playLoop": 1,
-   "classicOnly": 8
+   "playLoop": 2,
+   "classicOnly": 7
   },
   {
    "system": "naming-rite",
@@ -781,9 +782,9 @@
   {
    "system": "of-use",
    "file": "ofUse.js",
-   "reach": "engine",
+   "reach": "play-loop",
    "functions": 8,
-   "playLoop": 0,
+   "playLoop": 2,
    "classicOnly": 0
   },
   {
@@ -807,7 +808,7 @@
    "file": "party.js",
    "reach": "play-loop",
    "functions": 44,
-   "playLoop": 6,
+   "playLoop": 8,
    "classicOnly": 3
   },
   {
@@ -829,9 +830,9 @@
   {
    "system": "party-tactics",
    "file": "partyTactics.js",
-   "reach": "engine",
+   "reach": "play-loop",
    "functions": 16,
-   "playLoop": 0,
+   "playLoop": 1,
    "classicOnly": 0
   },
   {
@@ -1085,42 +1086,42 @@
   {
    "system": "sig-w3b",
    "file": "sigW3b.js",
-   "reach": "classic",
+   "reach": "play-loop",
    "functions": 12,
-   "playLoop": 0,
-   "classicOnly": 2
+   "playLoop": 1,
+   "classicOnly": 1
   },
   {
    "system": "sig-w3c",
    "file": "sigW3c.js",
-   "reach": "classic",
+   "reach": "play-loop",
    "functions": 12,
-   "playLoop": 0,
-   "classicOnly": 2
+   "playLoop": 6,
+   "classicOnly": 1
   },
   {
    "system": "sig-w4",
    "file": "sigW4.js",
-   "reach": "classic",
+   "reach": "play-loop",
    "functions": 28,
-   "playLoop": 0,
-   "classicOnly": 2
+   "playLoop": 1,
+   "classicOnly": 1
   },
   {
    "system": "sig-w5",
    "file": "sigW5.js",
-   "reach": "classic",
+   "reach": "play-loop",
    "functions": 27,
-   "playLoop": 0,
-   "classicOnly": 7
+   "playLoop": 4,
+   "classicOnly": 6
   },
   {
    "system": "signature-wave3a",
    "file": "sigW3a.js",
-   "reach": "classic",
+   "reach": "play-loop",
    "functions": 11,
-   "playLoop": 0,
-   "classicOnly": 2
+   "playLoop": 2,
+   "classicOnly": 0
   },
   {
    "system": "skill-teaching",
@@ -1309,10 +1310,10 @@
   {
    "system": "tile-scenes",
    "file": "tile-scenes.js",
-   "reach": "classic",
+   "reach": "play-loop",
    "functions": 5,
-   "playLoop": 0,
-   "classicOnly": 3
+   "playLoop": 1,
+   "classicOnly": 2
   },
   {
    "system": "timeSettlement",
@@ -1625,7 +1626,7 @@
    "line": 9661,
    "reach": "play-loop",
    "methods": 119,
-   "playLoop": 26,
+   "playLoop": 28,
    "classicOnly": 26
   },
   {
@@ -1641,8 +1642,8 @@
    "line": 16104,
    "reach": "play-loop",
    "methods": 114,
-   "playLoop": 27,
-   "classicOnly": 23
+   "playLoop": 32,
+   "classicOnly": 19
   },
   {
    "area": "ALIVE: needs-driven villagers",
@@ -1753,7 +1754,7 @@
    "line": 26089,
    "reach": "play-loop",
    "methods": 29,
-   "playLoop": 4,
+   "playLoop": 5,
    "classicOnly": 4
   },
   {
@@ -1889,15 +1890,15 @@
    "line": 40727,
    "reach": "play-loop",
    "methods": 10,
-   "playLoop": 1,
+   "playLoop": 2,
    "classicOnly": 0
   },
   {
    "area": "SWEEPING BEAM",
    "line": 41068,
-   "reach": "classic",
+   "reach": "play-loop",
    "methods": 17,
-   "playLoop": 0,
+   "playLoop": 1,
    "classicOnly": 5
   },
   {
@@ -1905,24 +1906,24 @@
    "line": 41671,
    "reach": "play-loop",
    "methods": 99,
-   "playLoop": 6,
-   "classicOnly": 17
+   "playLoop": 24,
+   "classicOnly": 8
   },
   {
    "area": "ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE",
    "line": 46516,
-   "reach": "classic",
+   "reach": "play-loop",
    "methods": 31,
-   "playLoop": 0,
-   "classicOnly": 3
+   "playLoop": 6,
+   "classicOnly": 2
   },
   {
    "area": "MONSTER BATCH 2: bespoke encounter behavior",
    "line": 47028,
-   "reach": "classic",
+   "reach": "play-loop",
    "methods": 22,
-   "playLoop": 0,
-   "classicOnly": 6
+   "playLoop": 6,
+   "classicOnly": 1
   },
   {
    "area": "BATCH 3",
@@ -1935,9 +1936,9 @@
   {
    "area": "MULTI-MOVE ENGINE",
    "line": 48266,
-   "reach": "classic",
+   "reach": "play-loop",
    "methods": 15,
-   "playLoop": 0,
+   "playLoop": 1,
    "classicOnly": 1
   },
   {
@@ -1945,15 +1946,15 @@
    "line": 49572,
    "reach": "play-loop",
    "methods": 37,
-   "playLoop": 3,
-   "classicOnly": 4
+   "playLoop": 8,
+   "classicOnly": 2
   },
   {
    "area": "PHOENIX REWORK",
    "line": 53473,
    "reach": "play-loop",
    "methods": 74,
-   "playLoop": 9,
+   "playLoop": 10,
    "classicOnly": 11
   }
  ],
