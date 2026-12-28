@@ -827,6 +827,17 @@ seeds and count. The road bot (`endgame-reach.js`, policy `capable`) leaves figh
 and never presses the card's run: 16 paired seeds of a change to that run came out identical and said
 nothing (w14 2026-12-26). `playloop` plays fights from the card.
 
+**Bot change: the playloop bot plays the night (lane long 2026-12-28).** The C4 screening found it met
+nothing at night (evidence/2026-12-28/knowing-time-of-day). It now sleeps out past dusk when home is two
+legs or more away (`nightOutRead`/`nightOutDo`; not freezing without a fire or tent, not hurt, not running
+on empty), presses the trouble card (`troubleRead`/`troubleDo`: the watch for a feast's scavenger, else
+Face it), speaks with another haven's line walker met on its ground (food for their fire only when Haven
+holds ten nights, once a week a haven), and uses the pack in a fight (the item that heals most, else a
+ration, below 40% health; a gravity well with two in reach). Counters: `plNightOut*`, `plTrouble*`,
+`plLineMeet`, `plLineGift`, `plPackFight*`. A/B arms: `PL_NOSLEEPOUT`, `PL_NOTROUBLE`, `PL_NOLINEMEET`,
+`PL_NOPACKFIGHT`. Proof: scripts/godpath/test-playloop-bot-night.js. Do not compare a pre-change playloop
+arm with a post-change one as if only the game moved: copy the same policy into both roots.
+
 **Bot change: capable no longer scores Calm as a fight verb (w12 2026-12-27).** Calm reaches an animal
 on the hunt, never a fighter, so `capable`'s fight score and escape entry for `animal_ken.calm_beast`
 could never fire and were removed. No bot presses Calm on the hunt yet. The Calm 16
