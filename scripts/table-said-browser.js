@@ -57,6 +57,11 @@ function set() {
         if (!(await H.has('[data-plh-table]'))) break;
         const now = await H.text('[data-plh="table-said"]');
         H.check('answer ' + (i + 1) + ': what it did leads the next Table screen', !!now && now !== before, now && now.slice(0, 160));
+        if (/FALTERS/.test(now || '')) {
+          const fl = (now.split('\n').find(l => /FALTERS/.test(l)) || '');
+          const key = fl.replace(/^.*?FALTERS — /, '').slice(0, 30).toLowerCase();
+          H.check('the falter line says its reason once, and no count', !/\d/.test(fl) && fl.toLowerCase().indexOf(key) === fl.toLowerCase().lastIndexOf(key), fl.slice(0, 240));
+        }
         if (i === 0) H.check('who sits taken, the run\'s audit is read', /AUDIT/.test(now || ''), now && now.slice(0, 300));
         const box = await H.page.evaluate(() => { const b = document.querySelector('.pl-table-prompt'); return b ? { sh: b.scrollHeight, ch: b.clientHeight, ov: getComputedStyle(b).overflowY } : null; });
         H.check('answer ' + (i + 1) + ': the prompt box scrolls inside the screen', box && (box.sh <= box.ch || box.ov === 'auto'), box);

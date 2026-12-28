@@ -105,3 +105,19 @@ fighting alone without a word).
 - `scripts/titan-coalition-browser.js`, trusted touch at 390x844 and 390x736: 22/22. PREPARED: day 60, the Herald's muster met by real people of the region (rosters by genVillageRoster). Screens: `titan-coalition-card-844.png`, `736-titan-coalition-with-you.png`.
 - finale-campaign and progression waited only on C11; the fights lane's tests re-run green (test-fight-table-finale.js 19/19, test-fight-system-stage.js 11/11). All three: partial -> native; C13 done.
 - Left as presentation: the classic titan bar's epithet and ACT I/II/III (HP thirds). The card says how a foe you do not know looks in words.
+
+## Round 5 follow-up (lead's review): the falter line at its source
+
+The first `736-table-said-falter.png` was taken before the Beloved's
+beat fix and showed the curdle reason twice. A sweep of every door's
+falter reasons (40, from table-beats.json and the path modules, through
+table.js tableFail) found the Witness doing the same ("your own record
+convicted you mid-trial ..." twice); its beat no longer repeats it. A
+missed bar was said as a count ("audience 5, the table wanted 19"); table.js
+tableClose now says it in words through tableShortWords ("the audience was
+far short of what the table wanted"; well short, short, just short). The
+close record keeps the numbers.
+
+- `scripts/test-table-said.js` 13/13 (new: every door's reason said once; a missed bar in words, far and just short).
+- Mutants killed: table-witness-falter-twice, table-falter-counts, table-falter-how-far-flat (and table-beloved-falter-says-curdled again).
+- `scripts/table-said-browser.js` 44/44 at 390x844 and 390x736, with a check on the falter line. The screenshot is replaced by the fixed screen.

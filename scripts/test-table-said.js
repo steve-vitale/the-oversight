@@ -111,5 +111,52 @@ const SEED = parseInt(process.argv.slice(2).find(a => /^\d+$/.test(a)) || '7', 1
   html = strip(PH.press(G, `[data-plh-table="${sitSelf.id}"]`));
   T.ok('with no chaos on the record the Storm\'s door was not drawn', doors0 != null && !/path:storm/.test(doors0), doors0);
   T.ok('three chaos deeds on the record: the Storm\'s door is on the Table screen', /data-plh-table="path:storm"/.test(html), (html.match(/data-plh-table="[^"]*"/g) || []).join(' '));
+
+  // Every door's falter line, at the source (table.js tableFail with each
+  // reason the paths and table-beats.json can give, and the bar's own close):
+  // the reason is said once (the failure beat never repeats it: the
+  // Beloved's curdle and the Witness's conviction were each said twice), and
+  // no count is said (lead 2026-12-28: "If you don't know, it doesn't show").
+  {
+    const fs = require('fs');
+    const SRC = path.join(__dirname, '..', 'src');
+    const beats = JSON.parse(fs.readFileSync(path.join(SRC, 'data', 'table-beats.json'), 'utf8')).paths || {};
+    const reasons = [];
+    for (const [id, b] of Object.entries(beats)) {
+      for (const k of ['barFail', 'stakeFail']) if (typeof b[k] === 'string') reasons.push({ id, r: b[k] });
+      for (const rd of b.reads || []) if (typeof rd.short === 'string') reasons.push({ id, r: rd.short });
+    }
+    for (const f of fs.readdirSync(path.join(SRC, 'js')).filter(f => /^table-[a-z]+\.js$/.test(f))) {
+      const id = f.slice(6, -3), src = fs.readFileSync(path.join(SRC, 'js', f), 'utf8');
+      for (const m of src.matchAll(/fail: '((?:[^'\\]|\\.)*)'/g)) reasons.push({ id, r: m[1].replace(/\\'/g, "'") });
+    }
+    const low = t => String(t).toLowerCase();
+    const twice = [], counted = [];
+    for (const { id, r } of reasons) {
+      pg.table = { path: id, beat: 0, meters: {} };
+      const c = K.captureSays(G);
+      G.tableFail(r);
+      c.restore();
+      const line = c.find(t => /THE TABLE FALTERS/.test(t)) || '';
+      const key = low(r).slice(0, 30), rest = low(line);
+      if (rest.indexOf(key) < 0 || rest.indexOf(key) !== rest.lastIndexOf(key)) twice.push(id + ': ' + line.slice(0, 220));
+      const sents = line.replace(/^.*?FALTERS — /, '').split(/(?<=[.!?])\s+/).map(low).filter(x => x.length > 20);
+      if (new Set(sents).size !== sents.length) twice.push(id + ' (a sentence twice): ' + line.slice(0, 220));
+    }
+    T.ok('every door\'s falter line says its reason once (' + reasons.length + ' reasons, ' + Object.keys(beats).length + ' doors)', reasons.length >= 20 && !twice.length, JSON.stringify(twice.slice(0, 4)));
+    // The bar's close, short by a little and by a lot: in words.
+    for (const [have, bar] of [[1, 19], [18, 19]]) {
+      pg.table = { path: 'beloved', beat: 3, meters: { audience: have } };
+      const _bar = G.tableBar;
+      G.tableBar = () => ({ main: 'audience', bar, have, fail: beats.beloved.barFail });
+      const c = K.captureSays(G);
+      try { G.tableClose(); } finally { G.tableBar = _bar; c.restore(); }
+      const line = c.find(t => /THE TABLE FALTERS/.test(t)) || '';
+      if (/\d/.test(line) || !/short of what the table wanted/.test(line)) counted.push(line.slice(0, 200));
+      if (have === 1 && !/far short/.test(line)) counted.push('far: ' + line.slice(0, 160));
+      if (have === 18 && !/just short/.test(line)) counted.push('just: ' + line.slice(0, 160));
+    }
+    T.ok('a missed bar is said in words, never a count (far short, just short)', !counted.length, JSON.stringify(counted));
+  }
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });
