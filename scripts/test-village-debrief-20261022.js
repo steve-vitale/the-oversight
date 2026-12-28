@@ -176,11 +176,17 @@ async function main() {
 
   // ---- rendering: the card markup exists on the village-lost branch ----
   const appSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'js', 'app.js'), 'utf8');
-  const endingFn = appSrc.slice(appSrc.indexOf('function ending()'));
+  // The ending's composition moved to the engine (ledger.js runEndHTML,
+  // 2026-12-28) so the play loop draws the same ending; app.js ending()
+  // draws what it returns.
+  const ledSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'js', 'ledger.js'), 'utf8');
+  const runEnd = ledSrc.slice(ledSrc.indexOf('    runEndHTML() {'));
+  const endingFn = runEnd.slice(0, runEnd.indexOf('\n    },\n') + 7);
+  check('app-ending-draws-it', /Game\.runEndHTML\(\)/.test(appSrc.slice(appSrc.indexOf('function ending()'))), 'app.js ending() draws runEndHTML');
   check('debrief-card-markup', /What the village learned/.test(endingFn), 'card title in ending()');
-  check('debrief-villagelost-only', /st\.villageLost && typeof Game\.villageDebrief/.test(endingFn),
+  check('debrief-villagelost-only', /st\.villageLost && typeof this\.villageDebrief/.test(endingFn),
     'renders on village-lost only');
-  check('debrief-calls-game', /Game\.villageDebrief\(\)/.test(endingFn), 'ending() calls Game.villageDebrief()');
+  check('debrief-calls-game', /this\.villageDebrief\(\)/.test(endingFn), 'runEndHTML() calls villageDebrief()');
 
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

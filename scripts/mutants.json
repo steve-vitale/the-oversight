@@ -51266,6 +51266,282 @@
      "cmd": "scripts/test-fight-choice-rules.js"
     }
    ]
+  },
+  {
+   "id": "combat-fight-choices-haven-in-place",
+   "area": "combat",
+   "why": "a fight at Haven is played in the place scene, which Haven's raids screen owns",
+   "file": "src/js/fightChoices.js",
+   "find": "    try { if (!arena && G.playerAtHaven && G.playerAtHaven()) return false; } catch (e) { warn('haven', e); return false; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choice-rules.js"
+    },
+    {
+     "cmd": "scripts/test-playloop-policy.js"
+    }
+   ]
+  },
+  {
+   "id": "growth-food-kcal",
+   "area": "conversation",
+   "why": "the growth line puts raw calories beside the Stores line's nights",
+   "file": "src/js/playloop-haven.js",
+   "find": "if (b.key !== 'food' && b.key !== 'preserved') return",
+   "replace": "if (true) return",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-growth-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "growth-food-rate",
+   "area": "conversation",
+   "why": "the growth line's nights use a different rate from the Stores line",
+   "file": "src/js/playloop-haven.js",
+   "find": "perNight = food / st.pantryDays;",
+   "replace": "perNight = food;",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-growth-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "journal-page-double-ask",
+   "area": "journeys",
+   "why": "a person's page asks an unknown with a doubled question mark",
+   "file": "src/js/journal.js",
+   "find": "What do they want?</span>",
+   "replace": "What do they want? ?</span>",
+   "checks": [
+    {
+     "cmd": "scripts/test-person-journal-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "talk-no-hesitation",
+   "area": "conversation",
+   "why": "the play loop's talk answers instantly; the classic chat's thinking pause is lost",
+   "file": "src/js/playloop-haven.js",
+   "find": "ui.think = { vid: ui.vid, from, tok };",
+   "replace": "ui.think = null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-convo-depth-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "talk-hesitation-own-ms",
+   "area": "conversation",
+   "why": "the talk's pause ignores convoHesitationMs (temper and acquaintance)",
+   "file": "src/js/playloop-haven.js",
+   "find": "if (g.convoHesitationMs) ms = g.convoHesitationMs(",
+   "replace": "if (false) ms = g.convoHesitationMs(",
+   "checks": [
+    {
+     "cmd": "scripts/test-convo-depth-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "talk-thinking-shows-answer",
+   "area": "conversation",
+   "why": "their answer shows while they are still thinking",
+   "file": "src/js/playloop-haven.js",
+   "find": "(l, i) => i < think.from || l.who === 'you'",
+   "replace": "(l, i) => true",
+   "checks": [
+    {
+     "cmd": "scripts/test-convo-depth-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "talk-thinking-keeps-replies",
+   "area": "conversation",
+   "why": "the replies are offered before they have answered",
+   "file": "src/js/playloop-haven.js",
+   "find": "choices: [], line: null",
+   "replace": "line: null",
+   "checks": [
+    {
+     "cmd": "scripts/test-convo-depth-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "run-end-not-handed",
+   "area": "journeys",
+   "why": "a run ended under the play loop falls back to the classic end screen",
+   "file": "src/js/app.js",
+   "find": "PL.endScreen(screen, title)) return;",
+   "replace": "false) return;",
+   "checks": [
+    {
+     "cmd": "scripts/test-run-end-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "run-end-empty",
+   "area": "journeys",
+   "why": "the play loop's end screen draws no ending",
+   "file": "src/js/playloop.js",
+   "find": "<div class=\"pl-end-body\">${end.html}</div>",
+   "replace": "<div class=\"pl-end-body\"></div>",
+   "checks": [
+    {
+     "cmd": "scripts/test-run-end-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "run-end-again-dead",
+   "area": "journeys",
+   "why": "the play loop's Begin a new village goes nowhere",
+   "file": "src/js/playloop.js",
+   "find": "b.onclick = (ev) => { ev.preventDefault(); document.body.classList.remove('playloop'); title(); };",
+   "replace": "b.onclick = (ev) => { ev.preventDefault(); };",
+   "checks": [
+    {
+     "cmd": "scripts/test-run-end-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "run-end-loses-copy",
+   "area": "journeys",
+   "why": "the engine's ending loses a lone death's own words",
+   "file": "src/js/ledger.js",
+   "find": "      const runCopy = (typeof this.runEndCopy === 'function') ? this.runEndCopy() : null;",
+   "replace": "      const runCopy = null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-run-end-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "valued-subordinate-unsaid",
+   "area": "conversation",
+   "why": "the play loop's link row never says Haven is the valued subordinate",
+   "file": "src/js/havenLife.js",
+   "find": "if (ke && ke.eligible && ke.linkId === l.id) valued",
+   "replace": "if (false) valued",
+   "checks": [
+    {
+     "cmd": "scripts/test-valued-subordinate-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "ground-topic-unoffered",
+   "area": "conversation",
+   "why": "the good ground is never offered as a topic of its own",
+   "file": "src/js/havenLife.js",
+   "find": ", ['ground', '\"Where is the good ground?\"']]",
+   "replace": "]",
+   "checks": [
+    {
+     "cmd": "scripts/test-ground-topic-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "ground-topic-no-trade",
+   "area": "conversation",
+   "why": "asking about the ground trades no place news",
+   "file": "src/js/game.js",
+   "find": "        const r = this.placeLoreTalk ? this.placeLoreTalk(vid) : null;\n        // Told is told",
+   "replace": "        const r = null;\n        // Told is told",
+   "checks": [
+    {
+     "cmd": "scripts/test-ground-topic-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "ground-topic-unsaid",
+   "area": "conversation",
+   "why": "what they told you of the ground is never said",
+   "file": "src/js/game.js",
+   "find": "if (r && r.heard) this.say(",
+   "replace": "if (false) this.say(",
+   "checks": [
+    {
+     "cmd": "scripts/test-ground-topic-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "keepsake-thread-hidden",
+   "area": "journeys",
+   "why": "the play loop's pack never shows the thread home",
+   "file": "src/js/playloop-pack.js",
+   "find": "const thread = clues.length ?",
+   "replace": "const thread = false ?",
+   "checks": [
+    {
+     "cmd": "scripts/test-keepsake-pack-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "keepsake-growth-hidden",
+   "area": "journeys",
+   "why": "a keepsake's card in the play loop's pack drops its growth",
+   "file": "src/js/playloop-pack.js",
+   "find": "const grown = keepsake(i) ?",
+   "replace": "const grown = false ?",
+   "checks": [
+    {
+     "cmd": "scripts/test-keepsake-pack-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "studied-patch-unsaid",
+   "area": "journeys",
+   "why": "a place's patch never says its unfamiliar green is studied",
+   "file": "src/js/fieldChoices.js",
+   "find": "if (k.unknown) { unknown++; if (k.studied) studied++; continue; }",
+   "replace": "if (k.unknown) { unknown++; continue; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-studied-plant-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "studied-pack-unsaid",
+   "area": "journeys",
+   "why": "the pack never says an item's plant is studied",
+   "file": "src/js/playloop-pack.js",
+   "find": "studied(i) ? 'studied, not yet named' : '',",
+   "replace": "'',",
+   "checks": [
+    {
+     "cmd": "scripts/test-studied-plant-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "studied-pack-known-too",
+   "area": "journeys",
+   "why": "a known plant's item is called studied, not yet named",
+   "file": "src/js/playloop-pack.js",
+   "find": "safe(() => Ex.plantVisualDepth(pid), 0) === 1",
+   "replace": "safe(() => Ex.plantVisualDepth(pid), 0) >= 1",
+   "checks": [
+    {
+     "cmd": "scripts/test-studied-plant-playloop.js"
+    }
+   ]
   }
  ]
 }

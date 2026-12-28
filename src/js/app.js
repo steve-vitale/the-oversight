@@ -20779,82 +20779,15 @@
     // ending now shows the lineage — every bearer of the mantle, in order.
     // The chain is the resolution: the village is the protagonist, and its
     // story is the list of faces that carried it.
-    const st = Game.status();
-    const entries = Game.codexEntries().length;
-    const lin = st.lineage || [];
-    const last = lin[lin.length - 1] || {};
-    const chainHtml = lin.length
-      ? `<div class="card"><h3>The bearers</h3>` + lin.map(e => {
-        const nm = esc(e.name || 'Someone');
-        const days = e.day || 0;
-        const dstr = `${days} ${days === 1 ? 'day' : 'days'}`;
-        let tail = '';
-        const cause = e.cause ? ` (${esc(e.cause)})` : '';
-        if (e.outcome === 'village-lost') tail = cause + ' — the last';
-        else if (e.outcome === 'lone-death') tail = cause + ' — alone, the last';
-        else if (e.outcome === 'sad-winners') tail = ' — survived, barely';
-        else if (e.outcome === 'haven-endures') tail = ` — ${esc(e.epithet || e.frame || 'the ending')}`;
-        else if (e.cause) tail = ` (${esc(e.cause)})`;
-        return `<p class="small">🕯️ ${nm} — ${dstr}${tail}</p>`;
-      }).join('') + `</div>`
-      : '';
-    // Keep exactly the resolved story, independently of log truncation/build changes.
-    // A LOST DOOR (2026-11-14): the Table is losable. A run that lost the
-    // door it chose and took a smaller one still has a complete ending
-    // (TABLE.md law 4), told from its own resolution, but it is not a win.
-    const tbl = ((Game.state.scholar.prog || {}).table || {});
-    const tableLost = !st.won && !st.villageLost && (tbl.result === 'downgraded' || tbl.result === 'rockbottom');
-    const resolution = (st.won || tableLost) && tbl.resolution;
-    const storyHtml = resolution && Array.isArray(resolution.lines)
-      ? `<div class="card"><h3>At the Table</h3>${resolution.lines.map(line => `<p>${esc(line)}</p>`).join('')}</div>` : '';
-    let endTitle, sub, record;
-    // LOSS MODEL (Steve 2026-11-15): a lone permadeath and the sad-winners
-    // ending carry their own copy (ledger.js runEndCopy).
-    const runCopy = (typeof Game.runEndCopy === 'function') ? Game.runEndCopy() : null;
-    if (runCopy) {
-      endTitle = runCopy.endTitle;
-      sub = runCopy.sub;
-      record = `Days: ${st.day} · Bearers: ${lin.length || 1} · Plants learned: ${entries}<br>${esc(runCopy.recordTail || '')}`;
-    } else if (st.won) {
-      endTitle = String((resolution && resolution.title) || last.epithet || 'the ending').toUpperCase();
-      sub = (resolution && resolution.label) || 'The village endures. The Codex closes on a story the galaxy will retell.';
-      record = `Days: ${st.day} · Bearers: ${lin.length || 1} · Plants learned: ${entries}`;
-    } else if (tableLost) {
-      endTitle = String((resolution && resolution.title) || 'a smaller door').toUpperCase();
-      sub = 'The door you chose was lost at the Table, and you took a smaller one. The village endures on the table\'s terms. The seat you came for went unwon.';
-      record = `Days: ${st.day} · Bearers: ${lin.length || 1} · Plants learned: ${entries}`;
-    } else if (st.villageLost) {
-      // SCATTERING (journey-crisis r37 2026-10-21): villageLost covers both
-      // extinction and the scattering — the scattering's beat says people
-      // walked away alive, so it gets its own ending copy via
-      // Game.villageLostCopy(). The literals below are the extinction text
-      // (test-ending-screen-20261012 pins them); they also cover a stale
-      // cached game.js where villageLostCopy doesn't exist yet.
-      const vlc = (typeof Game.villageLostCopy === 'function') ? Game.villageLostCopy() : null;
-      endTitle = (vlc && vlc.endTitle) || 'THE VILLAGE DIES OUT';
-      sub = (vlc && vlc.sub) || 'No one is left to pick up the Codex. The village dies out — quietly, the way villages do. The season ends here.';
-      record = `Days: ${st.day} · Bearers: ${lin.length || 1} · Plants learned: ${entries}<br>${(vlc && vlc.recordTail) || 'The Codex closes. Nobody will carry it.'}`;
-    } else {
-      endTitle = 'THE WOODS KEEP YOU';
-      sub = 'The story ends here. The Codex keeps what was brought home.';
-      record = `Days: ${st.day} · Plants learned: ${entries}`;
-    }
-    // VILLAGE DEBRIEF (rogue P0-4, 2026-10-22): "what the village learned"
-    // renders on village-lost only — failure becomes curriculum. Defensive:
-    // a missing/stale game.js simply renders no card.
-    const debrief = (st.villageLost && typeof Game.villageDebrief === 'function') ? Game.villageDebrief() : [];
-    const debriefHtml = debrief.length
-      ? `<div class="card"><h3>What the village learned</h3>${debrief.map(l => `<p class="small">${esc(l)}</p>`).join('')}</div>`
-      : '';
+    // The ending itself is composed by the engine (ledger.js runEndHTML),
+    // so the play loop draws the same ending in its own frame
+    // (playloop.js endScreen); with the play loop off this screen draws it.
+    const PL = globalThis.Scattering && globalThis.Scattering.PlayLoop;
+    if (PL && PL.endScreen && PL.enabled() && !PL.ui.classic && typeof document !== 'undefined' && document.body && PL.endScreen(screen, title)) return;
+    const end = Game.runEndHTML();
     screen.innerHTML = `
-      ${bar('scattering://end', st.won ? 'survived' : (tableLost ? 'endured' : 'fallen'))}
-      <h1 class="title" style="font-size:26px">${esc(endTitle)}</h1>
-      <p class="small">${esc(sub)}</p>
-      ${storyHtml}
-      <div class="card"><h3>Expedition record</h3>
-        <p class="small">${record}</p></div>
-      ${debriefHtml}
-      ${chainHtml}
+      ${bar('scattering://end', end.tone)}
+      ${end.html}
       <button class="btn" id="b-again">Begin a new village</button>`;
     document.getElementById('b-again').onclick = () => title();
   }

@@ -37,6 +37,7 @@ function ok(name, cond, extra) {
   let e = Game.journalPerson(vid);
   const page = Game.journalPersonHTML(vid, { e, depth: Game.personDepthHTML(vid, e) });
   ok('if you don\'t know their work, the page asks', /What did they do before\?/.test(page) && !page.includes(occ), PH.text(page).slice(0, 200));
+  ok('an unknown asks once, with one question mark', !/\?\s*\?/.test(PH.text(page)) && /What do they want\?/.test(page), PH.text(page).slice(0, 200));
   ok('a stranger has no chapter yet (codex-people depth 0)', Game.personDepthHTML(vid, e) === '');
 
   const H = (PH.install(Game), globalThis.Scattering.PlayLoopHaven);

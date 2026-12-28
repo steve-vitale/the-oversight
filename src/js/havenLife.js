@@ -38,7 +38,7 @@
 //   - darkPendingMouths, darkAnswerMouths, darkPendingMerit, darkAnswerMerit, darkPersonLine, darkPersonKnown, darkStandUp
 //   - putByAskDue, answerPutBy (foodStore.js: the season's put-by)
 //   - memorialRoll (fallen-memorial.js), hostFeast, graves, payGraveRespects, examineGrave, bodiesHere, bodyDo, buildShelter, payTribute, tendLink
-//   - callInArrears, forgiveArrears, repayAidDebt, aidRequestable, requestAid, renegotiateLink, bidForPrimacy, breakLink, leaguePool, drawLeaguePool, villageLinks, knowsVillage, proposeLink, proposeCovenant, proposeTrade, raidVillage, proposeAlliance, isAllied, feudPairs, foreignPolities, linkWith, sowFeud, aidVillage
+//   - callInArrears, forgiveArrears, repayAidDebt, kingdomEndingEligible, aidRequestable, requestAid, renegotiateLink, bidForPrimacy, breakLink, leaguePool, drawLeaguePool, villageLinks, knowsVillage, proposeLink, proposeCovenant, proposeTrade, raidVillage, proposeAlliance, isAllied, feudPairs, foreignPolities, linkWith, sowFeud, aidVillage
 //   - villageLadder, feastBundleBuyOut, ladderCapstones, ladderCapstoneReady, ladderCapstoneDelivered, ladderDeliverCapstone, answerNationalChoice, _leaguePoolRate, nomadDrive.pendingChoice/changedTap/pendingVillageEncounter/villageTap
 //   - switchboard, switchboardCandidates, appointSwitchboard, claimRelay, switchboardLog, confrontSwitchboard, relayProbe, relayReroute, relayDeepen, relayCommune, pendingRelayScene, relaySceneById, relayAnswer, relayHas, relayLeanLabel, relayTranslate, relaySanctuary, relayAdvocate, relayRewrite, relaySkim, relaySight, relayCarry
 (function () {
@@ -666,10 +666,10 @@
         out.push({ id: 'draw', label: 'Draw in the dirt', sub: 'Slower, and it stays. 10 kcal', ok: true, behind: true, opts: [['food', 'Food'], ['water', 'Water'], ['danger', 'Danger'], ['shelter', 'Shelter']].map(([id, label]) => ({ id, label })) });
       }
       if (comm.level !== 'none' && free) {
-        const topics = [['goal', '"What do you want?"'], ['gossip', '"Heard anything?"'], ['village', '"How\'s everyone?"']];
+        const topics = [['goal', '"What do you want?"'], ['gossip', '"Heard anything?"'], ['village', '"How\'s everyone?"'], ['ground', '"Where is the good ground?"']];
         try { if (G.monsterTellActive && G.monsterTellActive()) topics.push(['tellbeast', '"You saw something out there..."']); } catch (e) { console.warn('[havenLife] tell', e && e.message); }
         try { if (G.counterTeachable && G.counterTeachable()) topics.push(['beasttricks', '"Any tricks for the beasts?"']); } catch (e) { console.warn('[havenLife] tricks', e && e.message); }
-        out.push({ id: 'askabout', label: 'Ask about…', sub: 'What they want, what they have heard', ok: true, opts: topics.map(([id, label]) => ({ id, label })) });
+        out.push({ id: 'askabout', label: 'Ask about…', sub: 'What they want, what they have heard, the ground', ok: true, opts: topics.map(([id, label]) => ({ id, label })) });
       }
       // ASK ABOUT THE PODS (pods.js podAsk, the classic own-tile button and
       // its rules): on the card of someone you told you would ask (convo
@@ -966,7 +966,12 @@
             const rq = G.aidRequestable && G.aidRequestable(l.id);
             for (const k of ((rq && rq.kinds) || [])) out.push({ id: 'aidreq:' + l.id + ':' + k, group: 'links', label: `Ask ${nm} for aid: ${k === 'food' ? 'food' : k === 'medicine' ? 'medicine' : 'hands'}`, sub: 'One ask per village per week', ok: true });
           } catch (e) { console.warn('[havenLife] aid request', e && e.message); }
-          if (sub) out.push({ id: 'renegotiate:' + l.id, group: 'links', label: `Renegotiate with ${nm}`, sub: '', ok: true },
+          // THE VALUED SUBORDINATE (hierarchy.js kingdomEndingEligible), as
+          // the classic link row says it once earned: the primary can't
+          // afford to lose Haven.
+          let valued = '';
+          if (sub) { try { const ke = G.kingdomEndingEligible && G.kingdomEndingEligible(); if (ke && ke.eligible && ke.linkId === l.id) valued = `${nm} can't afford to lose Haven: the valued subordinate.`; } catch (e) { console.warn('[havenLife] valued subordinate', e && e.message); } }
+          if (sub) out.push({ id: 'renegotiate:' + l.id, group: 'links', label: `Renegotiate with ${nm}`, sub: valued, ok: true },
             { id: 'bid:' + l.id, group: 'links', label: `Bid for primacy over ${nm}`, sub: '', ok: true },
             { id: 'breakaway:' + l.id, group: 'links', label: `Break away from ${nm}`, sub: 'A gambit', ok: true });
         }

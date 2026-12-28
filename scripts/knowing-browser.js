@@ -98,6 +98,7 @@ const SCENES = {
     const t = await H.text('.pl-know') || '';
     const occ = await H.page.evaluate(id => Scattering.Game.data.villagers.find(x => x.id === id).formerOccupation, vid);
     H.check('their page says what you learned', t.includes(occ) && /Chapter/.test(t), t);
+    { const pg = await H.text('.pl-know') || ''; H.check('the page asks an unknown once', !/\?\s*\?/.test(pg), pg.slice(0, 200)); }
     await H.fits('their page'); await H.shot('page');
     await H.tap('[data-plh="back"]');
     H.check('Back returns to their card', await H.has('[data-plh="know"]'));
@@ -168,6 +169,7 @@ const SCENES = {
     const t = await H.text('.pl-growth') || '';
     const want = await H.page.evaluate(() => { const m = Scattering.Game.havenGrowthMeter(); return { now: m.tierName + ': room for ' + m.cap, next: m.next && m.next.name }; });
     H.check('Stores says what Haven grows into', t.includes(want.now) && t.includes('To grow into ' + want.next), t);
+    H.check('food is said in words or nights, never raw calories', !/food stored [0-9]/.test(t), t);
     // The opened Stores line was already longer than a phone screen before
     // this (it scrolls, like the other opened lines): check the meter itself
     // reads in view, and the pantry's choices stay reachable by a touch swipe.
@@ -180,6 +182,124 @@ const SCENES = {
     for (let k = 0; k < 8 && !(await seen(last)); k++) await swipe();
     H.check('the pantry\'s last choice is reached by swiping', await seen(last));
     await H.shot('stores-swiped');
+  },
+  // C5: people think before they answer (convoHesitationMs) on the talk card.
+  async think(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar, h = G.favorHomePoint();
+      G.map.px = h.x; G.map.py = h.y; s.insideHaven = true; G.dayPart = 0;
+    });
+    const vid = await H.prepare('the first person you share words with; their pause held at 3 s for the shot (convoHesitationMs wrapped)', () => {
+      const G = Scattering.Game, id = G.havenPeople().map(p => p.vid).find(v => (G.commLevel(v) || {}).level === 'full');
+      const hes = G.convoHesitationMs; G._hesReal = hes; G.convoHesitationMs = function () { hes.apply(this, arguments); return 3000; };
+      return id;
+    });
+    await H.tap('[data-pl="stay"]'); await H.sheets();
+    for (let i = 0; i < 8 && await H.has('[data-plh-later]'); i++) await H.tap('[data-plh-later]');
+    await H.tap('[data-pl-line="people"]');
+    await H.tap(`[data-plh-person="${vid}"]`);
+    await H.tap('[data-plh-do="talk"]');
+    H.check('opening: a "…" while they think, no replies yet', await H.has('.pl-thinking') && !(await H.has('[data-plh-reply]')));
+    await H.fits('the thinking card'); await H.shot('thinking');
+    await H.page.waitForTimeout(3000);
+    H.check('then their line and the replies', !(await H.has('.pl-thinking')) && await H.has('[data-plh-reply]'));
+    await H.prepare('their own pause again (convoHesitationMs unwrapped)', () => { const G = Scattering.Game; G.convoHesitationMs = G._hesReal; });
+    await H.tap('[data-plh-reply]');
+    await H.page.waitForTimeout(1000);
+    H.check('a reply: they answer within the classic pause', !(await H.has('.pl-thinking')) && await H.has('[data-plh-reply]'));
+    await H.fits('the talk'); await H.shot('answered');
+  },
+  // The run's end in the play loop's frame (ledger.js runEndHTML).
+  async end(H) {
+    await H.newRun();
+    await H.prepare('the bearer dies in exile (loneDeathEnd, the real permadeath)', () => { Scattering.Game.loneDeathEnd('exiled', Scattering.Game.displayName(Scattering.Game.villagerId), 'the cold'); });
+    await H.redraw();
+    const t = await H.text('.pl-end') || '';
+    H.check('the play loop draws the end, with the lone death\'s own words', /NOBODY/.test(t) && /Permadeath/.test(t) && /Expedition record/i.test(t), t.slice(0, 300));
+    H.check('not the classic end screen', !(await H.has('#b-again')));
+    await H.fits('the end'); await H.shot('end');
+    await H.tap('[data-pl="again"]');
+    H.check('Begin a new village leaves the end', !(await H.has('.pl-end')));
+    await H.shot('after');
+  },
+  // C5: "Where is the good ground?" asked outright from a person's card.
+  async ground(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar, h = G.favorHomePoint();
+      G.map.px = h.x; G.map.py = h.y; s.insideHaven = true; G.dayPart = 0;
+    });
+    const vid = await H.prepare('someone you share words with worked a grove; you foraged elsewhere this week (vbrainNotePlace, placeTellYield)', () => {
+      const G = Scattering.Game, id = G.havenPeople().map(p => p.vid).find(v => (G.commLevel(v) || {}).level === 'full');
+      const free = skip => { for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) if (!G.isSafeTile(x, y) && !skip.some(p => p.x === x && p.y === y) && !(G.state.placeGains || {})[x + ',' + y]) return { x, y }; return null; };
+      const S = free([]); G.vbrainNotePlace(id, S.x, S.y, { forage: 520 });
+      const Y = free([S]); G.placeTellYield('forage', Y.x, Y.y, { who: 'you', kcal: 900, items: { 'Wild onion': 5 }, empty: false, ground: 'thinning' });
+      for (const a of G.state.placeGains[Y.x + ',' + Y.y]) a.toldFire = true;
+      return id;
+    });
+    await H.tap('[data-pl="stay"]'); await H.sheets();
+    for (let i = 0; i < 8 && await H.has('[data-plh-later]'); i++) await H.tap('[data-plh-later]');
+    await H.tap('[data-pl-line="people"]');
+    await H.tap(`[data-plh-person="${vid}"]`);
+    await H.tap('[data-plh-do="askabout"]');
+    H.check('Ask about offers the good ground', await H.has('[data-plh-do="askabout"][data-arg="ground"]'));
+    await H.fits('the topics'); await H.shot('topics');
+    await H.tap('[data-plh-do="askabout"][data-arg="ground"]');
+    const t = await H.page.evaluate(() => document.querySelector('.pl').innerText);
+    H.check('their ground and yours are said on the card', /520 kcal/.test(t) && /540 kcal/.test(t), t.slice(0, 500));
+    await H.fits('the answer'); await H.shot('answer');
+  },
+  // Keepsakes in the play loop's pack: the thread home and a keepsake's growth.
+  async keepsake(H) {
+    await H.newRun();
+    await H.prepare('a phone and a locket worn whose memories open: a Taken brother and grandmother (accrueRelicBond); a ring in the pack', () => {
+      const G = Scattering.Game, s = G.state.scholar, def = id => (G.data.items || []).find(d => d.id === id) || {};
+      const mk = (id, x) => Object.assign({ itemId: id, units: 1, kcalEach: 0, kg: 0.2, name: def(id).name || id, owner: G.villagerId, bonded: true, bond: 0, bondOffered: [], enhancements: [] }, x || {});
+      for (const sl of ['acc1', 'acc2', 'acc3', 'acc4']) delete s.equipped[sl];
+      s.inventory = s.inventory.filter(i => !G.isKeepsake(i));
+      G.vpOf(G.villagerId).lifeseed.people = [{ name: 'Danny Reyes', relation: 'brother', fate: 'went up in the Taking with the boring half' }, { name: 'Ruth Reyes', relation: 'grandmother', fate: 'was taken' }];
+      const a = mk('dead_phone', { bond: 9 }), b = mk('locket', { bond: 9 });
+      s.inventory.push(a, b); G.equipAccessory(s.inventory.indexOf(a)); G.equipAccessory(s.inventory.indexOf(b));
+      s.relicChoices = null; G.accrueRelicBond();
+      s.inventory.push(mk('mothers_ring', { bond: 12 }));
+    });
+    await H.redraw(); await H.sheets();
+    await H.tap('[data-pl="menu"]');
+    await H.tap('[data-pl-menu="pack"]');
+    await H.tap('[data-pk-line="worn"]');
+    const t = await H.text('[data-pk-panel="worn"]') || '';
+    H.check('Worn carries the thread home, in the clues\' words', /The thread home/i.test(t) && /Danny Reyes/.test(t), t.slice(0, 400));
+    await H.fits('the thread home'); await H.shot('thread');
+    const line = await H.page.evaluate(() => { const P = Scattering.PlayLoopPack, s = Scattering.Game.state.scholar, idx = s.inventory.findIndex(i => i.itemId === 'mothers_ring'); const l = P.lines().find(x => x.items.includes(idx)); return { id: l && l.id, idx }; });
+    await H.tap(`[data-pk-line="${line.id}"]`);
+    await H.tap(`[data-pk-item="${line.idx}"]`);
+    const card = await H.text('.pk-grown') || '';
+    H.check('a keepsake\'s card carries its growth', card.length > 5, card);
+    await H.fits('the keepsake card'); await H.shot('card');
+  },
+  // Examine-recognition: a green you looked at closely reads as studied.
+  async studied(H) {
+    await H.newRun();
+    await H.tap('[data-pl="setout"]');
+    await H.sheets();
+    await H.prepare('one patch of an unknown green beside the bearer, nobody else near', () => {
+      const G = Scattering.Game, s = G.state.scholar, t = G.playerTile();
+      const grid = Array.from({ length: 9 }, () => Array(9).fill('grass'));
+      const pl = (G.data.plants || []).find(p => !G.plantKnown(p.id) && p.edibility !== 'avoid' && !(G.greenWarns && G.greenWarns(p.id)));
+      t.detailRegrow = {}; t.plantSpecies = {}; t.bushSpecies = {}; t.bushNotes = {};
+      for (const [x, y] of [[3, 3], [4, 3], [3, 4]]) { grid[y][x] = 'plant'; t.plantSpecies[x + ',' + y] = pl.id; }
+      G.genDetail = () => grid;
+      s.mx = 4; s.my = 4; s.animal = null; G.state.village.positions = {};
+    });
+    await H.redraw();
+    const rows = async () => H.page.evaluate(() => [...document.querySelectorAll('[data-pl-fc^="patch:"]')].map(b => b.innerText).join(' | '));
+    const before = await rows();
+    H.check('before: the patch is unfamiliar, nothing studied', /unfamiliar/i.test(before) && !/studied/i.test(before), before);
+    if (!(await H.has('[data-pl-fc^="look:"]'))) await H.tap('[data-pl="more"]');
+    await H.tap('[data-pl-fc^="look:"]');
+    await H.sheets();
+    const after = await rows();
+    H.check('after a close look: the patch says it is studied', /unfamiliar, studied/i.test(after), after);
+    await H.fits('the place'); await H.shot('studied');
   },
 };
 
