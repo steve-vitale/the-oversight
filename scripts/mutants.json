@@ -51061,6 +51061,175 @@
      "cmd": "scripts/godpath/test-dawn-headliners.js"
     }
    ]
+  },
+  {
+   "id": "den-rouse-raw-descriptor",
+   "area": "journeys",
+   "why": "the rouse line puts the guardian's raw descriptor mid-sentence: 'Then a single eye in the dark. it has been watching for a while. comes out of the den'",
+   "file": "src/js/landmarks.js",
+   "find": "const nm = this._lmGuardName(def.id);",
+   "replace": "const nm = this.monsterDisplayName(def.id);",
+   "checks": [
+    {
+     "cmd": "scripts/test-landmark-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "den-card-raw-descriptor",
+   "area": "journeys",
+   "why": "a guarded den's line names its guardian by the raw descriptor, clause and all",
+   "file": "src/js/landmarks.js",
+   "find": "return alive ? `A den. ${this._lmGuardName(p.guardian, true)} guards it.`",
+   "replace": "return alive ? `A den. ${this.monsterDisplayName(p.guardian)} guards it.`",
+   "checks": [
+    {
+     "cmd": "scripts/test-landmark-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "den-row-raw-descriptor",
+   "area": "journeys",
+   "why": "the den's dawn row names what was at its mouth by the raw descriptor, clause and all",
+   "file": "src/js/landmarks.js",
+   "find": "const who = this._lmGuardName(p.blockSeen.mon);",
+   "replace": "const who = this.monsterDisplayName(p.blockSeen.mon);",
+   "checks": [
+    {
+     "cmd": "scripts/test-den-row.js"
+    }
+   ]
+  },
+  {
+   "id": "landmarks-late-data-cached-empty",
+   "area": "journeys",
+   "why": "a run begun before early-variety.json is in caches no landmarks, and never gets them once the file arrives",
+   "file": "src/js/landmarks.js",
+   "find": "if (!D || !this.map || !this.map.tiles || !this.state) return [];",
+   "replace": "if (!D || !this.map || !this.map.tiles || !this.state) { if (this.state && this.map) { this.state.pois = []; this.state.poisSeed = (this.map.worldSeed >>> 0) || 1; } return []; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-landmarks-late-data.js"
+    }
+   ]
+  },
+  {
+   "id": "data-ready-never-said",
+   "area": "journeys",
+   "why": "init never says every data file is in, so the browser scripts start runs before early-variety.json",
+   "file": "src/js/game.js",
+   "find": "      this.dataReady = true;\n      return this.data;\n    },",
+   "replace": "      return this.data;\n    },",
+   "checks": [
+    {
+     "cmd": "scripts/test-landmarks-late-data.js"
+    }
+   ]
+  },
+  {
+   "id": "pantry-take-not-offered",
+   "area": "food",
+   "why": "the pantry is never offered in the play loop: food for the road comes only from the counter",
+   "file": "src/js/journeys.js",
+   "find": "if (!bearerAtHaven() && acc !== 'remote') return null;",
+   "replace": "return null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-pantry-counter-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "pantry-unknown-named",
+   "area": "food",
+   "why": "the pantry names food the bearer does not know",
+   "file": "src/js/journeys.js",
+   "find": "if (G.pantryItemKnown && !G.pantryItemKnown(p)) { unknownKg",
+   "replace": "if (false) { unknownKg",
+   "checks": [
+    {
+     "cmd": "scripts/test-pantry-counter-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "pantry-take-stale-row",
+   "area": "food",
+   "why": "a take whose row moved takes whatever now sits at that index",
+   "file": "src/js/journeys.js",
+   "find": "if (!row || (name != null && key !== 'water' && row.name !== name))",
+   "replace": "if (!row)",
+   "checks": [
+    {
+     "cmd": "scripts/test-pantry-counter-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "pantry-take-no-door",
+   "area": "food",
+   "why": "the take does not walk into the hall, so the pantry refuses every press from outside",
+   "file": "src/js/journeys.js",
+   "find": "if (G.havenStoresAccess && G.havenStoresAccess() === 'none' && !G.state.scholar.insideHaven && G.enterBuilding) G.enterBuilding();\n      const v = G.state.village;",
+   "replace": "const v = G.state.village;",
+   "checks": [
+    {
+     "cmd": "scripts/test-pantry-counter-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "pantry-fit-ignored",
+   "area": "food",
+   "why": "each row promises all of it fits, whatever the pack holds",
+   "file": "src/js/journeys.js",
+   "find": "fit: fitOf(p.kg, p.units),",
+   "replace": "fit: p.units,",
+   "checks": [
+    {
+     "cmd": "scripts/test-pantry-counter-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "counter-pick-ignored",
+   "area": "food",
+   "why": "a haul chosen from the counter's list is ignored: only the most urgent can be worked",
+   "file": "src/js/journeys.js",
+   "find": "const { it, idx } = (pick != null && order.find(o => o.idx === pick)) || order[0];",
+   "replace": "const { it, idx } = order[0];",
+   "checks": [
+    {
+     "cmd": "scripts/test-pantry-counter-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "counter-ready-pick-ignored",
+   "area": "food",
+   "why": "a finished batch chosen from the counter's list cannot be packed: only the first finished one",
+   "file": "src/js/journeys.js",
+   "find": "const readyPick = pick != null ? readyRows.find(o => o.idx === pick) : null;",
+   "replace": "const readyPick = null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-pantry-counter-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "counter-items-unlisted",
+   "area": "food",
+   "why": "finished food on the counter is not in its list to choose",
+   "file": "src/js/journeys.js",
+   "find": ".concat(readyRows.map(o => ({ idx: o.idx, name: nameOf(o.it), units: o.it.units ?? 1, clock: '', ready: true })));",
+   "replace": ";",
+   "checks": [
+    {
+     "cmd": "scripts/test-pantry-counter-playloop.js"
+    }
+   ]
   }
  ]
 }

@@ -35,5 +35,18 @@ standoff while the den's guardian faces you (the standoff names it).
   (the standoff, no den line), `shots/den-den-hoard-844.png`,
   `shots/den-den-done-736.png`.
 
+**Follow-up (rouse wording, same day).** The rouse line put the guardian's raw
+descriptor mid-sentence ("Then a single eye in the dark. it has been
+watching for a while. comes out of the den"); the guarded den's line and the
+den's dawn row did the same ("something huge, rooting in the underbrush was
+at its mouth"). landmarks.js `_lmGuardName` composes the guardian as a noun
+(monsterNoun + articlePhrase, the game's sentence-safe pair): "Then
+something comes out of the den", "A den. The toad like a war drum guards
+it." test-landmark-playloop (17) and test-den-row (19) assert it (the den-row
+assertion changed on purpose: it compared to the raw descriptor); mutants
+den-rouse-raw-descriptor, den-card-raw-descriptor, den-row-raw-descriptor
+killed. Re-run by touch: 30 passed; `shots/den-den-roused-736.png` is the
+re-run ("Then something comes out of the den").
+
 **Left.** The dawn map does not mark landmarks (the classic map's
 landmarkBadgeHTML); a mark needs a legend that works on touch.

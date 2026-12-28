@@ -56,9 +56,8 @@ const line = H => H.text('.pl-taught');
   for (const h of [736, 844]) {
     await run.session(h, 'den', async H => {
       const { page } = H;
-      // The landmarks' data (early-variety.json) loads on its own after the
-      // title screen shows; the den is placed from it.
-      await page.waitForFunction(() => !!Scattering.Game.data.earlyVariety, null, { timeout: 60000 });
+      // The run starts once Game.dataReady says every file is in
+      // (phone-touch.js waits on it): early-variety.json places the den.
       await H.newRun(() => {
         const G = Scattering.Game, s = G.state.scholar;
         const all = G.ensureLandmarks(), p = all.find(q => q.kind === 'lair');
@@ -78,6 +77,8 @@ const line = H => H.text('.pl-taught');
       const woke = await page.evaluate(() => { const G = Scattering.Game, p = G.ensureLandmarks().find(q => q.kind === 'lair'); return { roused: !!p.roused, guard: G.worldMonsters().some(m => m.lairOf === p.id) }; });
       H.check('Rouse: its guardian is awake', woke.roused && woke.guard, woke);
       H.check('facing its guardian, the den line gives way to the standoff', !/A den/.test(await line(H) || ''), await line(H));
+      const said = await H.text('.pl-line') || '';
+      H.check('the rouse line names it as a noun, never a sentence of its own', /comes out of the den/.test(said) && !/\. comes out/.test(said), said);
       await H.shot('den-roused');
       await H.prepare('the guardian gone from the world (as if killed)', () => {
         const G = Scattering.Game, p = G.ensureLandmarks().find(q => q.kind === 'lair');

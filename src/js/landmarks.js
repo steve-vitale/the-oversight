@@ -264,8 +264,7 @@
         if (!def) { this.say('The den is empty — whatever lived here is long gone.'); p.roused = true; return { ok: true, empty: true }; }
         p.roused = true; p.rousedDay = day;
         const mon = this.spawnWorldMonster(def, p.x, p.y, { lairOf: p.id, wave: def.wave || 1 });
-        let nm = def.name;
-        try { nm = this.monsterDisplayName ? this.monsterDisplayName(def.id) : def.name; } catch (e) { console.warn('[landmarks] name', e && e.message); }
+        const nm = this._lmGuardName(def.id);
         this.say(`You kick a stone into the dark. The breathing stops. Then ${nm} comes out of the den, and it is awake, and it is between you and the hoard.`);
         return { ok: true, monster: mon && mon.id };
       }
@@ -276,6 +275,21 @@
         return { ok: true, got };
       }
       return null;
+    },
+
+    // _lmGuardName(mid, cap): a den's guardian as a noun inside a sentence,
+    // as the bearer knows it: its name, "the toad like a war drum", or
+    // "something" when its descriptor is a sentence of its own ("a single
+    // eye in the dark. it has been watching for a while." made "Then a
+    // single eye in the dark. it has been watching for a while. comes out of
+    // the den"). monsterNoun + articlePhrase, the game's sentence-safe pair.
+    _lmGuardName(mid, cap) {
+      let nm = 'something';
+      try {
+        const n = this.monsterNoun ? this.monsterNoun(mid) : 'something';
+        nm = /^something\b/i.test(n) ? n : (this.articlePhrase ? this.articlePhrase(n) : n);
+      } catch (e) { console.warn('[landmarks] name', e && e.message); }
+      return cap ? nm.charAt(0).toUpperCase() + nm.slice(1) : nm;
     },
 
     landmarkBadgeHTML(x, y) {
@@ -297,9 +311,7 @@
       if (p.kind === 'lair') {
         if (!p.roused) return 'A den. Something big sleeps there.';
         const alive = (this.worldMonsters() || []).some(m => m.lairOf === p.id);
-        let nm = p.guardian;
-        try { nm = this.monsterDisplayName ? this.monsterDisplayName(p.guardian) : p.guardian; } catch (e) { console.warn('[landmarks] name', e && e.message); }
-        return alive ? `A den. ${nm} guards it.` : 'A den. Its guardian is gone; the hoard is there for the taking.';
+        return alive ? `A den. ${this._lmGuardName(p.guardian, true)} guards it.` : 'A den. Its guardian is gone; the hoard is there for the taking.';
       }
       if (p.kind === 'hermit' && p.person) return `${p.person.name}'s hut.`;
       return this.capFirst ? this.capFirst(k.name || 'a landmark') + '.' : (k.name || '');
@@ -327,12 +339,11 @@
       if (!p.discoveredDay) return { say: p.kind === 'lair' ? `${nm}, heard of: something lives there` : `${nm}, heard of`, idle: false };
       if (p.kind !== 'lair') return { say: `${nm}, not yet worked`, idle: false };
       if (!p.roused && p.blockSeen) {
-        let who = 'something';
-        try { who = this.monsterDisplayName ? this.monsterDisplayName(p.blockSeen.mon) : who; } catch (e) { console.warn('[landmarks] row name', e && e.message); }
+        const who = this._lmGuardName(p.blockSeen.mon);
         return { say: `${nm}: ${who} was at its mouth, day ${p.blockSeen.day}`, idle: true };
       }
       if (!p.roused) return { say: `${nm}: something big sleeps there`, idle: false };
-      const card = this.landmarkCardText(x, y).replace(/^A den\. /, '').replace(/^Its /, 'its ');
+      const card = this.landmarkCardText(x, y).replace(/^A den\. /, '').replace(/^(Its|The|Something) /, (m, w) => w.toLowerCase() + ' ');
       return { say: `${nm}: ${card.replace(/\.$/, '')}`, idle: false };
     },
   };

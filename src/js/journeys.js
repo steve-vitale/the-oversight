@@ -36,7 +36,8 @@
 //   - areaPrepare(cx, cy) -> bool: put the bearer within reach of (cx,cy) before the real action runs; with an animal or monster there it walks the shortest real way to any open side, and finding none records the bearer's place.noWay
 //   - areaNoWay() -> {x, y, cx, cy} | null: the last areaPrepare found no walkable way to that cell
 //   - areaDo(cx, cy, label, extra) -> {ok, ran} | {ok:false, ui}: run a place action by its label (the classic cell buttons and the play loop both use it); Talk, Garden, Set up camp and Leave the village need their own screen
-//   - counterOptions() -> {item, idx, more, clock, needs, head (no item: what the card says is there), options:[{verb,idx,label,detail,vid,blocked}], batch:[...], putAway, full, hands:{mode,waiting,names,modes}} | null: the counter at Haven, most urgent raw haul first, with every choice the classic counter offers; putAway only when the pantry has room for a finished batch, else full says so; what Haven's hands will do this part is left off (hands.waiting says how much, hands.modes the standing choice)
+//   - counterOptions(pick) -> {item, idx, ready, more, items:[{idx, name, units, clock, ready}], clock, needs, head (no item: what the card says is there), options:[{verb,idx,label,detail,vid,blocked}], batch:[...], putAway, full, hands:{mode,waiting,names,modes}} | null: the counter at Haven, most urgent raw haul first (or the counter row pick, from items: any raw haul, or finished food to pack), with every choice the classic counter offers; putAway only when the pantry has room for a finished batch, else full says so; what Haven's hands will do this part is left off (hands.waiting says how much, hands.modes the standing choice)
+//   - pantryTakeRead() -> null | {ok, why, rows:[{key, idx, name, units, fit, kcalEach, kg, facts}], water, unknownKg, carry, cap, watch, note}: the pantry into your pack, at Haven or by the System's requisition (the classic pantry: pack for the day); pantryTakeWords(key, n) -> what that take leaves Haven; pantryTakeDo(key, n, name): takeFromPantryBulk, through the hall's door first, refused when the row at that index is no longer the one named
 //   - counterDo(verb, i, vid): sort | sortask | test | rush | nibble | watch | system | meattest | clean | askclean | shell | cook | askcook | smoke | asksmoke | render | detox | raw | takemat | cleanall | cookall | smokeall | renderall | pemmican | packfood | stage | putaway | hands (i = season|cook|smoke|off, the standing choice): the counter's real engine calls
 //   - counterHandsTurn() -> {done:{butcher,cook,preserver,shell}, shelved, hands:[vid], held:[vid]}: at each part's turn (resolveAssignments), residents at Haven free this part do the counter's obvious work at their own skill; knife and fire work holds them their next part (a HAVEN_CHORE cook objective), shelling and shelving are done in passing
 //   - journeyWalk(home) -> {stop:'arrived'|'home'|'blocked'|'nohome'|'interrupted'|'monster'|'contest'|'encounter', ...}: one leg, or legs home until home or trouble; 'nohome' {why} when no way home is known
@@ -1223,7 +1224,7 @@
     // (Steve 2026-12-15: "actual items that add weight and go in an
     // inventory, to be processed back at home"). The most urgent item first.
     // -> {item, idx, more, clock, needs, options:[{verb,idx,label,detail,vid,blocked}], batch:[...], putAway} | null
-    counterOptions() {
+    counterOptions(pick) {
       if (!G.prepStash || !G.atCamp || !G.atCamp()) return null;
       const stash = G.prepStash();
       // Time in words, never ticks (Game.timeWords).
@@ -1286,8 +1287,21 @@
       // empty counter (blind play 2026-12-23).
       const packName = packed.length === 1 ? (G.itemDisplayName ? G.itemDisplayName(packed[0]) : (packed[0].name || 'A haul')) : '';
       const head = full || (ready.length ? 'Food, ready to eat.' : packed.length ? `In your pack: ${packed.length === 1 ? packName : packed.length + ' hauls'}, not food yet.` : '');
-      if (!order.length) return (anything) ? { item: null, idx: -1, more: 0, clock: '', needs: '', head, options: [], batch, putAway, full, hands } : null;
-      const { it, idx } = order[0];
+      // Everything on the counter the bearer can choose to work instead
+      // (the classic counter listed every haul with its own choices): the
+      // raw hauls, most urgent first, then finished food to pack.
+      const readyRows = stash.map((it2, i2) => ({ it: it2, idx: i2 })).filter(o => o.it && G.isFinishedFood && G.isFinishedFood(o.it) && !spoiled(o.it) && !o.it.bonded && (o.it.units ?? 1) > 0 && !(G.isKeepsake && G.isKeepsake(o.it)) && !theirs.has(o.idx));
+      const items = order.map(o => ({ idx: o.idx, name: nameOf(o.it), units: o.it.units ?? 1, clock: G.stashClock ? G.stashClock(o.it) : '', ready: false }))
+        .concat(readyRows.map(o => ({ idx: o.idx, name: nameOf(o.it), units: o.it.units ?? 1, clock: '', ready: true })));
+      // A finished batch chosen from the list: pack it for the road.
+      const readyPick = pick != null ? readyRows.find(o => o.idx === pick) : null;
+      if (readyPick) {
+        const u = readyPick.it.units ?? 1;
+        return { item: readyPick.it, idx: readyPick.idx, ready: true, more: items.length - 1, items, clock: '', needs: '', head, batch, putAway, full, hands,
+          options: [{ verb: 'packfood', idx: readyPick.idx, label: 'Pack it for the road', detail: `${u > 1 ? u + ' portions, what fits' : 'Into your pack'} · ${tw(2)}`, vid: null, blocked: null }] };
+      }
+      if (!order.length) return (anything) ? { item: null, idx: -1, more: 0, items, clock: '', needs: '', head, options: [], batch, putAway, full, hands } : null;
+      const { it, idx } = (pick != null && order.find(o => o.idx === pick)) || order[0];
       const options = [];
       const opt = (verb, label, detail, vid, blocked) => options.push({ verb, idx, label, detail: detail || '', vid: vid || null, blocked: blocked || null });
       if (G.isPrepMaterial && G.isPrepMaterial(it)) opt('takemat', 'Take to pack', 'Crafting material · ' + tw(2));
@@ -1352,7 +1366,7 @@
           }
         }
       } catch (e) { console.warn('[journeys] detox', e); }
-      return { item: it, idx, more: order.length - 1, clock: G.stashClock ? G.stashClock(it) : '', needs: G.prepNeeds ? G.prepNeeds(it) : '', options, batch, putAway, full, hands };
+      return { item: it, idx, more: items.length - 1, items, clock: G.stashClock ? G.stashClock(it) : '', needs: G.prepNeeds ? G.prepNeeds(it) : '', options, batch, putAway, full, hands };
     },
     // Haven's hands work the counter at the turn of the part (called once
     // from resolveAssignments). Each hand spends their next part on it
@@ -1415,6 +1429,72 @@
       }
       v.counterHandsLast = { day: d, part: G.dayPart, done: res.done, shelved: res.shelved, hands: res.hands.length };
       return res;
+    },
+    // The pantry into your pack (the classic "Pantry: pack for the day",
+    // app.js renderPantryInline): what Haven holds that you know, each with
+    // how many fit your pack; the clean water; the heft of what you do not
+    // know; what a take leaves Haven (pantryTakeNote) and, with light
+    // fingers, who in the hall is watching (lightFingersWatch). At Haven, or
+    // anywhere once the System brings the pantry to you (havenStoresAccess
+    // 'remote').
+    pantryTakeRead() {
+      const s = G.state && G.state.scholar, v = G.state && G.state.village;
+      if (!s || !v) return null;
+      const acc = G.havenStoresAccess ? G.havenStoresAccess() : 'none';
+      if (!bearerAtHaven() && acc !== 'remote') return null;
+      if (s.exiled) return { ok: false, why: 'You left with what you carried. The pantry is not yours to take from.', rows: [] };
+      const carry = G.packWeight ? G.packWeight() : 0, cap = G.carryCapacity ? G.carryCapacity() : 0;
+      const mult = G.modTarget ? G.modTarget('carry.weight_mult', 1) : 1;
+      const room = Math.max(0, cap - carry);
+      const fitOf = (kg, have) => { const w = (kg || 0.1) * mult; return Math.max(0, Math.min(have, w > 0 ? Math.floor(room / w + 1e-9) : have)); };
+      const rows = [];
+      let unknownKg = 0;
+      (v.pantry || []).forEach((p, idx) => {
+        if (!p || !((p.units || 0) > 0)) return;
+        if (G.pantryItemKnown && !G.pantryItemKnown(p)) { unknownKg += (p.kg || 0.1) * (p.units || 1); return; }
+        // The classic pantry's gate: kcal only for food you know is food.
+        let kcalShown = true;
+        try { if (p.plantId && !String(p.plantId).startsWith('meat_') && (G.data.plants || []).some(x => x.id === p.plantId) && G.canShow && !G.canShow('plant', p.plantId, 'kcal')) kcalShown = false; } catch (e) { console.warn('[journeys] pantry kcal gate', e); }
+        const marks = [p.safe ? '' : 'unsafe', (G.isSpoiled && G.isSpoiled(p)) ? 'spoiled' : '', p.needsCooking ? 'needs cooking' : ''];
+        try { const fm = G.foodMarker ? String(G.foodMarker(p) || '').replace(/<[^>]+>/g, '').trim() : ''; if (fm) marks.push(fm); } catch (e) { console.warn('[journeys] pantry marker', e); }
+        rows.push({ key: String(idx), idx, name: G.itemDisplayName ? G.itemDisplayName(p) : (p.name || 'something'), units: p.units, fit: fitOf(p.kg, p.units),
+          kcalEach: kcalShown ? p.kcalEach : null, kg: p.kg || 0.1, facts: marks.filter(Boolean).join(' · ') });
+      });
+      const wc = (v.water && v.water.clean) || 0;
+      const water = wc > 0 ? { key: 'water', units: wc, fit: fitOf(1, wc) } : null;
+      let watch = null, note = null;
+      try { watch = G.lightFingersWatch ? G.lightFingersWatch() : null; } catch (e) { console.warn('[journeys] pantry watch', e); }
+      try { note = G.pantryTakeNote ? G.pantryTakeNote(0) : null; } catch (e) { console.warn('[journeys] pantry note', e); }
+      return { ok: true, why: '', rows, water, unknownKg: Math.round(unknownKg * 10) / 10, carry: Math.round(carry * 10) / 10, cap: Math.round(cap * 10) / 10, watch, note };
+    },
+    // What a take of n of one row leaves Haven, before the press (the
+    // classic pantry's own line under its sliders). -> {words, past, mark} | null
+    pantryTakeWords(key, n) {
+      const v = G.state && G.state.village;
+      if (!v || key === 'water') return null;
+      const p = (v.pantry || [])[+key];
+      if (!p) return null;
+      try { return G.pantryTakeNote ? G.pantryTakeNote((p.kcalEach || 0) * Math.max(0, n | 0)) : null; } catch (e) { console.warn('[journeys] pantry take words', e); return null; }
+    },
+    // Take n of one row into your pack: the classic pantry's own take
+    // (takeFromPantryBulk), through the hall's real door first when you are
+    // at Haven outside it.
+    pantryTakeDo(key, n, name) {
+      const r = this.pantryTakeRead();
+      if (!r) { G.say('The pantry is back at Haven.'); return { ok: false, why: 'away' }; }
+      if (!r.ok) { G.say(r.why); return { ok: false, why: r.why }; }
+      const row = key === 'water' ? r.water : r.rows.find(x => x.key === String(key));
+      // The row the stepper was opened on, not whatever now sits at its index.
+      if (!row || (name != null && key !== 'water' && row.name !== name)) { G.say('That is no longer in the pantry.'); return { ok: false, why: 'gone' }; }
+      const want = Math.max(0, Math.min(row.units, n | 0));
+      if (!want) return { ok: false, why: 'none' };
+      if (G.havenStoresAccess && G.havenStoresAccess() === 'none' && !G.state.scholar.insideHaven && G.enterBuilding) G.enterBuilding();
+      const v = G.state.village;
+      const left = () => key === 'water' ? ((v.water && v.water.clean) || 0) : (((v.pantry || [])[row.idx] || {}).units || 0) + ((v.pantry || []).length * 1e6);
+      const before = left();
+      G.takeFromPantryBulk({ [key === 'water' ? 'water' : String(row.idx)]: want });
+      // takeFromPantryBulk says what it packed and returns nothing: a take is what left the pantry.
+      return { ok: left() !== before };
     },
     counterDo(verb, i, vid) {
       // The counter's verbs take the stash they index into.
