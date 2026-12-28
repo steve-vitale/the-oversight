@@ -720,6 +720,26 @@
    "done": [
     "mootGone and the words of a moot over the gone. Proof: test-moot-over-gone.js (control: the accused still at Haven), four mutants killed, w-moot-gone 9/9 at 390x844 and 390x736."
    ]
+  },
+  {
+   "id": "C30",
+   "title": "The 11 regions with no fauna get real regional species",
+   "status": "done",
+   "steve": "Preserve original game content.",
+   "today": "Done 2026-12-28 (world lane round 6; Steve's pick in the question UI, 2026-12-28: fill them with real regional species). 57 new species in animals.json (11 of them fish, each with waterAffinity in and creek or wetland), and a fauna block (animals, fish, predators, density and a note of where the species come from) for mesoamerica_caribbean, sa_andes, sa_pampas_patagonia, eu_mediterranean, eurasia_taiga, mena_desert, africa_congo, africa_southern, central_asia_highlands, southeast_asia and oceania, at the playable minimums of docs/WORLD-REGIONS.md (6 game, 2 fish, 1 predator). Existing species are reused only where they really live. Before, these regions did not lack animals in code: with no fauna list, regionAnimalPool answered null, which means every animal in the game, and regionFish answered Virginia's creek chub and bluegill. These regions are still stubs, so no run lands there yet; the new species reach no playable region (every reader that walks all animals, trapTakes and fishWaters, then filters by the tile's wildlife, which comes from the region pool). No holdout, for that reason; goals-eval at the end of the round is the check. Noticed, not changed: the 'Every Footprint' meta (learn every animal) already counted 10 animals no playable region holds; it now counts 67.",
+   "doneWhen": [
+    "Every one of the 11 regions names its own fauna at the playable minimums, read through regionAnimalPool, regionFish and isRegionPredator (a test with the region's fauna removed as control)",
+    "validate-regions passes and test-water-prey passes at seeds default, 7 and 42 with the new fish"
+   ],
+   "sim": "none: goals-eval at the round's end",
+   "proof": [
+    "scripts/godpath/test-region-fauna.js",
+    "scripts/test-water-prey.js",
+    "scripts/validate-regions.js"
+   ],
+   "done": [
+    "57 species and 11 fauna blocks. Proof: test-region-fauna.js (control: the same region with no fauna), mutant c30-andes-fish-on-land killed, validate-regions 0 errors, test-water-prey 459 checks at seeds 20261017, 7 and 42 (its fish census updated on purpose from 17 to 28), the animal, hunt and region checks green, and the 71 full-list tests that read animal data. Three content rules caught new text and it was rewritten: no animal claims to look at you before it has seen you, no child in a simile, each close defense named in its own text."
+   ]
   }
  ],
  "systems": {

@@ -26,7 +26,7 @@ function check(name,value){assert(value,name);checks++;console.log('PASS '+name)
   check(id+' hidden public strike explains refusal',G.log.some(x=>/under the water/.test(x.text||x)));
   G.animalTurn();G.animalTurn();check(id+' resurfaces after three actual turns',a.pstate==='graze');
  }
- const fish=G.data.animals.filter(a=>a.waterAffinity==='in');check('all17 explicit fish habitats present',fish.length===17);
+ const fish=G.data.animals.filter(a=>a.waterAffinity==='in');check('all28 explicit fish habitats present (17, and the 11 regional fish of C30)',fish.length===28);
  const amphibious=new Set(['bullfrog','snapping_turtle']);
  check('line-method fauna declare water habitat or documented amphibious exception',G.data.animals.filter(a=>a.method.includes('line')).every(a=>['in','near'].includes(a.waterAffinity)||amphibious.has(a.id)));
  for(const def of fish){

@@ -54288,6 +54288,20 @@
      "cmd": "scripts/godpath/test-moot-over-gone.js"
     }
    ]
+  },
+  {
+   "id": "c30-andes-fish-on-land",
+   "area": "prey",
+   "why": "a region's fish list names a land animal, so its water holds nothing real (C30)",
+   "file": "src/data/regions.json",
+   "find": "        \"carachi\"",
+   "replace": "        \"guanaco\"",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-region-fauna.js"
+    }
+   ],
+   "mustKill": "AGENTS.md: \"Fish need explicit water habitat\""
   }
  ]
 }
