@@ -52935,6 +52935,45 @@
      "cmd": "scripts/test-titan-alone-card.js"
     }
    ]
+  },
+  {
+   "id": "fight-trial-run-unsaid",
+   "area": "combat",
+   "why": "C11 leave_said: running from the Table's trial does not say the trial is lost before it is pressed",
+   "file": "src/js/fightChoices.js",
+   "find": "if (trial) bits.push(",
+   "replace": "if (false) bits.push(",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-table-finale.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-card-drops-crew-tools",
+   "area": "combat",
+   "why": "C11: the heart's crew tools (Red Pen, Leaked Script, Bad Note; finaleCampaignButtons data-finale) are not choices on the card",
+   "file": "src/js/fightChoices.js",
+   "find": "get('data-sigw5') || get('data-finale') ||",
+   "replace": "get('data-sigw5') ||",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-table-finale.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-crew-still-to-face-unsaid",
+   "area": "combat",
+   "why": "C11 leave_said: running from the finale crew does not say who is still to face",
+   "file": "src/js/titans.js",
+   "find": "if (node === 'finale_crew' && Game.finaleStillToFace) return",
+   "replace": "if (false) return",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-table-finale.js"
+    }
+   ]
   }
  ]
 }

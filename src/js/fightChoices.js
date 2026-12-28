@@ -51,6 +51,7 @@
 //   - every_aim: every target, spot and thing to say the engine allows is a choice or in ground; the list is never cut (scripts/godpath/test-fight-every-aim.js)
 //   - told_apart: two of one name are told apart by where they stand, in steps from you, and how hurt they look; nothing else
 //   - priced_escape: running is priced by what you carry: laden speed against its speed (only a faster chaser runs you down; one as fast tires, as the grid's chase does), a free blow from anything within reach (never rolled: at its hardest with its attack already up, at its lightest with nothing raised; the card says which, and when it would finish you), cover breaks off a sight hunter and water a scent hunter (mdef.scentHunter), one with no way for its whole body to within its longest reach of you cannot catch you and one that catches you stands only where it could have walked (comesTo), dropping the pack clears you but loses what it held; a fled fight is met (wavesFaced), not beaten; only the arena and noFlee are sealed: a fight at or beside Haven can be left, the promise says what stays (Game.havenLeaveNote), and the village meets it (Game.havenLeftBehind)
+//   - leave_said: what getting clear ends is in the promise: a march's assault, and who of the finale's crew is still to face (titans.js assaultLeaveNote, finaleStillToFace); the Table's trial, lost (table-feared.js tableTrialResume of a fled fight) (code: escapeChoices)
 // consumes:
 //   - Game.tbfight, tbFighter, tbIsPlayerTurn, tbPlayerMove, tbPlayerStrike, tbPlayerWait, tbAfterPlayerAction, tbSwapWeapon, weaponChoices, equippedWeapon, ammoCount, tbShotCover
 //   - Game.findPath, tbTerrainCost, fighterDistTo, fighterTiles, tbPatternCells, tbLungePath, tbMothArcCells, tbBeamCells, canSee, encConfig, encTelegraphKnown, encAttackName, encSubject, tbMonsterReach, tbBlowGap
@@ -1030,8 +1031,13 @@
       try { haven = G.havenLeaveNote ? G.havenLeaveNote(R.f) : ''; } catch (err) { warn('haven note', err); }
       if (haven) bits.push(haven);
       if (assault) bits.push(assault);
+      // The Table's trial (table-feared.js): getting clear is a fled fight, and
+      // the Table resumes it as a trial lost (tableTrialResume).
+      let trial = false;
+      try { trial = e.clear && !!(G.tableTrialFight && G.tableTrialFight(R.f)); } catch (err) { warn('trial note', err); }
+      if (trial) bits.push('The trial is lost: the Table goes on, at a worse price.');
       out.push({ id: 'escape:' + mode, group: 'escape', label: mode === 'drop' ? 'Drop the pack and run' : 'Run with what you carry', promise: bits.join(' '),
-        risky: !e.clear || e.blows.length > 0, check: { kind: 'escape', clear: e.clear, blows: e.blows.map(m => m.key), finishes: e.finishes, leavesHaven: !!haven, endsAssault: !!assault } });
+        risky: !e.clear || e.blows.length > 0, check: { kind: 'escape', clear: e.clear, blows: e.blows.map(m => m.key), finishes: e.finishes, leavesHaven: !!haven, endsAssault: !!assault, losesTrial: trial } });
     }
     return out;
   }
