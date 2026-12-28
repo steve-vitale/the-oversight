@@ -35,3 +35,26 @@ Place's "Waiting at Haven" pointer also told play-loop players to "open Place", 
   - Shots: world-away-fire.png, world-stash-open.png, world-stash-taken.png, and 736-*.png.
   - Failed pilot kept: pilot1-no-people-line-error.png. The scene had tapped the list button, which only exists once the people line is open.
 - The pack's stash wiring is proven only in the browser. mutation.js runs node tests, and the pack screen is DOM.
+
+## Folded into one paragraph (2026-12-28, after the lead's merge at 03010408f0)
+
+The lead pointed out that the "Away tonight" row and the knowing lane's who-is-out paragraph (71c4d04354) said the same thing in two places. There is now one paragraph:
+
+- `havenAwayRow` is removed from havenLife.js.
+- playloop-haven.js `outLines` (knowing's paragraph; this edit is owned by world) now adds the people membership.js `awayMembers` counts and the trips don't. The clause reads "Away for Haven: <name> at <fire>'s fire, back in 3 days".
+  - The phrasing depends on why they are away:
+    - lent to another fire;
+    - with the raid on X;
+    - defending X;
+    - trading at X;
+    - at the parley with X;
+    - healing from the raid;
+    - on an expedition.
+  - It follows their own trips and work you asked, and comes before the unheard.
+  - Someone already on a trip is said once, as their trip.
+- The benefits list ("Still Haven's, no check-ins: pantry share, codex, ...") read as mechanics. It is now one sentence, "Haven still feeds them.", said only when `memberBenefits` has the pantry share.
+
+Proof:
+- `scripts/test-haven-membership-play.js` checks the real screen (scripts/lib/playloop-html.js). It passes 13/13 on seeds 7, 3 and 42.
+- Mutants killed: membership-away-unshown (now on outLines), membership-away-said-as-mechanics, membership-away-said-twice. The old membership-away-pressable mutant guarded the removed row and is replaced.
+- Browser, trusted touch: world-away-fire passes 4/4 at 390x844 and 390x736. The shots above are replaced.

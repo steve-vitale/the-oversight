@@ -23,6 +23,7 @@
 //   - Game.havenAsks/havenAnswer/havenPeople/havenPersonActs/havenPersonDo/havenTalkState/havenTalkReply/havenTalkEnd/havenGatherings/havenGatherDo (havenLife.js)
 //   - Game.fieldStoreActions/fieldStoreBuryOptions/fieldStoreDo/snaresOnMap (fieldStores.js), Game.fieldChoices (fieldChoices.js: its snare row replaces ours)
 //   - Game.chooseTableOption, Game.tablePreview, state.scholar.tableChoices (table.js), Scattering.PlayLoop.ui (playloop.js)
+//   - Game.awayMembers/memberBenefits/mshipState (membership.js: away on Haven's business; loaned, awayParties, woundedUntil), Game._otherVillage/_ovName (hierarchy.js)
 //   - state.village.away {purpose, role, asked, saidBack}, Game.tripBackWord (villager-objectives.js: who is out, and what was heard at the door), Game.occupationLabel (journal.js)
 (function () {
   'use strict';
@@ -145,6 +146,41 @@
         if (!d) gr.doings.push(d = { doing, known: [], strangers: 0 });
         if (stranger) d.strangers++; else d.known.push(nm);
       }
+      // Away on Haven's own business (membership.js awayMembers): a speaker
+      // lent to another fire, a party Haven sent, someone healing from a
+      // raid, an expedition. Haven sent them, so where and for how long is
+      // known; said in the same paragraph, never a row of its own.
+      const listed = {};
+      for (const gr of groups) for (const id of gr.vids) listed[id] = 1;
+      const m = g.mshipState ? g.mshipState() : null, day = (g.state.scholar || {}).day || 0;
+      const where = to => { if (!to) return ''; if (g._otherVillage && g._otherVillage(to)) return g._ovName(to); return typeof to === 'string' && !/^[a-z]+_\w+$/.test(to) ? to : ''; };
+      const PARTY = { raid: w => w ? `with the raid on ${w}` : 'with the raid', defense: w => w ? `defending ${w}` : 'defending a neighbour', trade: w => w ? `trading at ${w}` : 'trading', parley: w => w ? `at the parley with ${w}` : 'at a parley' };
+      const until = d => { const n = (d || 0) - day; return n <= 1 ? 'back tomorrow' : `back in ${n} days`; };
+      for (const vid of (g.awayMembers ? g.awayMembers() : []) || []) {
+        if (listed[vid] || vid === g.villagerId) continue;
+        const p = g.getPerson ? g.getPerson(vid) : null;
+        if (p && p.dead) continue;
+        let doing = 'away', back = '';
+        const party = ((m && m.awayParties) || []).find(x => day < (x.untilDay || 0) && (x.vids || []).includes(vid));
+        if (m && m.loaned && m.loaned.vid === vid && day < (m.loaned.untilDay || 0)) {
+          const w = where(m.loaned.to); doing = w ? (/^the /.test(w) ? `sitting with ${w}` : `at ${w}'s fire`) : 'at another fire'; back = until(m.loaned.untilDay);
+        } else if (party) {
+          const w = where(party.to);
+          doing = (PARTY[party.kind] || (x => x ? `with the party to ${x}` : 'with a party'))(w); back = until(party.untilDay);
+        } else if (m && m.woundedUntil && (m.woundedUntil[vid] || 0) > day) {
+          doing = 'healing from the raid'; back = until(m.woundedUntil[vid]);
+        } else doing = 'on an expedition';
+        let nm = String((g.displayName ? g.displayName(vid) : vid) || vid);
+        const stranger = /^(A|An|The|Someone)\b/.test(nm);
+        if (!stranger) nm = nm.split(' ')[0];
+        const key = 'haven|' + doing + '|' + back;
+        if (!(key in at)) { at[key] = groups.length; groups.push({ key, whose: 'haven', back, doings: [], vids: [] }); }
+        const gr = groups[at[key]];
+        gr.vids.push(vid);
+        let d = gr.doings.find(x => x.doing === doing);
+        if (!d) gr.doings.push(d = { doing, known: [], strangers: 0 });
+        if (stranger) d.strangers++; else d.known.push(nm);
+      }
     } catch (e) { console.warn('[playloop-haven] out', e); }
     const and = xs => xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`;
     const who = d => {
@@ -152,10 +188,11 @@
       if (!shown.length) return String(others);
       return others ? `${shown.join(', ')} and ${others} ${others === 1 ? 'other' : 'others'}` : and(shown);
     };
-    // Their own trips first, then work you asked, then the unheard.
-    const rank = gr => !gr.key ? 2 : gr.whose === 'asked' ? 1 : 0;
+    // Their own trips first, then work you asked, then Haven's business,
+    // then the unheard.
+    const rank = gr => !gr.key ? 3 : gr.whose === 'haven' ? 2 : gr.whose === 'asked' ? 1 : 0;
     groups.sort((x, y) => rank(x) - rank(y));
-    return groups.map(gr => ({ vids: gr.vids, whose: gr.key ? gr.whose : '', text: gr.key ? `${and(gr.doings.map(d => `${who(d)} ${d.doing}`))}, ${gr.back}` : who(gr.doings[0]) }));
+    return groups.map(gr => ({ vids: gr.vids, whose: gr.key ? gr.whose : '', text: gr.key ? `${and(gr.doings.map(d => `${who(d)} ${d.doing}`))}${gr.back ? ', ' + gr.back : ''}` : who(gr.doings[0]) }));
   }
   // One paragraph: "Out by their own choice: 3 hunting and Vera foraging,
   // back late tonight; 2 fetching water, back by dark. Work you asked: ...
@@ -165,9 +202,12 @@
     if (!ls.length) return '';
     const span = l => `<span data-plh-out="${esc(l.vids.join(' '))}">${esc(l.text)}</span>`;
     const part = (head, xs) => xs.length ? `${head}: ${xs.map(span).join('; ')}.` : '';
-    const own = ls.filter(l => l.whose === 'own'), asked = ls.filter(l => l.whose === 'asked'), un = ls.filter(l => !l.whose);
-    const heard = own.length || asked.length;
-    const out = [part('Out by their own choice', own), part(own.length ? 'Work you asked' : 'Out on work you asked', asked), part(heard ? 'Also out' : 'Out', un)].filter(Boolean).join(' ');
+    const own = ls.filter(l => l.whose === 'own'), asked = ls.filter(l => l.whose === 'asked'), hv = ls.filter(l => l.whose === 'haven'), un = ls.filter(l => !l.whose);
+    const heard = own.length || asked.length || hv.length;
+    // What membership keeps for them (memberBenefits), said as people would.
+    let fed = '';
+    try { const b = hv.length && g.memberBenefits ? g.memberBenefits(hv[0].vids[0]) : []; if ((b || []).some(x => x.key === 'pantry')) fed = ' Haven still feeds them.'; } catch (e) { console.warn('[playloop-haven] benefits', e); }
+    const out = [part('Out by their own choice', own), part(own.length ? 'Work you asked' : 'Out on work you asked', asked), hv.length ? part('Away for Haven', hv) + fed : '', part(heard ? 'Also out' : 'Out', un)].filter(Boolean).join(' ');
     return `<p class="pl-trend pl-out">${out}</p>`;
   }
   function personCard() {

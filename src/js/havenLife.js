@@ -10,7 +10,6 @@
 //   - havenPersonDo(vid, actId, arg) -> {ok, why, naming?}: runs the verb (startConvo, nonverbalRead, nonverbalGesture, nonverbalDraw, sendHome, dismissFromParty, giveFood, assignTask, askAbout, comfort, makeAmends, mediateConflict, askSupport, rallyVillage, confrontGossip, completeVillageQuest, bestowUseName, podAsk)
 //   - havenFeastCard() -> {ok, why, cost, have, come:[name], stay:[{name, why}], ticks, endsDay, timeText}: the feast before the press, by hostFeast's own reckoning (blind study 1, D3)
 //   - havenGatherings() -> [{id, group, label, sub, ok, why}] the whole fire: a feast, the graves, a shelter, bigger bins (fire); the realm's links (tribute, grain, the old debt, the aid debt, asking for aid, renegotiate, bid, break away, the league granary); the neighbours (propose a link, a covenant, a trade league, an understanding, muster a war party, sow a feud, feed a famine); the standing ladder (the feast bundle's buy-out, a capstone deed); the relay (the holder's log, a confrontation, the bearer's own verbs and abilities); the Table (its seat, standing once the Table is set, and backing someone for it); a located titan (the war council, Haven's commitment, arming the allies, the chaos road)
-//   - havenAwayRow() -> {id:'away', label, sub, ok:false, why}|null Haven's people away tonight by name, and what membership keeps for them (membership.js awayMembers, memberBenefits); a line to read at the fire, never a press
 //   - havenShelterRow() -> {id, label, sub, ok, why}|null the shelter row: only while someone needs a bed (sleeping rough, walking here, asking to join, or every bed taken), naming them and the 10 wood, refused with the woodpile it has
 //   - havenGatherDo(id, arg) -> {ok, why}
 //   - havenFireLines(opts) -> {villages:[{id, name, words, want, top, rank, quiet, say, asks, gathers, news, court}], asks, haven:{stores, fire, table, titan, show, relay}, news} the evening fire's lines: every ask, every row of the fire and every news line placed on exactly one village's line or on Haven's (pure read; w10 2026-12-23)
@@ -883,21 +882,6 @@
         // refused, the row still says who needs the bed (the card shows why, not sub)
         why: ok ? '' : `${sub}; the woodpile has ${pile}${pack ? `, your pack ${pack},` : ''} of the 10 wood` };
     },
-    // havenAwayRow(): Haven's people away tonight (a loan, a party, a wound
-    // healing elsewhere, out on the map), by name, and what membership keeps
-    // for them wherever they are (memberBenefits). Null when nobody is away.
-    havenAwayRow() {
-      const G = this;
-      const ids = (G.awayMembers ? G.awayMembers() : []) || [];
-      if (!ids.length) return null;
-      const nm = id => { try { return G.displayName ? G.displayName(id) : String(id); } catch (e) { console.warn('[havenLife] away name', e && e.message); return 'someone'; } };
-      const names = ids.slice(0, 3).map(nm);
-      const who = names.join(', ') + (ids.length > 3 ? ` and ${ids.length - 3} more` : '');
-      let ben = [];
-      try { ben = (G.memberBenefits ? G.memberBenefits() : []).map(b => String(b.label).split(' \u2014 ')[0].toLowerCase()); } catch (e) { console.warn('[havenLife] benefits', e && e.message); }
-      const why = `Still Haven's, no check-ins${ben.length ? ': ' + ben.join(', ') : ''}`;
-      return { id: 'away', label: `Away tonight: ${who}`, sub: why, ok: false, why };
-    },
     havenGatherings() {
       // late: rows that wait at the bottom of the fire's list (a body's
       // Butcher, never beside its Bury).
@@ -993,10 +977,6 @@
       // for them, or every bed taken. It names them, and says the wood it
       // takes (havenShelterRow).
       try { const row = G.havenShelterRow ? G.havenShelterRow() : null; if (row) out.push(row); } catch (e) { console.warn('[havenLife] shelter', e && e.message); }
-      // WHO IS AWAY (membership.js awayMembers, memberBenefits; world lane
-      // 2026-12-28, the classic Haven panel's membership line): Haven's own
-      // people out tonight are still Haven's. A line to read, not a press.
-      try { const row = G.havenAwayRow ? G.havenAwayRow() : null; if (row) out.push(row); } catch (e) { console.warn('[havenLife] away', e && e.message); }
       // BIGGER BINS (foodStore.js storageBuildOffer, 2026-12-17): Haven's
       // people build the storage, at the cost of their hands' time.
       try {

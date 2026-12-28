@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // test-haven-membership-play.js (C7, world lane 2026-12-28): what the
 // classic Haven panel's membership line and Place's "Waiting at Haven" said
-// is in the play loop. Who is away tonight is a line at the fire with what
-// membership keeps for them (havenLife.js havenAwayRow: awayMembers,
-// memberBenefits). Every decision havenDecisionsWaiting names is an ask or
+// is in the play loop. Who is away on Haven's business (membership.js
+// awayMembers: lent, a party, healing) is part of the one who-is-out
+// paragraph under Haven's people (playloop-haven.js outLines), with what
+// membership keeps for them said as people would (memberBenefits). Every decision havenDecisionsWaiting names is an ask or
 // a row at the evening fire, and the one-time pointer names the fire.
 // Real game (sim-harness).
 // PREPARED: a loaned member (membership's own loan record); each waiting
@@ -12,6 +13,7 @@
 'use strict';
 const path = require('path');
 const { loadGame, setupGame, quietLog } = require(path.join(__dirname, 'sim-harness.js'));
+const PH = require(path.join(__dirname, 'lib', 'playloop-html.js'));
 let pass = 0, fail = 0;
 const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + name); } else { fail++; console.log('FAIL - ' + name + (extra ? ' :: ' + extra : '')); } };
 
@@ -21,25 +23,41 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   const s = G.state.scholar, m = G.mshipState();
   const others = (G.state.village.roster || []).filter(id => id !== G.villagerId);
   ok('fixture: Haven has people', others.length >= 2);
-  // Nobody out on the map for the control: awayMembers also counts node travel.
+  // The fire's people list on the real screen (scripts/lib/playloop-html.js).
+  const H = (PH.install(G), globalThis.Scattering.PlayLoopHaven);
+  G.dayPart = 3; PH.render(G); H.ui.open = 'list';
+  let html = '';
+  const para = () => ((html.match(/<p class="pl-trend pl-out">([\s\S]*?)<\/p>/) || [])[1] || '');
+  const plain = () => PH.text(para());
+  const lineOf = id => ([...para().matchAll(/<span data-plh-out="([^"]*)">([^<]*)<\/span>/g)].find(x => x[1].split(' ').includes(id)) || [null, null, ''])[2].replace(/&#39;/g, "'");
+  // Nobody out on their own trips or on the map for the control.
+  for (const id of Object.keys(G.state.village.away || {})) delete G.state.village.away[id];
   const pos0 = G.npcNodePos; G.npcNodePos = () => null;
-  const row = () => G.havenGatherings().find(r => r.id === 'away');
   m.loaned = null; m.awayParties = []; m.woundedUntil = {};
-  ok('control: nobody away, no line', !row() && G.awayMembers().length === 0, JSON.stringify(G.awayMembers()));
+  html = PH.render(G);
+  ok('control: nobody away, no Out line', !/pl-out/.test(html) && G.awayMembers().length === 0, JSON.stringify(G.awayMembers()));
   const vid = others[0];
-  m.loaned = { vid, untilDay: s.day + 3 };
-  const r = row(), name = G.displayName(vid);
-  ok('a loaned member is away tonight, by name, as a line to read', !!r && r.ok === false && r.label.includes(name), JSON.stringify(r));
-  ok('it says what membership keeps for them (memberBenefits)', !!r && /no check-ins: pantry share, codex/.test(r.sub), r && r.sub);
-  const fl = G.havenFireLines();
-  ok('the line is at the evening fire (havenFireLines)', fl.haven.fire.some(g => g.id === 'away'), JSON.stringify(fl.haven.fire.map(g => g.id)));
-  const before = JSON.stringify(m.loaned);
-  const pressed = await quietLog(() => G.havenGatherDo('away'));
-  ok('pressing it does nothing', pressed.ok === false && JSON.stringify(m.loaned) === before);
-  m.loaned = null; G.npcNodePos = pos0;
+  // Haven knows the name of its own speaker (a stranger would be counted).
+  await quietLog(() => G.revealName(vid, 'told'));
+  const first = String(G.displayName(vid)).split(' ')[0];
+  const ov = G.state.otherVillages[0];
+  m.loaned = { vid, untilDay: s.day + 3, to: ov.id };
+  html = PH.render(G);
+  ok('a member lent to another fire is in the one who-is-out paragraph, by name, where and for how long', /^Away for Haven: /.test(plain()) && lineOf(vid).includes(first) && lineOf(vid).includes(`at ${ov.name}'s fire`) && /back in 3 days$/.test(lineOf(vid)), plain());
+  ok('what membership keeps for them, said as people would (memberBenefits pantry)', /Haven still feeds them\./.test(plain()) && !/check-ins|codex|pantry share|Cast/.test(plain()), plain());
+  ok('one paragraph and no row of its own at the fire', (html.match(/pl-out/g) || []).length === 1 && !G.havenGatherings().some(r => r.id === 'away') && !/<button[^>]*data-plh-out/.test(html));
+  m.loaned = null;
+  m.awayParties = [{ vids: [others[1]], untilDay: s.day + 2, to: ov.id, kind: 'raid' }];
+  html = PH.render(G);
+  ok('a raid party Haven sent says where', lineOf(others[1]).includes(`with the raid on ${ov.name}`), plain());
+  // Someone on their own trip and lent at once is said once, as their trip.
+  G.state.village.away[others[1]] = { purpose: 'forage', saidBack: s.day * 4 + 5 };
+  html = PH.render(G);
+  ok('nobody is said twice', (para().match(new RegExp(`data-plh-out="[^"]*\\b${others[1]}\\b`, 'g')) || []).length === 1 && !/Away for Haven/.test(plain()), plain());
+  delete G.state.village.away[others[1]];
+  m.awayParties = []; G.npcNodePos = pos0;
 
   // Place's "Waiting at Haven" (havenDecisionsWaiting): each is answered at the fire.
-  const ov = G.state.otherVillages[0];
   const kinds = () => G.havenAsks().map(a => a.kind);
   const cases = [
     ['applicant', () => { m.applications = [{ id: 'app_t', name: 'Ada Bell', reason: 'hungry', formerOccupation: 'baker', day: s.day }]; }, () => { m.applications = []; }, 'app'],
