@@ -10,7 +10,7 @@
   },
   "now": {
    "classic-only": 3,
-   "partial": 36,
+   "partial": 35,
    "unwired": 4,
    "openWork": 12
   },
@@ -272,11 +272,13 @@
    ],
    "sim": "NPC progression per run (existing npcExposure metrics) unchanged or explained.",
    "done": [
-    "Doneness 1 of 3 (the evening and the fire show villagers' progress on their own paths in their words): playloop-roads.js, the dawn record on the endDay wrap, the fire's 'Their own roads' section and the evening's first sentence in the third action row's room. scripts/test-playloop-roads.js (quick list, 27 checks); mutants roads-no-dawn-snapshot, roads-temperament-ignored, roads-bearer-road-silent, roads-fire-unhooked killed. Browser proof at 390x844 and 390x736 by touch, failing pilots kept (evidence/2026-12-16/roads-phone)."
+    "Doneness 1 of 3 (the evening and the fire show villagers' progress on their own paths in their words): playloop-roads.js, the dawn record on the endDay wrap, the fire's 'Their own roads' section and the evening's first sentence in the third action row's room. scripts/test-playloop-roads.js (quick list, 27 checks); mutants roads-no-dawn-snapshot, roads-temperament-ignored, roads-bearer-road-silent, roads-fire-unhooked killed. Browser proof at 390x844 and 390x736 by touch, failing pilots kept (evidence/2026-12-16/roads-phone).",
+    "Who is out (knowing lane 2026-12-28, toward doneness 2): villagers' own trips are said at the fire, by their own choice or as work you asked, with when they mean to be back as heard at the door (villager-objectives saidBack, tripBackWord); unheard trips say only 'out'. villager-objectives partial to native. scripts/test-who-is-out-playloop.js"
    ],
    "proof": [
     "scripts/test-playloop-roads.js",
-    "evidence/2026-12-16/roads-phone"
+    "evidence/2026-12-16/roads-phone",
+    "scripts/test-who-is-out-playloop.js"
    ]
   },
   {
@@ -1484,10 +1486,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "villager-objectives": {
-   "status": "partial",
+   "status": "native",
    "work": "C6",
    "disposition": "keep",
-   "why": "Its rules run every day whatever the screen. The play loop now sets one objective itself: a resident who cleans, cooks or smokes at Haven's counter spends their part on it as a cook chore (journeys counterHandsTurn, 2026-12-17). The rest the player meets only through message lines; where they meet it is its work item."
+   "why": "Its rules run every day whatever the screen; the play loop now shows what they decide. Who is out on a trip of their own (objPick/objDepart) is said under the people at the fire in one paragraph: what for, by their own choice or as work you asked, and when they mean to be back in the engine's words (tripBackWord) when someone heard it at the door (away.saidBack), else only that they are out; past the hour they named, they 'meant to be back by now' (playloop-haven.js outHTML, knowing lane 2026-12-28). The play loop also sets one objective itself: a resident who cleans, cooks or smokes at Haven's counter spends their part on it as a cook chore (journeys counterHandsTurn, 2026-12-17). Their posts, covers and returns speak through the day's lines the play loop shows. scripts/test-who-is-out-playloop.js; mutants out-lines-hidden, out-lines-ungated, out-lines-asked-unsaid, out-lines-overdue-pretends killed; knowing-browser scene out at 390x736 and 390x844."
   },
   "villager-roster": {
    "status": "native",

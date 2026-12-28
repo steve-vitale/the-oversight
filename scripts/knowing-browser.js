@@ -305,6 +305,23 @@ const SCENES = {
     H.check('after a close look: the patch says it is studied', /unfamiliar, studied/i.test(after), after);
     await H.fits('the place'); await H.shot('studied');
   },
+  // C6: who is out, under the people at the fire, as heard at the door.
+  async out(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar, h = G.favorHomePoint();
+      G.map.px = h.x; G.map.py = h.y; s.insideHaven = true; G.dayPart = 0;
+    });
+    await H.prepare('the engine runs one part of the day with the bearer at Haven (advancePart): people set out on their own trips', () => { Scattering.Game.advancePart(); });
+    await H.redraw();
+    if (await H.has('[data-pl="stay"]')) { await H.tap('[data-pl="stay"]'); await H.sheets(); }
+    for (let i = 0; i < 8 && await H.has('[data-plh-later]'); i++) await H.tap('[data-plh-later]');
+    await H.tap('[data-pl-line="people"]');
+    const t = await H.page.evaluate(() => [...document.querySelectorAll('.pl-out')].map(p => p.innerText).join(' | '));
+    const n = await H.page.evaluate(() => Object.keys(Scattering.Game.state.village.away || {}).length);
+    H.check('who is out is said under the people at the fire', n > 0 && t.length > 0, n + ' out :: ' + t);
+    H.check('heard at the door: what for and when back', /own choice|asked/.test(t) && /back/.test(t), t);
+    await H.fits('the fire with who is out'); await H.shot('out');
+  },
 };
 
 (async () => {
