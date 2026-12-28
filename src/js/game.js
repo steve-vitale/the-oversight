@@ -45116,7 +45116,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // KILL XP (2026-12-18): the person whose blow it was, if a person
         // (tbPersonOf), is the killer registerDeath pays (tracks.js harvestKill).
         const _byPerson = this.tbPersonOf ? this.tbPersonOf(sourceKey, sourceLabel) : null;
-        if (this.tbPersonFalls(t, { byPerson: _byPerson })) { /* yours or an ally: the one route */ }
+        if (this.tbPersonFalls(t, { byPerson: _byPerson, cause: (opts && opts.cause) || null })) { /* yours or an ally: the one route */ }
         else if (t.kind === 'hostile' || t.kind === 'kneeling') this.tbHostileFalls(t, _byPerson);
         else {
           // STRIKEFALL (sim-strikefall-a 2026-11-13, finding #2303): the

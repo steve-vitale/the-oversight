@@ -5146,19 +5146,6 @@
      "cmd": "scripts/test-stranger-standoff.js"
     }
    ],
-   "id": "stranger-beam-kills-from-full",
-   "why": "a beam that finds the bearer whole kills them outright again (8 of 11 stranger kills from 90+ HP)",
-   "file": "src/js/alienPlayers.js",
-   "find": "          if (player && final > 0 && hp0 >= maxHp * 0.9) {",
-   "replace": "          if (false) {"
-  },
-  {
-   "area": "combat",
-   "checks": [
-    {
-     "cmd": "scripts/test-stranger-standoff.js"
-    }
-   ],
    "id": "stranger-straight-to-fight",
    "why": "a stranger steps out straight into a fight again, no standoff",
    "file": "src/js/encounters.js",
@@ -22830,10 +22817,10 @@
   {
    "id": "beam-kills-unasked",
    "area": "combat",
-   "why": "A stranger's beam kills without asking what the person holds; scripts/godpath/test-beam-death.js must see it.",
+   "why": "A stranger's beam kills without asking what the person holds (C45: it now falls through tbDamage, which asks); scripts/godpath/test-beam-death.js must see it.",
    "file": "src/js/alienPlayers.js",
-   "find": "          this.tbWouldFall(t);\n",
-   "replace": "",
+   "find": "var r = _baseTbDamage ? _baseTbDamage.call(this, engineKey, base, sourceLabel, (opts && opts.by) || null, { beam: true, cause: 'alien_beam' }) : 0;",
+   "replace": "var r = (t.hp -= base, (player && (s.health = t.hp)), (t.hp <= 0 && (t.alive = false)), base);",
    "checks": [
     {
      "cmd": "scripts/godpath/test-beam-death.js"
@@ -22856,10 +22843,10 @@
   {
    "id": "beam-fall-off-the-record",
    "area": "combat",
-   "why": "A beam death skips the shared fall (roster, the fallen, the record); scripts/godpath/test-beam-death.js must see it.",
-   "file": "src/js/alienPlayers.js",
-   "find": "!this.tbPersonFalls(t, { cause: 'alien_beam' })",
-   "replace": "!!t",
+   "why": "A beam death skips the shared fall (roster, the fallen, the record); C45: the fall is tbDamage's; scripts/godpath/test-beam-death.js must see it.",
+   "file": "src/js/game.js",
+   "find": "if (this.tbPersonFalls(t, { byPerson: _byPerson, cause: (opts && opts.cause) || null })) {",
+   "replace": "if ((opts && opts.cause === 'alien_beam') ? (t.alive = false, true) : this.tbPersonFalls(t, { byPerson: _byPerson, cause: (opts && opts.cause) || null })) {",
    "checks": [
     {
      "cmd": "scripts/godpath/test-beam-death.js"
@@ -54260,6 +54247,61 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-paid-to-leave-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "beam-whole-health",
+   "area": "combat",
+   "why": "C45 (Steve 2026-12-28, \"Why don't they just behave like strong weapons?\"): the beam hits for 90-110% of whole health again, not its weapon's strike",
+   "file": "src/js/alienPlayers.js",
+   "find": "      var base = S.combat.roll([10, 16]) + w.bonus;",
+   "replace": "      var base = Math.round((t.maxHp || 100) * (0.9 + Math.random() * 0.2));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beam-armor.js"
+    }
+   ]
+  },
+  {
+   "id": "beam-skips-armor",
+   "area": "combat",
+   "why": "C45: the beam goes around the general route again (armor does nothing to it)",
+   "file": "src/js/alienPlayers.js",
+   "find": "_baseTbDamage.call(this, engineKey, base, sourceLabel, (opts && opts.by) || null, { beam: true, cause: 'alien_beam' })",
+   "replace": "(t.hp -= base, (player && (s.health = t.hp)), base)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beam-armor.js"
+    },
+    {
+     "cmd": "scripts/godpath/test-aegis-recipient.js"
+    }
+   ]
+  },
+  {
+   "id": "armor-bare-id-ignored",
+   "area": "combat",
+   "why": "C45: a worn piece saved as its bare id protects nobody again (the beam's own reader used to take it; armor is one reader now)",
+   "file": "src/js/equipment.js",
+   "find": "      const def = defOf(itemDefs, typeof e === 'string' ? e : e.itemId);",
+   "replace": "      const def = defOf(itemDefs, e.itemId);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-phase-shawl.js"
+    }
+   ]
+  },
+  {
+   "id": "beam-death-cause-lost",
+   "area": "combat",
+   "why": "C45: a beam now kills through tbDamage's one route; without the cause passed through, a beam death is recorded as plain combat",
+   "file": "src/js/game.js",
+   "find": "if (this.tbPersonFalls(t, { byPerson: _byPerson, cause: (opts && opts.cause) || null })) {",
+   "replace": "if (this.tbPersonFalls(t, { byPerson: _byPerson })) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beam-death.js"
     }
    ]
   }

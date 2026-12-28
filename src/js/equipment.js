@@ -350,7 +350,9 @@
     for (const s of BODY_SLOTS) {
       const e = eq[s];
       if (!e) continue;
-      const def = defOf(itemDefs, e.itemId);
+      // A piece saved as its bare id (older saves) is the same piece (C45:
+      // the alien beam's own reader took both; armor is one reader now).
+      const def = defOf(itemDefs, typeof e === 'string' ? e : e.itemId);
       if (def && def.armor) total += def.armor.protection || 0;
     }
     return total + coordinationBonus(v);

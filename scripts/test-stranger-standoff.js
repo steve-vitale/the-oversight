@@ -123,23 +123,27 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
     ok('no line to you (out of sight), even the cruel do not raise it', why === '');
   }
 
-  // ---- from full, alive ----
+  // ---- a strong weapon, through your armor (C45; Steve 2026-12-28: "Why
+  // don't they just behave like strong weapons?"): no floor from full; what
+  // you wear takes its share as of any blow ----
   {
     const { pF, aF } = fight('howl', [col.x, col.y + 1], [col.x, col.y]);
     hush(() => G.apMaybeBeamAttack(aF));
-    const r0 = Math.random; Math.random = () => 0.99; // the heaviest beam: 109% of max
+    const r0 = Math.random; Math.random = () => 0.99; // the heaviest strike: 16 + the weapon
     hush(() => G.apFireBeam(aF));
     Math.random = r0;
-    ok('a beam that finds the bearer whole leaves them on 10%', pF.alive !== false && pF.hp === 10 && s.health === 10, JSON.stringify({ hp: pF.hp, alive: pF.alive }));
+    ok('a beam that finds the bearer whole and unarmored can finish them (no floor)', !(pF.hp > 0) && pF.alive === false, JSON.stringify({ hp: pF.hp, alive: pF.alive }));
+    G.over = false; s.health = 100;
   }
   {
-    const { pF, aF } = fight('vex_marlowe', [col.x, col.y + 1], [col.x, col.y]);
-    pF.hp = 80; s.health = 80;
+    s.equipped = Object.assign({}, s.equipped, { torso: { itemId: 'riot_gear', units: 1 } });
+    const { pF, aF } = fight('howl', [col.x, col.y + 1], [col.x, col.y]);
     hush(() => G.apMaybeBeamAttack(aF));
     const r0 = Math.random; Math.random = () => 0.99;
     hush(() => G.apFireBeam(aF));
     Math.random = r0;
-    ok('the same beam from 80% kills', pF.hp === 0 && pF.alive === false, JSON.stringify({ hp: pF.hp }));
+    ok('the same beam on someone in riot gear: they are hurt and standing', pF.alive !== false && pF.hp > 0 && pF.hp < 100 && s.health === pF.hp, JSON.stringify({ hp: pF.hp }));
+    delete s.equipped.torso;
     G.over = false; s.health = 100;
   }
 
@@ -234,7 +238,10 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
       s.mx = mid.x; s.my = mid.y + 3;
       return n;
     };
-    // You gained a pace on them (2 then 3): they stop and raise it.
+    // You gained a pace on them (2 then 3): they stop and raise it. In riot
+    // gear, so the shot it fires (C45: a strong weapon through your armor)
+    // leaves you in the fight it starts.
+    s.equipped = Object.assign({}, s.equipped, { torso: { itemId: 'riot_gear', units: 1 } });
     let n = setUp('howl', 2);
     hush(() => G.monsterTurn());
     ok('pulling away in their sight, a hunter with a beam stops and raises it (no step, no fight)', n.raised === true && n.mx === mid.x && n.my === mid.y && !G.inCombat(), JSON.stringify({ raised: n.raised, at: [n.mx, n.my] }));
@@ -245,7 +252,8 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
     hush(() => G.monsterTurn());
     const a = G.tbfight && G.tbfight.fighters.find(f => f.alienPid === 'howl');
     ok('still in their line on their next turn: it fires and the fight is on', G.inCombat() && !!a, JSON.stringify({ fight: G.inCombat() }));
-    ok('the shot from full strength leaves you standing', s.health > 0 && s.health < 100, String(s.health));
+    ok('the shot, through riot gear, leaves you standing and hurt', s.health > 0 && s.health < 100, String(s.health));
+    delete s.equipped.torso;
     // Answered: out of their line before their next turn.
     n = setUp('howl', 2);
     hush(() => G.monsterTurn());

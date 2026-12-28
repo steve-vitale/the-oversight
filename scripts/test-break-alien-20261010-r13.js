@@ -139,7 +139,7 @@ async function main() {
   const fs = require('fs'), path = require('path');
   const srcAll = fs.readFileSync(path.join(__dirname, '..', 'src/js/alienPlayers.js'), 'utf8');
   const body = srcAll.replace(/^    ap[A-Za-z]+: function[^]*?^    \},$/gm, ''); // crude: drop defs? keep simple below
-  for (const fn of ['apPilotTaunt', 'apReadinessCheck', 'apDousePlayerFire', 'apWackyGift', 'apContactWarning', 'apStasisFieldLive', 'apBeamResistPieces', 'apBeamResistLevel']) {
+  for (const fn of ['apPilotTaunt', 'apReadinessCheck', 'apDousePlayerFire', 'apWackyGift', 'apContactWarning', 'apStasisFieldLive', 'apBeamResistPieces']) {
     const calls = (srcAll.match(new RegExp('this\\.' + fn + '\\(', 'g')) || []).length;
     ok(calls >= 1, 'H deadcode: ' + fn + ' has ' + calls + ' call site(s)');
   }

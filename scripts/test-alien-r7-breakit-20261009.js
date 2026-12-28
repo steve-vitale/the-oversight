@@ -128,7 +128,8 @@ function noAlienWord(t) { return !/alien/i.test(t); }
     H.clearLog();
     G.apBeamHit('player', 0, 'a beam weapon', { damageType: 'alien_beam' });
     ok(noAlienWord(H.sayText()), `seed ${seed}: F6 pre-reveal horror beat never says alien`);
-    ok(/Whatever they're wearing stops this/i.test(H.sayText()), `seed ${seed}: F6 pre-reveal lesson is wordless but legible`);
+    // C45: no armor-is-paper lesson any more; the beam is a weapon and is said as any blow is.
+    ok(/a beam weapon hits you for \d+/i.test(H.sayText()), `seed ${seed}: F6 pre-reveal hit is said as a blow, unnamed`);
     G.apRevealAlien('vex_marlowe', 'test');
     G.state.scholar._beamHorrorSeen = false;
     // The first beam can really kill its target. The post-reveal narration
@@ -138,7 +139,7 @@ function noAlienWord(t) { return !/alien/i.test(t); }
     G.tbfight = { fighters: [{ key: 'p', kind: 'player', name: 'You', hp: 100, maxHp: 100, alive: true }], over: false };
     H.clearLog();
     G.apBeamHit('player', 0, "Vex's phase lance", { damageType: 'alien_beam', pid: 'vex_marlowe' });
-    ok(/alien armor/i.test(H.sayText()), `seed ${seed}: F6 post-reveal horror says "alien armor"`);
+    ok(/phase lance hits you for \d+/i.test(H.sayText()), `seed ${seed}: F6 post-reveal hit names their weapon`);
     delete ap().known.vex_marlowe;
     G.tbfight = null;
 

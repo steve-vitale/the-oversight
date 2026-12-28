@@ -754,6 +754,28 @@
     "2026-12-28: party.js betrayalPactCheck, betrayalPartner, npcBetrays partner, startBetrayalCombat second hostile, tbLeader betrayers; game.js saves betrayers. Test 17/17, the game before fails 9; mutants betrayal-pact-strikes-alone, betrayal-pact-no-tell-first and betrayal-pact-grudge-ignored killed.",
     "2026-12-28: the phone pass (390x736/844, trusted touch) showed a lone cue on screen instead of the tell; the pact is now weighed before the cues and both plotters give no lone cue that day, so the tell is the line shown. Mutant betrayal-pact-tell-drowned killed; test 18/18."
    ]
+  },
+  {
+   "id": "C45",
+   "title": "A stranger's beam is a strong weapon, through armor like any blow",
+   "status": "done",
+   "steve": "Why don't they just behave like strong weapons? Are we throwing all other armor mechanics out the window? Why resolve this problem when we've answered it generally already.",
+   "today": "2026-12-28 (lane fights): a beam did 0.9 to 1.1 of its target's whole health, normal armour did nothing, only beam-resist pieces cut it (x0.7 each), and a bearer at 90%+ was left on 10% (BEAM_FLOOR). Now the beam is the Searcaster's strike (items.json searcaster, the alien beam weapon already in the game: 10-16 plus its bonus, the strike every weapon makes) and goes through the original tbDamage like any blow: worn avoidance, armor (armorBonus/armorReduction; a villager's worn gear), an Aegis link, the body's guard, and the one route to falling (cause alien_beam). BEAM_FLOOR, the piece multiplier, the armor-is-paper lines and apBeamResistLevel are gone. The raise/fire telegraph and the line of sight are as they were. The readout before a fight says what the beam would do through what you wear (apBeamMost), and a stranger who keeps the beam for someone it would not finish (Rax) reads the same sum. Worn armour now matters a great deal: one alien piece takes about 80% of a beam, as it takes 80% of any blow. Beam-resist pieces still count towards readiness to meet strangers (apReadinessCheck), not damage.",
+   "doneWhen": [
+    "Armor reduces a beam hit by the same curve as any blow; nothing worn, the whole strike lands; no floor."
+   ],
+   "calls": [
+    "Steve 2026-12-28, the stranger's beam: \"Why don't they just behave like strong weapons? Are we throwing all other armor mechanics out the window? Why resolve this problem when we've answered it generally already.\" (STEVE-ANSWERS, commit dc5f3199cb). Anchor: the Searcaster, the lead's call."
+   ],
+   "sim": "Real apFireBeam/apBeamHit through tbDamage on a seeded fight (scripts/godpath/test-beam-armor.js); refusals and the beam death record (test-beam-death.js); worn avoidance (test-phase-shawl.js).",
+   "proof": [
+    "scripts/godpath/test-beam-armor.js",
+    "scripts/godpath/test-beam-death.js",
+    "scripts/godpath/test-phase-shawl.js"
+   ],
+   "done": [
+    "2026-12-28: alienPlayers.js apBeamWeapon, apBeamHit through the original tbDamage, apBeamMost and apBeamResistText on it; BEAM_FLOOR and apBeamResistLevel removed; minds.js apBeamKept without the floor; equipment.js armorOf reads bare-id saved gear; game.js passes a fall's cause. test-beam-armor 10/10, the game before fails it; mutants beam-whole-health, beam-skips-armor, armor-bare-id-ignored and beam-death-cause-lost killed. Old beam tests that asserted the floor or the x0.7 pieces were rewritten to the new rule in the same commit."
+   ]
   }
  ],
  "systems": {

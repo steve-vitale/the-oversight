@@ -725,10 +725,11 @@
       const way = (this.apMind(m.alienPid) || {}).beam;
       if (!way || this.apMindsOff || !t) return '';
       const nm = m.name || 'The stranger', p = t.kind === 'player';
-      const whole = hpFrac(t) >= 0.9; // alienPlayers.js apBeamHit, BEAM_FLOOR
+      const whole = hpFrac(t) >= 0.9; // the trophy hunter waits for hurt prey
       if (way === 'hurt' && whole) return `${nm} touches the weapon at their side and leaves it there. "Too fresh. Not yet."`;
       if (way === 'afraid' && this.hasStatus && this.hasStatus(t, 'fear')) return `${nm} sees ${p ? 'your' : t.name + "'s"} hands shake, and puts the weapon away. They come on with their own hands instead.`;
-      if (way === 'alive' && !whole && this.apBeamMost(t) >= (t.hp || 0)) return `${nm} weighs ${p ? 'you' : t.name} up and does not raise the weapon. "No. That would be the end of it." The blade comes out.`;
+      // (C45: no floor any more; a beam can finish someone whole too.)
+      if (way === 'alive' && this.apBeamMost(t) >= (t.hp || 0)) return `${nm} weighs ${p ? 'you' : t.name} up and does not raise the weapon. "No. That would be the end of it." The blade comes out.`;
       return '';
     },
     // After they have moved: does their gear show something this turn? True

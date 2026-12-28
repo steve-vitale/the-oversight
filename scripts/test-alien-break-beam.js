@@ -3,8 +3,9 @@
 //   1. apBeamHit('player', ...) must damage the ENGINE's player fighter ('p'),
 //      not silently whiff on a 'player' key that doesn't exist (the
 //      2026-10-08 engineKey fix — re-verify it holds).
-//   2. Resistance math: 0 pieces ~ lethal (90-110% maxHp); each piece x0.7.
-//      Verify a 1-piece and 5-piece case against the formula.
+//   2. C45 (Steve, STEVE-ANSWERS dc5f3199cb): the beam is a strong weapon,
+//      the Searcaster's strike (10-16 + its bonus), and worn armor takes its
+//      share by the same curve as any blow. No floor, no piece multiplier.
 //   3. apBeamResistPieces honesty: alien armor (beamResist) counts; bonded
 //      sentimental ARMOR (bond>=25, equipped) counts; inventory-sitting
 //      sentimental gear does NOT; weapons never count.
@@ -61,18 +62,19 @@ async function main() {
     // The prepared oversized body must exist on the actual fighter too.
     p.maxHp = 1000; p.hp = 1000; Game.state.scholar.health = 1000;
     const hpBefore = p.hp;
-    // No resistant gear: expect ~lethal (90-110% of maxHp = 900-1100).
+    // Nothing worn: the whole strike lands, 10-16 plus the Searcaster's bonus.
+    const bonus = ((Game.data.items || []).find(i => i.id === 'searcaster') || {}).weapon.bonus;
     let dealt = 0;
     try { dealt = Game.apBeamHit('player', 0, 'test beam', { damageType: 'alien_beam' }); } catch (e) { console.log('  threw ' + e.message); }
     assert(p.hp < hpBefore, 'player fighter hp dropped (' + hpBefore + ' -> ' + p.hp + ')');
     assert(dealt === hpBefore - p.hp || (p.hp === 0 && dealt >= hpBefore),
       'reported damage matches hp delta (' + dealt + ', overkill clamps at 0)');
-    assert(dealt >= 900 && dealt <= 1100, '0 pieces: nearly lethal, dealt ' + dealt + ' of maxHp 1000');
-    assert(Game.state.scholar._beamHorrorSeen === true, 'horror beat fired on first unresisted hit');
+    assert(dealt >= 10 + bonus && dealt <= 16 + bonus, 'nothing worn: the Searcaster strike lands whole, dealt ' + dealt + ' (want ' + (10 + bonus) + '-' + (16 + bonus) + ')');
+    assert(!/might as well be paper|doesn.t care about your armor/.test(H.sayText()), 'no armor-is-paper line: armor is not thrown out (C45)');
     endFight();
   }
 
-  section('resistance math: each piece x0.7');
+  section('armor takes its share of the beam, as of any blow (C45)');
   {
     eligibleGame(SEED + 1);
     Game.apState().known['vex_marlowe'] = 'test';
@@ -81,15 +83,17 @@ async function main() {
     s.equipped = { head: { itemId: 'alien_helm', id: 'alien_helm' } };
     const pieces = Game.apBeamResistPieces();
     assert(pieces.length === 1 && pieces[0].source === 'alien', '1 alien piece counted (source alien)');
-    assert(Game.apBeamResistLevel() === 'partial', 'level partial at 1 piece');
     const f = startFight('vex_marlowe');
     const p = f.fighters.find(x => x.key === 'p');
     const hpBefore = p.hp;
     const dealt = Game.apBeamHit('player', 0, 'test beam', { damageType: 'alien_beam' });
-    // base = round(100 * (0.9 + r*0.2)) with seeded r; final = round(base*0.7)
+    // strike = 10-16 + bonus; armor takes min(strike-1, round(strike*r)), r = armorReduction(armorBonus())
+    const bonus1 = ((Game.data.items || []).find(i => i.id === 'searcaster') || {}).weapon.bonus;
+    const r1 = Game.armorReduction(Game.armorBonus(), 0);
+    const can = []; for (let k = 10 + bonus1; k <= 16 + bonus1; k++) can.push(k - Math.min(k - 1, Math.round(k * r1)));
     console.log('  dealt with 1 piece: ' + dealt + ' (hp ' + hpBefore + ' -> ' + p.hp + ')');
-    assert(dealt >= Math.round(90 * 0.7) && dealt <= Math.round(110 * 0.7),
-      '1 piece: damage in [63,77], got ' + dealt);
+    assert(r1 > 0 && can.includes(dealt) && dealt < 10 + bonus1,
+      '1 alien piece: armor takes its share, got ' + dealt + ' (can be ' + can.join(',') + ')');
     endFight();
   }
 
@@ -137,19 +141,19 @@ async function main() {
     H.clearLog();
     Game.apStartEncounter('dr_fenwick');
     let said = H.sayText();
-    assert(!/BEAM VULNERABILITY|Beam resistance/.test(said), 'pre-reveal: no beam readout for unknown persona');
+    assert(!/Their beam hits/.test(said), 'pre-reveal: no beam readout for unknown persona');
     endFight();
     // Known beam-user: readout fires once.
     Game.apState().known['dr_fenwick'] = 'test';
     H.clearLog();
     Game.apStartEncounter('dr_fenwick');
     said = H.sayText();
-    assert(/BEAM VULNERABILITY|Beam resistance/.test(said), 'known beam-user: readout fires');
+    assert(/Their beam hits/.test(said), 'known beam-user: readout fires');
     endFight();
     H.clearLog();
     Game.apStartEncounter('dr_fenwick');
     said = H.sayText();
-    assert(!/BEAM VULNERABILITY|Beam resistance/.test(said), 'readout fires only once per player');
+    assert(!/Their beam hits/.test(said), 'readout fires only once per player');
     endFight();
     // Old Tam has no beam: no readout even when known.
     Game.apState().known['old_tam'] = 'test';
@@ -157,7 +161,7 @@ async function main() {
     H.clearLog();
     Game.apStartEncounter('old_tam');
     said = H.sayText();
-    assert(!/BEAM VULNERABILITY|Beam resistance/.test(said), 'old Tam (no beam): no readout');
+    assert(!/Their beam hits/.test(said), 'old Tam (no beam): no readout');
     endFight();
   }
 

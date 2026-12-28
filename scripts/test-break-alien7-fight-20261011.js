@@ -50,7 +50,11 @@ async function main() {
   f._beamCooldown = 0;
   const pf0 = Game.tbFighter('p');
   pf0.mx = foe.mx; pf0.my = foe.my + (foe.my < 8 ? 1 : -1);
-  let beamFired = false, hpBefore = s.hp;
+  // C45: Rax keeps the beam for someone it would not finish (minds.js apBeamKept
+  // "alive"), and a beam is now the Searcaster's strike. Body as well as
+  // record at 200, so one beam is survivable, as above intended.
+  pf0.hp = pf0.maxHp = 200; s.health = 200;
+  let beamFired = false, hpBefore = pf0.hp;
   try { beamFired = !!Game.apMaybeBeamAttack(foe); } catch (e) {}
   ok(beamFired, 'F3 beam fired via apMaybeBeamAttack');
   try { Game.apFireBeam(foe); } catch (e) {}
