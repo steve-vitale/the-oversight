@@ -1429,3 +1429,41 @@ Steve, verbatim (chat, 2026-12-23):
 > given."
 
 The lead's plan under this (not Steve's words): evidence/2026-12-23/GAP-PLAN.md.
+
+## Back to the original game (2026-12-28)
+
+Steve, verbatim (chat, 2026-12-28), after the lead's map-and-places sketches:
+
+> "You are saying all this like you aren't using the game that's already
+> mostly build and going off on separate tangents, in a maintainable mess like
+> usual."
+
+> "Unmaintanable"
+
+> "So why do you keep up with these shit engineering habits? Why can you only
+> sprawl instead of refine?"
+
+> "Consolidate what we have into our new direction"
+
+> "Okay even your little settled examples is such a myopic view of this whole
+> game. We had that shit settled originally and you patched over it."
+
+Asked whether "originally" means the game as it played before the play-loop
+screens began on 2026-12-14:
+
+> "Yes. We tried to simplify the game and really just made a new worse game
+> slapped onto a couple of the old features."
+
+Then, correcting the lead's first reading (that the classic view should be
+the default again):
+
+> "It's the new version, simpler than the original to access and play, but
+> without losing and of the depth below the surface."
+
+The lead's reading (not Steve's words): the direction stands. The new
+version (the play-loop screens) is the way in: simpler to reach and play.
+Everything the original game had underneath (its systems, content and
+choices) must still be there and reachable through it. Where the new screens
+dropped or flattened something the original had, that is a defect, and the
+fix is to carry the original's version through, not to invent a new one. The
+sketches and the 2026-12-27 form answers they produced are withdrawn.
