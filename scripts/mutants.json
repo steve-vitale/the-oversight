@@ -50411,6 +50411,32 @@
      "cmd": "scripts/godpath/test-playloop-records.js"
     }
    ]
+  },
+  {
+   "id": "dawn-forgets-the-grab",
+   "area": "contests",
+   "why": "First light leads with an announced grab, as the classic status card's countdown row did. A dawn that never reads it must be seen by test-contest-countdown.js.",
+   "file": "src/js/playloop.js",
+   "find": "if (cd) word = [{ kind: 'contest', text: cd }].concat(word);",
+   "replace": "if (false) word = word;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-contest-countdown.js"
+    }
+   ]
+  },
+  {
+   "id": "countdown-names-one",
+   "area": "contests",
+   "why": "The countdown names everyone the grab takes (Steve 2026-10-06: show everyone taken). Naming only the first must be seen by test-contest-countdown.js.",
+   "file": "src/js/playloop-contest.js",
+   "find": "const ids = ((pc.participants && pc.participants.length) ? pc.participants : [pc.participant]).filter(Boolean);",
+   "replace": "const ids = [pc.participant].filter(Boolean);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-contest-countdown.js"
+    }
+   ]
   }
  ]
 }

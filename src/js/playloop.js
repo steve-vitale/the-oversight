@@ -512,6 +512,8 @@
       try { meet = g.dawnMeetingPlan ? g.dawnMeetingPlan() : null; word = g.nightWord ? g.nightWord() : []; }
       catch (e) { console.warn('[playloop] night word', e); }
     }
+    // A grab announced (contests.js pendingContest): who, and when, leads first light (playloop-contest.js).
+    try { const cd = S.PlayLoopContest && S.PlayLoopContest.countdown(g); if (cd) word = [{ kind: 'contest', text: cd }].concat(word); } catch (e) { console.warn('[playloop] contest countdown', e); }
     if (meet && ui.meetDay !== st.day) { ui.meetDay = st.day; ui.pick = 'forage'; ui.plan = 0; }
     if (ui.meetNo && ui.meetNo.day === st.day) word = [{ kind: 'meet', text: ui.meetNo.line }].concat(word.filter(w => w.kind !== 'meet'), word.filter(w => w.kind === 'meet'));
     // A run in through Haven's gate (edgeRun): the gate's line, not the one

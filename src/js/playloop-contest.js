@@ -15,6 +15,7 @@
 //   - Scattering.PlayLoopContest.render(root, st, PL): draws the current phase, or the ending
 //   - Scattering.PlayLoopContest.arena(g) -> {name, gate, props}|null: the live arena fight's contest, for the fight screen's scene and title
 //   - Scattering.PlayLoopContest.fighting(g): the fight screen tells it an arena fight was drawn, so the ending follows the last blow
+//   - Scattering.PlayLoopContest.countdown(g) -> the pending grab's line (who, and when), '' when none: first light says it, as the classic status card's contest row did
 //   - Scattering.PlayLoopContest.propsOf(arenaText) -> [emoji]: what stands in the scene, from the contest's own authored arena
 // rules:
 //   - one_form: no form of its own; the fight screen's classes and layout
@@ -308,6 +309,24 @@
   }
   function rerender() { const r = (S.ui || {}).rerender; if (r) r(); }
 
+  // The countdown (the classic status card's contest row, Steve 2026-10-05:
+  // "visible countdown so player knows what's coming"; 2026-10-06: show
+  // everyone taken, "the countdown is the dread"): who the grab takes, and
+  // when, from the engine's pendingContest. First light says it (playloop.js).
+  function countdown(g) {
+    try {
+      const pc = g && g.state && g.state.pendingContest;
+      if (!pc) return '';
+      const left = Math.max(0, (pc.firesDay || 1) - (((g.state.scholar || {}).day) || 1));
+      const ids = ((pc.participants && pc.participants.length) ? pc.participants : [pc.participant]).filter(Boolean);
+      const who = ids.map(id => id === 'player' ? 'you' : (g.displayName ? g.displayName(id) : id));
+      const list = who.length > 1 ? who.slice(0, -1).join(', ') + ' and ' + who[who.length - 1] : (who[0] || 'someone');
+      const name = (contestOf(g, pc) || {}).name || 'A contest';
+      const when = left === 0 ? 'today' : left === 1 ? 'at the next dawn' : `in ${left} days`;
+      return `\u{1F4FA} ${name} ${when}: the grab takes ${list}.`;
+    } catch (e) { console.warn('[pl-contest] countdown', e); return ''; }
+  }
+
   let styled = false;
   function style() {
     if (styled) return;
@@ -341,5 +360,5 @@
 
   watchArenas(G());
   watchAsides(G());
-  S.PlayLoopContest = { takes, render, arena, fighting, propsOf, showing };
+  S.PlayLoopContest = { takes, render, arena, fighting, propsOf, showing, countdown };
 })();
