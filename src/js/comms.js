@@ -3,7 +3,7 @@
 // description: Call-for-help chain (4 tiers) + the switchboard OFFICE — the mechanical core of inter-village cooperation.
 // provides:
 //   - aidCrisis()
-//   - mustShowSaid(why, run): lines said inside run are flagged for the play loop's night and first light (systemFeed missFloor), for what a system says off-screen (world lane 2026-12-28)
+//   - mustShowSaid(why, run, ask?): lines said inside run are flagged (ask() -> the day a decision they ask for is due: flagged missAsk, offered first) for the play loop's night and first light (systemFeed missFloor), for what a system says off-screen (world lane 2026-12-28)
 //   - raiseAidCrisis(name, wave)
 //   - resolveAidCrisis(how)
 //   - callForHelp(tier, opts)
@@ -173,13 +173,26 @@
     // showed it (systemFeed.js missWeight reads missFloor). For what a system
     // says off-screen, by itself, that the classic log alone used to show
     // (world lane 2026-12-28). Returns run()'s result.
-    mustShowSaid(why, run) {
+    // ask (feed lane 2026-12-28): when what is said asks the player to
+    // decide by a day (the audience trial's window), ask() -> that day,
+    // read after run; the lines are flagged missAsk and the night and first
+    // light offer them first, never dropped while the day is still to come
+    // (systemFeed.js missRank). Must-show alone is news: it ranks by weight
+    // and stays reachable past the cap, never above a decision.
+    mustShowSaid(why, run, ask) {
       var l0 = this.log || [], last = l0.length ? l0[l0.length - 1] : null;
       try { return run(); }
       finally {
         try {
+          var until = null;
+          if (typeof ask === 'function') { var u = ask.call(this); if (typeof u === 'number' && isFinite(u)) until = u; }
           var log = this.log || [];
-          for (var i = log.length - 1; i >= 0 && log[i] !== last; i--) { var e = log[i]; if (e && typeof e === 'object' && !((e.missFloor | 0) >= 3)) { e.missFloor = 3; e.missWhy = why; } }
+          for (var i = log.length - 1; i >= 0 && log[i] !== last; i--) {
+            var e = log[i];
+            if (!e || typeof e !== 'object') continue;
+            if (!((e.missFloor | 0) >= 3)) { e.missFloor = 3; e.missWhy = why; }
+            if (until != null) e.missAsk = until;
+          }
         } catch (er) { console.warn('[comms] must-show', er && er.message); }
       }
     },

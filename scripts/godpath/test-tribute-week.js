@@ -298,13 +298,19 @@ const T = Object.assign({}, T0, { ok: (l, c, e) => T0.ok(l, c, e == null || type
     const m = G.missedDawn(29);
     const offered = (m.top || []).concat(m.rest || []);
     T.ok('the master\'s answer is offered at first light among them', offered.some(t => /^Eichenau('s wagons see Haven's shelves| hears Haven out)/.test(t)), offered);
-    T.ok('and the sickness is offered too', offered.some(t => /spoiled stores/.test(t)), offered);
+    // Feed lane 2026-12-28: at equal weight the newer comes first now, so
+    // of the two sickness lines (both 4) the cook's (newer) is offered and
+    // the fold naming who ate stays reachable past the five (more), never
+    // dropped. This asserted the fold among the five (oldest first).
+    T.ok('and the sickness is offered too', offered.some(t => /are sick/.test(t)) && (m.more || []).some(t => /spoiled stores/.test(t)), { offered, more: m.more });
     // CONTROL: told one line per person (the old narration), one meal's
     // sickness takes every place first light has, before anything else
     // the night held is weighed.
     G._miss = [];
-    for (let i = 0; i < 6; i++) G.missNote({ text: `🤢 ${['Jorge', 'Sanne', 'Jesse', 'Kofi', 'Aki', 'Yara'][i]} ate the spoiled stores. It was that or starve — now it's both.`, type: 'narration' });
+    // The question is asked before the meal (newer first at equal weight,
+    // feed lane 2026-12-28): the meal's six lines still take every place.
     G.missNote({ text: 'Someone wants to know whether the east field is dug this week.', type: 'narration' });
+    for (let i = 0; i < 6; i++) G.missNote({ text: `🤢 ${['Jorge', 'Sanne', 'Jesse', 'Kofi', 'Aki', 'Yara'][i]} ate the spoiled stores. It was that or starve — now it's both.`, type: 'narration' });
     const c = G.missedDawn(29);
     const cl = (c.top || []).concat(c.rest || []);
     T.ok('CONTROL: one line per person fills first light with one meal', cl.length === 5 && cl.every(t => /spoiled/.test(t)), cl);
