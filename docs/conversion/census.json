@@ -15,8 +15,8 @@
    "system": "abilityActions",
    "file": "abilityActions.js",
    "reach": "play-loop",
-   "functions": 7,
-   "playLoop": 4,
+   "functions": 8,
+   "playLoop": 5,
    "classicOnly": 0
   },
   {
@@ -310,10 +310,11 @@
   {
    "system": "exposure",
    "file": "exposure.js",
-   "reach": "unwired",
+   "reach": "engine",
    "functions": 0,
    "playLoop": 0,
-   "classicOnly": 0
+   "classicOnly": 0,
+   "via": "wraps npcGossipAbout, endDay"
   },
   {
    "system": "fallen-memorial",
@@ -807,8 +808,8 @@
    "system": "party",
    "file": "party.js",
    "reach": "play-loop",
-   "functions": 44,
-   "playLoop": 8,
+   "functions": 45,
+   "playLoop": 9,
    "classicOnly": 3
   },
   {
@@ -822,10 +823,11 @@
   {
    "system": "party-formal",
    "file": "party-formal.js",
-   "reach": "unwired",
+   "reach": "play-loop",
    "functions": 0,
    "playLoop": 0,
-   "classicOnly": 0
+   "classicOnly": 0,
+   "via": "wraps startCombat, tbVillagerTurn, tbDamage, tbEnd, tbVillagerFalls, registerDeath, load, checkEncounter, npcBatchTurn, dismissFromParty, followerCheck, convoChoices, convoTurn, partyButtonHtml"
   },
   {
    "system": "party-tactics",
@@ -1199,8 +1201,8 @@
    "system": "statusEffects",
    "file": "statusEffects.js",
    "reach": "play-loop",
-   "functions": 30,
-   "playLoop": 3,
+   "functions": 31,
+   "playLoop": 4,
    "classicOnly": 4
   },
   {

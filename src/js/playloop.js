@@ -977,7 +977,7 @@
     let line = (ui.msg || woke || showLines(lineItems, 'place') || (info.text || '')).replace(/^Travel \d+ tiles? to [^.]*\.\s*(—\s*)?/, '');
     return `<div class="pl pl-place">
       <div class="pl-art">${sceneSVG(kindArt, g.dayPart || 0, x, y, { label: name, creature: creatureHere(sd ? sd.aware : null, enc) })}
-        ${threat || (fv && !pending0 ? fv.pill : '')}<div class="pl-pills"><span>${esc(jkind)} · ${esc(partLabel(g, st))}</span><span>Food ${food}% · Water ${water}%</span></div>
+        ${threat || (fv && !pending0 ? fv.pill : '')}<div class="pl-pills"><span>${esc(jkind)} · ${esc(partLabel(g, st))}</span><span>Food ${food}% · Water ${water}%</span>${S.PlayLoopFight && S.PlayLoopFight.partyPill ? S.PlayLoopFight.partyPill(g) : ''}</div>
         <div class="pl-art-menu">${menuBtn()}</div></div>
       <div class="pl-pad">
         ${stops.length ? `<div class="pl-stops" style="grid-template-columns:repeat(${Math.min(5, stops.length)},minmax(0,1fr))" role="list" aria-label="Today's route">${bar}</div>` : ''}

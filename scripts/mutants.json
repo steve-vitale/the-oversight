@@ -52428,6 +52428,214 @@
      "cmd": "scripts/test-c6-acts-playloop.js"
     }
    ]
+  },
+  {
+   "id": "fight-status-controls-unseen",
+   "area": "combat",
+   "why": "C11 statuses: a control state set on its legacy field (stunned, rooted, bound, blinded, hesitating) outside applyControl is not shown on the card while it holds",
+   "file": "src/js/statusEffects.js",
+   "find": "for (var k in ctl) if ((target[k] || 0) > 0) add(ctl[k]);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-party-status.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-scene-foe-statuses-dropped",
+   "area": "combat",
+   "why": "C11 statuses: the fight card does not show what a foe carries (slowed, blinded...)",
+   "file": "src/js/fightChoices.js",
+   "find": "statuses: shownOn(m, !(m.kind === 'hostile' && m.villagerId && !m.alienPid)),",
+   "replace": "statuses: [],",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-party-status.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-scene-your-afflictions-dropped",
+   "area": "combat",
+   "why": "C11 statuses: what the bearer brought into the fight (a fever, a meat quirk: the classic afflictionRow chips) is not on the card",
+   "file": "src/js/fightChoices.js",
+   "find": "for (const st of shownOn('scholar')) if (!yours.some(o => o.id === st.id)) yours.push(st);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-party-status.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-party-drops-fallen",
+   "area": "combat",
+   "why": "C11 party: a fallen ally is dropped from the list (the classic ally strip greyed them, never dropped them)",
+   "file": "src/js/party.js",
+   "find": "if (fighting) ids = tf.fighters.filter(f => f.kind === 'villager' && f.villagerId).map(f => f.villagerId);",
+   "replace": "if (fighting) ids = tf.fighters.filter(f => f.kind === 'villager' && f.villagerId && f.alive).map(f => f.villagerId);",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-party-status.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-party-names-undiagnosed",
+   "area": "combat",
+   "why": "C11 party: a companion's sickness is named before anyone diagnosed it (\"If you don't know, it doesn't show.\")",
+   "file": "src/js/party.js",
+   "find": "const sick = m.sick ? (m.sick.diagnosed || 'sick') : null;",
+   "replace": "const sick = m.sick ? (m.sick.name || 'sick') : null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-party-status.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-status-look-writes",
+   "area": "combat",
+   "why": "C11 statuses: reading what a fighter carries gives it a status list (seList makes one): a look on the card changes the fight (fightChoices read_only)",
+   "file": "src/js/statusEffects.js",
+   "find": "var list = (holder && typeof holder === 'object' && Array.isArray(holder.statuses)) ? holder.statuses : [];",
+   "replace": "var list = g.seList(target);",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-party-status.js"
+    }
+   ]
+  },
+  {
+   "id": "talk-social-abilities-dropped",
+   "area": "godpath",
+   "why": "C15: a holder's social abilities (menace, end it before, mediate, make friends, the dare) are not offered in the play loop's talk, so the classic bar's social context is classic-only again",
+   "file": "src/js/havenLife.js",
+   "find": "try { abil = this.socialAbilityChoices ? this.socialAbilityChoices(vid).filter(a => a.ok).map(a => ({ id: a.id, label: a.label, sub: a.sub })) : []; }",
+   "replace": "try { abil = []; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-talk-social-abilities.js"
+    }
+   ]
+  },
+  {
+   "id": "talk-social-abilities-unaimed",
+   "area": "godpath",
+   "why": "C15: a social ability pressed in the talk runs with nobody named or is not run at all (useAbility not reached)",
+   "file": "src/js/abilityActions.js",
+   "find": "return { ok: !!this.useAbility(parts[0], parts[1], vid) };",
+   "replace": "return { ok: true };",
+   "checks": [
+    {
+     "cmd": "scripts/test-talk-social-abilities.js"
+    }
+   ]
+  },
+  {
+   "id": "reach-exposure-fire-unhooked",
+   "area": "combat",
+   "why": "C11 exposure: the endDay wrapper stops calling the fire's naming, so the kept list never grows in a play-loop game (the census cannot see wrappers)",
+   "file": "src/js/exposure.js",
+   "find": "try { if (this.exposureFireTick) this.exposureFireTick(); } catch (e) {}",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-fights-lane-reach.js"
+    }
+   ]
+  },
+  {
+   "id": "reach-party-formal-threat-unhooked",
+   "area": "combat",
+   "why": "C11 party-formal: startCombat's wrapper stops the threat check in fights on the card",
+   "file": "src/js/party-formal.js",
+   "find": "try { this.partyThreatCheck(monsterId); } catch (e) {}",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-fights-lane-reach.js"
+    }
+   ]
+  },
+  {
+   "id": "reach-party-formal-brace-unhooked",
+   "area": "combat",
+   "why": "C11 party-formal: tbDamage's wrapper stops a braced ally taking 0.6 of a blow on the card",
+   "file": "src/js/party-formal.js",
+   "find": "if (tgt && tgt.holding && tgt.kind === 'villager') {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-fights-lane-reach.js"
+    }
+   ]
+  },
+  {
+   "id": "reach-party-formal-orders-kept",
+   "area": "combat",
+   "why": "C11 party-formal: tbEnd's wrapper stops clearing per-fight orders after a fight on the card",
+   "file": "src/js/party-formal.js",
+   "find": "x.order = null; x.flanking = false;",
+   "replace": "x.flanking = false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-fights-lane-reach.js"
+    }
+   ]
+  },
+  {
+   "id": "reach-aid-quest-unanswered",
+   "area": "combat",
+   "why": "C11 safety-nets: taking the System's aid quest at Haven's ask no longer runs answerAidQuest",
+   "file": "src/js/havenLife.js",
+   "find": "answer: (G, p, c) => G.answerAidQuest(c) },",
+   "replace": "answer: (G, p, c) => ({ ok: true }) },",
+   "checks": [
+    {
+     "cmd": "scripts/test-fights-lane-reach.js"
+    }
+   ]
+  },
+  {
+   "id": "reach-fight-card-no-abilities",
+   "area": "combat",
+   "why": "C15 abilityActions: the fight card stops offering the food-priced abilities the combat bar offers",
+   "file": "src/js/fightChoices.js",
+   "find": "        if (!a.ok) continue;",
+   "replace": "        continue;",
+   "checks": [
+    {
+     "cmd": "scripts/test-fights-lane-reach.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-bot-pack-unused",
+   "area": "instruments",
+   "why": "C15: the play-loop fight player never uses healing from the pack when hurt, as the classic bearer could mid-fight (useItem); test-fight-pack-use.js must see sutures used by the bot with pack on",
+   "file": "scripts/lib/fight-choice-bot.js",
+   "find": "if (fit && (hpf < 0.5 || lost >= fit.n))",
+   "replace": "if (false && fit)",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-pack-use.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-bot-pack-off",
+   "area": "instruments",
+   "why": "C15: the play-loop sim policy fights without the pack (its fight player is never told to use it)",
+   "file": "scripts/policies/playloop.js",
+   "find": "ctx.plFight.st.pack = true;",
+   "replace": "ctx.plFight.st.pack = false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-pack-use.js"
+    }
+   ]
   }
  ]
 }

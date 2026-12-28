@@ -835,12 +835,31 @@
       const c = this.convoUI(vid);
       // aside: how they look as they say it (conversation.js convoPastNote)
       const ts = (c.transcript || []).filter(t => t && t.text).map(t => t.aside || t.shown ? { who: t.who, text: (t.aside ? t.aside + ' ' : '') + (t.shown || t.text) } : t);
-      return { active: !!c.active, name: this.displayName(vid), line: c.line || null, last: ts.slice(-3).map(t => ({ who: t.who, text: strip(t.text) })), said: ts.map(t => ({ who: t.who, text: strip(t.text) })), choices: (c.choices || []).map(x => ({ id: x.id, label: strip(x.label || x.text || x.id), sub: x.sub || (x.id === 'invite_party' && this.standWord ? this.standWord(vid) : '') })) };
+      return { active: !!c.active, name: this.displayName(vid), line: c.line || null, last: ts.slice(-3).map(t => ({ who: t.who, text: strip(t.text) })), said: ts.map(t => ({ who: t.who, text: strip(t.text) })), choices: this.havenTalkChoices(vid, c) };
+    },
+    // The replies, then what you could do to them that only you can (the
+    // classic ability bar's social entries, abilityActions.js
+    // socialAbilityChoices; lane fights hook), before leaving or silence.
+    havenTalkChoices(vid, c) {
+      const own = (c.choices || []).map(x => ({ id: x.id, label: strip(x.label || x.text || x.id), sub: x.sub || (x.id === 'invite_party' && this.standWord ? this.standWord(vid) : '') }));
+      let abil = [];
+      try { abil = this.socialAbilityChoices ? this.socialAbilityChoices(vid).filter(a => a.ok).map(a => ({ id: a.id, label: a.label, sub: a.sub })) : []; } catch (e) { console.warn('[havenLife] social abilities', e); }
+      const at = own.findIndex(x => x.id === 'leave' || x.id === 'silence');
+      return at < 0 ? own.concat(abil) : own.slice(0, at).concat(abil, own.slice(at));
     },
     havenTalkReply(vid, choiceId) {
       const L = this.havenLifeLog();
       if (choiceId === 'leave') return this.havenTalkEnd(vid);
       L.replies++;
+      if (/^ability:/.test(String(choiceId))) {
+        // What it did is said in the talk, where you are looking (the classic
+        // bar's line went to the log beside the conversation).
+        const n0 = (this.log || []).length;
+        const r = this.socialAbilityDo(vid, choiceId);
+        const said = (this.log || []).slice(n0).map(e => strip(String((e && e.text) || e || ''))).filter(Boolean).join(' ');
+        if (said && this.convoGet) { const c = this.convoGet(vid); if (c && c.active) c.transcript.push({ who: 'narr', text: said }); }
+        return { ok: !!(r && r.ok), ended: !(this.convoUI(vid) || {}).active, why: r && r.why };
+      }
       const st = this.convoTurn(vid, choiceId);
       return { ok: !!st, ended: !st || !!st.ended };
     },

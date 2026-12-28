@@ -1093,6 +1093,11 @@
   function frac(m) { return Math.max(0, Math.min(1, (m.hp || 0) / (m.maxHp || 1))); }
   // How hurt it looks, in words (five bands, no number).
   const LOOKS = [[0.95, 'unhurt'], [0.7, 'hurt'], [0.4, 'badly hurt'], [0.15, 'staggering'], [0, 'nearly down']];
+  // Every status somebody carries, as the card tells it; bleeding has its own
+  // line (bleeding_shown), so it is not said twice.
+  function shownOn(t, withBleed) {
+    try { return (G.seShown ? G.seShown(t) : []).filter(st => withBleed || st.id !== 'bleed'); } catch (e) { warn('scene statuses', e); return []; }
+  }
   function lookOf(x) { for (const [at, w] of LOOKS) if (x >= at) return w; return 'nearly down'; }
   function scene() {
     const R = read();
@@ -1136,11 +1141,15 @@
         person: m.kind === 'hostile',
         hp: k ? frac(m) : null, look: lookOf(frac(m)), known: k, tell, seesYou,
         phase: m.beamPhase || null, stunned: (m.stunned || 0) > 0, running: !!m._running, untouchable: untouchable(m),
+        // What it carries (statusEffects seShown): what you can see on it.
+        // A person of yours who turned is on the bleeding line; a beast's
+        // bleeding is told here.
+        statuses: shownOn(m, !(m.kind === 'hostile' && m.villagerId && !m.alienPid)),
         // A feeling, never a number (monsterThreatSense): what the body says.
         feel: m.kind !== 'hostile' && G.monsterThreatSense ? G.monsterThreatSense(m.mdef || {}) : null,
       };
     });
-    const allyRows = allies.map(a => ({ key: a.key, kind: a.kind, name: a.name, dist: cheb(a.mx, a.my, p.mx, p.my), dx: a.mx - p.mx, hp: Math.max(0, Math.min(1, (a.hp || 0) / (a.maxHp || 1))) }));
+    const allyRows = allies.map(a => ({ key: a.key, kind: a.kind, name: a.name, dist: cheb(a.mx, a.my, p.mx, p.my), dx: a.mx - p.mx, hp: Math.max(0, Math.min(1, (a.hp || 0) / (a.maxHp || 1))), statuses: shownOn(a) }));
     // Who is bleeding, for as long as they are; and when it is all they have.
     const bleeding = [];
     if (G.bleedOf) for (const o of [p].concat(allies, foes.filter(x => x.kind === 'hostile' && x.villagerId && !x.alienPid), R.knelt)) {
@@ -1151,7 +1160,11 @@
     // Who gave up, for as long as they are on the ground there.
     const knelt = R.knelt.length ? [R.knelt.map(o => o.name).join(', ').replace(/, ([^,]*)$/, ' and $1') + (R.knelt.length > 1 ? ' have' : ' has') + ' given up.'] : [];
     for (const o of foes) if (o._running) knelt.push(`${o.name} is running.`);
-    return { bleeding, knelt, foes: foeRows, allies: allyRows, you: { hp: p.hp, maxHp: p.maxHp, moveLeft: p.moveLeft || 0, acted: !!p.acted, x: p.mx, y: p.my, kcal: (G.state.scholar || {}).kcal || 0 }, signs: packSign(R).concat(sigSigns(R)) };
+    // What you carry: the fight's on your body, then what you brought into it
+    // (a fever, a meat quirk), the same once.
+    const yours = shownOn(p);
+    for (const st of shownOn('scholar')) if (!yours.some(o => o.id === st.id)) yours.push(st);
+    return { bleeding, knelt, foes: foeRows, allies: allyRows, you: { hp: p.hp, maxHp: p.maxHp, moveLeft: p.moveLeft || 0, acted: !!p.acted, x: p.mx, y: p.my, kcal: (G.state.scholar || {}).kcal || 0, statuses: yours }, signs: packSign(R).concat(sigSigns(R)) };
   }
 
   // ---------- what you know works ----------
