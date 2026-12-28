@@ -51804,6 +51804,71 @@
      "cmd": "evidence/2026-12-28/field-landmark/dawn-marks-recipe.js"
     }
    ]
+  },
+  {
+   "id": "ruin-spot-unoffered",
+   "area": "journeys",
+   "why": "no dawn way aims at a ruin you know of: it is reached only by chance, as in 2 of 16 runs",
+   "file": "src/js/journeys.js",
+   "find": "if (!t || !SCAVENGE_TYPES[t.type] || !known(x, y)",
+   "replace": "if (true || !SCAVENGE_TYPES[t.type] || !known(x, y)",
+   "checks": [
+    {
+     "cmd": "scripts/test-ruin-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "ruin-spot-in-fog",
+   "area": "journeys",
+   "why": "a ruin nobody has seen is offered at dawn: if you don't know, it doesn't show",
+   "file": "src/js/journeys.js",
+   "find": "if (!t || !SCAVENGE_TYPES[t.type] || !known(x, y)",
+   "replace": "if (!t || !SCAVENGE_TYPES[t.type]",
+   "checks": [
+    {
+     "cmd": "scripts/test-ruin-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "ruin-spot-picked-clean",
+   "area": "journeys",
+   "why": "a ruin you picked clean is still offered as somewhere to scavenge",
+   "file": "src/js/journeys.js",
+   "find": "if (t.visited && !(t.loot || []).length) continue;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-ruin-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "ruin-spot-says-nothing",
+   "area": "journeys",
+   "why": "a worked ruin's row no longer says what you saw there",
+   "file": "src/js/journeys.js",
+   "find": "spotSay: t.visited && info ? info.text : ''",
+   "replace": "spotSay: ''",
+   "checks": [
+    {
+     "cmd": "scripts/test-ruin-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-bot-ignores-ruin",
+   "area": "instruments",
+   "why": "the play-loop bot never takes a ruin spot, so it measures a game nobody scavenges",
+   "file": "scripts/policies/playloop.js",
+   "find": "(ek.plans[0].target.landmark || ek.plans[0].target.ruin)",
+   "replace": "(ek.plans[0].target.landmark)",
+   "checks": [
+    {
+     "cmd": "scripts/test-ruin-playloop.js"
+    }
+   ]
   }
  ]
 }

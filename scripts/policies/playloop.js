@@ -307,7 +307,8 @@ function chooseKind(P, ctx, st) {
   }
   const food = foodOrder(P, ctx);
   const ek = has('explore');
-  const spot = ek && ek.plans[0].target && ek.plans[0].target.landmark ? ek : null;
+  // A found spot: a landmark, or a ruin to scavenge (journeys explore, C10).
+  const spot = ek && ek.plans[0].target && (ek.plans[0].target.landmark || ek.plans[0].target.ruin) ? ek : null;
   const fedLast = FOOD_KINDS[ctx.plDawnKind];
   if (days < 3 || !fedLast) order = food.concat(['explore']);
   else if (spot) { bump(ctx, 'plKindSpot'); return spot; }
