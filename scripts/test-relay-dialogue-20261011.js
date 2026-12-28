@@ -193,7 +193,8 @@ function ok(name, cond, extra) {
   const noticedLight = said.join('\n').includes('SHIFTING TENDER');
   ok('R8 System comments on dark shift (NOTICED)', noticedDark);
   ok('R8 System comments on light shift (NOTICED)', noticedLight);
-  ok('R8 honest player-facing label', Game.relayLeanLabel() === 'tender +45', Game.relayLeanLabel());
+  // In words since 2026-12-28 (no counts; updated on purpose): the band by name.
+  ok('R8 honest player-facing label', Game.relayLeanLabel() === 'tender', Game.relayLeanLabel());
 
   // ---- R9 transcripts for sense-reading ----
   resetRelay(); said.length = 0;

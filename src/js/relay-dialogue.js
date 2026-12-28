@@ -523,14 +523,18 @@
     relayBand() {
       try { return bandOf(this.relayLean()); } catch (e) { return 'grey'; }
     },
-    // relayLeanLabel: the honest player-facing readout.
+    // relayLeanLabel: the honest player-facing readout, in words (lead
+    // 2026-12-28: no counts; the bots read relayLean/relayBand, the state).
+    // The band by name (tender, between, total), and how far into it.
     relayLeanLabel() {
       try {
         const l = this.relayLean();
-        if (l >= LEAN_THRESHOLD) return 'tender +' + l;
-        if (l <= -LEAN_THRESHOLD) return 'total ' + l;
-        return 'between ' + (l >= 0 ? '+' : '') + l;
-      } catch (e) { return 'between +0'; }
+        if (l >= LEAN_THRESHOLD) return l >= 70 ? 'deeply tender' : 'tender';
+        if (l <= -LEAN_THRESHOLD) return l <= -70 ? 'wholly total' : 'total';
+        if (l >= 10) return 'between, drifting tender';
+        if (l <= -10) return 'between, drifting total';
+        return 'between';
+      } catch (e) { console.warn('[relay] lean label', e && e.message); return 'between'; }
     },
     // relayLeanNoticed: the System comments as the leaning shifts — it
     // notices. The meter is never a hidden stat revealed at the end.

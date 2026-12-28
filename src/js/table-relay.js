@@ -10,13 +10,12 @@
 
   function meterLine(T) {
     const m = T.meters || {};
-    // In words (lead 2026-12-28): the merge and the System's bond as
-    // levels, the grounding tier and the leaning band by name.
-    let bond = 0, gt = 'unknown', lean = 'between';
-    try { bond = Game.sysBond(); } catch (e) { console.warn('[relay] bond', e); }
+    // In words (lead 2026-12-28): the merge as a level; what the System is
+    // toward you, the grounding tier and the leaning by name.
+    let gt = 'unknown', lean = 'between';
     try { gt = Game.groundingTier(); } catch (e) { console.warn('[relay] grounding', e); }
-    try { lean = ({ light: 'tender', dark: 'total', grey: 'between' })[Game.relayBand()] || 'between'; } catch (e) { console.warn('[relay] lean', e); }
-    return `merge ${Game.tableLevelWord(m.merge)} · the System's bond ${Game.tableLevelWord(bond)} · grounding ${gt} · leaning ${lean}`;
+    try { lean = Game.relayLeanLabel(); } catch (e) { console.warn('[relay] lean', e); }
+    return `merge ${Game.tableLevelWord(m.merge)} · the System toward you: ${Game.sysBondWord()} · grounding ${gt} · leaning ${lean}`;
   }
   // After every verb: check the two quarantine conditions.
   function mergeCheck(extra) {
@@ -69,8 +68,8 @@
       if (!seat || seat.seat === 'none') return { earned: false, strength: 0, why: 'No seat at the table.' };
       let bond = 0;
       try { bond = (typeof Game.sysBond === 'function') ? Game.sysBond() : 0; } catch (e) {}
-      if (stage >= 3) return { earned: true, strength: Math.min(100, 40 + bond * 10), why: `The System runs deep in you now, deeper than most ever go. The matrix doesn't care about your kingdom — it cares how deep you are. (the System's bond ${Game.tableLevelWord(bond)})` };
-      if (stage >= 2 && sw) return { earned: true, strength: 25 + bond * 5, why: `The System is well into you, and you hold the relay office — the wires know your hands. (the System's bond ${Game.tableLevelWord(bond)})` };
+      if (stage >= 3) return { earned: true, strength: Math.min(100, 40 + bond * 10), why: `The System runs deep in you now, deeper than most ever go. The matrix doesn't care about your kingdom — it cares how deep you are. The System, toward you: ${Game.sysBondWord()}.` };
+      if (stage >= 2 && sw) return { earned: true, strength: 25 + bond * 5, why: `The System is well into you, and you hold the relay office — the wires know your hands. The System, toward you: ${Game.sysBondWord()}.` };
       return { earned: false, strength: 0, why: 'The relay path needs the System to run deep in you, or well into you with the relay office held.' };
     },
     abilities: {

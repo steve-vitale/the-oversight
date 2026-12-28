@@ -62,6 +62,28 @@ const counted = (t) => { const m = /[^.!?—]*\d[^.!?—]*/.exec(strip(t)); retu
     T.ok('the war path and the late war are said at the sitting without counts (no days, no tallies)', lines.length >= 2 && ids.length >= 4 && !badW.length && lines.some(l => /More (teeth|of the later drafts)/.test(l)) && lines.some(l => /fifth wave's bar wants the village to armor its fighters/.test(l)) && lines.some(l => /More besides/.test(l)), JSON.stringify(badW.slice(0, 3)) + ' ' + lines.join(' | ').slice(0, 400));
   }
 
+  // 1c. The dawn beats when the table is withdrawn or held (tableMissingBars)
+  // name what is short in words, never "wave-blood unpaid (2/4, 4/4, 1/3)".
+  {
+    const seat = { seat: 'none', detail: { w1: 2, w2: 4, w3: 1, w4: 0, w5: 0, contestsN: 1, crisesN: 0, rank: 'village', stage: 1, foodDeeds: false, ladderPeakStage: 0, ladderCounted: 3 } };
+    const lines = [Game.tableWithdrawLine(seat), Game.tableHoldingLine(seat)];
+    const badD = lines.map(counted).filter(Boolean);
+    T.ok('the withdrawn and held table\'s dawn beats name what is short in words', !badD.length && lines.every(l => /wave-blood unpaid in the first wave and the third wave/.test(l) && /fewer than two contests survived/.test(l) && /Village Standing/.test(l)), JSON.stringify(badD) + ' ' + lines[0].slice(0, 300));
+  }
+
+  // 1d. The relay's leaning, wherever it is read (the Haven relay row, the
+  // classic panel, the Relay's meter line): the band by name, no number.
+  {
+    const leanWas = Game.relayLean;
+    const words = [];
+    try { for (const l of [-90, -45, -20, 0, 15, 45, 85]) { Game.relayLean = () => l; words.push(Game.relayLeanLabel()); } } finally { Game.relayLean = leanWas; }
+    T.ok('the relay leaning reads in words across its range', words.join('|') === 'wholly total|total|between, drifting total|between|between, drifting tender|tender|deeply tender', words.join('|'));
+    const swWas = Game.switchboard;
+    let row = null;
+    try { Game.switchboard = () => ({ holderId: Game.villagerId, bearerHeld: true }); row = (Game.havenGatherings() || []).find(r => r.id === 'relay:probe'); } finally { Game.switchboard = swWas; }
+    T.ok('the Haven relay row reads the leaning in words', !!row && /^Leaning: between$/.test(row.sub), row && row.sub);
+  }
+
   // 2. The door list: every path's reason, earned and not, across ledgers.
   const why = [];
   Game.tableSeat = () => ({ seat: 'full', detail: {} });
@@ -92,6 +114,11 @@ const counted = (t) => { const m = /[^.!?—]*\d[^.!?—]*/.exec(strip(t)); retu
   const badWhy = why.filter(w => counted(w));
   T.ok('every door\'s reason on the door list is in words (' + why.length + ' reasons)', why.length >= 24 && !badWhy.length, JSON.stringify(badWhy.slice(0, 4)));
   T.ok('the Relay says the System\'s depth as a feeling, not a stage number', why.filter(w => /^relay/.test(w)).every(w => !/stage/i.test(w)), JSON.stringify(why.filter(w => /^relay/.test(w)).slice(0, 3)));
+  // Depth and the bond are two things: the reason never puts a level word
+  // ("quiet") beside "deep"; the bond is named as what the System is toward
+  // you, in the words its shifts are said in ("It is curious now.").
+  const relayWhy = why.filter(w => /^relay: The System (runs deep|is well into)/.test(w));
+  T.ok('the Relay\'s reason names the System toward you, not a level beside "deep"', relayWhy.length >= 2 && relayWhy.every(w => /The System, toward you: (static|curious|listening|comprehending|champion|kin)\./.test(w) && !/bond (sunk|quiet|faint|building|high|towering)/.test(w)), JSON.stringify(relayWhy));
 
   // 3. Every path x moral, walked six ways through the Table's own choices.
   const bad = new Map(); let seen = 0, meters = 0;
