@@ -51869,6 +51869,19 @@
      "cmd": "scripts/test-ruin-playloop.js"
     }
    ]
+  },
+  {
+   "id": "ruin-spot-held-offered",
+   "area": "journeys",
+   "why": "a ruin known to be held (the sealed cellar) is offered as an old place to scavenge, beside its own held way",
+   "file": "src/js/journeys.js",
+   "find": "if (hk && hk.state === 'held') continue;",
+   "replace": "if (hk && hk.state === 'never') continue;",
+   "checks": [
+    {
+     "cmd": "scripts/test-ruin-playloop.js"
+    }
+   ]
   }
  ]
 }

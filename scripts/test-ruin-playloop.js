@@ -53,6 +53,17 @@ const J = JSON.stringify;
     const ck = PL.sense.chooseKind(P, ctx, st);
     ok('the play-loop bot takes the ruin after a food day', !!ck && ck.id === 'explore' && !!ck.plans[0].target.ruin, J(ck && { id: ck.id, t: ck.plans[0].target }));
   }
+  // Known held (a prepared word, as the fire or a scout gives it): the
+  // sealed cellar has its own held way, so it is not an old place to scavenge.
+  {
+    G.heldKnown(r.x, r.y); // makes the held store
+    const I = G.state.held.intel, key = 'test_ruin_word';
+    I[key] = { state: 'held', mid: null, how: 'heard', who: null, day: G.state.day || 1, x: r.x, y: r.y };
+    ok('a ruin known to be held is left to its held way, not offered to scavenge', spots().length === 0, J(spots().map(p => p.target)));
+    I[key].state = 'clear';
+    ok('known clear, it is an old place to scavenge again', spots().length === 1, J(spots().map(p => p.target)));
+    delete I[key];
+  }
   // Standing there: Forage on its rubble, the classic scavenge.
   G.map.px = r.x; G.map.py = r.y; t.visited = true;
   const acts = G.areaActions().map(a => a.label);

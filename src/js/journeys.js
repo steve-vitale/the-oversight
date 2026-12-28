@@ -650,6 +650,10 @@
               if (!t || !SCAVENGE_TYPES[t.type] || !known(x, y) || (x === from.x && y === from.y)) continue;
               if (t.visited && !(t.loot || []).length) continue;
               if (G.landmarkAt && G.landmarkAt(x, y)) continue;
+              // Known held ground (the sealed cellar) has its own held way at the
+              // dawn; offered here too it would read as an old place to scavenge.
+              const hk = G.heldKnown ? G.heldKnown(x, y) : null;
+              if (hk && hk.state === 'held') continue;
               const p = route(from, { x, y }, false) || route(from, { x, y }, true);
               if (!p || !p.length || p.length > MAX_REACH) continue;
               const info = G.tileInfo ? G.tileInfo(x, y) : null;
