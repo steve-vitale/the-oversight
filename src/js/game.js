@@ -44171,6 +44171,17 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // Self-defense, a monster in human skin, an innocent — different deaths.
       const vDarkK = this.npcDark(t.villagerId);
       const selfDefK = (this.tbfight || {}).aggressor === 'npc' && !t.yielded;
+      // WHOSE BLOW IT WAS (C43, 2026-12-28, the lead's call on the 27131
+      // trace: Hannah's blow killed Hermann, who had betrayed the bearer, as
+      // he ran, and the bearer was charged with murder, convicted and exiled).
+      // A charge names whoever struck. A fight the other side started is
+      // self-defence for everyone on yours, so an ally's blow there charges
+      // nobody; one that killed somebody who was running or had given up can
+      // still come to a moot, against the one who struck, through the existing
+      // case and how the people judge it. Never against the bearer by default.
+      // The bearer's own blow is judged as before.
+      const strikerK = _byPerson || this.villagerId;
+      if (strikerK && this.villagerId && strikerK !== this.villagerId) return this.tbHostileFallsToAlly(t, strikerK);
       let kl;
       if (selfDefK) {
         kl = [
@@ -44215,6 +44226,28 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // harvestBy: the hand that struck (an ally's blow is the ally's harvest);
       // justified: they came at you first (the self-defense price).
       try { this.registerDeath({ kind: 'person', villagerId: t.villagerId, alienPid: t.alienPid || null, name: t.name, node: { x: this.map.px, y: this.map.py }, mx: t.mx, my: t.my, cause: 'combat', killerId: this.villagerId, harvestBy: _byPerson || this.villagerId, justified: selfDefK, witnesses: this.fightWitnesses(t.villagerId) }); } catch (e) { console.warn('[game] registerDeath', e); }
+    },
+
+    // tbHostileFallsToAlly(t, striker): somebody who came at you, killed by
+    // one of your side (C43). Self-defence when their side started it and
+    // they were still in it; else a case against the one who struck.
+    tbHostileFallsToAlly(t, striker) {
+      const f = this.tbfight || {};
+      const sname = this.displayName ? this.displayName(striker) : striker;
+      const startedIt = f.aggressor === 'npc';
+      const outOfIt = !!(t._running || t.knelt || t.kind === 'kneeling' || t.yielded);
+      const justified = startedIt && !outOfIt;
+      this.say(justified ? `☠ ${t.name} falls to ${sname}'s blow. They came at you, and ${sname} answered.`
+        : `☠ ${t.name} falls to ${sname}'s blow — and ${t.name} was ${t._running ? 'running' : 'done fighting'}. People saw.`);
+      try { this.addTrauma(this.traumaForKill(t.villagerId)); } catch (e) { console.warn('[game] kill trauma', e); }
+      // A raider is another fire's to bury, as in tbHostileFalls.
+      if (t.raider) { return; }
+      const witnesses = (() => { try { return this.fightWitnesses(t.villagerId) || []; } catch (e) { console.warn('[game] witnesses', e); return []; } })();
+      if (!justified && this.openCase && striker !== t.villagerId) {
+        try { this.openCase({ id: 'kill:' + t.villagerId + ':' + ((this.state.scholar || {}).day || 0), leader: striker, accomplices: [], target: t.villagerId, weakest: null, witnesses }, 'murder'); }
+        catch (e) { console.warn('[game] case against the one who struck', e); }
+      }
+      try { this.registerDeath({ kind: 'person', villagerId: t.villagerId, alienPid: t.alienPid || null, name: t.name, node: { x: this.map.px, y: this.map.py }, mx: t.mx, my: t.my, cause: 'combat', killerId: striker, harvestBy: striker, justified, witnesses }); } catch (e) { console.warn('[game] registerDeath', e); }
     },
 
     // missCounter(t, sourceKey): a blow missed a villager whose gift turned to

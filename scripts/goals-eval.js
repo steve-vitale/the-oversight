@@ -133,7 +133,7 @@ const MEASURE = {
     return { met: rho != null && rho >= g.threshold.spearmanMin, metrics: { spearman: r3(rho), spearmanOld: r3(rhoOld), meanIntakePerResidentDay: r3(mean(xs)), meanPowerPerResident: r3(mean(ys)), meanPowerPerResidentOld: r3(mean(ysOld)) } };
   },
   'skills-make-or-break'(R, g) { return strip(R, g, 'skills'); },
-  'abilities-make-or-break'(R, g) { return strip(R, g, 'abilities'); },
+  'abilities-make-or-break'(R, g) { return strip(R, g, 'abilities', { outcome: true }); },
   'synergies-make-or-break'(R, g) { return strip(R, g, 'synergies'); },
   'abilities-used'(R, g) {
     const t = g.threshold, defs = {};
@@ -408,14 +408,26 @@ function pairRdHeld(as, bs) {
   as.forEach((a, i) => { const T = pairWindowHeld(a, bs[i]); sa += heldRd(a, T); sb += heldRd(bs[i], T); });
   return { known: true, old: base.old, cut: base.loss, loss: 1 - sb / Math.max(1, sa), windowed: base.windowed };
 }
-function strip(R, g, arm) {
+// THE OUTCOME COUNTS TOO (2026-12-28, Steve's pick in the question UI, C15:
+// "Count the outcome too (the Table won or lost). The pass mark and seeds
+// stay; old and new scores are shown."): for abilities-make-or-break a pair
+// is also read by the run's end. tableMore: pairs the full arm won at the
+// Table and the stripped arm did not, minus the reverse, held to the same
+// mark as Havens lost (lostMoreMin). No new number. metPeople is the verdict
+// on people kept alone, the reading before this, printed beside it.
+function strip(R, g, arm, o) {
+  o = o || {};
   const t = g.threshold, none = R.none, cut = R[arm];
   const loss = mean(none.map((r, i) => r.alive - cut[i].alive));
   const rd = pairRdHeld(none, cut);
   const more = none.filter((r, i) => !lost(r) && lost(cut[i])).length - none.filter((r, i) => lost(r) && !lost(cut[i])).length;
   const metrics = { residentDaysLoss: rd.known ? r3(rd.loss) : null, residentDaysLossCut: rd.known ? r3(rd.cut) : null, residentDaysLossOld: r3(rd.old), wonNone: none.filter(runWon).length, wonCut: cut.filter(runWon).length, windowedPairs: rd.known ? rd.windowed : null, lostMore: more, aliveLoss: r3(loss), lostNone: none.filter(lost).length, lostCut: cut.filter(lost).length };
+  if (o.outcome) metrics.tableMore = none.filter((r, i) => runWon(r) && !runWon(cut[i])).length - none.filter((r, i) => !runWon(r) && runWon(cut[i])).length;
   if (!rd.known) return pending('runs without residentsByDay (recorded before 2026-12-23): a pair cannot be read over the same days', metrics);
-  return { met: rd.loss >= t.residentDaysLossMin || more >= t.lostMoreMin, metrics };
+  const metPeople = rd.loss >= t.residentDaysLossMin || more >= t.lostMoreMin;
+  if (!o.outcome) return { met: metPeople, metrics };
+  metrics.metPeople = metPeople;
+  return { met: metPeople || metrics.tableMore >= t.lostMoreMin, metrics };
 }
 
 // ---- screen, then confirm ----
