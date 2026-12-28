@@ -279,6 +279,15 @@ button.pl-news { display: flex; flex-direction: column; text-align: left; width:
      Everyone at Haven, Set out again, Go to the fire), overran 736 by 18px
      (C16 recipe after the field-choices merge). */
   .pl-evening:not(.has-card) .pl-art { height: 180px; }
+  /* A gift's sense line under a long message (a creek with a mink in view,
+     the sense two lines) ran the place 50px past 736 and put More here and
+     Head home off the screen (field lane, 2026-12-28). The message gives up
+     two lines (a tap opens it whole), the sense line its margins and the
+     rows 2px of spacing each. The scene keeps its height: any lower and
+     the animal in it goes under the pills. */
+  .pl-place:has(.pl-sense) .pl-pad { gap: 10px; }
+  .pl-place:has(.pl-sense) .pl-sense { margin: 0; }
+  .pl-place:has(.pl-sense) .pl-line:not(.open) { -webkit-line-clamp: 2; }
 }
 .pl-evening .pl-line { -webkit-line-clamp: 3; }
 .pl-run { display: flex; gap: 8px; margin-bottom: 8px; }
