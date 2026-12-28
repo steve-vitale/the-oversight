@@ -50320,6 +50320,71 @@
      "cmd": "scripts/godpath/test-weregild-paid.js"
     }
    ]
+  },
+  {
+   "id": "haven-wayfarer-unasked",
+   "area": "godpath",
+   "why": "Wayfarers reach the play loop only as an evening ask (goal C7, world lane); without it the classic panel is again the only way to answer who came up the road.",
+   "file": "src/js/havenLife.js",
+   "find": ".filter(w => !w.choice); } catch (e) { console.warn('[havenLife] wayfarers'",
+   "replace": ".filter(w => false); } catch (e) { console.warn('[havenLife] wayfarers'",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-road-visitors.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-visitor-unasked",
+   "area": "godpath",
+   "why": "Visitors (welcome, invite, the trader cart) reach the play loop only as an evening ask (goal C7/C8, world lane).",
+   "file": "src/js/havenLife.js",
+   "find": "return ((G.state.village || {}).visitors || []).slice();",
+   "replace": "return [];",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-road-visitors.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-wayfarer-tell-leak",
+   "area": "godpath",
+   "why": "If you don't know, it doesn't show: a smooth talker's tell shows only to a bearer who reads lies (wayfarers.js _wfTell); the card must not print it from wf.thief alone.",
+   "file": "src/js/havenLife.js",
+   "find": "try { tell = G._wfTell ? G._wfTell(w) : ''; }",
+   "replace": "try { tell = w.thief ? 'Their eyes are on the stores.' : ''; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-road-visitors.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-visitor-ware-misrouted",
+   "area": "godpath",
+   "why": "A ware pressed on the trader card must buy through visitorBuyWare, as the classic Buy button does.",
+   "file": "src/js/havenLife.js",
+   "find": "if (how === 'ware') return G.visitorBuyWare(vis.id, +arg);",
+   "replace": "if (how === 'ware') return G.visitorInteract(vis.id, 'shelve');",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-road-visitors.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-network-line-dropped",
+   "area": "godpath",
+   "why": "The Network's march is told at the Table's seat in the play loop as in the classic (networkStatus, world lane goal C7).",
+   "file": "src/js/havenLife.js",
+   "find": "const ns = this.networkStatus ? this.networkStatus() : null; if (ns) sub +=",
+   "replace": "const ns = null; if (ns) sub +=",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-network-line.js"
+    }
+   ]
   }
  ]
 }

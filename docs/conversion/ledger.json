@@ -9,8 +9,8 @@
    "openWork": 13
   },
   "now": {
-   "classic-only": 19,
-   "partial": 52,
+   "classic-only": 17,
+   "partial": 51,
    "unwired": 11,
    "openWork": 13
   },
@@ -461,10 +461,10 @@
    "why": "Art, audio, text or tooling: carries over as it is."
   },
   "betrayal": {
-   "status": "classic-only",
+   "status": "native",
    "work": "C8",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Visitors at Haven (welcome, invite to stay, turn away, the trader's cart and his open appraisal, a scammer faced) are evening asks at the fire in the play loop (havenLife.js 'visitor', world lane 2026-12-28): the classic visitorHtml's buttons through the same visitorInteract, visitorBuyWare and traderSell (scripts/test-haven-road-visitors.js; mutants haven-visitor-unasked, haven-visitor-ware-misrouted). The village card (villageCard/villageCardAction, playloop.js), moots, cases and justice (havenLife.js) were already reached. The exile's own verbs (exileSelfActions: claim a campsite, raise a shelter, cache food, found a haven, drift) and the accused's case file (caseDossierActions/caseDossierDo) live on the self bar, which the play loop draws from the classic's own selfBarHTML and wireSelfBar (playloop.js selfBar, on the place and Around Haven); the census cannot see that call."
   },
   "bond-initiation": {
    "status": "engine",
@@ -916,10 +916,10 @@
    "why": "Use-names for adults are given from a person's card in the play loop's evening (useNameAvailable, bestowUseName); there are no newborns. The classic sheet still draws it as well."
   },
   "network-campaign": {
-   "status": "partial",
+   "status": "native",
    "work": "C7",
    "disposition": "convert",
-   "why": "The place scene reads only its fight gate (networkFightRefusal: a refused piece is not offered and cannot pin a lone bearer, w7 2026-12-18); its decisions are still reached only through the classic view. Port them into the play loop; its content and rules stay."
+   "why": "The place scene reads its fight gate (networkFightRefusal: a refused piece is not offered and cannot pin a lone bearer, w7 2026-12-18); its pieces are fought where they stand on the map like any monster; it is summoned by the engine (overtime) and its coalition is mustered through the titans' own verbs at the fire (havenLife.js titan rows, titanSelfActions). Its one classic-only line, networkStatus (where the march stands, told where the Table's seat is), is on the play loop's seat row too (havenLife.js, world lane 2026-12-28; scripts/test-haven-network-line.js, mutant haven-network-line-dropped)."
   },
   "nomad": {
    "status": "classic-only",
@@ -1459,10 +1459,10 @@
    "why": "The waves run by date on the exam calendar (Steve 2026-12-18) whatever the screen. The one decision they offer, calling the next wave early once the top wave is mastered, is a standing row at Haven in the play loop (havenGatherings wave:call, 2026-12-18); the ledger's halfway and full beats are said on air like any System line."
   },
   "wayfarers": {
-   "status": "classic-only",
+   "status": "native",
    "work": "C7",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Who comes up the road is an evening ask at the fire in the play loop (havenLife.js 'wayfarer', world lane 2026-12-28): who they are, the tell a lie-reader sees, and wayfarerChoices' own buttons with their costs and refusals, each answered by wayfarerChoose, as the classic Haven panel did (wayfarerHtml). The play-loop bot answers them with the reference bot's R46 judgments read off the card. scripts/test-haven-road-visitors.js; mutants haven-wayfarer-unasked, haven-wayfarer-tell-leak."
   },
   "where-are-we": {
    "status": "native",
