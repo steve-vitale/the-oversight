@@ -155,6 +155,32 @@ const SCENES = {
     await H.tap('[data-plh="fallen-back"]');
     H.check('Back closes it', !(await H.has('.pl-fallen-roll')));
   },
+  // C12: Haven's growth meter (havenGrowthMeter) in the Stores line.
+  async growth(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar, h = G.favorHomePoint();
+      G.map.px = h.x; G.map.py = h.y; s.insideHaven = true; G.dayPart = 0;
+    });
+    await H.tap('[data-pl="stay"]'); await H.sheets();
+    for (let i = 0; i < 8 && await H.has('[data-plh-later]'); i++) await H.tap('[data-plh-later]');
+    H.check('the fire has a Stores line', await H.has('[data-pl-line="stores"]'));
+    await H.tap('[data-pl-line="stores"]');
+    const t = await H.text('.pl-growth') || '';
+    const want = await H.page.evaluate(() => { const m = Scattering.Game.havenGrowthMeter(); return { now: m.tierName + ': room for ' + m.cap, next: m.next && m.next.name }; });
+    H.check('Stores says what Haven grows into', t.includes(want.now) && t.includes('To grow into ' + want.next), t);
+    // The opened Stores line was already longer than a phone screen before
+    // this (it scrolls, like the other opened lines): check the meter itself
+    // reads in view, and the pantry's choices stay reachable by a touch swipe.
+    const seen = sel => H.page.evaluate(q => { const b = document.querySelector(q); if (!b) return false; const r = b.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }, sel);
+    H.check('the growth line reads in view', await seen('.pl-growth'));
+    await H.shot('stores');
+    const c = await H.page.context().newCDPSession(H.page);
+    const swipe = async () => { await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 200, y: H.height - 200 }] }); for (let k = 1; k <= 6; k++) await c.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 200, y: H.height - 200 - k * 50 }] }); await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await H.page.waitForTimeout(400); };
+    const last = '.pl-choices:last-of-type > :last-child';
+    for (let k = 0; k < 8 && !(await seen(last)); k++) await swipe();
+    H.check('the pantry\'s last choice is reached by swiping', await seen(last));
+    await H.shot('stores-swiped');
+  },
 };
 
 (async () => {

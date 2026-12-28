@@ -1186,7 +1186,7 @@
         try { trend = g.pantryTrendText ? g.pantryTrendText() : ''; } catch (e) { console.warn('[playloop] pantry trend', e); }
         let water = '';
         try { water = g.havenWaterRead ? g.havenWaterRead().text : ''; } catch (e) { console.warn('[playloop] water read', e); }
-        return [`<p>${esc(storesSay)}</p>`, trend ? `<p class="pl-trend">${esc(trend)}</p>` : '', water ? `<p class="pl-trend">${esc(water)}</p>` : '', counterCard(), PF ? (PF.card() || PF.row()) : '', gardenCard(true), pantry ? `<div class="pf-sec">The pantry</div><div class="pl-choices">${pantry}</div>` : ''].filter(Boolean).join('');
+        return [`<p>${esc(storesSay)}</p>`, trend ? `<p class="pl-trend">${esc(trend)}</p>` : '', water ? `<p class="pl-trend">${esc(water)}</p>` : '', H && H.growthLines ? H.growthLines() : '', counterCard(), PF ? (PF.card() || PF.row()) : '', gardenCard(true), pantry ? `<div class="pf-sec">The pantry</div><div class="pl-choices">${pantry}</div>` : ''].filter(Boolean).join('');
       } });
     // Haven's people, right under the stores: who is at the fire; a word on
     // their own road is on their row. Sitting with someone is there every

@@ -11,6 +11,7 @@
 //   - Scattering.PlayLoopHaven.placeRows() -> the place screen's snare and stash choices
 //   - Scattering.PlayLoopHaven.placeRowsSplit() -> {top, later}: setting a held snare, digging your stash and an open bury list on top; the rest under "More here"
 //   - Scattering.PlayLoopHaven.mapMarks(known) -> SVG marks for snares and stashes on the dawn map
+//   - Scattering.PlayLoopHaven.growthLines() -> Haven's growth (havenGrowthMeter) as one Stores panel line: now, the next step's room and needs
 //   - Scattering.PlayLoopHaven.rosterSheet() -> the System's villager roster (officeRosterHTML) as the menu's People sheet
 //   - Scattering.PlayLoopHaven.wire(root, h) -> wires this file's buttons (h: {rerender})
 //   - Scattering.PlayLoopHaven.ui -> this file's screen state
@@ -134,6 +135,20 @@
       <div class="pl-eyebrow">Villager roster</div>
       <div class="pl-body">${body || '<p>No roster yet.</p>'}</div>
       <button type="button" class="pl-text" data-pl="menu-x">Close</button></div>`;
+  }
+  // Haven's growth (havenGrowth.js havenGrowthMeter, the classic Haven
+  // panel's meter, its own words): what Haven is now and its room, what the
+  // next step needs against what is stored, and what it would bring.
+  function growthLines() {
+    let m = null;
+    try { m = G().havenGrowthMeter(); } catch (e) { console.warn('[playloop-haven] growth', e); }
+    if (!m) return '';
+    const n = x => Math.round(x || 0).toLocaleString('en-US');
+    const now = `${m.tierName}: room for ${m.cap}.`;
+    if (!m.next) return `<p class="pl-trend">${esc(now + ' The full muster. Haven stands complete.')}</p>`;
+    const need = m.next.bars.map(b => `${b.label} ${n(b.have)} of ${n(b.req)}${b.done ? ' ✓' : ''}`).join(', ');
+    // One line: the pantry's choices sit under it and must stay in reach.
+    return `<p class="pl-trend pl-growth">${esc(`${now} To grow into ${m.next.name} (room for ${m.next.cap}): ${need}.`)}</p>`;
   }
   // What you know of them (journal.js journalPersonHTML, codex-people.js
   // personDepthHTML): the classic codex's People page for this one person,
@@ -453,5 +468,5 @@
     }
   }
 
-  S.PlayLoopHaven = { ui, eveningCard, peopleRow, askPanel, dayCheck, saidHere, peopleOpen, peoplePanel, gatherRows, asideTonight, tableScreen, drawsTable, placeRows, placeRowsSplit, mapMarks, rosterSheet, wire };
+  S.PlayLoopHaven = { ui, eveningCard, peopleRow, askPanel, dayCheck, saidHere, peopleOpen, peoplePanel, gatherRows, asideTonight, tableScreen, drawsTable, placeRows, placeRowsSplit, mapMarks, rosterSheet, growthLines, wire };
 })();
