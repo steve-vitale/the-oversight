@@ -1773,7 +1773,7 @@
       if (over > 0) el.style.maxHeight = Math.max(46, Math.floor(el.getBoundingClientRect().height - over)) + 'px';
     });
     // Carry on: the death has been said; its unfinished line goes with it.
-    on('[data-pl="wake"]', () => { try { if (g.dismissWakeCard()) g.save(); } catch (e) { console.warn('[playloop] wake', e); } rerender(); });
+    on('[data-pl="wake"]', () => { try { if (g.dismissWakeCard()) g.save(); } catch (e) { console.warn('[playloop] wake', e); } settled(); rerender(); });
     on('[data-pl="fallen"]', () => { const lf = g.state.lastFall; g.state.fallenSeen = lf ? lf.n : null; ui.msg = null; g.spentWord = null; markLog(); ui.mark.quiet = true; rerender(); });
     on('[data-pl="clear"]', () => { const b = ui.block; ui.block = null; act(() => g.clearBlockage(b.x ?? b.tx, b.y ?? b.ty)); });
     on('[data-pl="face"]', () => { ui.msg = null; try { g.startCombat(); } catch (e) { console.warn('[playloop] face', e); } settled(); rerender(); });
