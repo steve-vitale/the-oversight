@@ -9,7 +9,7 @@
    "openWork": 13
   },
   "now": {
-   "classic-only": 15,
+   "classic-only": 14,
    "partial": 51,
    "unwired": 11,
    "openWork": 13
@@ -373,7 +373,8 @@
     "Without words (knowing lane 2026-12-28): someone at Haven you share no tongue with has \"Without words\" on their card: Read them, and a step further the classic five gestures and four drawings in the dirt (game.js nonverbalRead, nonverbalGesture, nonverbalDraw: the classic person card's Read them, Gesture and Draw, 10 kcal each, their own lines). Before, the play loop offered only Talk, which they cannot follow. havenLife act behind/opens keeps the steps off the card (one phone screen). scripts/test-haven-no-words.js (seed 64091, a resident as generated); mutants no-words-no-hands, no-words-gesture-runs-nothing, no-words-steps-on-card killed; scripts/knowing-browser.js scene nowords by touch at 390x736 and 390x844 (prepared: the first person at the fire shares no words)",
     "The villager roster (knowing lane 2026-12-28): the menu's People opened the classic view; it now opens officeRosterHTML as a sheet over the day, Close back to it. scripts/test-roster-playloop.js; mutant roster-throws-to-classic killed; scripts/knowing-browser.js scene roster by touch at 390x736 and 390x844",
     "The fallen (knowing lane 2026-12-28): Haven's fire has The fallen once someone has fallen (memorialRoll), opening the classic codex's roll (fallenMemorialHTML, its epitaph taps wired) under Haven's people; reading it runs nothing. scripts/test-fallen-roll-playloop.js (a real hurtVillager death); mutants fallen-roll-unshown, fallen-roll-empty-card, fallen-roll-closes-line killed; scripts/knowing-browser.js scene fallen by touch at 390x736 and 390x844 (prepared: a resident killed at Haven)",
-    "Haven's growth (knowing lane 2026-12-28): the play loop's Stores line carries the classic Haven panel's growth meter as one line (PlayLoopHaven.growthLines over havenGrowthMeter: tier, room, the next step's room and each store with have/req, a mark when met; 'Haven stands complete' at the last tier). scripts/test-haven-growth-playloop.js; mutants growth-lines-empty, growth-lines-unhooked, growth-lines-false-met killed; scripts/knowing-browser.js scene growth by touch at 390x736 and 390x844 (the line reads in view; the opened Stores line already scrolled before it, and the pantry's last choice is reached by a touch swipe)"
+    "Haven's growth (knowing lane 2026-12-28): the play loop's Stores line carries the classic Haven panel's growth meter as one line (PlayLoopHaven.growthLines over havenGrowthMeter: tier, room, the next step's room and each store with have/req, a mark when met; 'Haven stands complete' at the last tier). scripts/test-haven-growth-playloop.js; mutants growth-lines-empty, growth-lines-unhooked, growth-lines-false-met killed; scripts/knowing-browser.js scene growth by touch at 390x736 and 390x844 (the line reads in view; the opened Stores line already scrolled before it, and the pantry's last choice is reached by a touch swipe)",
+    "Time settlement (knowing lane 2026-12-28): proven under the play loop's own Sleep (one durable write after the whole dawn, nested saves deferred) and recorded as the shared engine it is (engine-core), not a classic screen. scripts/test-sleep-settles-playloop.js; mutants playloop-sleep-unsettled, playloop-sleep-uncommitted killed"
    ],
    "proof": [
     "scripts/test-haven-talk.js",
@@ -385,7 +386,8 @@
     "scripts/test-haven-no-words.js",
     "scripts/test-roster-playloop.js",
     "scripts/test-fallen-roll-playloop.js",
-    "scripts/test-haven-growth-playloop.js"
+    "scripts/test-haven-growth-playloop.js",
+    "scripts/test-sleep-settles-playloop.js"
    ]
   },
   {
@@ -1352,10 +1354,10 @@
    "why": "Art, audio, text or tooling: carries over as it is."
   },
   "timeSettlement": {
-   "status": "classic-only",
+   "status": "engine-core",
    "work": "C12",
    "disposition": "keep",
-   "why": "Save safety: commits a save only after time, sleep, dawn and combat settle. Runs under any screen (app.js calls it at the boundary)."
+   "why": "Save safety for the shared engine: it wraps the engine's own tickAction, advancePart, endDay, sleep and tbEnd at Game.init (docs/TIME-SETTLEMENT.md), so every screen's time calls settle through it; app.js only boots init. The play loop's Sleep commits one whole dawn through it, a nested save reading 'deferred' (scripts/test-sleep-settles-playloop.js; mutants playloop-sleep-unsettled, playloop-sleep-uncommitted killed; knowing lane 2026-12-28). No code changed."
   },
   "titans": {
    "status": "partial",

@@ -50567,6 +50567,32 @@
      "cmd": "scripts/test-haven-growth-playloop.js"
     }
    ]
+  },
+  {
+   "id": "playloop-sleep-unsettled",
+   "area": "saves",
+   "why": "a save asked for inside the play loop's dawn writes a partial payload",
+   "file": "src/js/timeSettlement.js",
+   "find": "if(active&&active.state===state){active.requested=true;return 'deferred';}",
+   "replace": "if(false){active.requested=true;return 'deferred';}",
+   "checks": [
+    {
+     "cmd": "scripts/test-sleep-settles-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-sleep-uncommitted",
+   "area": "saves",
+   "why": "the play loop's Sleep settles but never commits the finished dawn",
+   "file": "src/js/timeSettlement.js",
+   "find": "}else this.save();",
+   "replace": "}else {}",
+   "checks": [
+    {
+     "cmd": "scripts/test-sleep-settles-playloop.js"
+    }
+   ]
   }
  ]
 }
