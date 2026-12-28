@@ -50359,6 +50359,97 @@
      "cmd": "scripts/test-carcass-playloop.js"
     }
    ]
+  },
+  {
+   "id": "nightout-never-offered",
+   "area": "time-of-day",
+   "why": "out after dark the play loop offers no night: only the walk home",
+   "file": "src/js/journeys.js",
+   "find": "if ((G.dayPart || 0) < 2) return null;\n      const s = G.state.scholar, T = G.TIME",
+   "replace": "if ((G.dayPart || 0) < 4) return null;\n      const s = G.state.scholar, T = G.TIME",
+   "checks": [
+    {
+     "cmd": "scripts/test-night-out.js"
+    }
+   ]
+  },
+  {
+   "id": "nightout-tent-ignored",
+   "area": "time-of-day",
+   "why": "a tent standing here is never the bed",
+   "file": "src/js/journeys.js",
+   "find": "if (!best || (mine && !best.mine)) best = { cx: x, cy: y, mine };",
+   "replace": "if (false) best = { cx: x, cy: y, mine };",
+   "checks": [
+    {
+     "cmd": "scripts/test-night-out.js"
+    }
+   ]
+  },
+  {
+   "id": "nightout-promise-from-where-you-stand",
+   "area": "time-of-day",
+   "why": "the bed is read from where the bearer stands, not the tent: the promise and the night differ",
+   "file": "src/js/journeys.js",
+   "find": "if (bed) { s.mx = bed.cx; s.my = bed.cy; }",
+   "replace": "if (bed && false) { s.mx = bed.cx; s.my = bed.cy; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-night-out.js"
+    }
+   ]
+  },
+  {
+   "id": "nightout-no-step-to-tent",
+   "area": "time-of-day",
+   "why": "promised the tent, slept on the ground: the bearer is not walked to it",
+   "file": "src/js/journeys.js",
+   "find": "if (r.bed && !G.areaPrepare(r.bed.cx, r.bed.cy)) return",
+   "replace": "if (r.bed && false) return",
+   "checks": [
+    {
+     "cmd": "scripts/test-night-out.js"
+    }
+   ]
+  },
+  {
+   "id": "nightout-too-late-slept",
+   "area": "time-of-day",
+   "why": "too late for real sleep is offered anyway",
+   "file": "src/js/journeys.js",
+   "find": "if (T.TICKS_PER_DAY - (s.dayTicks || 0) < T.TICKS_PER_BATCH * 2) return { ok: false, why: 'Dawn is an hour off: too late for real sleep' };",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-night-out.js"
+    }
+   ]
+  },
+  {
+   "id": "nightout-tent-on-yourself",
+   "area": "time-of-day",
+   "why": "Pitch tent is offered on the bearer's own square, where every press is refused",
+   "file": "src/js/journeys.js",
+   "find": "if (label === 'Pitch tent' && d === 0) continue;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-night-out.js"
+    }
+   ]
+  },
+  {
+   "id": "nightout-warn-unsaid",
+   "area": "time-of-day",
+   "why": "a night that will hurt reads on the row as a plain bed: the warning is not said",
+   "file": "src/js/journeys.js",
+   "find": "if (/Running on empty/.test(w)) short.push('running on empty');",
+   "replace": "if (/Running on empty/.test(w)) void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-night-out.js"
+    }
+   ]
   }
  ]
 }

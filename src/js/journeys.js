@@ -27,6 +27,8 @@
 //   - areaActions() -> [{label, cx, cy, kind}]: everything this area offers, one spot per action, from cellActions
 //   - bodiesHere() -> [{id, who, looks, ash, days, when, rows:[{verb:'look'|'search'|'words'|'bury'|'butcher', label, sub, ok, why, dark}]}]: the people's bodies the bearer knows lie on this tile (found or told), with the classic body actions and their time before the press
 //   - carcassesHere() -> [{id, carcass:true, who, days, when, rows:[{verb:'search'|'look', label, sub, ok}]}]: a beast's or animal's carcass with something left on it, on the bearer's tile (the classic cell's "A carcass"); killCarry's own kills are left to the field card
+//   - nightOutRead() -> null | {ok:false, why} | {ok:true, bed:{cx,cy,mine}|null, quality, name, heal, warn, warnShort, camp}: out past dusk, the night where the bearer stands, read through sleepPreview at the bed (a standing tent here, else the ground or the fireside)
+//   - nightOutDo() -> {ok, ran:'sleep', slept} | {ok:false, why}: step to the tent if there is one (areaPrepare), then the engine's own sleep
 //   - bodyItems(cid) -> [{idx, item, verbs:['take','use','eat','leave']}]: a body's things, by the classic loot view's gates
 //   - bodyDo(cid, verb, idx) -> {ok, ran} | {ok:false, ui:'search'} | {ok:false, why}: run a body action through the classic function (examineCorpse, corpseLootAll/TakeItem/UseItem/EatItem, payRespects, buryCorpse, corpseButcher)
 //   - areaPrepare(cx, cy) -> bool: put the bearer within reach of (cx,cy) before the real action runs; with an animal or monster there it walks the shortest real way to any open side, and finding none records the bearer's place.noWay
@@ -962,6 +964,10 @@
           if (raw === 'Talk') continue; // people are their own row
           const label = raw.replace(/\s*[←-⇿]\s*$/, '').trim();
           const d = Math.max(Math.abs(cx - cx0), Math.abs(cy - cy0));
+          // A tent is never pitched on the bearer's own square (pitchTent:
+          // "on top of yourself"): the nearest other clear ground is the spot,
+          // or the row would refuse every press (field lane, 2026-12-28).
+          if (label === 'Pitch tent' && d === 0) continue;
           const cur = seen.get(label);
           if (!cur || d < cur.d) seen.set(label, { label, raw, cx, cy, d, cell: (detail[cy] || [])[cx] });
         }
@@ -1115,6 +1121,44 @@
       if (verb === 'eat') return run('corpseEatItem', () => G.corpseEatItem(cid, idx));
       if (verb === 'leave') { c.items[idx]._left = true; return { ok: true, ran: 'leave' }; }
       return { ok: false, why: 'Not now.' };
+    },
+
+    // ---------- a night out (C4) ----------
+    // Out past dusk the bearer can sleep where they are: the engine's own
+    // sleep (game.js sleep, rough when not at Haven), its bed read first
+    // (sleepPreview: where, how much it heals, the cold, the raw meat, the
+    // eyes). A tent standing on this ground is the bed (the bearer steps to
+    // it, areaPrepare); else the ground, by a fire if one burns. Camping is
+    // never forced (Steve: "Camping shouldn't be forced"): heading home,
+    // going on and sleeping rough all stay open; pitching a tent, a fire and
+    // making camp are the place's own actions. -> null when it is not the
+    // time (at Haven, a fight, before dusk); {ok:false, why} when too late.
+    nightOutRead() {
+      if (G.over || (G.inCombat && G.inCombat()) || G.journeyAtHome()) return null;
+      if ((G.dayPart || 0) < 2) return null;
+      const s = G.state.scholar, T = G.TIME || { TICKS_PER_DAY: 512, TICKS_PER_BATCH: 32 };
+      if (T.TICKS_PER_DAY - (s.dayTicks || 0) < T.TICKS_PER_BATCH * 2) return { ok: false, why: 'Dawn is an hour off: too late for real sleep' };
+      const bed = bedHere();
+      const p = previewAt(bed);
+      if (!p) return null;
+      // The warnings in a few words, for one row on the phone; the whole
+      // line is said by sleep itself ("Sleeping rough means ...").
+      const w = String(p.warn || ''), short = [];
+      if (/freezing night/i.test(w)) short.push('a freezing night');
+      if (p.meatWarn) short.push('raw meat, no fire to last');
+      if (/Running on empty/.test(w)) short.push('running on empty');
+      else if (/Tonight will cost you/.test(w)) short.push('eat and drink first');
+      if (p.eyesWarn) short.push('a long night');
+      return { ok: true, bed, quality: p.quality, name: p.name, heal: p.heal, warn: w, warnShort: short.join(', '), camp: !!(G.state.camp && G.state.camp.px === G.map.px && G.state.camp.py === G.map.py) };
+    },
+    // -> {ok, ran:'sleep', slept} | {ok:false, why}
+    nightOutDo() {
+      const r = G.nightOutRead();
+      if (!r || !r.ok) return { ok: false, why: (r && r.why) || 'Not now.' };
+      if (r.bed && !G.areaPrepare(r.bed.cx, r.bed.cy)) return { ok: false, why: 'No way to the tent from here.' };
+      const s = G.state.scholar, day = s.day;
+      G.sleep();
+      return { ok: true, ran: 'sleep', slept: s.day !== day };
     },
 
     // ---------- the play loop's choices, engine side ----------
@@ -1535,6 +1579,31 @@
     return rows;
   }
 
+  // A standing tent on this ground (not shredded, the bed sleepQuality
+  // counts), the bearer's own first; null when there is none.
+  function bedHere() {
+    let detail = null, t = null;
+    try { detail = G.genDetail(G.map.px, G.map.py); t = G.playerTile(); } catch (e) { console.warn('[journeys] bed', e); return null; }
+    let best = null;
+    for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) {
+      if (!detail[y] || detail[y][x] !== 'tent') continue;
+      const sec = t && t.secrets && t.secrets[x + ',' + y];
+      if (sec && sec.condition === 'shredded') continue;
+      const mine = !!(sec && sec.yours);
+      if (!best || (mine && !best.mine)) best = { cx: x, cy: y, mine };
+    }
+    return best;
+  }
+  // The engine's bed read as if the bearer lay at the bed (a tent counts
+  // from beside it, and sleepQuality counts the cell itself the same).
+  function previewAt(bed) {
+    const s = G.state.scholar, mx = s.mx, my = s.my;
+    try {
+      if (bed) { s.mx = bed.cx; s.my = bed.cy; }
+      return G.sleepPreview();
+    } catch (e) { console.warn('[journeys] night preview', e); return null; }
+    finally { s.mx = mx; s.my = my; }
+  }
   // A carcass is named as the bearer knew it when it fell (the monster's
   // name of the day, kept on the body), an animal as the codex knows it.
   function carcassWho(c) {

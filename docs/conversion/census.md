@@ -80,7 +80,7 @@ Systems: 191. Reached from the play loop: 95. Classic screens only: 28. Engine o
 | hierarchy | `hierarchy.js` | play-loop | 32/71 | 1 |
 | intuitions | `intuitions.js` | play-loop | 2/4 | 0 |
 | journal | `journal.js` | classic | 0/37 | 4 |
-| journeys | `journeys.js` | play-loop | 20/32 | 1 |
+| journeys | `journeys.js` | play-loop | 22/34 | 1 |
 | justice | `justice.js` | engine | 0/9 | 0 |
 | keepsakes | `keepsakes.js` | play-loop | 4/29 | 2 |
 | killCarry | `killCarry.js` | play-loop | 3/12 | 0 |
@@ -218,7 +218,7 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | LIVING WORLD: the land remembers | 9448 | play-loop | 1 | 1 | 9 |
 | VILLAGE KNOWLEDGE POOL | 9661 | play-loop | 26 | 26 | 119 |
 | DISEASE REWORK | 15293 | play-loop | 4 | 10 | 28 |
-| LINE OF SIGHT | 16104 | play-loop | 27 | 23 | 114 |
+| LINE OF SIGHT | 16104 | play-loop | 29 | 21 | 114 |
 | ALIVE: needs-driven villagers | 19318 | play-loop | 1 | 1 | 2 |
 | STRANGERS → PEOPLE | 19342 | play-loop | 5 | 3 | 22 |
 | GOALS | 19657 | classic | 0 | 2 | 7 |

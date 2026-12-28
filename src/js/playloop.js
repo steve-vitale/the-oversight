@@ -724,7 +724,21 @@
     // crossing the journey planner counts on, at the cost the engine charges.
     const crossing = ui.block ? blockCross(ui.block) : null;
     const blockCard = ui.block ? `<div class="pl-card pl-trouble"><div class="pl-eyebrow">The way is blocked</div><p>${esc(blockText(ui.block))}</p><div class="pl-choices">${crossing && crossing.can ? `<button type="button" class="pl-choice" data-pl="clear"><span>${esc(crossing.label)}</span><small>${esc(crossCostText(crossing))}</small></button>` : ''}<button type="button" class="pl-choice" data-pl="home"><span>Turn for home</span></button></div></div>` : '';
-    const pending = decisionCard() || troubleCard() || blockCard;
+    // Making camp is a commitment (Steve 2026-10-07: confirm before setting
+    // up camp); the classic confirm's words and its honest loss (game.js
+    // campAbandonLoss), asked on this screen, not in a browser dialog.
+    let campCard = '';
+    if (ui.campAsk && !ui.block) {
+      const old = g.state.camp, abandon = old && (old.px !== x || old.py !== y);
+      let loss = '';
+      if (abandon) {
+        let l = { tents: 1, fires: 1 };
+        try { l = g.campAbandonLoss ? g.campAbandonLoss(old.px, old.py) : l; } catch (e) { console.warn('[playloop] camp loss', e); }
+        loss = `Your old camp goes: ${l.tents > 1 ? `its ${l.tents} tents are wrecked` : l.tents === 1 ? 'its tent is wrecked' : 'it has no tent left to wreck'}, ${l.fires > 1 ? `its ${l.fires} fires die` : l.fires === 1 ? 'its fire dies' : 'its fire is already cold'}. `;
+      }
+      campCard = `<div class="pl-card pl-decision"><div class="pl-eyebrow">Make camp here?</div><div class="pl-body"><p>${esc(loss + 'Your tent and fire become a camp: a rough, breakable haven. One camp at a time.')}</p></div><div class="pl-choices"><button type="button" class="pl-choice" data-pl="camp-yes"><span>Make camp</span><small>${esc(cap(g.timeWords ? g.timeWords(30) : 'a while'))}</small></button><button type="button" class="pl-choice" data-pl="camp-no"><span>Not now</span></button></div></div>`;
+    }
+    const pending = decisionCard() || troubleCard() || blockCard || campCard;
     // The encounter's choices: strike, and the moves in this place's space,
     // each saying what it will do. Ordered by where its attention is.
     const encRows = [];
@@ -826,8 +840,17 @@
     try { carcs = g.carcassesHere ? g.carcassesHere() : []; } catch (e) { console.warn('[playloop] carcasses', e); }
     const carcRows = [], carcLater = [];
     for (const b of carcs) for (const r of b.rows) (r.verb === 'search' ? carcRows : carcLater).push(`<button type="button" class="pl-choice" data-pl-body="${esc(b.id)}" data-bv="${esc(r.verb)}"><span>${esc(r.label)}</span><small>${esc(r.sub || '')}</small></button>`);
+    // A night out (C4, journeys nightOutRead): past dusk the bearer may sleep
+    // where they stand, in a tent standing here, by a fire, or on the ground,
+    // the bed said before the press (sleepPreview). Never forced: Head home
+    // stays. At night it leads; at dusk it follows the place's first choice.
+    let night = null;
+    try { night = (!enc && !pending0 && g.nightOutRead) ? g.nightOutRead() : null; } catch (e) { console.warn('[playloop] night out', e); }
+    const nightWarn = night && night.ok ? night.warnShort || '' : '';
+    const nightRow = night && night.ok ? [`<button type="button" class="pl-choice${nightWarn ? ' risky' : ''}" data-pl="sleep-out"><span>${night.bed ? 'Sleep in the tent' : night.quality === 'fireside' ? 'Sleep by the fire' : 'Sleep here'}</span><small>${esc(cap(night.name))}, heals about ${night.heal}${nightWarn ? ' · ' + esc(nightWarn) : ''}</small></button>`] : [];
+    const nightLead = (g.dayPart || 0) >= 3 ? nightRow : [], nightLate = (g.dayPart || 0) >= 3 ? [] : nightRow;
     const lead = Math.max(1, (fv && fv.kill) || 0); // a kill's own rows stay together
-    const rows = askIn.concat(held.first, encShown, duo, bodyRows.slice(0, 1), carcRows.slice(0, 1), fsTop, fh, vRest, lmRows, fo.slice(0, lead), actRows.slice(0, 1), bodyRows.slice(1), carcRows.slice(1), held.later, sk.ready, fo.slice(lead), actRows.slice(1), fsRows, sk.later, carcLater, bodyDark);
+    const rows = askIn.concat(held.first, encShown, nightLead, duo, bodyRows.slice(0, 1), carcRows.slice(0, 1), fsTop, fh, vRest, lmRows, fo.slice(0, lead), actRows.slice(0, 1), nightLate, bodyRows.slice(1), carcRows.slice(1), held.later, sk.ready, fo.slice(lead), actRows.slice(1), fsRows, sk.later, carcLater, bodyDark);
     // A body's line takes a row's room, as a news card does (one phone screen).
     const nShow = (bodies.length || carcs.length) ? Math.min(nMain, 2) : nMain;
     const main = rows.slice(0, nShow), rest = rows.slice(nShow);
@@ -1584,7 +1607,7 @@
   function walkOn(home) {
     const g = G();
     // Arriving with nothing new to say shows no line: never an older one from another place.
-    ui.block = null; ui.more = false; ui.newsOpen = false; ui.newsSqueeze = false; ui.msg = null; markLog(); ui.mark.quiet = true;
+    ui.block = null; ui.campAsk = null; ui.more = false; ui.newsOpen = false; ui.newsSqueeze = false; ui.msg = null; markLog(); ui.mark.quiet = true;
     // One leg at a time. Heading home keeps walking until home or trouble.
     const r = g.journeyWalk(home);
     if (r.stop === 'blocked') ui.block = r.blocked;
@@ -1838,8 +1861,12 @@
     on('[data-pl-act]', el => {
       const cx = +el.dataset.cx, cy = +el.dataset.cy, label = el.dataset.plAct;
       if (/^Garden/.test(label)) { ui.garden = true; ui.gardenX = false; fire.open = 'stores'; fire.expand = null; if (PLH()) { PLH().ui.open = null; } rerender(); return; }
+      if (label === 'Set up camp') { ui.campAsk = { cx, cy }; rerender(); return; }
       act(() => { if (g.areaPrepare(cx, cy)) UI().doContextAction(cx, cy, label); });
     });
+    on('[data-pl="camp-yes"]', () => { const c = ui.campAsk; ui.campAsk = null; if (!c) return rerender(); act(() => { if (g.areaPrepare(c.cx, c.cy)) g.setUpCamp(); }); });
+    on('[data-pl="camp-no"]', () => { ui.campAsk = null; rerender(); });
+    on('[data-pl="sleep-out"]', () => act(() => { const r = g.nightOutDo(); if (r && r.ok === false && r.why) g.say(r.why); return r; }));
     on('[data-pl="fire"]', () => {
       // A decision or trouble still waiting keeps the evening, where its card
       // is drawn (pinned open); the night draws none, and Sleep would only
