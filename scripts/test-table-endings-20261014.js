@@ -138,7 +138,9 @@ const PATHS = ['feared', 'indispensable', 'beloved', 'witness', 'assimilated', '
   const lightLbl = (buildOpt() || {}).label || '';
   T.ok('the build beat offers the showrunner\'s own option (light)', /Run the show from the floor/.test(lightLbl), lightLbl);
   T.ok('the prompt names the build', /YOUR BUILD/.test(prompt()) && /Showrunner/.test(prompt()), prompt().slice(0, 300));
-  T.ok('the stake is legible on the option', /needs audience 4\+/.test(lightLbl));
+  // In words since 2026-12-28 (no counts on screen; updated on purpose): the
+  // stake's meter and whether the run has it, not 'needs audience 4+'.
+  T.ok('the stake is legible on the option, in words', /needs the audience: (it is there|not enough yet|too much of it)/.test(lightLbl) && !/\d/.test(lightLbl), lightLbl);
   startAt(FIX.showrunner, 'beloved', 'dark');
   Game.chooseTableOption('beat:hunter');
   const darkLbl = (buildOpt() || {}).label || '';

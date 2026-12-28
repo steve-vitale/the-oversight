@@ -113,14 +113,15 @@ const competent = require('../policies/competent');
   // ---- 2. Stated stakes: a read works only if the run earned it ----
   scene(STRONG);
   G.chooseTableOption('path:feared');
-  const vetOpt = options().find(o => /\(needs veterans 2\+\)/.test(o.label));
-  T.ok('beat one offers the veterans read with its stake in the label', !!vetOpt && /The table reads your run: veterans 3/.test(prompt().replace(/<[^>]+>/g, '')), options().map(o => o.label).join(' | '));
+  // In words since 2026-12-28 (no counts on screen): the label says whether the run has it.
+  const vetOpt = options().find(o => /\(your veterans, and you have enough\)/.test(o.label));
+  T.ok('beat one offers the veterans read with its stake in the label', !!vetOpt && vetOpt.met === true && /The table reads your run: your veterans, and you have enough/.test(prompt().replace(/<[^>]+>/g, '')), options().map(o => o.label).join(' | '));
   const before = state().meters.terror | 0, beat0 = state().beat | 0;
   G.chooseTableOption(vetOpt.id);
-  T.ok('with living veterans the read adds terror and does not spend the beat', (state().meters.terror | 0) === before + 2 && (state().beat | 0) === beat0 && state().phase === 'challenge' && !options().some(o => /needs veterans/.test(o.label)), JSON.stringify(state().meters));
+  T.ok('with living veterans the read adds terror and does not spend the beat', (state().meters.terror | 0) === before + 2 && (state().beat | 0) === beat0 && state().phase === 'challenge' && !options().some(o => /your veterans, and you/.test(o.label)), JSON.stringify(state().meters));
   scene(Object.assign({}, STRONG, { veterans: 0 }));
   G.chooseTableOption('path:feared');
-  const vetShort = options().find(o => /\(needs veterans 2\+\)/.test(o.label));
+  const vetShort = options().find(o => /\(your veterans, and you are short\)/.test(o.label) && o.met === false);
   G.chooseTableOption(vetShort.id);
   T.ok('the same read chosen WITHOUT veterans fails the door', state().phase === 'downgrade' && /benches behind you stayed empty/.test(((state().fails || [])[0] || {}).reason || ''), JSON.stringify(state().fails));
 
@@ -183,7 +184,7 @@ const competent = require('../policies/competent');
   delete state().opening; delete state().readsUsed; // the shape of a walk saved before 2026-11-14
   const reloaded = JSON.parse(JSON.stringify(G.progState().table)); G.progState().table = reloaded;
   G.tableRunBeat(); // an old save's sheet was rendered by the old code: render it from the old state
-  T.ok('an old mid-Table save shows no bar and no reads', G.tableBar(state()) === null && !options().some(o => /needs veterans/.test(o.label)));
+  T.ok('an old mid-Table save shows no bar and no reads', G.tableBar(state()) === null && !options().some(o => /your veterans, and you/.test(o.label)));
   for (const p of BOLD) G.chooseTableOption('beat:' + p);
   T.ok('an old mid-Table save closes as it always did', state().phase === 'finals', state().phase);
   scene(STRONG);
@@ -229,15 +230,17 @@ const competent = require('../policies/competent');
   // ---- 6. Bots read the screen ----
   scene(Object.assign({}, STRONG, { veterans: 0 }));
   const doorPrompt = prompt() || (G.tableOfferPaths(), prompt());
-  const doorsSeen = competent.tableDoorsOnScreen(doorPrompt);
-  T.ok('the door list prints each earned door\'s price and reads, and the bot parses them', doorsSeen['the Feared'] && doorsSeen['the Feared'].reads === 2 && doorsSeen['the Feared'].met === 1 && typeof doorsSeen['the Feared'].price === 'number', JSON.stringify(doorsSeen));
+  // Since 2026-12-28 the door list says the price and reads in words, and the
+  // bots read the state those words come from (updated on purpose).
+  const doorSeen = competent.tableDoorState(G, 'feared');
+  T.ok('the door list words each earned door\'s price and reads, and the bot reads their state', doorSeen && doorSeen.reads === 2 && doorSeen.met === 1 && typeof doorSeen.price === 'number' && /The table leans/.test(doorPrompt) && /your veterans, and you are short/.test(doorPrompt) && !/you have \d/.test(doorPrompt) && !/\(standing:? \d/.test(doorPrompt) && /claim\)/.test(doorPrompt), JSON.stringify(doorSeen));
   G.chooseTableOption('path:feared');
-  const shortOpt = options().find(o => /needs veterans/.test(o.label)), plainOpt = options().find(o => /mercy/.test(o.id));
+  const shortOpt = options().find(o => /your veterans, and you/.test(o.label)), plainOpt = options().find(o => /mercy/.test(o.id));
   T.ok('competent never takes a stated stake the run does not meet', competent.tableOptionScore(G, shortOpt, state(), prompt()) < competent.tableOptionScore(G, plainOpt, state(), prompt()));
   T.ok('capable never takes a stated stake the run does not meet', capable.scoreTableOption(G, shortOpt, state(), prompt()) < capable.scoreTableOption(G, plainOpt, state(), prompt()) - 20);
   scene(STRONG);
   G.chooseTableOption('path:feared');
-  const metOpt = options().find(o => /needs veterans/.test(o.label));
+  const metOpt = options().find(o => /your veterans, and you/.test(o.label));
   T.ok('both bots take a stated stake the run meets', options().every(o => o === metOpt || competent.tableOptionScore(G, metOpt, state(), prompt()) > competent.tableOptionScore(G, o, state(), prompt())) &&
     options().every(o => o === metOpt || capable.scoreTableOption(G, metOpt, state(), prompt()) > capable.scoreTableOption(G, o, state(), prompt())));
 

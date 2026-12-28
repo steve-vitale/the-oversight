@@ -53450,6 +53450,110 @@
      "cmd": "scripts/test-goals-synergies-arm.js"
     }
    ]
+  },
+  {
+   "id": "table-ring-dims-twice",
+   "area": "godpath",
+   "why": "The smaller-door prompt opens with 'The ring dims.' again, right after the falter line said it.",
+   "file": "src/js/table.js",
+   "find": "`<p>The faces confer. The offer changes.</p>",
+   "replace": "`<p>The ring dims. The faces confer. The offer changes.</p>",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-said.js"
+    }
+   ]
+  },
+  {
+   "id": "table-weakened-standing-number",
+   "area": "godpath",
+   "why": "The smaller doors show their terms as a standing number, not in words.",
+   "file": "src/js/table.js",
+   "find": "weakened terms (${this.tableStandingWords(Math.max(5, (p.strength | 0) - 25 * T.weakened))})",
+   "replace": "weakened terms (standing ${Math.max(5, (p.strength | 0) - 25 * T.weakened)})",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-said.js"
+    }
+   ]
+  },
+  {
+   "id": "table-door-price-number",
+   "area": "godpath",
+   "why": "The door line shows the table's price as a number, not which way it leans.",
+   "file": "src/js/table.js",
+   "find": "return ` ${this.tableOpenWords(price.open)}.`",
+   "replace": "return ` The table's price on this door: ${price.open}.`",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-losable.js"
+    }
+   ]
+  },
+  {
+   "id": "table-door-standing-number",
+   "area": "godpath",
+   "why": "The door list shows each earned door's standing as a number.",
+   "file": "src/js/table.js",
+   "find": "<i>(${this.tableStandingWords(p.strength)})</i>",
+   "replace": "<i>(standing: ${p.strength})</i>",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-losable.js"
+    }
+   ]
+  },
+  {
+   "id": "table-bar-count",
+   "area": "godpath",
+   "why": "The stakes line shows the bar as a count (terror 3 of 19 needed).",
+   "file": "src/js/table.js",
+   "find": "${b.have >= b.bar ? `the ${b.main} already holds what the table wants` : this.tableShortWords(b, true)}",
+   "replace": "${b.main} ${b.have} of ${b.bar} needed",
+   "checks": [
+    {
+     "cmd": "scripts/test-capable-table-effects.js"
+    }
+   ]
+  },
+  {
+   "id": "capable-door-reads-blind",
+   "area": "instruments",
+   "why": "The capable bot no longer reads whether the run meets a door's reads from the state.",
+   "file": "scripts/policies/capable.js",
+   "find": "{ d.reads++; if (r.met) d.met++; }",
+   "replace": "{ d.reads++; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-door-reach.js"
+    }
+   ]
+  },
+  {
+   "id": "competent-door-reads-blind",
+   "area": "instruments",
+   "why": "The competent bot no longer reads whether the run meets a door's reads from the state.",
+   "file": "scripts/policies/competent.js",
+   "find": "for (const r of (Game.tableDoorReads(pid, br.branch) || [])) { d.reads++; if (r.met) d.met++; }\n  return d;\n}\nfunction tableStakesState",
+   "replace": "for (const r of (Game.tableDoorReads(pid, br.branch) || [])) { d.reads++; }\n  return d;\n}\nfunction tableStakesState",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-losable.js"
+    }
+   ]
+  },
+  {
+   "id": "endingkey-build-stake-count",
+   "area": "godpath",
+   "why": "The build option's stake is shown as a count (needs audience 4+), not in words.",
+   "file": "src/js/endingKey.js",
+   "find": "label += ` (needs the ${stake.meter}: ${met ? 'it is there' : stake.gte != null ? 'not enough yet' : 'too much of it'})`;",
+   "replace": "label += ` (needs ${stake.meter} ${stake.gte != null ? stake.gte + '+' : '≤' + stake.lte})`;",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-endings-20261014.js"
+    }
+   ]
   }
  ]
 }

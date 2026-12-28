@@ -331,12 +331,19 @@
     const fl = fin && pick(fin.line, moral);
     if (fl) lines.push(fill(fl, v));
     let label = fill(pick(e.label, moral), v);
-    if (stake && stake.meter) label += ` (needs ${stake.meter} ${stake.gte != null ? stake.gte + '+' : '≤' + stake.lte})`;
+    // The stake in words, never the count (lead 2026-12-28): whether the
+    // room is yours yet, read from the meters as the screen is drawn.
+    let met = null;
+    if (stake && stake.meter) {
+      const cur = ((T && T.meters) || {})[stake.meter] | 0;
+      met = stake.gte != null ? cur >= stake.gte : cur <= stake.lte;
+      label += ` (needs the ${stake.meter}: ${met ? 'it is there' : stake.gte != null ? 'not enough yet' : 'too much of it'})`;
+    }
     const say = (pick(e.say, moral) || []).map(l => fill(l, v));
     const limits = P.limits || [];
     const stakeFail = pick(P.stakeFail, moral) || P.stakeFail || 'you played your build before the room was yours';
     const choice = {
-      id: 'build', label,
+      id: 'build', label, met: met == null ? undefined : met,
       effects: function (Tx) {
         Tx.buildPlayed = { level: r.level, selector: r.sel, bespoke: !!r.bespoke };
         const m = Tx.meters || {};

@@ -46,7 +46,8 @@ function withEnv(k, v, fn) { const was = process.env[k]; if (v == null) delete p
     return { pick: scored[0] && scored[0].id, scored, bar: b, prompt: String(tc.prompt || ''), ctx };
   };
   const f = at('feared', 2, 0);
-  ok('the Feared last beat prints its bar', /THE BAR — terror \d+ of \d+/.test(f.prompt), f.prompt.slice(0, 200));
+  // In words since 2026-12-28 (no counts on screen): updated on purpose.
+  ok('the Feared last beat says its bar, in words', /THE BAR — the terror (already holds|is [a-z ]*short of) what the table wants/.test(f.prompt) && !/THE BAR[^<]*\d/.test(f.prompt), f.prompt.slice(0, 400));
   ok('Feared at its bar: keeps the terror (not "Spend the terror", -1 under the bar)', f.pick === 'beat:keep' && f.ctx.capTableEffectRead >= 2, JSON.stringify(f.scored));
   const f0 = at('feared', 2, 0, '0');
   ok('control (words only): spends it, the downgrade w5 found', f0.pick === 'beat:spend', JSON.stringify(f0.scored));

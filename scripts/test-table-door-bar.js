@@ -51,12 +51,23 @@ function ok(name, cond, extra) {
   const pF = priceAt('feared', 2, true, 0);
   const pI = priceAt('indispensable', -2, false, 4);
   ok('the margins come from the game\'s bar', pF > 0 && pI > 0 && doorMargin(Game, 'indispensable', pI, 4) <= -2, JSON.stringify({ pF, pI, mF: doorMargin(Game, 'feared', pF, 0), mI: doorMargin(Game, 'indispensable', pI, 4) }));
-  const reads = (n) => Array.from({ length: n }, (_, i) => `fact${i} 1+ (you have 2)`).join('; ');
-  const door = (name, price, nReads) => `<p><b>◈ ${name}</b> — earned. The table's price on this door: +${price}. It will read: ${reads(nReads)}.</p>`;
-  const prompt = '<p>Choose your door.</p>' + door('Indispensable', pI, 4) + door('Feared', pF, 0);
+  // The door list is words since 2026-12-28 (no counts on screen); the bots
+  // read the state the words come from (capable.js doorState: tableDoorLine,
+  // tablePrice, tableDoorReads). Updated on purpose from printed prompts:
+  // door() lays out one earned door's state, screen() puts the doors up.
+  const door = (name, price, nReads) => ({ pid: name.toLowerCase(), price, reads: nReads, met: nReads });
+  const screen = (...ds) => {
+    const spec = {}; for (const d of ds) spec[d.pid] = d;
+    Game.tableDoorLine = pid => (spec[pid] ? ' (priced)' : '');
+    Game.tablePrice = pid => ({ open: ((spec[pid] || {}).price) | 0, terms: [], line: '' });
+    Game.tableDoorReads = pid => Array.from({ length: ((spec[pid] || {}).reads) | 0 }, (_, i) => ({ id: 'r' + i, fact: 'fact' + i, met: i < ((spec[pid] || {}).met | 0) }));
+    return '<p>Choose.</p>';
+  };
+  let prompt = screen(door('Indispensable', pI, 4), door('Feared', pF, 0));
   const oI = { id: 'path:indispensable', label: 'Walk the path of Indispensable' };
   const oF = { id: 'path:feared', label: 'Walk the path of Feared' };
   const pick = () => {
+    prompt = screen(door('Indispensable', pI, 4), door('Feared', pF, 0));
     const sI = scoreTableOption(Game, oI, {}, prompt, {}), sF = scoreTableOption(Game, oF, {}, prompt, {});
     return { pick: sI > sF ? 'indispensable' : 'feared', sI, sF };
   };
@@ -70,13 +81,11 @@ function ok(name, cond, extra) {
   delete process.env.CAPABLE_READ_BAR;
 
   // 2. Past a safe margin, no extra pull.
-  const pr2 = '<p>Choose.</p>' + door('Feared', pF, 0);
-  const pr3 = '<p>Choose.</p>' + door('Feared', pF + 2, 0);
-  const s2 = scoreTableOption(Game, oF, {}, pr2, {}), s3 = scoreTableOption(Game, oF, {}, pr3, {});
+  const s2 = scoreTableOption(Game, oF, {}, screen(door('Feared', pF, 0)), {}), s3 = scoreTableOption(Game, oF, {}, screen(door('Feared', pF + 2, 0)), {});
   ok('margin 2 and margin 4 differ only by the price tiebreak (0.5 a point)', Math.abs((s3 - s2) - 1) < 1e-9, JSON.stringify({ s2, s3 }));
 
   // 3. A weakened door: no printed price, no bar term.
-  const prW = '<p>The offer changes.</p><p><b>◇ Feared</b> — weakened terms (standing 30)</p>';
+  const prW = screen(door('Feared', pF, 0)); // a smaller door's list prints no price, whatever the door's own state
   const oW = { id: 'downgrade:feared', label: 'Take the weakened path of Feared' };
   const sOn = scoreTableOption(Game, oW, {}, prW, {});
   process.env.CAPABLE_READ_BAR = '0';
@@ -86,7 +95,7 @@ function ok(name, cond, extra) {
 
   // 4. Beloved at a price of 4 against a Witness the run can carry.
   const pW = priceAt('witness', 2, true, 0);
-  const prB = '<p>Choose.</p>' + door('Beloved', 4, 2) + door('Witness', pW, 0);
+  const prB = screen(door('Beloved', 4, 2), door('Witness', pW, 0));
   const oB = { id: 'path:beloved', label: 'Walk the path of Beloved' }, oWt = { id: 'path:witness', label: 'Walk the path of Witness' };
   const sB = scoreTableOption(Game, oB, {}, prB, {}), sW = scoreTableOption(Game, oWt, {}, prB, {});
   ok('a Beloved opened at 4 is not read as carried, even with both reads', doorMargin(Game, 'beloved', 4, 2) < 0 && sW > sB, JSON.stringify({ mB: doorMargin(Game, 'beloved', 4, 2), pW, sB, sW }));
@@ -97,9 +106,10 @@ function ok(name, cond, extra) {
   {
     const { tableCtx } = require(path.join(__dirname, 'policies', 'doorseek.js'));
     const seekCtx = tableCtx({ DOORSEEK_DOOR: 'relay' });
+    prompt = screen(door('Indispensable', pI, 4), door('Feared', pF, 0));
     const sI = scoreTableOption(Game, oI, {}, prompt, seekCtx), sF = scoreTableOption(Game, oF, {}, prompt, seekCtx);
     ok('doorseek does not read the bar (the blind choice)', sI > sF, JSON.stringify({ sI, sF }));
-    const prR = '<p>Choose.</p>' + door('Relay', Math.max(1, pF - 3), 0) + door('Feared', pF, 0);
+    const prR = screen(door('Relay', Math.max(1, pF - 3), 0), door('Feared', pF, 0));
     const oR = { id: 'path:relay', label: 'Walk the path of Relay' };
     const refPick = scoreTableOption(Game, oR, {}, prR, {}) > scoreTableOption(Game, oF, {}, prR, {}) ? 'relay' : 'feared';
     const seekPick = scoreTableOption(Game, oR, {}, prR, seekCtx) > scoreTableOption(Game, oF, {}, prR, seekCtx) ? 'relay' : 'feared';

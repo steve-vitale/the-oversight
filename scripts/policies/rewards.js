@@ -273,7 +273,9 @@ function ok(name, cond, detail) {
   // Env-gated read-stakes bound: off by default the build line is plain.
   // NOTE: this gate sits AFTER the earned-path early return, so the test uses
   // a build-labeled non-path option.
-  const buildOpt = { id: 'build:terror', label: 'Scary build (needs terror 4+)' };
+  // Since 2026-12-28 the stake is read from the option's met (the screen says
+  // it in words), not parsed from the label.
+  const buildOpt = { id: 'build:terror', label: 'Scary build (needs the terror: not enough yet)', met: false };
   const T2 = { branch: 'light', meters: { terror: 1 } }; // short of "needs terror 4+"
   delete process.env.CAPABLE_READ_STAKES;
   const sOff = scoreTableOption(Game, buildOpt, T2);
