@@ -5,6 +5,7 @@
 //   - useAbility(abilityId, actionId, target)
 //   - abilityActionDef(abilityId, actionId)
 //   - activatableAbilities()
+//   - socialAbilityChoices(vid) -> [{id, label, sub, ok, why}]: the bar's social entries while talking with vid; socialAbilityDo(vid, id) -> {ok, why?}: pressed at vid through useAbility
 //   - walkInChance() -> out of 100: the talk check Walk In is drawn at, and the button speaks from
 //   - stareChance() -> 0 to 1: the same for Stare Down, against anything that can be frightened
 //   - payActionCost(cost)
@@ -454,6 +455,33 @@
     // level rangeUp), targetSize (largest body it works on), targetSelf
     // (ally actions that may also choose you) and targetIf (TARGET_IF).
     // The phone, the bots and useAbility all read this one list.
+    // socialAbilityChoices(vid): the classic ability bar's social entries
+    // (fear_aura's menace, mediate, end it before, make friends, the dare),
+    // offered while you are talking with vid, as the classic bar offered them
+    // in a conversation (social shows in conversation). The play loop's talk
+    // lists them with the replies (havenLife havenTalkState).
+    // -> [{id: 'ability:<aid>.<act>', label, sub, ok, why}]
+    socialAbilityChoices: function (vid) {
+      var c = null;
+      try { c = this.convoUI ? this.convoUI(vid) : null; } catch (e) { console.warn('[abilities] social convo', e); }
+      if (!c || !c.active) return [];
+      var acts = [];
+      try { acts = this.activatableAbilities() || []; } catch (e) { console.warn('[abilities] social list', e); return []; }
+      return acts.filter(function (a) { return a.context === 'social' && a.abilityId; }).map(function (a) {
+        var kc = (a.cost && a.cost.kcal) || 0;
+        return { id: 'ability:' + a.id, label: a.name, sub: (a.desc || '') + (kc ? ' · ' + kc + ' kcal' : ''), ok: !!a.available, why: a.why || null };
+      });
+    },
+    // socialAbilityDo(vid, id): the press, aimed at whom you are talking with,
+    // through useAbility (single_entry). -> {ok, why?}
+    socialAbilityDo: function (vid, id) {
+      var c = this.socialAbilityChoices(vid).filter(function (x) { return x.id === id; })[0];
+      if (!c) return { ok: false, why: 'Not offered now.' };
+      if (!c.ok) return { ok: false, why: c.why || 'Not now.' };
+      var parts = id.slice(8).split('.');
+      return { ok: !!this.useAbility(parts[0], parts[1], vid) };
+    },
+
     abilityTargetChoices: function (abilityId, actionId) {
       var def = this.abilityActionDef(abilityId, actionId);
       var act = def && def.action;

@@ -51344,6 +51344,32 @@
      "cmd": "scripts/test-fight-party-status.js"
     }
    ]
+  },
+  {
+   "id": "talk-social-abilities-dropped",
+   "area": "godpath",
+   "why": "C15: a holder's social abilities (menace, end it before, mediate, make friends, the dare) are not offered in the play loop's talk, so the classic bar's social context is classic-only again",
+   "file": "src/js/havenLife.js",
+   "find": "try { abil = this.socialAbilityChoices ? this.socialAbilityChoices(vid).filter(a => a.ok).map(a => ({ id: a.id, label: a.label, sub: a.sub })) : []; }",
+   "replace": "try { abil = []; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-talk-social-abilities.js"
+    }
+   ]
+  },
+  {
+   "id": "talk-social-abilities-unaimed",
+   "area": "godpath",
+   "why": "C15: a social ability pressed in the talk runs with nobody named or is not run at all (useAbility not reached)",
+   "file": "src/js/abilityActions.js",
+   "find": "return { ok: !!this.useAbility(parts[0], parts[1], vid) };",
+   "replace": "return { ok: true };",
+   "checks": [
+    {
+     "cmd": "scripts/test-talk-social-abilities.js"
+    }
+   ]
   }
  ]
 }
