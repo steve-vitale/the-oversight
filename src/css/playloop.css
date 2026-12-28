@@ -493,3 +493,8 @@ body.large-text .pl-place:has(.pl-news.fold) .pl-line:not(.open) { -webkit-line-
 /* The villager roster (villager-roster.js officeRosterHTML) as the menu's People sheet: an opened list, it scrolls. */
 .pl-roster .pl-body { max-height: 70dvh; }
 .pl-roster .pl-body p { margin: 0 0 4px; font-size: calc(13px * var(--plk, 1)); line-height: calc(18px * var(--plk, 1)); }
+
+/* They think before they answer (convoHesitationMs): the classic chat's dots. */
+.pl-talk .pl-body p.pl-thinking { font-size: 24px; letter-spacing: 4px; line-height: 1; opacity: .8; animation: pl-think .9s ease-in-out infinite alternate; }
+@keyframes pl-think { from { opacity: .3; } to { opacity: .9; } }
+@media (prefers-reduced-motion: reduce) { .pl-talk .pl-body p.pl-thinking { animation: none; } }

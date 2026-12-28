@@ -10,7 +10,7 @@
   },
   "now": {
    "classic-only": 8,
-   "partial": 56,
+   "partial": 54,
    "unwired": 4,
    "openWork": 13
   },
@@ -387,7 +387,8 @@
     "The fallen (knowing lane 2026-12-28): Haven's fire has The fallen once someone has fallen (memorialRoll), opening the classic codex's roll (fallenMemorialHTML, its epitaph taps wired) under Haven's people; reading it runs nothing. scripts/test-fallen-roll-playloop.js (a real hurtVillager death); mutants fallen-roll-unshown, fallen-roll-empty-card, fallen-roll-closes-line killed; scripts/knowing-browser.js scene fallen by touch at 390x736 and 390x844 (prepared: a resident killed at Haven)",
     "Haven's growth (knowing lane 2026-12-28): the play loop's Stores line carries the classic Haven panel's growth meter as one line (PlayLoopHaven.growthLines over havenGrowthMeter: tier, room, the next step's room and each store with have/req, a mark when met; 'Haven stands complete' at the last tier). scripts/test-haven-growth-playloop.js; mutants growth-lines-empty, growth-lines-unhooked, growth-lines-false-met killed; scripts/knowing-browser.js scene growth by touch at 390x736 and 390x844 (the line reads in view; the opened Stores line already scrolled before it, and the pantry's last choice is reached by a touch swipe)",
     "Time settlement (knowing lane 2026-12-28): proven under the play loop's own Sleep (one durable write after the whole dawn, nested saves deferred) and recorded as the shared engine it is (engine-core), not a classic screen. scripts/test-sleep-settles-playloop.js; mutants playloop-sleep-unsettled, playloop-sleep-uncommitted killed",
-    "Growth line in the Stores line's terms (knowing lane 2026-12-28, lead's screenshot review): food bars (calories in the engine) read in nights at the Stores line's own rate ('food stored: 3 nights more', 'a little more', 'food stored ✓'), never a raw kcal figure beside 'Food for 1 night'; the threshold stays the engine's. A person's page asks an unknown with one question mark. Mutants growth-food-kcal, growth-food-rate, journal-page-double-ask killed; knowing-browser scenes know and growth at 390x736 and 390x844"
+    "Growth line in the Stores line's terms (knowing lane 2026-12-28, lead's screenshot review): food bars (calories in the engine) read in nights at the Stores line's own rate ('food stored: 3 nights more', 'a little more', 'food stored ✓'), never a raw kcal figure beside 'Food for 1 night'; the threshold stays the engine's. A person's page asks an unknown with one question mark. Mutants growth-food-kcal, growth-food-rate, journal-page-double-ask killed; knowing-browser scenes know and growth at 390x736 and 390x844",
+    "Conversation depth (knowing lane 2026-12-28): the talk card keeps the classic chat's thinking pause (convoHesitationMs; their answer and the next replies wait, a '…' meanwhile, also in What was said), and a talk played on the card is shown to reach convoTopics, convo-wants, convo-mood, convo-scene, convo-beats and convo-dialogue as the classic chat does. conversation and convo-dialogue: partial to native. scripts/test-convo-depth-playloop.js; mutants talk-no-hesitation, talk-hesitation-own-ms, talk-thinking-shows-answer, talk-thinking-keeps-replies killed; knowing-browser scene think at 390x736 and 390x844 (prepared: the first pause held at 3 s for the shot)"
    ],
    "proof": [
     "scripts/test-haven-talk.js",
@@ -400,7 +401,8 @@
     "scripts/test-roster-playloop.js",
     "scripts/test-fallen-roll-playloop.js",
     "scripts/test-haven-growth-playloop.js",
-    "scripts/test-sleep-settles-playloop.js"
+    "scripts/test-sleep-settles-playloop.js",
+    "scripts/test-convo-depth-playloop.js"
    ]
   },
   {
@@ -572,46 +574,46 @@
    "why": "Contests, shows and the summons are played in the play loop's place screen (playloop-contest.js), arenas included; the classic screen still draws them for a player who chose it. The countdown row (who, in how many days) is only on the classic status card; the play loop hears the date in the System's own line."
   },
   "conversation": {
-   "status": "partial",
+   "status": "native",
    "work": "C12",
    "disposition": "convert",
-   "why": "Its decisions are played in the play loop's evening through havenLife.js (asks, Haven's people, gatherings), with their authored words; the classic screen still draws them as well."
+   "why": "The play loop's talk card runs the classic chat's own entry points (startConvo, convoUI, convoTurn through havenLife.js), so every turn, menu, thread, recap, voice and goodbye in conversation.js is played there; the classic chat's one screen-side part, people thinking before they answer (convoHesitationMs: a '…' shaped by temper and acquaintance, replies held until they speak), is on the talk card too. Proven by touch on the talk card: scripts/test-convo-depth-playloop.js (a talk played on the card reaches topics, wants, mood, scene, beats and dialogue) and scripts/knowing-browser.js scene think (knowing lane 2026-12-28)."
   },
   "conversation-topics": {
    "status": "engine",
    "work": "C5",
    "disposition": "keep",
-   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
+   "why": "Engine depth behind conversation.js (convoChoices, convoTurn): it runs whatever the screen, and the player meets it in the play loop's Haven talk exactly as in the classic chat, through the same convoUI/convoTurn. Proven by touch on the talk card: scripts/test-convo-depth-playloop.js (a talk played on the card reaches topics, wants, mood, scene, beats and dialogue) and scripts/knowing-browser.js scene think (knowing lane 2026-12-28)."
   },
   "convo-beats": {
    "status": "engine",
    "work": "C12",
    "disposition": "keep",
-   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
+   "why": "Engine depth behind conversation.js (convoChoices, convoTurn): it runs whatever the screen, and the player meets it in the play loop's Haven talk exactly as in the classic chat, through the same convoUI/convoTurn. Proven by touch on the talk card: scripts/test-convo-depth-playloop.js (a talk played on the card reaches topics, wants, mood, scene, beats and dialogue) and scripts/knowing-browser.js scene think (knowing lane 2026-12-28)."
   },
   "convo-dialogue": {
-   "status": "partial",
+   "status": "native",
    "work": "C12",
    "disposition": "convert",
-   "why": "Conversations run in the play loop's evening (havenTalk/havenTalkReply, the engine's convoTurn and its authored dialogue); the classic sheet still draws them as well."
+   "why": "Conversations run in the play loop's evening (havenTalk/havenTalkReply, the engine's convoTurn and its authored dialogue), with the classic chat's thinking pause before each answer. Proven by touch on the talk card: scripts/test-convo-depth-playloop.js (a talk played on the card reaches topics, wants, mood, scene, beats and dialogue) and scripts/knowing-browser.js scene think (knowing lane 2026-12-28)."
   },
   "convo-mood": {
    "status": "engine",
    "work": "C12",
    "disposition": "keep",
-   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
+   "why": "Engine depth behind conversation.js (convoChoices, convoTurn): it runs whatever the screen, and the player meets it in the play loop's Haven talk exactly as in the classic chat, through the same convoUI/convoTurn. Proven by touch on the talk card: scripts/test-convo-depth-playloop.js (a talk played on the card reaches topics, wants, mood, scene, beats and dialogue) and scripts/knowing-browser.js scene think (knowing lane 2026-12-28)."
   },
   "convo-scene": {
    "status": "engine",
    "work": "C12",
    "disposition": "keep",
-   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
+   "why": "Engine depth behind conversation.js (convoChoices, convoTurn): it runs whatever the screen, and the player meets it in the play loop's Haven talk exactly as in the classic chat, through the same convoUI/convoTurn. Proven by touch on the talk card: scripts/test-convo-depth-playloop.js (a talk played on the card reaches topics, wants, mood, scene, beats and dialogue) and scripts/knowing-browser.js scene think (knowing lane 2026-12-28)."
   },
   "convo-wants": {
    "status": "engine",
    "work": "C12",
    "disposition": "keep",
-   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
+   "why": "Engine depth behind conversation.js (convoChoices, convoTurn): it runs whatever the screen, and the player meets it in the play loop's Haven talk exactly as in the classic chat, through the same convoUI/convoTurn. Proven by touch on the talk card: scripts/test-convo-depth-playloop.js (a talk played on the card reaches topics, wants, mood, scene, beats and dialogue) and scripts/knowing-browser.js scene think (knowing lane 2026-12-28)."
   },
   "corpses": {
    "status": "native",

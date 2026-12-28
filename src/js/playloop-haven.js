@@ -44,6 +44,7 @@
     hist: false,     // the talk's whole history is open (What was said)
     said: {},        // what each person said back to a press tonight: {vid: {day, text}}
     saidStamp: null, // the press whose words are placed already
+    think: null,     // they are weighing their answer: {vid, from, tok} (convoHesitationMs)
   };
 
   const btn = (attrs, label, sub, cls) => `<button type="button" class="pl-choice${cls ? ' ' + cls : ''}" ${attrs}><span>${esc(label)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</button>`;
@@ -190,6 +191,15 @@
     let t = null;
     try { t = g.havenTalkState(ui.vid); } catch (e) { console.warn('[playloop-haven] talk', e); }
     if (!t || !t.active) { ui.open = 'person'; ui.page = 0; return personCard(); }
+    // HESITATION (conversation.js convoHesitationMs, as the classic chat):
+    // the turn is already played; what they say back waits a beat shaped by
+    // their temper and how well you know each other, a "…" while they
+    // think, and the replies come with it.
+    const think = ui.think && ui.think.vid === ui.vid ? ui.think : null;
+    if (think) {
+      const keep = (t.said || []).filter((l, i) => i < think.from || l.who === 'you');
+      t = Object.assign({}, t, { said: keep, last: keep.slice(-3), choices: [], line: null });
+    }
     // All they have said since you last spoke. A long line is kept in pieces
     // (convoSplitBeats), and the card used to show only the last of them.
     let them = '';
@@ -209,13 +219,13 @@
     const per = Math.max(1, ui.talkPer || 3), pages = Math.max(1, Math.ceil(t.choices.length / per));
     if (ui.page >= pages) ui.page = 0;
     const shown = t.choices.slice(ui.page * per, ui.page * per + per);
-    const next = pages > 1 ? `<button type="button" class="pl-text left" data-plh="reply-page">More replies (${ui.page + 1}/${pages})</button>` : '';
+    const next = pages > 1 && !think ? `<button type="button" class="pl-text left" data-plh="reply-page">More replies (${ui.page + 1}/${pages})</button>` : '';
     // Their name opens what you can do with them (the classic person card) and
     // comes back to the talk; "What was said" shows the whole talk in its own
     // scroll (the classic ▸ history). Pack and talk mock-up, built 2026-12-23.
     const said = (t.said || t.last).map(l => `<p class="${l.who === 'you' ? 'pl-you' : ''}">${esc(l.who === 'you' ? 'You: ' + l.text : l.text)}</p>`).join('');
     return `<div class="pl-card pl-decision pl-talk"><div class="pl-talk-head"><button type="button" class="pl-eyebrow pl-talk-who" data-plh="talk-person">Talking with ${esc(t.name)} ›</button><button type="button" class="pl-text" data-plh="talk-hist">${ui.hist ? 'Now' : 'What was said'}</button></div>
-      <div class="pl-body${ui.hist ? ' pl-talk-said' : ''}">${ui.hist ? said : `${you ? `<p class="pl-you">${esc(you.text)}</p>` : ''}<p>${esc(them || t.line || '…')}</p>${seen && seen.who === 'narr' ? `<p>${esc(seen.text)}</p>` : ''}`}</div>
+      <div class="pl-body${ui.hist ? ' pl-talk-said' : ''}">${ui.hist ? said : `${you ? `<p class="pl-you">${esc(you.text)}</p>` : ''}${think ? '<p class="pl-thinking" aria-label="thinking">…</p>' : `<p>${esc(them || t.line || '…')}</p>${seen && seen.who === 'narr' ? `<p>${esc(seen.text)}</p>` : ''}`}`}</div>
       <div class="pl-choices">${shown.map(c => btn(`data-plh-reply="${esc(c.id)}"`, c.label, c.sub || '')).join('')}</div>
       ${foot(next, '<button type="button" class="pl-text" data-plh="talk-end">End it</button>')}</div>`;
   }
@@ -410,6 +420,15 @@
     const g = G();
     const rr = () => h.rerender();
     const on = (sel, fn) => root.querySelectorAll(sel).forEach(el => { el.onclick = (ev) => { ev.preventDefault(); fn(el); }; });
+    // They think before they answer: hold what they say for convoHesitationMs.
+    const pause = (from, choiceId, opening) => {
+      let ms = 450;
+      try { if (g.convoHesitationMs) ms = g.convoHesitationMs(ui.vid, choiceId, opening); } catch (e) { console.warn('[playloop-haven] hesitation', e); }
+      const tok = (ui.thinkTok = (ui.thinkTok || 0) + 1);
+      ui.think = { vid: ui.vid, from, tok };
+      setTimeout(() => { if (ui.think && ui.think.tok === tok) { ui.think = null; rr(); } }, ms);
+    };
+    const saidLen = () => { try { return ((g.havenTalkState(ui.vid) || {}).said || []).length; } catch (e) { console.warn('[playloop-haven] said', e); return 0; } };
     const run = (fn) => { mark(); try { fn(); } catch (e) { console.warn('[playloop-haven] press', e); } if (S.PlayLoop && S.PlayLoop.settled) S.PlayLoop.settled(); rr(); };
     on('[data-plh="list"]', () => { ui.open = 'list'; ui.result = null; rr(); });
     on('[data-plh="close"]', () => { ui.open = null; ui.vid = null; ui.result = null; rr(); });
@@ -446,7 +465,7 @@
       if (id === 'usename') { mark(); ui.nameNote = null; const r = g.havenPersonDo(ui.vid, 'usename'); ui.open = r && r.naming ? 'name' : 'person'; rr(); return; }
       run(() => {
         const r = g.havenPersonDo(ui.vid, id, arg);
-        if (id === 'talk' && r && r.ok) { ui.open = 'talk'; ui.page = 0; }
+        if (id === 'talk' && r && r.ok) { ui.open = 'talk'; ui.page = 0; if (!r.resumed) pause(0, null, true); }
         else { ui.open = 'person'; ui.sub = null; }
       });
     });
@@ -456,12 +475,12 @@
     });
     const inp = root.querySelector('#plh-usename');
     if (inp) inp.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = root.querySelector('[data-plh="name-go"]'); if (b) b.click(); } });
-    on('[data-plh-reply]', el => run(() => { const r = g.havenTalkReply(ui.vid, el.dataset.plhReply); ui.page = 0; if (r && r.ended) ui.open = 'person'; }));
+    on('[data-plh-reply]', el => { if (ui.think) return; const from = saidLen(), id = el.dataset.plhReply; run(() => { const r = g.havenTalkReply(ui.vid, id); ui.page = 0; if (r && r.ended) { ui.open = 'person'; ui.think = null; } else pause(from, id, false); }); });
     on('[data-plh="reply-page"]', () => { ui.page++; rr(); });
-    on('[data-plh="talk-person"]', () => { ui.open = 'person'; ui.result = null; ui.hist = false; rr(); });
+    on('[data-plh="talk-person"]', () => { ui.think = null; ui.open = 'person'; ui.result = null; ui.hist = false; rr(); });
     on('[data-plh="talk-back"]', () => { ui.open = 'talk'; ui.page = 0; rr(); });
     on('[data-plh="talk-hist"]', () => { ui.hist = !ui.hist; rr(); });
-    on('[data-plh="talk-end"]', () => run(() => { g.havenTalkEnd(ui.vid); ui.open = 'person'; }));
+    on('[data-plh="talk-end"]', () => run(() => { ui.think = null; g.havenTalkEnd(ui.vid); ui.open = 'person'; }));
     on('[data-plh-table]', el => run(() => g.chooseTableOption(el.dataset.plhTable)));
     on('[data-plh-field]', el => {
       const id = el.dataset.plhField;

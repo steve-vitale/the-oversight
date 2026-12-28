@@ -183,6 +183,32 @@ const SCENES = {
     H.check('the pantry\'s last choice is reached by swiping', await seen(last));
     await H.shot('stores-swiped');
   },
+  // C5: people think before they answer (convoHesitationMs) on the talk card.
+  async think(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar, h = G.favorHomePoint();
+      G.map.px = h.x; G.map.py = h.y; s.insideHaven = true; G.dayPart = 0;
+    });
+    const vid = await H.prepare('the first person you share words with; their pause held at 3 s for the shot (convoHesitationMs wrapped)', () => {
+      const G = Scattering.Game, id = G.havenPeople().map(p => p.vid).find(v => (G.commLevel(v) || {}).level === 'full');
+      const hes = G.convoHesitationMs; G._hesReal = hes; G.convoHesitationMs = function () { hes.apply(this, arguments); return 3000; };
+      return id;
+    });
+    await H.tap('[data-pl="stay"]'); await H.sheets();
+    for (let i = 0; i < 8 && await H.has('[data-plh-later]'); i++) await H.tap('[data-plh-later]');
+    await H.tap('[data-pl-line="people"]');
+    await H.tap(`[data-plh-person="${vid}"]`);
+    await H.tap('[data-plh-do="talk"]');
+    H.check('opening: a "…" while they think, no replies yet', await H.has('.pl-thinking') && !(await H.has('[data-plh-reply]')));
+    await H.fits('the thinking card'); await H.shot('thinking');
+    await H.page.waitForTimeout(3000);
+    H.check('then their line and the replies', !(await H.has('.pl-thinking')) && await H.has('[data-plh-reply]'));
+    await H.prepare('their own pause again (convoHesitationMs unwrapped)', () => { const G = Scattering.Game; G.convoHesitationMs = G._hesReal; });
+    await H.tap('[data-plh-reply]');
+    await H.page.waitForTimeout(1000);
+    H.check('a reply: they answer within the classic pause', !(await H.has('.pl-thinking')) && await H.has('[data-plh-reply]'));
+    await H.fits('the talk'); await H.shot('answered');
+  },
 };
 
 (async () => {

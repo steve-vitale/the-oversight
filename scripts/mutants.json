@@ -50918,6 +50918,58 @@
      "cmd": "scripts/test-person-journal-playloop.js"
     }
    ]
+  },
+  {
+   "id": "talk-no-hesitation",
+   "area": "conversation",
+   "why": "the play loop's talk answers instantly; the classic chat's thinking pause is lost",
+   "file": "src/js/playloop-haven.js",
+   "find": "ui.think = { vid: ui.vid, from, tok };",
+   "replace": "ui.think = null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-convo-depth-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "talk-hesitation-own-ms",
+   "area": "conversation",
+   "why": "the talk's pause ignores convoHesitationMs (temper and acquaintance)",
+   "file": "src/js/playloop-haven.js",
+   "find": "if (g.convoHesitationMs) ms = g.convoHesitationMs(",
+   "replace": "if (false) ms = g.convoHesitationMs(",
+   "checks": [
+    {
+     "cmd": "scripts/test-convo-depth-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "talk-thinking-shows-answer",
+   "area": "conversation",
+   "why": "their answer shows while they are still thinking",
+   "file": "src/js/playloop-haven.js",
+   "find": "(l, i) => i < think.from || l.who === 'you'",
+   "replace": "(l, i) => true",
+   "checks": [
+    {
+     "cmd": "scripts/test-convo-depth-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "talk-thinking-keeps-replies",
+   "area": "conversation",
+   "why": "the replies are offered before they have answered",
+   "file": "src/js/playloop-haven.js",
+   "find": "choices: [], line: null",
+   "replace": "line: null",
+   "checks": [
+    {
+     "cmd": "scripts/test-convo-depth-playloop.js"
+    }
+   ]
   }
  ]
 }
