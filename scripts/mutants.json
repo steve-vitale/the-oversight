@@ -17268,7 +17268,7 @@
    "area": "brain",
    "why": "refusing a rival's tribute costs nothing: their raid resolve does not grow",
    "file": "src/js/rivals.js",
-   "find": "s.intent = +(num(s.intent, 0) + num(cfg().refuseIntent, 0.3)).toFixed(4);",
+   "find": "s.intent = +(num(s.intent, 0) + num(C.refuseIntent, 0.3)).toFixed(4);",
    "replace": "s.intent = num(s.intent, 0);",
    "checks": [
     {
@@ -54117,6 +54117,58 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-two-masters.js"
+    }
+   ]
+  },
+  {
+   "id": "envoy-never-sees-hunger",
+   "area": "brain",
+   "why": "the envoy never sees a hungry Haven, so every refusal is an insult whoever leads them (C27)",
+   "file": "src/js/rivals.js",
+   "find": "      return nights < num(TW.hungryNights, 3);",
+   "replace": "      return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-envoy-reads.js"
+    }
+   ]
+  },
+  {
+   "id": "envoy-ignores-temper",
+   "area": "brain",
+   "why": "the envoy reads Haven's hunger but not its own leader's temper (C27)",
+   "file": "src/js/rivals.js",
+   "find": "      const read = hungry ? (HR[temper] || HR._default || 'insult') : 'insult';",
+   "replace": "      const read = hungry ? (HR._default || 'insult') : 'insult';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-envoy-reads.js"
+    }
+   ]
+  },
+  {
+   "id": "envoy-wait-still-costs",
+   "area": "brain",
+   "why": "a leader who waits on a hungry Haven still loses regard and gains resolve (C27)",
+   "file": "src/js/rivals.js",
+   "find": "      if (read === 'insult' || read === 'press') {",
+   "replace": "      if (true) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-envoy-reads.js"
+    }
+   ]
+  },
+  {
+   "id": "envoy-press-costs-regard",
+   "area": "brain",
+   "why": "a leader who presses a weak Haven also takes it as an insult (C27)",
+   "file": "src/js/rivals.js",
+   "find": "      if (read === 'insult') {\n        try { if (this._nudgeOpinion)",
+   "replace": "      if (read !== 'wait') {\n        try { if (this._nudgeOpinion)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-envoy-reads.js"
     }
    ]
   }

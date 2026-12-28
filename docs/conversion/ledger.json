@@ -644,6 +644,25 @@
    "done": [
     "tributeWeek.js second-master answers, hierarchy.js and rivals.js guards, havenLife.js cards, playloop bot. Proof: test-two-masters.js (failing controls), eight mutants killed, k-two-masters at 390x844 and 390x736."
    ]
+  },
+  {
+   "id": "C27",
+   "title": "A rival's envoy reads Haven's hunger and its leader's temper",
+   "status": "done",
+   "steve": "They can demand tribute, yoke neighbours, court your allies, and take a Table seat first.",
+   "today": "Done 2026-12-28 (world lane round 6; Steve's pick in the question UI, 2026-12-28, of the lead's option to read Haven's hunger and the rival leader's temper). rivals.js _rivalRefused: from a fed Haven a refusal is an insult (resolve and regard), whoever leads them; from a hungry Haven (famine, or under tributeWeek.hungryNights) the leader's temperament decides (rivals.hungryRefusal: bold waits, hotheaded insult, reckless presses). The evening says which. No roll. No balance holdout: a tribute was asked in 0 of 128 runs of the C24 holdout, so nothing in play-loop runs reaches it.",
+   "doneWhen": [
+    "A refusal from a hungry Haven is read by the rival leader's temper, from a fed Haven as an insult (a test with the fed Haven as control)",
+    "The line on screen says which (phone screenshots at 390x736 and 390x844)"
+   ],
+   "sim": "none needed: the C24 holdout (evidence/2026-12-28/rivals-knowledge) asked tribute in 0 of 128 runs",
+   "proof": [
+    "scripts/godpath/test-rival-envoy-reads.js",
+    "scripts/screen-truth/k-envoy-reads.js"
+   ],
+   "done": [
+    "_envoyHavenHungry and the read refusal. Proof: test-rival-envoy-reads.js, four mutants killed, k-envoy-reads at 390x844 and 390x736."
+   ]
   }
  ],
  "systems": {
@@ -1308,7 +1327,7 @@
    "status": "native",
    "work": "C12",
    "disposition": "keep",
-   "why": "Built for the play loop (rivals.js, docs/PRESSURE-PROPOSAL.md part B; Steve 2026-12-18 'Yes, full rivals'): neighbour villages' people earn Haven's deeds at Haven's rates and the System ranks them on Haven's ladder; word of a rival's rung is Haven news, and a rival's tribute is the 'A rival's envoy' card in the evening asks (havenLife.js). Their people learn by Haven's rules each day, on their own (three looks learn a plant or an animal of their ground, C24 2026-12-28) and Explore counts their whole codex as Haven's; their food sim's unchanged take from the ground lands on their own ground first and on shared ground only when theirs is bare, as commons strain (contested ground, 2026-12-22); a fire Haven has not approached takes its ground daily; a cooperative rival above Haven courts Haven's ally whose regard has fallen (Haven news, no new card). While Haven serves one master a second's demand is answered refuse, change masters or send word, never paid as well (C26)."
+   "why": "Built for the play loop (rivals.js, docs/PRESSURE-PROPOSAL.md part B; Steve 2026-12-18 'Yes, full rivals'): neighbour villages' people earn Haven's deeds at Haven's rates and the System ranks them on Haven's ladder; word of a rival's rung is Haven news, and a rival's tribute is the 'A rival's envoy' card in the evening asks (havenLife.js). Their people learn by Haven's rules each day, on their own (three looks learn a plant or an animal of their ground, C24 2026-12-28) and Explore counts their whole codex as Haven's; their food sim's unchanged take from the ground lands on their own ground first and on shared ground only when theirs is bare, as commons strain (contested ground, 2026-12-22); a fire Haven has not approached takes its ground daily; a cooperative rival above Haven courts Haven's ally whose regard has fallen (Haven news, no new card). A refusal is read by Haven's hunger and the rival leader's temper (C27). While Haven serves one master a second's demand is answered refuse, change masters or send word, never paid as well (C26)."
   },
   "regional-audio": {
    "status": "infrastructure",
