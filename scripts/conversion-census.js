@@ -114,6 +114,14 @@ function census() {
       playLoop: fns.filter(f => reachOf[f] === 'play-loop').length,
       classicOnly: fns.filter(f => reachOf[f] === 'classic').length });
   }
+  // A Table path module provides no functions of its own: it hands its
+  // definition to Game.tableRegisterPath at load, and table.js plays every
+  // registered path. It is reached wherever table.js is reached.
+  const table = systems.find(s => s.file === 'table.js');
+  for (const s of systems) {
+    if (!table || s.functions || s === table) continue;
+    if (/\bGame\.tableRegisterPath\s*\(/.test(code[s.file])) { s.reach = table.reach; s.via = 'table.js (tableRegisterPath)'; }
+  }
   systems.sort((a, b) => a.system.localeCompare(b.system));
   return systems;
 }

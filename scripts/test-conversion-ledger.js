@@ -162,8 +162,11 @@ const actual = { 'classic-only': count('classic-only'), partial: count('partial'
 for (const k of Object.keys(actual)) {
   if (!GOAL.start || !GOAL.now || !GOAL.done || !(k in GOAL.start)) { goalProbs.push('goal lacks start/now/done for ' + k); continue; }
   if (GOAL.now[k] !== actual[k]) goalProbs.push(`goal.now.${k} is ${GOAL.now[k]}, the ledger has ${actual[k]}`);
-  if (actual[k] > GOAL.start[k]) goalProbs.push(`${k} rose to ${actual[k]} from ${GOAL.start[k]}: the play loop lost reach`);
+  // partial may grow only from systems that came up out of classic-only or unwired.
+  if (k !== 'partial' && actual[k] > GOAL.start[k]) goalProbs.push(`${k} rose to ${actual[k]} from ${GOAL.start[k]}: the play loop lost reach`);
 }
+const OUT = ['classic-only', 'partial', 'unwired'], outNow = OUT.reduce((a, k) => a + actual[k], 0), outStart = OUT.reduce((a, k) => a + ((GOAL.start || {})[k] || 0), 0);
+if (outNow > outStart) goalProbs.push(`classic-only + partial + unwired rose to ${outNow} from ${outStart}: the play loop lost reach`);
 if (GOAL._about && !answers.includes("It's the new version, simpler than the original to access and play")) goalProbs.push('the goal quotes Steve with words not in STEVE-ANSWERS.md');
 ok('the goal stays true: what the play loop cannot reach only shrinks', !goalProbs.length, goalProbs.join('; '));
 console.log(`goal: ${Object.entries(actual).map(([k, v]) => `${k} ${v} (start ${(GOAL.start || {})[k]}, done at ${(GOAL.done || {})[k]})`).join(', ')}`);
