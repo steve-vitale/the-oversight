@@ -12379,8 +12379,8 @@
    "area": "instruments",
    "why": "lead 2026-12-18 item 5: the relay log is read when its counts move",
    "file": "scripts/policies/playloop.js",
-   "find": "  if (rl && rl.sub !== ctx.plRelaySeen) { ctx.plRelaySeen = rl.sub; go(rl); }",
-   "replace": "  if (rl) { ctx.plRelaySeen = rl.sub; go(rl); }",
+   "find": "  if (rl && rlKey !== ctx.plRelaySeen) { ctx.plRelaySeen = rlKey; go(rl); }",
+   "replace": "  if (rl) { ctx.plRelaySeen = rlKey; go(rl); }",
    "checks": [
     {
      "cmd": "scripts/test-playloop-sense.js"
@@ -53831,6 +53831,58 @@
    "checks": [
     {
      "cmd": "scripts/test-table-no-counts.js"
+    }
+   ]
+  },
+  {
+   "id": "relay-log-row-counts",
+   "area": "godpath",
+   "why": "Haven's relay log row prints the tallies (routed 0, delayed 0, edited 0).",
+   "file": "src/js/havenLife.js",
+   "find": "sub: `${hn} holds it: ${G.switchboardLogWords(sw)}`,",
+   "replace": "sub: `${hn} holds it: routed ${sw.routed || 0}, delayed ${sw.delayed || 0}, edited ${sw.edited || 0}`,",
+   "checks": [
+    {
+     "cmd": "scripts/test-relay-log-words.js"
+    }
+   ]
+  },
+  {
+   "id": "relay-log-nothing-yet",
+   "area": "godpath",
+   "why": "With nothing through the relay yet, the log says nothing plain (it prints zeros or empty words).",
+   "file": "src/js/comms.js",
+   "find": "        if (!r && !d && !e) return 'nothing has passed through it yet';\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-relay-log-words.js"
+    }
+   ]
+  },
+  {
+   "id": "relay-confront-tally",
+   "area": "godpath",
+   "why": "The confrontation counts the softened messages (3 softened messages).",
+   "file": "src/js/comms.js",
+   "find": "' + (sw.edited === 1 ? 'A softened message' : sw.edited <= 4 ? 'A few softened messages' : 'Many softened messages') + ', in their hand.",
+   "replace": "' + sw.edited + ' softened messages, in their hand.",
+   "checks": [
+    {
+     "cmd": "scripts/test-relay-log-words.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-relay-log-prose",
+   "area": "instruments",
+   "why": "The play-loop bot reads the relay row's prose to see the log move, not the office's counts.",
+   "file": "scripts/policies/playloop.js",
+   "find": "  const rlKey = [swc.routed | 0, swc.delayed | 0, swc.edited | 0].join('|');",
+   "replace": "  const rlKey = rl ? rl.sub : '';",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
     }
    ]
   }

@@ -23,7 +23,7 @@ Systems: 193. Reached from the play loop: 131. Classic screens only: 8. Engine o
 | challenge | `challengeOptions.js` | play-loop | 2/19 | 0 |
 | codex-people | `codex-people.js` | play-loop | 1/12 | 0 |
 | combat-engine | `engine/combat.js` | play-loop | 2/13 | 0 |
-| comms | `comms.js` | play-loop | 11/37 | 0 |
+| comms | `comms.js` | play-loop | 12/38 | 0 |
 | companion-score | `companion-score.js` | engine | 0/2 | 0 |
 | contest-engine | `contestEngine.js` | engine | 0/4 | 0 |
 | contests | `contests.js` | play-loop | 2/65 | 1 |

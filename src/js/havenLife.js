@@ -1115,7 +1115,7 @@
         if (sw && sw.holderId) {
           let hn = sw.holderId;
           try { hn = String(G.displayName(sw.holderId)).split(' ')[0]; } catch (e) { console.warn('[havenLife] relay name', e && e.message); }
-          out.push({ id: 'relay:log', group: 'relay', label: 'Read the relay log', sub: `${hn} holds it: routed ${sw.routed || 0}, delayed ${sw.delayed || 0}, edited ${sw.edited || 0}`, ok: true });
+          out.push({ id: 'relay:log', group: 'relay', label: 'Read the relay log', sub: `${hn} holds it: ${G.switchboardLogWords(sw)}`, ok: true });
           if (!sw.bearerHeld) out.push({ id: 'relay:confront', group: 'relay', label: `Confront ${hn}`, sub: 'About what the wires carried', ok: true });
           else {
             let lean = '';

@@ -31,6 +31,7 @@
 //   - collectSystemFavor()
 //   - answerSystemFavor(how)
 //   - switchboard()
+//   - switchboardLogWords(sw) -> what has passed through the relay, in words
 //   - switchboardAvailable()
 //   - switchboardCandidates()
 //   - appointSwitchboard(vid)
@@ -1195,6 +1196,25 @@
       try { return this.state.switchboard || null; } catch (e) { return null; }
     },
 
+    // switchboardLogWords(sw): what has passed through the relay, in words,
+    // never the tallies (lead 2026-12-28): "nothing has passed through it
+    // yet", or what it has carried, held back and softened. The counts stay
+    // on the office (sw.routed/delayed/edited) for the confrontation and
+    // the bots.
+    switchboardLogWords(sw) {
+      try {
+        sw = sw || this.switchboard() || {};
+        const r = sw.routed | 0, d = sw.delayed | 0, e = sw.edited | 0;
+        if (!r && !d && !e) return 'nothing has passed through it yet';
+        const some = n => n === 1 ? 'one message' : n <= 4 ? 'a few messages' : n <= 15 ? 'many messages' : 'a great many messages';
+        const bits = [];
+        if (r) bits.push(`carried ${some(r)} straight through`);
+        if (d) bits.push(`held ${d === 1 ? 'one' : d <= 4 ? 'a few' : 'many'} back`);
+        if (e) bits.push(`softened ${e === 1 ? 'one' : e <= 4 ? 'a few' : 'many'}`);
+        return bits.length > 1 ? bits.slice(0, -1).join(', ') + ' and ' + bits[bits.length - 1] : bits[0];
+      } catch (err) { console.warn('[comms] relay log words', err && err.message); return 'its log could not be read'; }
+    },
+
     // The office arrives with the regional game.
     switchboardAvailable() {
       try { return !!this.state.networkLive && !this.switchboard(); } catch (e) { return false; }
@@ -1428,9 +1448,9 @@
       try { honest = (this.repOf(sw.holderId) || {}).honest || 0; } catch (e) {}
       var admits = honest < 0 || R() < 0.4;
       if (admits) {
-        this.say(hn + ' doesn\'t deny it. "' + sw.edited + ' messages. I chose the words. Some words shouldn\'t travel raw — you\'d know that if you\'d ever carried them." The fire is very quiet.');
+        this.say(hn + ' doesn\'t deny it. "' + (sw.edited === 1 ? 'One message' : sw.edited <= 4 ? 'A few messages' : 'Many messages') + '. I chose the words. Some words shouldn\'t travel raw — you\'d know that if you\'d ever carried them." The fire is very quiet.');
       } else {
-        this.say(hn + ' denies it — but the log doesn\'t. ' + sw.edited + ' softened messages, in their hand. The village believes the log.');
+        this.say(hn + ' denies it — but the log doesn\'t. ' + (sw.edited === 1 ? 'A softened message' : sw.edited <= 4 ? 'A few softened messages' : 'Many softened messages') + ', in their hand. The village believes the log.');
       }
       try {
         var t2 = this.state.village.trust || (this.state.village.trust = {});

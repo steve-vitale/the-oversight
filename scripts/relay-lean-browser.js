@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// relay-lean-browser.js: the relay's leaning on Haven's relay row, read on
+// relay-lean-browser.js: the relay's leaning and its log on Haven's relay rows, read on
 // the phone by trusted touch at 390x736 and 390x844 (lead 2026-12-28: no
 // counts; relay-dialogue.js relayLeanLabel says the band by name, and
 // scripts/test-table-no-counts.js proves it in node).
@@ -33,9 +33,21 @@ const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i >= 0 
       H.check('the fire\'s relay line opens on the probe row', await H.has('[data-plh-gather="relay:probe"]'));
       const row = await H.text('[data-plh-gather="relay:probe"]') || '';
       H.check('the relay row reads the leaning in words, no number', /Leaning: between, drifting tender/.test(row) && !/\d/.test(row), row);
+      // The relay log (comms.js switchboardLogWords): nothing through it yet
+      // is said plainly, never "routed 0, delayed 0, edited 0".
+      const log = await H.text('[data-plh-gather="relay:log"]') || '';
+      H.check('the relay log row says plainly that nothing has passed through it yet', /holds it: nothing has passed through it yet/.test(log) && !/\d/.test(log), log);
       await H.page.evaluate(() => { const e = document.querySelector('[data-plh-gather="relay:probe"]'); if (e) e.scrollIntoView({ block: 'center' }); });
       await H.page.waitForFunction(() => !document.querySelector('[data-anim]'), null, { timeout: 15000 }).catch(() => H.check('the overlays cleared before the shot', false));
       await H.page.waitForTimeout(400); await H.shot('row');
+      // Messages through the real office (comms.js switchboardRoute): the
+      // log row says what it carried, still with no tally.
+      await H.prepare('six messages routed through the office (switchboardRoute)', () => { const G = Scattering.Game; for (let i = 0; i < 6; i++) G.switchboardRoute({ kind: 'news', from: G.villagerId, text: 'word ' + i }); });
+      await H.redraw();
+      const moved = await H.text('[data-plh-gather="relay:log"]') || '';
+      H.check('the relay log row says what passed through, in words', /holds it: .*(carried|held|softened)/.test(moved) && !/\d/.test(moved), moved);
+      await H.page.waitForFunction(() => !document.querySelector('[data-anim]'), null, { timeout: 15000 }).catch(() => H.check('the overlays cleared before the shot', false));
+      await H.page.waitForTimeout(400); await H.shot('log-moved');
     });
   }
   await run.close('relay-lean-browser');

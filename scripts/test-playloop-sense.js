@@ -560,7 +560,7 @@ function monsterP(sd, o) {
       const view = { state: { scholar: sc, otherVillages: [], village: {} }, playerAtHaven: () => false, pantryKcal: () => o.kcal || 0 };
       return {
         calls, view,
-        st: () => ({ scholar: sc, village: o.village || {}, journey: null }),
+        st: () => ({ scholar: sc, village: o.village || {}, journey: null, switchboard: o.sw || null }),
         status: () => ({ pantryDays: o.days, inventory: o.inv || [] }),
         placeRisk: (x, y) => (o.risk || {})[x + ',' + y] || { level: 'none', say: '' },
         journeyKinds: () => K(o),
@@ -716,9 +716,11 @@ function monsterP(sd, o) {
     ok('neighbours: allies are offered a covenant', JSON.stringify(gath({ gs: nb(true, true) }, {}, 4).calls) === '["covenant:v1"]');
     ok('neighbours: a covenant that came to nothing: a trade league next', JSON.stringify(gath({ gs: nb(true, true), day: 40 }, { plCovenantTried: { v1: 20 }, plGatherDay: { 'propose:v1': 20 } }, 4).calls) === '["trade:v1"]');
     ok('neighbours: starving allies who think well of Haven are asked to bow', gath({ gs: nb(true, true, true) }, {}, 4).calls.includes('askbow:v1'));
-    const relay = (sub, ctx) => gath({ gs: [{ id: 'relay:log', sub, ok: true }] }, ctx, 4);
-    const rl0 = relay('routed 2');
-    ok('relay: its log is read when its counts move', rl0.calls.includes('relay:log') && !relay('routed 2', rl0.ctx).calls.length && relay('routed 3', rl0.ctx).calls.includes('relay:log'));
+    // The row says the log in words (2026-12-28; updated on purpose): the bot
+    // reads the office's own counts from state, never the row's prose.
+    const relay = (routed, ctx) => gath({ gs: [{ id: 'relay:log', sub: 'Atlas holds it: carried a few messages straight through', ok: true }], sw: { routed, delayed: 0, edited: 0 } }, ctx, 4);
+    const rl0 = relay(2);
+    ok('relay: its log is read when its counts move', rl0.calls.includes('relay:log') && !relay(2, rl0.ctx).calls.length && relay(3, rl0.ctx).calls.includes('relay:log'));
     // The block card (item 6): only what it draws is pressed.
     ok('block card: a creek with no wood offers no bridge', !PLS.blockOffered(mkP({ wood: 0 }), { blockType: 'creek' }));
     ok('block card: four wood bridges it; rubble is cleared', PLS.blockOffered(mkP({ wood: 4 }), { blockType: 'creek' }) && PLS.blockOffered(mkP({}), { blockType: 'rubble' }));
