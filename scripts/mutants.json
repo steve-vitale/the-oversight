@@ -53319,6 +53319,45 @@
      "cmd": "scripts/test-titan-coalition-card.js"
     }
    ]
+  },
+  {
+   "id": "table-witness-falter-twice",
+   "area": "godpath",
+   "why": "The Witness's failure beat repeats its conviction reason, so the falter line says it twice.",
+   "file": "src/js/table-witness.js",
+   "find": "beat: 'The ring dims. The judges rise. The dock has a second chair, and it\\'s yours.',",
+   "replace": "beat: 'The ring dims. Your own record convicted you mid-trial — the defense was good, and the ledger was honest. The judges rise. The dock has a second chair, and it\\'s yours.',",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-said.js"
+    }
+   ]
+  },
+  {
+   "id": "table-falter-counts",
+   "area": "godpath",
+   "why": "A missed bar is said as a count (audience 5, the table wanted 19), not in words.",
+   "file": "src/js/table.js",
+   "find": "this.tableFail(`${b.fail} (${this.tableShortWords(b)})`);",
+   "replace": "this.tableFail(`${b.fail} (${b.main} ${b.have}, the table wanted ${b.bar})`);",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-said.js"
+    }
+   ]
+  },
+  {
+   "id": "table-falter-how-far-flat",
+   "area": "godpath",
+   "why": "How far a bar was missed is not said: every miss reads the same.",
+   "file": "src/js/table.js",
+   "find": "const how = r < 0.34 ? 'far short of' : r < 0.67 ? 'well short of' : r < 0.9 ? 'short of' : 'just short of';",
+   "replace": "const how = 'short of';",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-said.js"
+    }
+   ]
   }
  ]
 }

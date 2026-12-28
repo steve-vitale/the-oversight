@@ -1523,6 +1523,13 @@
         return `THE BAR — ${b.main} ${b.have} of ${b.bar} needed before the last choice.` + (facts.length ? ` The table reads your run: ${facts.join(' · ')}.` : '');
       } catch (e) { console.warn('tableStakesLine', e); return ''; }
     },
+    // tableShortWords(b): how far a bar was missed, in words:
+    // "the audience was far short of what the table wanted".
+    tableShortWords(b) {
+      const r = (b.bar > 0) ? Math.max(0, b.have) / b.bar : 0;
+      const how = r < 0.34 ? 'far short of' : r < 0.67 ? 'well short of' : r < 0.9 ? 'short of' : 'just short of';
+      return `the ${b.main} was ${how} what the table wanted`;
+    },
     // tableClose: the beats are done. The door closes on its bar: short of
     // it the door fails (downgrade, never a wipe); at or over it, the last
     // choice is yours.
@@ -1535,7 +1542,9 @@
         if (b) (T.closes = T.closes || []).push({ path: T.path, branch: T.branch || 'light', main: b.main, have: b.have, bar: b.bar, open: (T.opening && T.opening.path === T.path) ? T.opening.open : null, terms: (T.opening && T.opening.path === T.path && T.opening.terms) ? T.opening.terms.map(t => t.fact + ':' + t.have + '=' + t.n).join(' ') : null, day: ((this.state.scholar || {}).day) || 0 });
       } catch (e) { console.warn('table close record', e); }
       if (b && b.have < b.bar) {
-        this.tableFail(`${b.fail} (${b.main} ${b.have}, the table wanted ${b.bar})`);
+        // In words, never the count (lead 2026-12-28 on "If you don't know,
+        // it doesn't show"): how far short, the close record keeps the numbers.
+        this.tableFail(`${b.fail} (${this.tableShortWords(b)})`);
         return;
       }
       this.tableFinals();

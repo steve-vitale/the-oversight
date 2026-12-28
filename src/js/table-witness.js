@@ -289,7 +289,8 @@
       },
     ],
     failure: {
-      beat: 'The ring dims. Your own record convicted you mid-trial — the defense was good, and the ledger was honest. The judges rise. The dock has a second chair, and it\'s yours.',
+      // The reason is said before it (tableFail); the beat does not repeat it.
+      beat: 'The ring dims. The judges rise. The dock has a second chair, and it\'s yours.',
       offerLine: 'The table does not punish failure with death. It punishes it with smaller doors — and a defendant\'s chair.',
     },
     finals: {
