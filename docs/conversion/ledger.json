@@ -605,6 +605,26 @@
    "done": [
     "Sources for ammunition, six foods, armor_gift, rearm_take and weapon_teach. Proof: scripts/godpath/test-loot-sources.js (failing controls), four mutants, evidence/2026-12-23/loot-sources."
    ]
+  },
+  {
+   "id": "C24",
+   "title": "Rivals' knowledge grows daily on its own",
+   "status": "done",
+   "steve": "They can demand tribute, yoke neighbours, court your allies, and take a Table seat first.",
+   "today": "Done 2026-12-28 (world lane round 6; Steve's pick in the question UI, 2026-12-28, of the lead's option that rivals' knowledge grows daily on its own). Plants already grew daily (w8 2026-12-22); now a rival's hunters learn the animals of their own ground the same way (three looks, rivals.js _rivalGround), and their Explore counts their whole codex as Haven's does (rivalLadder). Holdout 62101-62164, playloop varied, 120 days: a rival first in 52/64 runs (base 48), rung firsts 1 (base 0), rivals reach each rung 1-3 days sooner, Haven unchanged in every pair (evidence/2026-12-28/rivals-knowledge).",
+   "doneWhen": [
+    "A rival's people learn animals as well as plants each day without Haven approaching them (a test proves it)",
+    "Their Explore counts their codex as Haven's codex is counted",
+    "How far rivals then come up the rungs is measured on a 64-seed holdout"
+   ],
+   "sim": "D:/owtmp/goal/world-out/rivals/measure-rivals.js on 62101-62164, base 945a9125a0 vs C24 (evidence/2026-12-28/rivals-knowledge)",
+   "proof": [
+    "scripts/godpath/test-rivals-knowledge.js",
+    "evidence/2026-12-28/rivals-knowledge/README.md"
+   ],
+   "done": [
+    "Hunters' daily looks at animals and the codex-wide Explore breadth. Proof: test-rivals-knowledge.js (failing control: cooks learn no animal), five mutants killed, the 64-seed holdout."
+   ]
   }
  ],
  "systems": {
@@ -1269,7 +1289,7 @@
    "status": "native",
    "work": "C12",
    "disposition": "keep",
-   "why": "Built for the play loop (rivals.js, docs/PRESSURE-PROPOSAL.md part B; Steve 2026-12-18 'Yes, full rivals'): neighbour villages' people earn Haven's deeds at Haven's rates and the System ranks them on Haven's ladder; word of a rival's rung is Haven news, and a rival's tribute is the 'A rival's envoy' card in the evening asks (havenLife.js). Their people learn by Haven's rules each day (three looks learn a plant of their ground); their food sim's unchanged take from the ground lands on their own ground first and on shared ground only when theirs is bare, as commons strain (contested ground, 2026-12-22); a fire Haven has not approached takes its ground daily; a cooperative rival above Haven courts Haven's ally whose regard has fallen (Haven news, no new card)."
+   "why": "Built for the play loop (rivals.js, docs/PRESSURE-PROPOSAL.md part B; Steve 2026-12-18 'Yes, full rivals'): neighbour villages' people earn Haven's deeds at Haven's rates and the System ranks them on Haven's ladder; word of a rival's rung is Haven news, and a rival's tribute is the 'A rival's envoy' card in the evening asks (havenLife.js). Their people learn by Haven's rules each day, on their own (three looks learn a plant or an animal of their ground, C24 2026-12-28) and Explore counts their whole codex as Haven's; their food sim's unchanged take from the ground lands on their own ground first and on shared ground only when theirs is bare, as commons strain (contested ground, 2026-12-22); a fire Haven has not approached takes its ground daily; a cooperative rival above Haven courts Haven's ally whose regard has fallen (Haven news, no new card)."
   },
   "regional-audio": {
    "status": "infrastructure",

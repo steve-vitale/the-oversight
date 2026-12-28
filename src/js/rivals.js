@@ -26,7 +26,7 @@
 //   - rivalDemands() -> [{villageId, name, kcal, day, until}]: tribute a rival is asking of Haven (the tribute ask)
 //   - answerRivalDemand(villageId, how) -> {ok, why}: pay | refuse
 //   - rivalCreditFight(ov, personId, deed): a rival's person fought (raid defence, strikes); same fight deeds as Haven's
-//   - _rivalGround(ov, r, work, day): what their people work they learn; an unapproached fire takes its ground daily (stripUnapproached)
+//   - _rivalGround(ov, r, work, day): what their people work they learn (plants by foraging, the land's animals by hunting); an unapproached fire takes its ground daily (stripUnapproached)
 //   - _rivalProfile(ov) -> knowledgeProfile: what they know (made as the catch-up sim makes it)
 //   - _rivalGroundTypes(ov) -> {tileType: true}: the ground they work
 //   - rivalStrip(ov, n) -> {takes, shared}: a neighbour's take of its ground, own ground first, shared ground as commons strain
@@ -173,6 +173,33 @@
             ov.codex.plants = ov.codex.plants || {};
             ov.codex.plants[pl.id] = { level: 1, identifiedDay: d };
             plants.splice(plants.indexOf(pl), 1);
+            r.learned = (r.learned || 0) + 1;
+          }
+        }
+      }
+      // THEIR HUNTERS learn the beasts of their land the same way (Steve's
+      // pick in the question UI, 2026-12-28: their knowledge grows daily on
+      // its own; the option's wording is the lead's): each hunt
+      // is a look at an animal of this land (regionAnimalPool) that lives on
+      // their ground and that they do not know; looksToLearn looks learn it
+      // at level 1 in their codex, as a kill teaches Haven. Nothing is taken
+      // from the land (their ranging already feeds them).
+      if (work.hunts > 0) {
+        const ground = this._rivalGroundTypes(ov);
+        let pool = null;
+        try { pool = this.regionAnimalPool ? this.regionAnimalPool() : null; } catch (e) { warn('animal pool', e); }
+        ov.codex = ov.codex || { plants: {} };
+        ov.codex.animals = ov.codex.animals || {};
+        const knownA = ov.codex.animals;
+        const beasts = (this.data.animals || []).filter(a => a && (!pool || pool.has(a.id)) && !(num((knownA[a.id] || {}).level, 0) >= 1) && (a.biomes || []).some(t => ground[t]));
+        r.hunted = r.hunted || {};
+        for (let i = 0; i < work.hunts && beasts.length; i++) {
+          const a = beasts.find(b => r.hunted[b.id]) || beasts[0];
+          r.hunted[a.id] = (r.hunted[a.id] || 0) + 1;
+          if (r.hunted[a.id] >= num(C.looksToLearn, 3)) {
+            delete r.hunted[a.id];
+            knownA[a.id] = { level: 1, learnedDay: d };
+            beasts.splice(beasts.indexOf(a), 1);
             r.learned = (r.learned || 0) + 1;
           }
         }
@@ -390,6 +417,13 @@
         if (!cat || typeof cat !== 'object' || Array.isArray(cat)) continue;
         for (const e of Object.values(cat)) if (e && typeof e === 'object' && num(e.level, 0) >= 1) breadth++;
       }
+      // The rest of their codex counts as Haven's does (progression.js
+      // codexBreadth): the animals they know, their recipes and their
+      // techniques. Their plants are the profile's, counted above.
+      const cx = ov.codex || {};
+      for (const e of Object.values(cx.animals || {})) if (e && num(e.level, 0) >= 1) breadth++;
+      for (const e of Object.values(cx.recipes || {})) if (e && (e.known || num(e.level, 0) >= 1)) breadth++;
+      breadth += Object.keys(cx.techniques || {}).length;
       const pacts = this._rivalPacts(ov);
       const tracks = {
         fight: Math.floor(sum.combat / num(C.fightPerXp, 12)),
@@ -475,7 +509,7 @@
           // THEIR DAY'S WORK: one deed each, the deed's own XP, at most its
           // per-day cap (the same caps as Haven's people, tracks.json).
           const per = num(C.deedsPerDay, 1);
-          const work = { looks: 0 };
+          const work = { looks: 0, hunts: 0 };
           for (const p of adults(ov)) {
             const deed = this.rivalWork(ov, p, r.road);
             const dd = D[deed];
@@ -485,6 +519,7 @@
             x[dd.track] = (x[dd.track] || 0) + times * num(dd.n, 1);
             if (deed === 'discovery') r.disc = (r.disc || 0) + times;
             if (deed === 'foraging' || deed === 'discovery') work.looks += times;
+            if (deed === 'hunting') work.hunts = (work.hunts || 0) + times;
           }
           // THEIR GROUND (contested): the work is done on real tiles.
           this._rivalGround(ov, r, work, d);

@@ -267,7 +267,7 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 |---|---|---|---|
 | abilities.json | abilities | classic | abilityActions.js, app.js, buildarounds.js, challengeOptions.js, comms.js, contests.js, encounters.js, fieldFights.js, foodPower.js, game.js, godhood.js, godpath.js, heldPlaces.js, party-bond.js, party.js, practice-deeds.js, progression.js, safetynets.js, sigW3c.js, skill-teaching.js, spawn-knack.js, table.js, tracks.js, trial-deeds.js, villager-build.js, villager-learning.js, villager-magic.js, villager-roster.js |
 | alienPlayers.json | alienPlayers | engine | alienPlayers.js, game.js |
-| animals.json | animals | play-loop | abilityActions.js, app.js, debug-scenarios.js, encounters.js, fieldStores.js, food.js, foodStore.js, game.js, heldPlaces.js, journeys.js, killCarry.js, perceive.js, placeLore.js, playloop.js, villager-mapmem.js, villager-objectives.js |
+| animals.json | animals | play-loop | abilityActions.js, app.js, debug-scenarios.js, encounters.js, fieldStores.js, food.js, foodStore.js, game.js, heldPlaces.js, journeys.js, killCarry.js, perceive.js, placeLore.js, playloop.js, rivals.js, villager-mapmem.js, villager-objectives.js |
 | arrivalText.json | arrivalText | engine | game.js |
 | background_survivors.json | background_survivors | classic | alienPlayers.js, app.js, betrayal.js, corpses.js, fieldFights.js, food.js, game.js, ledger.js, membership.js, wayfarers.js |
 | biomes.json | biomes | engine | game.js |

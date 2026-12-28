@@ -18081,8 +18081,8 @@
    "area": "prey",
    "why": "rival hunters take game from the land beside their ranging (counted twice)",
    "file": "src/js/rivals.js",
-   "find": "          const work = { looks: 0 };",
-   "replace": "          const work = { looks: 0 }; for (const p of adults(ov)) { const t = this.tileAt(ov.x, ov.y + 1) || this.tileAt(ov.x, ov.y - 1); if (t && t.wildlife) for (const k in t.wildlife) if (t.wildlife[k] > 0) { t.wildlife[k]--; break; } }",
+   "find": "          const work = { looks: 0, hunts: 0 };",
+   "replace": "          const work = { looks: 0, hunts: 0 }; for (const p of adults(ov)) { const t = this.tileAt(ov.x, ov.y + 1) || this.tileAt(ov.x, ov.y - 1); if (t && t.wildlife) for (const k in t.wildlife) if (t.wildlife[k] > 0) { t.wildlife[k]--; break; } }",
    "checks": [
     {
      "cmd": "scripts/godpath/test-rivals-ground.js"
@@ -53948,6 +53948,71 @@
    "checks": [
     {
      "cmd": "scripts/test-pantry-crumbs.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-hunters-learn-nothing",
+   "area": "brain",
+   "why": "a rival's hunting deeds teach them nothing, so their knowledge of the land never grows by itself (C24)",
+   "file": "src/js/rivals.js",
+   "find": "            if (deed === 'hunting') work.hunts = (work.hunts || 0) + times;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-knowledge.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-hunt-learn-foreign",
+   "area": "brain",
+   "why": "a rival learns animals of another land, not this one's (regionAnimalPool)",
+   "file": "src/js/rivals.js",
+   "find": "!pool || pool.has(a.id)) && !(num(",
+   "replace": "true) && !(num(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-knowledge.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-hunt-learn-at-once",
+   "area": "brain",
+   "why": "a rival learns an animal at the first look, not after looksToLearn looks as Haven's people do",
+   "file": "src/js/rivals.js",
+   "find": "if (r.hunted[a.id] >= num(C.looksToLearn, 3)) {",
+   "replace": "if (r.hunted[a.id] >= 1) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-knowledge.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-breadth-no-animals",
+   "area": "brain",
+   "why": "the animals a rival knows do not count toward their Explore, unlike Haven's codexBreadth",
+   "file": "src/js/rivals.js",
+   "find": "      for (const e of Object.values(cx.animals || {})) if (e && num(e.level, 0) >= 1) breadth++;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-knowledge.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-breadth-no-techniques",
+   "area": "brain",
+   "why": "a rival's techniques do not count toward their Explore, unlike Haven's codexBreadth",
+   "file": "src/js/rivals.js",
+   "find": "      breadth += Object.keys(cx.techniques || {}).length;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-knowledge.js"
     }
    ]
   }
