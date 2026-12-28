@@ -52350,6 +52350,162 @@
      "cmd": "scripts/test-village-roads-playloop.js"
     }
    ]
+  },
+  {
+   "id": "progression-moments-unflagged",
+   "area": "godpath",
+   "why": "Progression's milestones are flagged to show at night when unread (mustShowSaid).",
+   "file": "src/js/progression.js",
+   "find": "['slotMoment', 'fireCrisis', 'checkArc', 'arcBeat', 'offerAudienceTrial', 'checkTrial', 'completeTrial'].forEach(",
+   "replace": "[].forEach(",
+   "checks": [
+    {
+     "cmd": "scripts/test-progression-moments-show.js"
+    }
+   ]
+  },
+  {
+   "id": "progression-table-set-unflagged",
+   "area": "godpath",
+   "why": "The table being set (checkArc) is flagged to show.",
+   "file": "src/js/progression.js",
+   "find": "['slotMoment', 'fireCrisis', 'checkArc', 'arcBeat',",
+   "replace": "['slotMoment', 'fireCrisis', 'arcBeat',",
+   "checks": [
+    {
+     "cmd": "scripts/test-progression-moments-show.js"
+    }
+   ]
+  },
+  {
+   "id": "progression-trial-lapse-unflagged",
+   "area": "godpath",
+   "why": "The audience trial let lapse is flagged to show.",
+   "file": "src/js/progression.js",
+   "find": "'offerAudienceTrial', 'checkTrial', 'completeTrial']",
+   "replace": "'offerAudienceTrial', 'completeTrial']",
+   "checks": [
+    {
+     "cmd": "scripts/test-progression-moments-show.js"
+    }
+   ]
+  },
+  {
+   "id": "progression-stage-unflagged",
+   "area": "godpath",
+   "why": "The integration stage turning is flagged to show.",
+   "file": "src/js/progression.js",
+   "find": "const _say = (t) => this.mustShowSaid ? this.mustShowSaid('the System', () => this.say(t)) : this.say(t);",
+   "replace": "const _say = (t) => this.say(t);",
+   "checks": [
+    {
+     "cmd": "scripts/test-progression-moments-show.js"
+    }
+   ]
+  },
+  {
+   "id": "table-back-shield-again",
+   "area": "godpath",
+   "why": "A shield already given is a line, not offered again (the classic \"(shielded)\").",
+   "file": "src/js/havenLife.js",
+   "find": "const shielded = ((fac[c.id] || {}).acts || []).indexOf('shield') >= 0;",
+   "replace": "const shielded = false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-back-rows.js"
+    }
+   ]
+  },
+  {
+   "id": "table-back-why-unsaid",
+   "area": "godpath",
+   "why": "The back row says why they have a claim, in words.",
+   "file": "src/js/havenLife.js",
+   "find": "sub: why ? `${why.charAt(0).toUpperCase() + why.slice(1)}. The god needs someone to build the door` : 'The god needs someone to build the door'",
+   "replace": "sub: 'The god needs someone to build the door'",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-back-rows.js"
+    }
+   ]
+  },
+  {
+   "id": "table-back-shared-said",
+   "area": "godpath",
+   "why": "A reason all candidates share is not said.",
+   "file": "src/js/havenLife.js",
+   "find": "const why = words(c).filter(n => cands.length < 2 || !shared.includes(n)).slice(0, 2).join(', ');",
+   "replace": "const why = words(c).slice(0, 2).join(', ');",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-back-rows.js"
+    }
+   ]
+  },
+  {
+   "id": "table-back-count-said",
+   "area": "godpath",
+   "why": "No count is said (\"3 System abilities\").",
+   "file": "src/js/havenLife.js",
+   "find": "const words = c => (c.sc.notes || []).filter(n => !/\\d/.test(n));",
+   "replace": "const words = c => (c.sc.notes || []);",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-back-rows.js"
+    }
+   ]
+  },
+  {
+   "id": "table-facilitate-name-leak",
+   "area": "godpath",
+   "why": "Backing someone for the Table says them as the bearer knows them, never an unlearned name.",
+   "file": "src/js/table.js",
+   "find": "try { if (this.displayName) sc.name = this.displayName(vid); }",
+   "replace": "try { if (false) sc.name = this.displayName(vid); }",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-back-rows.js"
+    }
+   ]
+  },
+  {
+   "id": "finale-tower-unflagged",
+   "area": "godpath",
+   "why": "The finale's broadcast tower found is flagged to show.",
+   "file": "src/js/finale-campaign.js",
+   "find": "finaleCampaignPlace: function (titanId) { return Game.mustShowSaid ?",
+   "replace": "finaleCampaignPlace: function (titanId) { return false ?",
+   "checks": [
+    {
+     "cmd": "scripts/test-progression-moments-show.js"
+    }
+   ]
+  },
+  {
+   "id": "finale-camp-unflagged",
+   "area": "godpath",
+   "why": "The camp between the march's nodes is flagged to show.",
+   "file": "src/js/finale-campaign.js",
+   "find": "return Game.mustShowSaid ? Game.mustShowSaid('the march', function () { return finaleInterlude0(node); })",
+   "replace": "return false ? Game.mustShowSaid('the march', function () { return finaleInterlude0(node); })",
+   "checks": [
+    {
+     "cmd": "scripts/test-progression-moments-show.js"
+    }
+   ]
+  },
+  {
+   "id": "finale-next-unflagged",
+   "area": "godpath",
+   "why": "The march's next node found is flagged to show.",
+   "file": "src/js/finale-campaign.js",
+   "find": "return Game.mustShowSaid ? Game.mustShowSaid('the march', function () { return finaleSpawnNext0(mid, dx, label); })",
+   "replace": "return false ? Game.mustShowSaid('the march', function () { return finaleSpawnNext0(mid, dx, label); })",
+   "checks": [
+    {
+     "cmd": "scripts/test-progression-moments-show.js"
+    }
+   ]
   }
  ]
 }

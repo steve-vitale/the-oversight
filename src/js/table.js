@@ -3474,6 +3474,10 @@
           T.facilitated[vid] = f;
         }
         const sc = this.villagerAscensionScore(vid);
+        // Said as the bearer knows them (displayName), never a name not yet
+        // learned (world lane 2026-12-28: the play loop's back rows said "A
+        // person, maybe 20s" and the line under them her full name).
+        try { if (this.displayName) sc.name = this.displayName(vid); } catch (e) { console.warn('[grounding] facilitate name', e); }
         if (kind === 'relay' && typeof this.appointSwitchboard === 'function') {
           this.appointSwitchboard(vid);
         }

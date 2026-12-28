@@ -33,7 +33,7 @@
 //   - ask_now_is_state: on "Ask for help" the task a person already does each day (a standing ask) is shown as "Doing it each day", a state and not a press; pressing it through the engine runs nothing and reports {ok:true, now:true} (w13 r4, the busy-work audit; Steve 2026-12-18: "Make sure there's no busy work.") (code: havenPersonActs ask, havenPersonDo; playloop-haven.js personCard sub)
 // consumes:
 //   - state.pendingFold/pendingBeg/pendingRaidDefense/pendingSuccession/pendingPetition/pendingAidQuest/activeAidQuest/relief/pendingAidOffer/pendingAidBeg/pendingSystemFavor/pendingCounter/pendingRaid/pendingAccord/pendingGlobal, village.shelterMustered, village.challenge
-//   - answerFoldOffer, answerBeg, answerRaidDefense, answerSuccession, petitionInterview, conductPetitionMoot, answerPetition, aidCrisis, aidCryAbilities, callForHelp, shelterStandDown, shelterMuster, shelterThreatNearHaven, musterKnown, musterSortieParty, shelterSortie, shelterCallHelp, lingeringRaiders, answerLingerer, answerAidQuest, handInAidQuest, abandonAidQuest, answerRelief, reliefHuntPlan, aidRunnerPreview, monsterNoun, answerAidOffer, answerAidBeg, answerSystemFavor, mshipState, judgeApplication, acceptApplication, refuseApplication, villageLinks, answerDemand, answerDefenseCall, answerTradeCall, answerCovenantCrisis, answerRenegotiation, answerAccord, answerCounter, answerRaid, answerGlobalChoice, stageChoicesOpen, answerStageChoice, challengeSiteOptions, yieldChallenge, standGround, justicePendingConfront, justiceRespond, justiceRestitutionOwed, tablePreview, tableOfferSeatTaker, tableFacilitate, villagerAscensionScore, titanSelfActions, titanSelfDo, storageBuildOffer, startStorageBuild, waveEarlyCallOffer, callNextWaveEarly
+//   - answerFoldOffer, answerBeg, answerRaidDefense, answerSuccession, petitionInterview, conductPetitionMoot, answerPetition, aidCrisis, aidCryAbilities, callForHelp, shelterStandDown, shelterMuster, shelterThreatNearHaven, musterKnown, musterSortieParty, shelterSortie, shelterCallHelp, lingeringRaiders, answerLingerer, answerAidQuest, handInAidQuest, abandonAidQuest, answerRelief, reliefHuntPlan, aidRunnerPreview, monsterNoun, answerAidOffer, answerAidBeg, answerSystemFavor, mshipState, judgeApplication, acceptApplication, refuseApplication, villageLinks, answerDemand, answerDefenseCall, answerTradeCall, answerCovenantCrisis, answerRenegotiation, answerAccord, answerCounter, answerRaid, answerGlobalChoice, stageChoicesOpen, answerStageChoice, challengeSiteOptions, yieldChallenge, standGround, justicePendingConfront, justiceRespond, justiceRestitutionOwed, tablePreview, tableOfferSeatTaker, tableFacilitate, tableState, villagerAscensionScore, titanSelfActions, titanSelfDo, storageBuildOffer, startStorageBuild, waveEarlyCallOffer, callNextWaveEarly
 //   - startConvo, convoUI, convoTurn, endConvo, inParty, sendHomeNeed, sendHome, dismissFromParty, giveFoodOptions, giveFood, delegateTasks, assignmentFor, assignTask, askAbout, comfortOptions, comfort, canMakeAmends, makeAmends, mediateConflict, askSupport, rallyVillage, confrontGossip, villageQuestStatus, completeVillageQuest, useNameAvailable, bestowUseName, podAskReady, podPromiseOpen, podAsk (pods.js), npcMood, npcNeeds, trustTone, personActivityLine
 //   - darkPendingMouths, darkAnswerMouths, darkPendingMerit, darkAnswerMerit, darkPersonLine, darkPersonKnown, darkStandUp
 //   - putByAskDue, answerPutBy (foodStore.js: the season's put-by)
@@ -1123,7 +1123,22 @@
           const cands = residents(G).map(id => ({ id, sc: G.villagerAscensionScore ? G.villagerAscensionScore(id) : { score: 0 } }))
             .sort((a, b) => (b.sc.score || 0) - (a.sc.score || 0)).slice(0, 3);
           const nm = G.tellApart(cands.map(c => c.id));
-          for (const c of cands) out.push({ id: 'back:teach:' + c.id, group: 'table', label: `Back ${nm[c.id]} for the Table: teach`, sub: 'The god needs someone to build the door', ok: true }, { id: 'back:shield:' + c.id, group: 'table', label: `Back ${nm[c.id]} for the Table: shield`, sub: '', ok: true });
+          // What the classic Back block said beside each (table.js
+          // villagerAscensionScore notes: bold, trusted, holds the relay;
+          // never the score) and that a shield already given is given
+          // (tableState().facilitated, the classic "(shielded)").
+          // Only what sets one apart is said (a reason all three share
+          // tells you nothing), and nothing counted ("3 System abilities").
+          const fac = ((G.tableState && G.tableState()) || {}).facilitated || {};
+          const words = c => (c.sc.notes || []).filter(n => !/\d/.test(n));
+          const shared = words(cands[0] || { sc: {} }).filter(n => cands.every(c => words(c).includes(n)));
+          for (const c of cands) {
+            const why = words(c).filter(n => cands.length < 2 || !shared.includes(n)).slice(0, 2).join(', ');
+            const shielded = ((fac[c.id] || {}).acts || []).indexOf('shield') >= 0;
+            out.push({ id: 'back:teach:' + c.id, group: 'table', label: `Back ${nm[c.id]} for the Table: teach`, sub: why ? `${why.charAt(0).toUpperCase() + why.slice(1)}. The god needs someone to build the door` : 'The god needs someone to build the door', ok: true },
+              shielded ? { id: 'back:shield:' + c.id, group: 'table', label: `${nm[c.id]} is shielded`, sub: "Haven's fights spend others first", ok: false, why: "Haven's fights spend others first" }
+                : { id: 'back:shield:' + c.id, group: 'table', label: `Back ${nm[c.id]} for the Table: shield`, sub: '', ok: true });
+          }
         }
       } catch (e) { console.warn('[havenLife] back', e && e.message); }
       return out.concat(late);
