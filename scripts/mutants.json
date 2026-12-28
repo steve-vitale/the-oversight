@@ -53833,6 +53833,19 @@
      "cmd": "scripts/test-table-no-counts.js"
     }
    ]
+  },
+  {
+   "id": "goals-food-limits-win-cut",
+   "area": "instruments",
+   "why": "food-limits goes back to cutting each fed/none pair at its first win, so a Table won fed reads as no gain (the same fault as goals-make-or-break-win-cut)",
+   "file": "scripts/goals-eval.js",
+   "find": "    const rd = pairRdHeld(none, fed);",
+   "replace": "    const rd = Object.assign(pairRd(none, fed), {}); rd.cut = rd.loss;",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-win-holds.js"
+    }
+   ]
   }
  ]
 }
