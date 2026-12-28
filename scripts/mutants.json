@@ -54236,6 +54236,19 @@
      "cmd": "scripts/godpath/test-betrayal-pact.js"
     }
    ]
+  },
+  {
+   "id": "betrayal-pact-tell-drowned",
+   "area": "combat",
+   "why": "C42: on the sweep two speak of it, a lone cue from one of them is said too, and the screen shows that instead of the tell",
+   "file": "src/js/party.js",
+   "find": "bs.suspicion = Math.min(100, (bs.suspicion || 0) + 30); bs.cueDay = day; }",
+   "replace": "bs.suspicion = Math.min(100, (bs.suspicion || 0) + 30); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-betrayal-pact.js"
+    }
+   ]
   }
  ]
 }

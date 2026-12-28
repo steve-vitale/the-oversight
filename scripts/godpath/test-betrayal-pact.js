@@ -25,6 +25,7 @@ const T = K.reporter('Two plotters strike together, with a tell first');
   // The moment is held still so only the pact decides.
   let opp = 60;
   G.betrayalOpportunity = () => opp;
+  const cue0 = G.betrayalCueCheck;
   G.reevaluateBetrayal = () => {}; G.betrayalCueCheck = () => {}; G.lureCheck = () => {};
   const grudge = {};
   const gb0 = G.grievanceBetween.bind(G);
@@ -82,6 +83,15 @@ const T = K.reporter('Two plotters strike together, with a tell first');
   setup([a, c], [a]);
   sweep(60);
   T.ok('one plotter has no one to speak with', !v.pact && !tell());
+
+  // 5b. On the sweep the tell comes, it is what you see: neither plotter
+  // also gives a lone cue (the real cue check runs here).
+  G.betrayalCueCheck = cue0;
+  setup([a, b, c], [a, b]);
+  G.playerSharp = () => true;
+  sweep(60);
+  T.ok('the sweep the tell comes gives no lone cue from either plotter', !!tell() && said.filter(m => m.startsWith('👁')).length === 1, JSON.stringify(said.filter(m => m.startsWith('👁'))));
+  G.betrayalCueCheck = () => {};
 
   // 6. Same scene, same people, same answer.
   const run = () => { setup([a, b, c], [a, b]); sweep(60); sweep(90); return JSON.stringify(hostiles()); };

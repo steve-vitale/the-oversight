@@ -1430,9 +1430,11 @@
         pv.sweepSig = sig;
       } catch (e) { console.warn('[party] sweep scene', e); }
       this.reevaluateBetrayal();
+      // The pact first: on the sweep two speak of it, that is what you see,
+      // not a lone cue from either of them (betrayalPactCheck sets cueDay).
+      const pactNow = this.betrayalPactCheck();
       this.betrayalCueCheck();
       this.lureCheck();
-      const pactNow = this.betrayalPactCheck();
       // Does anyone strike?
       for (const vid of this.travelingWith()) {
         const bs = this.partyBetrayalState(vid);
@@ -1469,7 +1471,7 @@
         try { g = Math.max(this.grievanceBetween(a, b), this.grievanceBetween(b, a)); } catch (e) { console.warn('[party] pact grievance', e); continue; }
         if (g >= PACT_GRUDGE) continue;
         pv.pact = { a, b, day };
-        for (const id of [a, b]) { const bs = this.partyBetrayalState(id); bs.suspicion = Math.min(100, (bs.suspicion || 0) + 30); }
+        for (const id of [a, b]) { const bs = this.partyBetrayalState(id); bs.suspicion = Math.min(100, (bs.suspicion || 0) + 30); bs.cueDay = day; }
         this.say(`👁 ${this.displayName(a)} and ${this.displayName(b)} fall a few steps behind, heads together. They stop talking when you look back, and both glance at your pack.`);
         return true;
       }
