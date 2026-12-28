@@ -79,7 +79,7 @@ Systems: 193. Reached from the play loop: 128. Classic screens only: 8. Engine o
 | held-places | `heldPlaces.js` | play-loop | 5/11 | 0 |
 | hierarchy | `hierarchy.js` | play-loop | 33/71 | 0 |
 | intuitions | `intuitions.js` | play-loop | 2/4 | 0 |
-| journal | `journal.js` | play-loop | 2/38 | 3 |
+| journal | `journal.js` | play-loop | 3/38 | 2 |
 | journeys | `journeys.js` | play-loop | 25/37 | 1 |
 | justice | `justice.js` | play-loop | 1/9 | 0 |
 | keepsakes | `keepsakes.js` | play-loop | 7/29 | 0 |
@@ -191,7 +191,7 @@ Systems: 193. Reached from the play loop: 128. Classic screens only: 8. Engine o
 | villager-learning | `villager-learning.js` | play-loop | 3/27 | 0 |
 | villager-magic | `villager-magic.js` | engine | 0/37 | 0 |
 | villager-mapmem | `villager-mapmem.js` | engine | 0/14 | 0 |
-| villager-objectives | `villager-objectives.js` | play-loop | 1/43 | 0 |
+| villager-objectives | `villager-objectives.js` | play-loop | 2/43 | 0 |
 | villager-roster | `villager-roster.js` | play-loop | 5/9 | 0 |
 | voice-piper | `voice-piper.js` | classic | 0/12 | 5 |
 | voice-system | `voice-system.js` | classic | 0/4 | 1 |

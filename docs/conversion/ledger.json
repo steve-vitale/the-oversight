@@ -10,9 +10,9 @@
   },
   "now": {
    "classic-only": 0,
-   "partial": 32,
+   "partial": 30,
    "unwired": 2,
-   "openWork": 12
+   "openWork": 10
   },
   "done": {
    "classic-only": 0,
@@ -173,9 +173,9 @@
   {
    "id": "C3",
    "title": "A place teaches what the original game teaches",
-   "status": "in-progress",
+   "status": "done",
    "steve": "A place should teach other stuff, again see the original built game.",
-   "today": "Places now teach from the codex (placeTaught). Still classic-only: the journal's deeper reading, the journal's deeper reading. Perception hints, ground reading and water as a line are on the place screen (2026-12-28). Water has no per-place knowledge store in the engine: what is learned about water arrives as sickness and its lines. Examine reaches the place scene as Look closely (field depth 2026-12-16).",
+   "today": "Done (knowing lane 2026-12-28). Places teach from the codex (placeTaught), said on the place screen and at night; what you notice (perceptionHints), ground reading, water's look, the field choices' knowledge-gated words, a studied green, keepsakes and a person's page all read the existing knowledge stores; the journal is whole from the play loop (the ••• Codex row is the original codex). Every system on C3 is native. Water has no per-place knowledge store in the engine: what is learned about water arrives as sickness and its lines (unchanged, not a parallel store).",
    "doneWhen": [
     "The place screen and the night show what was learned at a place from the existing knowledge systems, never a new parallel one",
     "If you don't know, it doesn't show"
@@ -195,7 +195,9 @@
     "What you notice (knowing lane 2026-12-28): perceive.js perceptionHints, the classic line under the grid, shares the place screen's quiet line with the lessons (two notes at most, one each when both): a tree and what your tools make of it, the water's look (murky, stagnant), something of yours buried there, ground worth a closer look, someone out there. What the screen says itself is skipped by kind (opts.skip: the threat, the hunt row's animal, the forage rows' patches, whoever walks with you); no opts is the classic line unchanged. scripts/test-place-noticed.js (24 checks; the real screen drawn by scripts/lib/playloop-html.js; the bot's real days on seeds 7 and 42 notice things the screen says nowhere else); mutants noticed-skip-ignored, noticed-withyou-said, noticed-not-asked killed; scripts/knowing-browser.js scene noticed by touch at 390x736 and 390x844 (prepared: a tree beside the bearer)",
     "What you know of a person (knowing lane 2026-12-28): the classic codex's People page for one person moved from app.js to journal.js (journalPersonHTML; the classic codex calls it too) and opens from Haven's person card (What you know), with codex-people's depth (personDepthHTML). If you don't know, it doesn't show: their work is asked until a talk teaches it. scripts/test-person-journal-playloop.js; mutants journal-page-unreachable, journal-page-no-depth, journal-page-tells-unknown-work killed; scripts/knowing-browser.js scene know by touch at 390x736 and 390x844 (prepared: their name and work learned by talk)",
     "Keepsakes in the pack (knowing lane 2026-12-28): a keepsake's growth on its card and the thread home under Worn, as the classic pack. Hook edit in playloop-pack.js. keepsakes partial to native. scripts/test-keepsake-pack-playloop.js",
-    "Examine-recognition (knowing lane 2026-12-28): a green you looked over closely reads as studied on its patch row and its pack card, as the classic examine depth did, never naming it early. Hook edits in fieldChoices.js and playloop-pack.js. examine-recognition classic-only to native. scripts/test-studied-plant-playloop.js"
+    "Examine-recognition (knowing lane 2026-12-28): a green you looked over closely reads as studied on its patch row and its pack card, as the classic examine depth did, never naming it early. Hook edits in fieldChoices.js and playloop-pack.js. examine-recognition classic-only to native. scripts/test-studied-plant-playloop.js",
+    "Journal (knowing lane 2026-12-28): the play loop's Codex row opens the original codex (peopleJournal, journalOpening), and a person's card names their work once known (occupationLabel). journal partial to native. scripts/test-codex-journal-playloop.js",
+    "Done-when check (knowing lane 2026-12-28): (1) the place screen and the night show what was learned at a place from the existing knowledge systems, never a new parallel one: placeTaught over the codex stores, perceptionHints, examine depth, journal pages (test-place-teaches, test-place-noticed, test-studied-plant-playloop, test-person-journal-playloop, test-codex-journal-playloop); (2) if you don't know, it doesn't show: K0 entries silent, unknown plants unnamed, unknown work and trips unsaid (same tests, each with a mutant killed). Sim: evidence/2026-12-15/place-teaches (18.1 lessons a run across 9.5 places after, none credited or shown before)."
    ],
    "proof": [
     "scripts/test-place-teaches.js",
@@ -204,15 +206,17 @@
     "scripts/knowing-browser.js",
     "scripts/test-person-journal-playloop.js",
     "scripts/test-keepsake-pack-playloop.js",
-    "scripts/test-studied-plant-playloop.js"
+    "scripts/test-studied-plant-playloop.js",
+    "scripts/test-codex-journal-playloop.js",
+    "evidence/2026-12-15/place-teaches/README.md"
    ]
   },
   {
    "id": "C4",
    "title": "Time of day matters for animals and monsters",
-   "status": "in-progress",
+   "status": "done",
    "steve": "Time of day definitely matters, for animals and monsters.",
-   "today": "The engine already ran the night: the species met follows activity by day part (checkAnimals pickByActivity over creatureWeight), tile encounters run x1.5 at night, a dusk telegraph names the night cast, and night hunting is a learned bonus (night_hunt, night_eyes). What the play loop lacked was any way to be out after dark, and any memory of a place by hour.",
+   "today": "Done (knowing lane 2026-12-28). Animals and monsters follow their hours on the play loop's own walks (checkAnimals/pickByActivity, proven on a real tile entry); a journey can be planned for dusk (Out after dark) and the night spent out (night out, night trouble, field lane), each with its own risk read; places are learned per half of the day (placeRisk/placeYield with when, darkUnknown). Sim gap, reported: the playloop bot barely uses the dark (0.94 dusk outings a run, nothing met at night in the 2026-12-28 screening), so night meetings are measured only by tests and touch until the bot goes out after dark.",
    "doneWhen": [
     "Animal presence and hunt odds follow their activity by day part",
     "A journey can be planned for dusk or night, with its own risk",
@@ -225,13 +229,17 @@
     "The playloop bot goes out at dusk to hunt when the pantry is short and it is fit (PL_NODUSK turns it off). 16 matched seeds x 60 days (evidence/2026-12-15/time-of-day): dusk 5/16 vs no dusk 6/16 (discordant 3 vs 4, noise); 2.7 dusk hunts a run, landing 53% of tries vs 31% at first light; monsters met at dusk 3.4 a run vs 0.5. The no-dusk arm is outcome-identical to the C14 garden runs: the engine changes are neutral by day",
     "Field depth (2026-12-16): the place scene's hunt is played on the grid's own animal turns at every hour (areaPrepare walks real steps when an animal is on the place, no free walk), so the engine's day-part behaviour and night strike odds reach the play loop. A day's wind (fieldWind, a deterministic hash of day and region, no RNG) makes an animal downwind of you notice x1.25 and upwind x0.85 (encWindRate in animalTurn; fallback numbers mirroring the approach factor, recorded in evidence/2026-12-16/field-depth/README.md). scripts/test-hunt-fish-forage.js; mutants prey-wind-not-read, prey-wind-backwards, prey-hunt-walk-free killed",
     "A night out (field lane, 2026-12-28): out past dusk the place screen offers the night where the bearer stands, the engine's own sleep with its bed read first (journeys nightOutRead/nightOutDo over sleepPreview: Sleep here on the cold ground, Sleep by the fire, or Sleep in the tent when a tent stands on this ground, the bearer stepping to it), its cold, raw-meat and eyes warnings in the row; at night it leads, at dusk it follows the place's first choice. Never forced (Steve: \"Camping shouldn't be forced\"): Head home stays. Set up camp is asked on the play loop's own card with the classic confirm's words and its honest abandon loss (campAbandonLoss), not a browser dialog. The classic view had a Sleep button anywhere; the play loop had none out on the land. scripts/test-night-out.js (19 checks, seed 777; Pitch tent is no longer offered on the bearer's own square, where pitchTent always refused); mutants nightout-* (7) killed; browser by touch at 390x736 and 390x844: pitch a tent, start a fire, make camp (Not now cancels), sleep in the tent, wake out on the same ground (evidence/2026-12-28/field-night-out)",
-    "Trouble at night, as the classic panel met it (field lane, 2026-12-28): the play loop's trouble card had one Face it, a plain fight from across the clearing, for all three of the classic panel's cases. journeys troubleRead/troubleDo give it the three: a thing in the tent with you (faceTentIntruder: out through the flap, the fight at arm's length; a night out in a tent now reaches this), the feast's scavenger (faceFeastDraw, or Let the watch drive it off, the feast's strength unspent), and one out of the thicket (startCombat). scripts/test-trouble-playloop.js (16 checks); mutants trouble-tent-plain-fight, trouble-feast-no-driveoff, trouble-feast-face-unspent killed; browser by trusted touch at 390x736 and 390x844, 30 passed: the tent card, Face it out of the tent at arm's length, the feast card, the watch drives it off with no fight and the feast still in you (evidence/2026-12-28/field-trouble)"
+    "Trouble at night, as the classic panel met it (field lane, 2026-12-28): the play loop's trouble card had one Face it, a plain fight from across the clearing, for all three of the classic panel's cases. journeys troubleRead/troubleDo give it the three: a thing in the tent with you (faceTentIntruder: out through the flap, the fight at arm's length; a night out in a tent now reaches this), the feast's scavenger (faceFeastDraw, or Let the watch drive it off, the feast's strength unspent), and one out of the thicket (startCombat). scripts/test-trouble-playloop.js (16 checks); mutants trouble-tent-plain-fight, trouble-feast-no-driveoff, trouble-feast-face-unspent killed; browser by trusted touch at 390x736 and 390x844, 30 passed: the tent card, Face it out of the tent at arm's length, the feast card, the watch drives it off with no fight and the feast still in you (evidence/2026-12-28/field-trouble)",
+    "Animals follow their hours, proven (knowing lane 2026-12-28, done-when 1): on a real tile entry (checkAnimals over pickByActivity/creatureWeight, the walk the play loop's journey legs make through travelTo) the nocturnal lead at night and are rare at midday, the diurnal lead at midday, the crepuscular lead at dusk; the hunt's night knowledge (hunt.night_bonus, night_eyes) applies only after dark. scripts/test-day-part-animals-playloop.js; mutants day-part-animals-flat, day-part-night-hunt-dropped killed.",
+    "Done-when check and screening (knowing lane 2026-12-28): (1) presence and hunt odds by day part: test-day-part-animals-playloop (nocturnal lead at night, diurnal at midday, crepuscular at dusk; night hunting only after dark); (2) a journey planned for dusk or night with its own risk: test-time-of-day, test-night-out, test-trouble-playloop; (3) yield and risk learned per time of day: test-time-of-day. Screening, playloop, 16 matched seeds 9201-9216 x 60 days (evidence/2026-12-28/knowing-time-of-day): monsters met per run at first light/midday/dusk/night 53.0/9.06/1.81/0; animals seen 25.4/0.38/0.56/0; hunts landed at first light 2.88 of 6.63 (43%), at dusk 0.19 of 0.56 (34%, 9 tries in all: noise); 3 of 16 won. The bot takes 0.94 dusk outings a run and meets nothing at night: a bot gap, not a game gap."
    ],
    "proof": [
     "scripts/test-time-of-day.js",
     "scripts/test-hunt-fish-forage.js",
     "scripts/test-night-out.js",
-    "scripts/test-trouble-playloop.js"
+    "scripts/test-trouble-playloop.js",
+    "scripts/test-day-part-animals-playloop.js",
+    "evidence/2026-12-28/knowing-time-of-day/README.md"
    ]
   },
   {
@@ -274,11 +282,13 @@
    ],
    "sim": "NPC progression per run (existing npcExposure metrics) unchanged or explained.",
    "done": [
-    "Doneness 1 of 3 (the evening and the fire show villagers' progress on their own paths in their words): playloop-roads.js, the dawn record on the endDay wrap, the fire's 'Their own roads' section and the evening's first sentence in the third action row's room. scripts/test-playloop-roads.js (quick list, 27 checks); mutants roads-no-dawn-snapshot, roads-temperament-ignored, roads-bearer-road-silent, roads-fire-unhooked killed. Browser proof at 390x844 and 390x736 by touch, failing pilots kept (evidence/2026-12-16/roads-phone)."
+    "Doneness 1 of 3 (the evening and the fire show villagers' progress on their own paths in their words): playloop-roads.js, the dawn record on the endDay wrap, the fire's 'Their own roads' section and the evening's first sentence in the third action row's room. scripts/test-playloop-roads.js (quick list, 27 checks); mutants roads-no-dawn-snapshot, roads-temperament-ignored, roads-bearer-road-silent, roads-fire-unhooked killed. Browser proof at 390x844 and 390x736 by touch, failing pilots kept (evidence/2026-12-16/roads-phone).",
+    "Who is out (knowing lane 2026-12-28, toward doneness 2): villagers' own trips are said at the fire, by their own choice or as work you asked, with when they mean to be back as heard at the door (villager-objectives saidBack, tripBackWord); unheard trips say only 'out'. villager-objectives partial to native. scripts/test-who-is-out-playloop.js"
    ],
    "proof": [
     "scripts/test-playloop-roads.js",
-    "evidence/2026-12-16/roads-phone"
+    "evidence/2026-12-16/roads-phone",
+    "scripts/test-who-is-out-playloop.js"
    ]
   },
   {
@@ -885,10 +895,10 @@
    "why": "Built for the play loop."
   },
   "journal": {
-   "status": "partial",
+   "status": "native",
    "work": "C3",
    "disposition": "convert",
-   "why": "One person's page (journalPersonHTML, moved from app.js peopleSection so both views draw the same page: what they did before as far as you know, what they want, their tongues, promises, traits, their words, notes) opens from Haven's person card in the play loop, What you know (knowing lane 2026-12-28). Still classic: the codex's list of everyone (peopleJournal), the journal's opening line (journalOpening) and the roster line's work label (occupationLabel). BUILT BUT UNUSED (w5 2026-12-25): the plant's one-line progress (codexPlantLine) is drawn on no screen."
+   "why": "Reached whole from the play loop. One person's page (journalPersonHTML) opens from Haven's person card, What you know. The ••• menu's Codex row (under journalName) opens the original codex screen itself (app.js codexScreen, handed off from playloop.js; no second codex): everyone you have met (peopleSection -> peopleJournal) and its opening line (journalOpening). A person's card at the fire names their work beside their name once known, with an unsure claim's '?' (occupationLabel, the classic Haven roster's gate). Knowing lane 2026-12-28; scripts/test-codex-journal-playloop.js, scripts/test-person-journal-playloop.js; mutants codex-occupation-unsaid, codex-occupation-ungated, codex-row-dead killed; knowing-browser scenes know and classiccodex at 390x736 and 390x844. BUILT BUT UNUSED (w5 2026-12-25): the plant's one-line progress (codexPlantLine) is drawn on no screen."
   },
   "journeys": {
    "status": "native",
@@ -1494,10 +1504,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "villager-objectives": {
-   "status": "partial",
+   "status": "native",
    "work": "C6",
    "disposition": "keep",
-   "why": "Its rules run every day whatever the screen. The play loop now sets one objective itself: a resident who cleans, cooks or smokes at Haven's counter spends their part on it as a cook chore (journeys counterHandsTurn, 2026-12-17). The rest the player meets only through message lines; where they meet it is its work item."
+   "why": "Its rules run every day whatever the screen; the play loop now shows what they decide. Who is out on a trip of their own (objPick/objDepart) is said under the people at the fire in one paragraph: what for, by their own choice or as work you asked, and when they mean to be back in the engine's words (tripBackWord) when someone heard it at the door (away.saidBack), else only that they are out; past the hour they named, they 'meant to be back by now' (playloop-haven.js outHTML, knowing lane 2026-12-28). The play loop also sets one objective itself: a resident who cleans, cooks or smokes at Haven's counter spends their part on it as a cook chore (journeys counterHandsTurn, 2026-12-17). Their posts, covers and returns speak through the day's lines the play loop shows. scripts/test-who-is-out-playloop.js; mutants out-lines-hidden, out-lines-ungated, out-lines-asked-unsaid, out-lines-overdue-pretends killed; knowing-browser scene out at 390x736 and 390x844."
   },
   "villager-roster": {
    "status": "native",

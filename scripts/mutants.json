@@ -51960,6 +51960,123 @@
      "cmd": "scripts/godpath/test-titan-fire-verbs.js"
     }
    ]
+  },
+  {
+   "id": "codex-occupation-unsaid",
+   "area": "conversation",
+   "why": "a person's card never names their work, even once known",
+   "file": "src/js/playloop-haven.js",
+   "find": "${occ ? ' — ' + esc(occ) : ''}",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-codex-journal-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "codex-occupation-ungated",
+   "area": "conversation",
+   "why": "a person's card names their work before you know it",
+   "file": "src/js/playloop-haven.js",
+   "find": "occ = g.occupationLabel ? g.occupationLabel(p.vid) : null;",
+   "replace": "occ = (g.data.villagers.find(v => v.id === p.vid) || {}).formerOccupation;",
+   "checks": [
+    {
+     "cmd": "scripts/test-codex-journal-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "codex-row-dead",
+   "area": "journeys",
+   "why": "the play loop's Codex row opens nothing",
+   "file": "src/js/playloop.js",
+   "find": "else if (k === 'codex' && u.codexScreen) u.codexScreen();",
+   "replace": "else if (k === 'codex' && u.codexScreen) {}",
+   "checks": [
+    {
+     "cmd": "scripts/test-codex-journal-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "out-lines-hidden",
+   "area": "conversation",
+   "why": "the fire never says who is out",
+   "file": "src/js/playloop-haven.js",
+   "find": "        ${outHTML(g)}\n",
+   "replace": "\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-who-is-out-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "out-lines-ungated",
+   "area": "conversation",
+   "why": "what a trip is for and when they are back is said though nobody heard it at the door",
+   "file": "src/js/playloop-haven.js",
+   "find": "if (a.saidBack != null) {\n          doing =",
+   "replace": "if (true) {\n          doing =",
+   "checks": [
+    {
+     "cmd": "scripts/test-who-is-out-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "out-lines-asked-unsaid",
+   "area": "conversation",
+   "why": "a trip you asked for is called their own choice",
+   "file": "src/js/playloop-haven.js",
+   "find": "whose = a.asked ? 'asked' : 'own';",
+   "replace": "whose = 'own';",
+   "checks": [
+    {
+     "cmd": "scripts/test-who-is-out-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "out-lines-overdue-pretends",
+   "area": "conversation",
+   "why": "past the hour they named, the line still says they will be back",
+   "file": "src/js/playloop-haven.js",
+   "find": "back = a.saidBack < now ? 'meant to be back by now'",
+   "replace": "back = false ? 'meant to be back by now'",
+   "checks": [
+    {
+     "cmd": "scripts/test-who-is-out-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "day-part-animals-flat",
+   "area": "journeys",
+   "why": "animals ignore their hours: the night cast is the day cast",
+   "file": "src/js/game.js",
+   "find": "      if (act === 'both') return sw;\n      const part = this.dayPart;",
+   "replace": "      if (act === 'both' || true) return sw;\n      const part = this.dayPart;",
+   "checks": [
+    {
+     "cmd": "scripts/test-day-part-animals-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "day-part-night-hunt-dropped",
+   "area": "journeys",
+   "why": "night hunting knowledge never applies after dark",
+   "file": "src/js/game.js",
+   "find": "nightHuntBonus = this.modTarget('hunt.night_bonus', 0);",
+   "replace": "nightHuntBonus = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-day-part-animals-playloop.js"
+    }
+   ]
   }
  ]
 }

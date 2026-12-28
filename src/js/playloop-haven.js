@@ -23,6 +23,7 @@
 //   - Game.havenAsks/havenAnswer/havenPeople/havenPersonActs/havenPersonDo/havenTalkState/havenTalkReply/havenTalkEnd/havenGatherings/havenGatherDo (havenLife.js)
 //   - Game.fieldStoreActions/fieldStoreBuryOptions/fieldStoreDo/snaresOnMap (fieldStores.js), Game.fieldChoices (fieldChoices.js: its snare row replaces ours)
 //   - Game.chooseTableOption, Game.tablePreview, state.scholar.tableChoices (table.js), Scattering.PlayLoop.ui (playloop.js)
+//   - state.village.away {purpose, role, asked, saidBack}, Game.tripBackWord (villager-objectives.js: who is out, and what was heard at the door), Game.occupationLabel (journal.js)
 (function () {
   'use strict';
   if (typeof document === 'undefined' || typeof window === 'undefined') return;
@@ -96,11 +97,78 @@
     for (const grp of FIRST) group(grp);
     if (rows.length && people.length) rows.push('<p class="pl-group">At the fire</p>');
     for (const p of people) rows.push(btn(`data-plh-person="${esc(p.vid)}"`, p.name, p.line || p.tone));
+    // Who is out on their own business (villager-objectives.js: the trip
+    // each set off on). Haven sees who is gone; what for and when they mean
+    // to be back is known only when someone heard it at the door (saidBack,
+    // tripBackWord): if you don't know, it doesn't show. A trip they chose
+    // is their own errand; one you asked for is said as yours.
+    const out = outHTML(g);
+    if (out) rows.push(out);
     for (const grp of Object.keys(HEAD)) if (!FIRST.includes(grp)) group(grp);
     return `<div class="pl-card pl-decision pl-people"><div class="pl-eyebrow">Haven tonight · ${people.length} here</div>
       ${ui.result ? `<p class="pl-result">${esc(ui.result)}</p>` : ''}
       <div class="pl-choices scroll">${rows.join('') || '<p>Nobody is at the fire tonight.</p>'}</div>
       ${foot('<button type="button" class="pl-text left" data-pl="classic">Everyone at Haven</button>', '<button type="button" class="pl-text" data-plh="close">Close</button>')}</div>`;
+  }
+  const OUT_DOING = { forage: 'foraging', water: 'fetching water', traps: 'at the traps', visit: 'visiting', guard: 'keeping someone safe out there', hunt: 'hunting', explore: 'exploring', seek: 'looking for someone', haul: 'hauling', expedition: 'on an expedition' };
+  const OUT_ROLE = { gather: 'foraging', hunt: 'hunting', fish: 'fishing' };
+  // Who is out (villager-objectives.js: the trip each set off on), in a line
+  // or two under the people at the fire, grouped by what was heard of it.
+  // Haven sees who is gone; what for, whose idea and when they mean to be
+  // back is said only when someone heard it at the door (away.saidBack, the
+  // engine's tripBackWord): if you don't know, it doesn't show. Names Haven
+  // knows, up to three a line; strangers are counted (the feast card's way).
+  function outLines(g) {
+    const groups = [], at = {};
+    try {
+      const v = (g.state && g.state.village) || {}, away = v.away || {};
+      const now = ((g.state.scholar || {}).day || 0) * 4 + (g.dayPart || 0);
+      for (const vid of (v.roster || [])) {
+        const a = away[vid];
+        if (!a || vid === g.villagerId) continue;
+        const p = g.getPerson ? g.getPerson(vid) : null;
+        if (p && p.dead) continue;
+        let nm = String((g.displayName ? g.displayName(vid) : vid) || vid);
+        const stranger = /^(A|An|The|Someone)\b/.test(nm);
+        if (!stranger) nm = nm.split(' ')[0];
+        let key = '', doing = '', whose = '', back = '';
+        if (a.saidBack != null) {
+          doing = (a.role && OUT_ROLE[a.role]) || OUT_DOING[a.purpose] || 'out';
+          whose = a.asked ? 'asked' : 'own';
+          back = a.saidBack < now ? 'meant to be back by now' : `back ${g.tripBackWord(a.saidBack)}`;
+          key = whose + '|' + back;
+        }
+        if (!(key in at)) { at[key] = groups.length; groups.push({ key, whose, back, doings: [], vids: [] }); }
+        const gr = groups[at[key]];
+        gr.vids.push(vid);
+        let d = gr.doings.find(x => x.doing === doing);
+        if (!d) gr.doings.push(d = { doing, known: [], strangers: 0 });
+        if (stranger) d.strangers++; else d.known.push(nm);
+      }
+    } catch (e) { console.warn('[playloop-haven] out', e); }
+    const and = xs => xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`;
+    const who = d => {
+      const shown = d.known.slice(0, 3), others = d.known.length - shown.length + d.strangers;
+      if (!shown.length) return String(others);
+      return others ? `${shown.join(', ')} and ${others} ${others === 1 ? 'other' : 'others'}` : and(shown);
+    };
+    // Their own trips first, then work you asked, then the unheard.
+    const rank = gr => !gr.key ? 2 : gr.whose === 'asked' ? 1 : 0;
+    groups.sort((x, y) => rank(x) - rank(y));
+    return groups.map(gr => ({ vids: gr.vids, whose: gr.key ? gr.whose : '', text: gr.key ? `${and(gr.doings.map(d => `${who(d)} ${d.doing}`))}, ${gr.back}` : who(gr.doings[0]) }));
+  }
+  // One paragraph: "Out by their own choice: 3 hunting and Vera foraging,
+  // back late tonight; 2 fetching water, back by dark. Work you asked: ...
+  // Also out: 2." Each clause carries its people (data-plh-out).
+  function outHTML(g) {
+    const ls = outLines(g);
+    if (!ls.length) return '';
+    const span = l => `<span data-plh-out="${esc(l.vids.join(' '))}">${esc(l.text)}</span>`;
+    const part = (head, xs) => xs.length ? `${head}: ${xs.map(span).join('; ')}.` : '';
+    const own = ls.filter(l => l.whose === 'own'), asked = ls.filter(l => l.whose === 'asked'), un = ls.filter(l => !l.whose);
+    const heard = own.length || asked.length;
+    const out = [part('Out by their own choice', own), part(own.length ? 'Work you asked' : 'Out on work you asked', asked), part(heard ? 'Also out' : 'Out', un)].filter(Boolean).join(' ');
+    return `<p class="pl-trend pl-out">${out}</p>`;
   }
   function personCard() {
     const g = G();
@@ -121,7 +189,12 @@
     }
     const shown = p.acts.filter(a => !a.behind);
     const acts = shown.filter(a => a.ok !== false).concat(shown.filter(a => a.ok === false));
-    return `<div class="pl-card pl-decision pl-person"><div class="pl-eyebrow">${esc(p.name)}${p.tone ? ' · ' + esc(p.tone) : ''}</div>
+    // Their work beside their name once you know it (journal.js
+    // occupationLabel, the classic Haven roster's gate: unknown is omitted,
+    // an unsure claim keeps its "?").
+    let occ = null;
+    try { occ = g.occupationLabel ? g.occupationLabel(p.vid) : null; } catch (e) { console.warn('[playloop-haven] occupation', e); }
+    return `<div class="pl-card pl-decision pl-person"><div class="pl-eyebrow">${esc(p.name)}${occ ? ' — ' + esc(occ) : ''}${p.tone ? ' · ' + esc(p.tone) : ''}</div>
       <div class="pl-body"><p>${esc(ui.result || (ui.said[p.vid] && ui.said[p.vid].day === day() ? ui.said[p.vid].text : '') || p.line)}</p></div>
       <div class="pl-choices scroll">${acts.map(a => choiceBtn(`data-plh-do="${esc(a.id)}"`, a)).join('')}</div>
       ${foot(talking(p.vid) ? '<button type="button" class="pl-text left" data-plh="talk-back">Back to talking</button>' : '<button type="button" class="pl-text left" data-plh="list">Everyone here</button>', '<button type="button" class="pl-text" data-plh="know">What you know</button><button type="button" class="pl-text" data-plh="close">Close</button>')}</div>`;
@@ -297,6 +370,7 @@
       const fire = (fireRows || []).map(x => choiceBtn(`data-plh-gather="${esc(x.id)}"`, x));
       return `${ui.result ? `<p class="pl-result">${esc(ui.result)}</p>` : ''}
         <div class="pl-choices">${rows.join('') || '<p>Nobody is at the fire tonight.</p>'}</div>
+        ${outHTML(g)}
         ${fire.length ? `<div class="pf-sec">The fire</div><div class="pl-choices">${fire.join('')}</div>` : ''}
         ${foot('<button type="button" class="pl-text left" data-pl="classic">Everyone at Haven</button>', '')}`;
     } catch (e) { console.warn('[playloop-haven] people panel', e); return ''; }
