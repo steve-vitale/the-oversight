@@ -1091,3 +1091,9 @@ the implementation trimmed outcomes instead of changing decisions.
 - Steve (question UI, 2026-12-28): "One dose per litre for everyone, about 0.10, judged by a run."
 - game.js unboiledDose(who, litres), UNBOILED_LITRE_DOSE 0.10: the bottle (was 0.3 a drink), the bearer's cup at the cistern (was 0.10 a 2 L day) and a resident's own creek litres (was 0.10 a day for everyone once anyone drank dirty) all read it. This answers the w8 open question on why a bottle loaded six times a cup's litre.
 - Register row: docs/SURVIVAL-LEVERS.md. The judging run: evidence/2026-12-28/field-r11-holdout.
+
+## 2026-12-28 — A vassal's tribute arrives as sent (Steve's pick, field lane C22)
+
+- Steve (question UI, 2026-12-28): "Remove it: tribute arrives as sent."
+- hierarchy.js linkTick: the national x1.25 (_mult) on weekly tribute and called-in arrears is gone; the note no longer names a gain, and refusing the scale no longer costs "polity logistics".
+- Register row: docs/SURVIVAL-LEVERS.md. Holdout: evidence/2026-12-28/field-r11-holdout.

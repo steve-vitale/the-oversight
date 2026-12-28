@@ -12,7 +12,7 @@
    "classic-only": 0,
    "partial": 1,
    "unwired": 0,
-   "openWork": 5
+   "openWork": 6
   },
   "done": {
    "classic-only": 0,
@@ -643,6 +643,24 @@
    ],
    "proof": [
     "scripts/test-water-litre-dose.js"
+   ]
+  },
+  {
+   "id": "C22",
+   "title": "Vassal tribute arrives as sent",
+   "status": "in-progress",
+   "steve": "Remove it: tribute arrives as sent.",
+   "today": "2026-12-28 (field lane, round 11): hierarchy.js linkTick no longer multiplies a vassal's weekly tribute or called-in arrears by 1.25 on the national stage; the note names no gain and refuseTheScale no longer lists polity logistics as a cost. scripts/godpath/test-tribute-week.js (old-code control fails 2), mutant tribute-national-quarter. The 64-seed holdout is pending (evidence/2026-12-28/field-r11-holdout).",
+   "doneWhen": [
+    "A national vassal's 2,000 kcal arrives as 2,000 (a test proves it)",
+    "A 64-seed non-goal holdout is read and recorded in the survival lever register"
+   ],
+   "sim": "goals-probe playloop, 90 days, non-goal seeds 73001-73064, baseline vs candidate (evidence/2026-12-28/field-r11-holdout)",
+   "sources": [
+    "src/js/hierarchy.js"
+   ],
+   "proof": [
+    "scripts/godpath/test-tribute-week.js"
    ]
   }
  ],

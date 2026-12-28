@@ -44781,19 +44781,6 @@
    ]
   },
   {
-   "id": "tribute-national-gain-unnamed",
-   "area": "food",
-   "why": "More grain arrives than a vassal sent and nothing says why; test-tribute-week.js section 15 must see it.",
-   "file": "src/js/hierarchy.js",
-   "find": "                    var _gain = (_amt > _give) ?",
-   "replace": "                    var _gain = false ?",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-tribute-week.js"
-    }
-   ]
-  },
-  {
    "id": "tribute-starving-takes-whole-week",
    "area": "food",
    "why": "A starving master takes the whole week whatever its own stores need; test-tribute-week.js section 16 must see it.",
@@ -53987,6 +53974,19 @@
    "checks": [
     {
      "cmd": "scripts/test-clean-one-rule.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-national-quarter",
+   "area": "food",
+   "why": "the System adds a quarter to a vassal's tribute on the national stage again (C22: tribute arrives as sent)",
+   "file": "src/js/hierarchy.js",
+   "find": "                  var _amt = _give;",
+   "replace": "                  var _amt = Math.round(_give * (self.state.nationalLive ? 1.25 : 1));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
     }
    ]
   },

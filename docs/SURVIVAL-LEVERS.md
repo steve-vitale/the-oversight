@@ -1,5 +1,20 @@
 # Survival levers and investigation register
 
+## A vassal's tribute arrives as sent (2026-12-28, field lane C22, agent/goal-field)
+
+Steve's pick (STEVE-ANSWERS, question UI 2026-12-28): "Remove it: tribute
+arrives as sent." Proved by scripts/godpath/test-tribute-week.js (the national
+week; its old-code control fails 2) and mutant tribute-national-quarter. The
+mutant tribute-national-gain-unnamed was retired with the gain it guarded.
+The 64-seed holdout is in evidence/2026-12-28/field-r11-holdout.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| A vassal's weekly tribute on the national stage | hierarchy.js linkTick | x1.25 on the road (_mult), named in the note | what they send arrives |
+| Arrears called in, national | hierarchy.js linkTick | x1.25 | as sent |
+
+refuseTheScale no longer lists polity logistics among its costs.
+
 ## Unboiled water is one dose a litre for everyone (2026-12-28, field lane C21, agent/goal-field)
 
 Steve's pick (STEVE-ANSWERS, question UI 2026-12-28): "One dose per litre for
