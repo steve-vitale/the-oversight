@@ -50606,8 +50606,7 @@
      "cmd": "scripts/test-fight-pack-use.js"
     }
    ]
-  }
-,
+  },
   {
    "id": "den-rouse-raw-descriptor",
    "area": "journeys",
@@ -50644,6 +50643,32 @@
    "checks": [
     {
      "cmd": "scripts/test-den-row.js"
+    }
+   ]
+  },
+  {
+   "id": "landmarks-late-data-cached-empty",
+   "area": "journeys",
+   "why": "a run begun before early-variety.json is in caches no landmarks, and never gets them once the file arrives",
+   "file": "src/js/landmarks.js",
+   "find": "if (!D || !this.map || !this.map.tiles || !this.state) return [];",
+   "replace": "if (!D || !this.map || !this.map.tiles || !this.state) { if (this.state && this.map) { this.state.pois = []; this.state.poisSeed = (this.map.worldSeed >>> 0) || 1; } return []; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-landmarks-late-data.js"
+    }
+   ]
+  },
+  {
+   "id": "data-ready-never-said",
+   "area": "journeys",
+   "why": "init never says every data file is in, so the browser scripts start runs before early-variety.json",
+   "file": "src/js/game.js",
+   "find": "      this.dataReady = true;\n      return this.data;\n    },",
+   "replace": "      return this.data;\n    },",
+   "checks": [
+    {
+     "cmd": "scripts/test-landmarks-late-data.js"
     }
    ]
   }

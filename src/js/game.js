@@ -325,7 +325,7 @@
 
 
     async init() {
-      if (global.SCATTER_DATA) { this.data = global.SCATTER_DATA; return this.data; }
+      if (global.SCATTER_DATA) { this.data = global.SCATTER_DATA; this.dataReady = true; return this.data; }
       // Read at init time: build.js is loaded after this module. Unique keys
       // bypass an older worker's cache and match this build's offline manifest.
       // Network browser boots have a versioned cache; file-backed node
@@ -403,6 +403,10 @@
           }
         }
       } catch (e) { console.warn('[godhood] item tier map', e); }
+      // Every file is in (the title waits on this; field lane 2026-12-28: a
+      // browser script that started a run once monsters.json was in began it
+      // before early-variety.json, so its first look found no landmarks).
+      this.dataReady = true;
       return this.data;
     },
 
