@@ -50489,6 +50489,45 @@
      "cmd": "scripts/test-night-out.js"
     }
    ]
+  },
+  {
+   "id": "landmark-line-unsaid",
+   "area": "landmarks",
+   "why": "a landmark the bearer found is never named on the place screen",
+   "file": "src/js/journeys.js",
+   "find": "return G.landmarkCardText(G.map.px, G.map.py) || '';",
+   "replace": "return '';",
+   "checks": [
+    {
+     "cmd": "scripts/test-landmark-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "landmark-line-heard-said",
+   "area": "landmarks",
+   "why": "a landmark only heard of is named where you stand before you find it",
+   "file": "src/js/journeys.js",
+   "find": "if (!p || !p.known || !p.discoveredDay) return '';",
+   "replace": "if (!p || !p.known) return '';",
+   "checks": [
+    {
+     "cmd": "scripts/test-landmark-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "landmark-line-anywhere",
+   "area": "landmarks",
+   "why": "a found landmark is named on any ground, not only its own",
+   "file": "src/js/journeys.js",
+   "find": "const p = G.landmarkAt(G.map.px, G.map.py);\n      if (!p || !p.known || !p.discoveredDay) return '';\n      return G.landmarkCardText(G.map.px, G.map.py) || '';",
+   "replace": "const p = (G.ensureLandmarks() || []).find(q => q.known && q.discoveredDay);\n      if (!p || !p.known || !p.discoveredDay) return '';\n      return G.landmarkCardText(p.x, p.y) || '';",
+   "checks": [
+    {
+     "cmd": "scripts/test-landmark-playloop.js"
+    }
+   ]
   }
  ]
 }

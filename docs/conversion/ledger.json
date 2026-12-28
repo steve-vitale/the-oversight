@@ -334,12 +334,14 @@
     "ONE-GAME call 5, answered by Steve 2026-12-16: \"Both. Some places need to basically be unlocked by defeating monsters, then replaced by the usual probability of spawn on that place.\""
    ],
    "done": [
-    "Held places, scouting and stealth (heldPlaces.js, playloop-held.js, early-variety.json held): seeded fitted places and holders; holders keep their ground (not roaming, raids or cap); if you don't know, it doesn't show (seen, scouted, told at the fire, neighbour, fire tower); creep and slip are real rolls on the fieldFights awareness profile with quiet, hours and cover, heard means startCombat at close quarters; fled keeps wounds, beaten opens it for good; villagers (world tick) and other havens (fieldFight) clear it and the word comes home; the dawn map rings known held ground and offers the way; the take is a placeLore account and says only what you can tell"
+    "Held places, scouting and stealth (heldPlaces.js, playloop-held.js, early-variety.json held): seeded fitted places and holders; holders keep their ground (not roaming, raids or cap); if you don't know, it doesn't show (seen, scouted, told at the fire, neighbour, fire tower); creep and slip are real rolls on the fieldFights awareness profile with quiet, hours and cover, heard means startCombat at close quarters; fled keeps wounds, beaten opens it for good; villagers (world tick) and other havens (fieldFight) clear it and the word comes home; the dawn map rings known held ground and offers the way; the take is a placeLore account and says only what you can tell",
+    "A landmark is named where the bearer stands (field lane, 2026-12-28): the place screen offered only a landmark's choices, so a den whose guardian was out, a worked place or a visited hut stood unnamed (Steve: \"Why are monster dens a thing if they can't be entered\"). journeys landmarkHereLine gives it the classic cell's words (landmarkCardText) in the lesson's room: a den asleep beside Rouse, its guardian gone beside Take the hoard, done; it gives way to the standoff while the guardian faces you. scripts/test-landmark-playloop.js (15 checks, seed 777); mutants landmark-line-unsaid, landmark-line-heard-said, landmark-line-anywhere killed; browser by trusted touch at 390x736 and 390x844, 28 passed: found, roused, its guardian gone, the hoard taken (evidence/2026-12-28/field-landmark)"
    ],
    "proof": [
     "scripts/test-held-places.js (quick list), 61 checks; 10 mutants area combat, all killed (4 mustKill)",
     "evidence/2026-12-16/held-places: matched seeds 190391-190406, 60 days, playloop and capable, on/off/no-road arms; browser receipts at 390x844 and 390x736; capable 90-day screening and 64 holdouts (290001-290064); goals-eval report; real neutral balance proof refreshed (evidence/2026-12-16/balance-proof)",
-    "evidence/2026-12-16/held-places/README.md Round 5 (r5/): browser fit and threat-bar receipts at 390x736/844 with retained failing pilots; villages lost by game night on 64 holdouts; 24-seed time attribution before and after the bot fix; goals-eval playloop on f0f7a1323; instruments mutants playloop-watched-no-getaway, playloop-scout-coinflip, playloop-afterfight-once killed"
+    "evidence/2026-12-16/held-places/README.md Round 5 (r5/): browser fit and threat-bar receipts at 390x736/844 with retained failing pilots; villages lost by game night on 64 holdouts; 24-seed time attribution before and after the bot fix; goals-eval playloop on f0f7a1323; instruments mutants playloop-watched-no-getaway, playloop-scout-coinflip, playloop-afterfight-once killed",
+    "scripts/test-landmark-playloop.js"
    ],
    "sim": "Per-place yield and risk spread across the map, per region."
   },
@@ -861,7 +863,7 @@
    "status": "partial",
    "work": "C9",
    "disposition": "convert",
-   "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest."
+   "why": "Partial (field lane, 2026-12-28). The play loop finds landmarks on arrival (landmarkArrive in the shared arrival), offers known ones as the dawn's spots in what the bearer knows of them (journeys over landmarkRowWords), offers every landmark choice at the place (landmarkHereActions/landmarkAct: search, clear the spring, climb the tower, share food with the hermit and invite them, rouse the den and take its hoard), and names the landmark where the bearer stands in the classic cell's words (journeys landmarkHereLine over landmarkCardText: a den asleep, guarded, its guardian gone, done). Still classic-only: the map's landmark badges (landmarkBadgeHTML): the dawn map does not mark landmarks; marking them needs a legend that works on touch (blind study 1: an SVG title never shows on a phone)."
   },
   "leadership": {
    "status": "classic-only",

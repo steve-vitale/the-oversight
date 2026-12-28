@@ -26,6 +26,7 @@
 //   - placeTell(kind, id, x, y, extra): add a survivor account (one per kind, id and day)
 //   - areaActions() -> [{label, cx, cy, kind}]: everything this area offers, one spot per action, from cellActions
 //   - bodiesHere() -> [{id, who, looks, ash, days, when, rows:[{verb:'look'|'search'|'words'|'bury'|'butcher', label, sub, ok, why, dark}]}]: the people's bodies the bearer knows lie on this tile (found or told), with the classic body actions and their time before the press
+//   - landmarkHereLine() -> text | '': a landmark the bearer found, on the bearer's tile, in the classic cell's words (landmarkCardText)
 //   - carcassesHere() -> [{id, carcass:true, who, days, when, rows:[{verb:'search'|'look', label, sub, ok}]}]: a beast's or animal's carcass with something left on it, on the bearer's tile (the classic cell's "A carcass"); killCarry's own kills are left to the field card
 //   - nightOutRead() -> null | {ok:false, why} | {ok:true, bed:{cx,cy,mine}|null, quality, name, heal, warn, warnShort, camp}: out past dusk, the night where the bearer stands, read through sleepPreview at the bed (a standing tent here, else the ground or the fireside)
 //   - nightOutDo() -> {ok, ran:'sleep', slept} | {ok:false, why}: step to the tent if there is one (areaPrepare), then the engine's own sleep
@@ -1075,6 +1076,18 @@
         idx, item: Object.assign({}, it),
         verbs: ['take'].concat(G.isUsable && G.isUsable(it) ? ['use'] : [], (it.kcalEach || 0) > 0 && it.edible !== false ? ['eat'] : [], it._left ? [] : ['leave']),
       }));
+    },
+    // A landmark here, said as the classic cell said it (landmarks.js
+    // landmarkCardText: "A den. Something big sleeps there.", "A den. The
+    // rockback guards it.", "A wreck: done.", "Ada Moss's hut."). The play
+    // loop offered only its choices: a den whose guardian is out, a worked
+    // place or a hut already visited stood unnamed. Only what the bearer has
+    // found standing there; one heard of says nothing here.
+    landmarkHereLine() {
+      if (!G.landmarkAt || !G.landmarkCardText || !G.map) return '';
+      const p = G.landmarkAt(G.map.px, G.map.py);
+      if (!p || !p.known || !p.discoveredDay) return '';
+      return G.landmarkCardText(G.map.px, G.map.py) || '';
     },
     // A beast's or an animal's carcass here (C14, the classic cell's "A
     // carcass": Look closely and Search the body). A monster the bearer

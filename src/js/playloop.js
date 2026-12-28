@@ -892,6 +892,12 @@
     const c0 = !b0 && carcs[0];
     const bodyLine = c0 ? `${cap(c0.who)} lies dead here, ${c0.when}.${carcs.length > 1 ? ` ${carcs.length - 1} more carcass${carcs.length > 2 ? 'es' : ''} with it.` : ''}` : b0 ? `${b0.ash ? (b0.who ? cap(String(b0.who).split(' ')[0]) + "'s ashes lie" : 'Ashes lie') : (b0.who ? cap(b0.who) + ' lies' : b0.looks ? cap(b0.looks) + ', lies' : 'Someone you don\'t recognize lies')} here, ${b0.when}.${bodies.length > 1 ? ` ${bodies.length - 1} more dead with them.` : ''}` : '';
     if (bodyLine) taught = [];
+    // A landmark here is named in the lesson's room, first (journeys
+    // landmarkHereLine): its choices alone left a guarded den, a worked
+    // place or a visited hut unnamed. Not while its guardian faces you: the
+    // standoff names it.
+    let lmLine = '';
+    try { lmLine = !bodyLine && !sense && !enc && g.landmarkHereLine ? g.landmarkHereLine() : ''; } catch (e) { console.warn('[playloop] landmark line', e); }
     // lately holds back older lines unless one is held open; those it
     // holds back, or that a message or the waking line stands in front of,
     // are never shown, so they stay unread (missed).
@@ -907,7 +913,7 @@
         <div class="pl-title"><h1>${esc(name)}</h1><span>${esc(known)}${gives ? ' · ' + esc(gives) : ''}${riskTxt ? ' · ' + riskTxt : ''}${S.PlayLoopHeld ? S.PlayLoopHeld.title(g, x, y) : ''}</span>${placeWhy}</div>
         ${line ? `<p class="pl-line" data-pl="line">${esc(line)}</p>` : ''}
         ${sense && !pending ? `<p class="pl-sense">${esc(sense)}</p>` : ''}
-        ${taught.length && !pending ? `<p class="pl-taught">${esc(taught.map(l => l.text).join(' · '))}</p>` : ''}
+        ${(lmLine || taught.length) && !pending ? `<p class="pl-taught">${esc([lmLine].concat(taught.map(l => l.text)).filter(Boolean).join(' · '))}</p>` : ''}
         ${bodyLine && !pending ? `<p class="pl-taught pl-dead">${esc(bodyLine)}</p>` : ''}
         ${news}
         ${pending || `<div class="pl-choices${ui.more ? ' scroll' : ''}">${(ui.more ? opened : main).join('')}
