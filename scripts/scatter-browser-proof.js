@@ -160,7 +160,7 @@ async function run(browser, port, w, h) {
         continue;
       }
       if (await page.$('[data-pl-sd="go"]:not([disabled])')) { trace.push({ step: 'a monster on the way', state: s }); await shot(page, tag + '-1b-on-the-way'); await tap(page, '[data-pl-sd="go"]', 'go on past it', trace); continue; }
-      if (await page.$('[data-pl="face"]')) throw new Error('trouble on the way (a pending encounter); kept as a failing trace');
+      if (await page.$('[data-pl-trouble]')) throw new Error('trouble on the way (a pending encounter); kept as a failing trace');
       throw new Error('no way on and no ask: ' + JSON.stringify(s.buttons));
     }
     if (!asked) throw new Error('never reached their fire');

@@ -50320,6 +50320,214 @@
      "cmd": "scripts/godpath/test-weregild-paid.js"
     }
    ]
+  },
+  {
+   "id": "carcass-not-offered",
+   "area": "food",
+   "why": "a beast's carcass is never offered in the play loop: its meat rots where it lay",
+   "file": "src/js/journeys.js",
+   "find": "        if (!left) continue;\n        const days = Math.max(0, ((G.state.scholar || {}).day || 0) - (c.dayDied || 0));\n        out.push({ id: c.id, carcass: true,",
+   "replace": "        if (left >= 0) continue;\n        const days = Math.max(0, ((G.state.scholar || {}).day || 0) - (c.dayDied || 0));\n        out.push({ id: c.id, carcass: true,",
+   "checks": [
+    {
+     "cmd": "scripts/test-carcass-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "carcass-search-unreachable",
+   "area": "food",
+   "why": "the carcass is shown but its things cannot be taken (bodyDo finds only people)",
+   "file": "src/js/journeys.js",
+   "find": "this.bodiesHere().concat(this.carcassesHere()).find(k => k.id === cid)",
+   "replace": "this.bodiesHere().find(k => k.id === cid)",
+   "checks": [
+    {
+     "cmd": "scripts/test-carcass-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "carcass-offers-killcarry-twice",
+   "area": "food",
+   "why": "killCarry's own kill is offered again beside the field card",
+   "file": "src/js/journeys.js",
+   "find": "if (!c || c.buried || c.kill || !c.node",
+   "replace": "if (!c || c.buried || !c.node",
+   "checks": [
+    {
+     "cmd": "scripts/test-carcass-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "nightout-never-offered",
+   "area": "journeys",
+   "why": "out after dark the play loop offers no night: only the walk home",
+   "file": "src/js/journeys.js",
+   "find": "if ((G.dayPart || 0) < 2) return null;\n      const s = G.state.scholar, T = G.TIME",
+   "replace": "if ((G.dayPart || 0) < 4) return null;\n      const s = G.state.scholar, T = G.TIME",
+   "checks": [
+    {
+     "cmd": "scripts/test-night-out.js"
+    }
+   ]
+  },
+  {
+   "id": "nightout-tent-ignored",
+   "area": "journeys",
+   "why": "a tent standing here is never the bed",
+   "file": "src/js/journeys.js",
+   "find": "if (!best || (mine && !best.mine)) best = { cx: x, cy: y, mine };",
+   "replace": "if (false) best = { cx: x, cy: y, mine };",
+   "checks": [
+    {
+     "cmd": "scripts/test-night-out.js"
+    }
+   ]
+  },
+  {
+   "id": "nightout-promise-from-where-you-stand",
+   "area": "journeys",
+   "why": "the bed is read from where the bearer stands, not the tent: the promise and the night differ",
+   "file": "src/js/journeys.js",
+   "find": "if (bed) { s.mx = bed.cx; s.my = bed.cy; }",
+   "replace": "if (bed && false) { s.mx = bed.cx; s.my = bed.cy; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-night-out.js"
+    }
+   ]
+  },
+  {
+   "id": "nightout-no-step-to-tent",
+   "area": "journeys",
+   "why": "promised the tent, slept on the ground: the bearer is not walked to it",
+   "file": "src/js/journeys.js",
+   "find": "if (r.bed && !G.areaPrepare(r.bed.cx, r.bed.cy)) return",
+   "replace": "if (r.bed && false) return",
+   "checks": [
+    {
+     "cmd": "scripts/test-night-out.js"
+    }
+   ]
+  },
+  {
+   "id": "nightout-too-late-slept",
+   "area": "journeys",
+   "why": "too late for real sleep is offered anyway",
+   "file": "src/js/journeys.js",
+   "find": "if (T.TICKS_PER_DAY - (s.dayTicks || 0) < T.TICKS_PER_BATCH * 2) return { ok: false, why: 'Dawn is an hour off: too late for real sleep' };",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-night-out.js"
+    }
+   ]
+  },
+  {
+   "id": "trouble-tent-plain-fight",
+   "area": "journeys",
+   "why": "a thing in the tent with you is fought from across the clearing, the bearer still in the tent",
+   "file": "src/js/journeys.js",
+   "find": "if (t.kind === 'tent') { G.faceTentIntruder();",
+   "replace": "if (false) { G.faceTentIntruder();",
+   "checks": [
+    {
+     "cmd": "scripts/test-trouble-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "trouble-feast-no-driveoff",
+   "area": "journeys",
+   "why": "the feast's scavenger can only be faced: the watch never drives it off",
+   "file": "src/js/journeys.js",
+   "find": "if (G.feastDrawPending && G.feastDrawPending()) return { kind: 'feast'",
+   "replace": "if (false) return { kind: 'feast'",
+   "checks": [
+    {
+     "cmd": "scripts/test-trouble-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "trouble-feast-face-unspent",
+   "area": "journeys",
+   "why": "facing the feast's draw starts a plain fight and leaves the draw marked",
+   "file": "src/js/journeys.js",
+   "find": "if (t.kind === 'feast') { const r = G.faceFeastDraw();",
+   "replace": "if (t.kind === 'feast') { G.startCombat(); const r = { ok: true };",
+   "checks": [
+    {
+     "cmd": "scripts/test-trouble-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "nightout-tent-on-yourself",
+   "area": "journeys",
+   "why": "Pitch tent is offered on the bearer's own square, where every press is refused",
+   "file": "src/js/journeys.js",
+   "find": "if (label === 'Pitch tent' && d === 0) continue;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-night-out.js"
+    }
+   ]
+  },
+  {
+   "id": "nightout-warn-unsaid",
+   "area": "journeys",
+   "why": "a night that will hurt reads on the row as a plain bed: the warning is not said",
+   "file": "src/js/journeys.js",
+   "find": "if (/Running on empty/.test(w)) short.push('running on empty');",
+   "replace": "if (/Running on empty/.test(w)) void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-night-out.js"
+    }
+   ]
+  },
+  {
+   "id": "landmark-line-unsaid",
+   "area": "journeys",
+   "why": "a landmark the bearer found is never named on the place screen",
+   "file": "src/js/journeys.js",
+   "find": "return G.landmarkCardText(G.map.px, G.map.py) || '';",
+   "replace": "return '';",
+   "checks": [
+    {
+     "cmd": "scripts/test-landmark-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "landmark-line-heard-said",
+   "area": "journeys",
+   "why": "a landmark only heard of is named where you stand before you find it",
+   "file": "src/js/journeys.js",
+   "find": "if (!p || !p.known || !p.discoveredDay) return '';",
+   "replace": "if (!p || !p.known) return '';",
+   "checks": [
+    {
+     "cmd": "scripts/test-landmark-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "landmark-line-anywhere",
+   "area": "journeys",
+   "why": "a found landmark is named on any ground, not only its own",
+   "file": "src/js/journeys.js",
+   "find": "const p = G.landmarkAt(G.map.px, G.map.py);\n      if (!p || !p.known || !p.discoveredDay) return '';\n      return G.landmarkCardText(G.map.px, G.map.py) || '';",
+   "replace": "const p = (G.ensureLandmarks() || []).find(q => q.known && q.discoveredDay);\n      if (!p || !p.known || !p.discoveredDay) return '';\n      return G.landmarkCardText(p.x, p.y) || '';",
+   "checks": [
+    {
+     "cmd": "scripts/test-landmark-playloop.js"
+    }
+   ]
   }
  ]
 }

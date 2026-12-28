@@ -447,10 +447,13 @@
   }
   function troubleCard() {
     const g = G();
-    if (g.pendingEncounter) {
-      const pid = g.pendingMonsterId || 'bulldozer';
-      const nm = cap((g.monsterDisplayName && g.monsterDisplayName(pid)) || 'something big');
-      return `<div class="pl-card pl-trouble"><div class="pl-eyebrow">Trouble</div><h2>${esc(nm)}</h2><p>It is not going around.</p><div class="pl-choices"><button type="button" class="pl-choice danger" data-pl="face"><span>Face it</span></button></div></div>`;
+    // The classic panel's three (app.js renderPanel), read by journeys
+    // troubleRead: in the tent with you, drawn by the feast's smoke (which
+    // the watch may drive off), or out of the thicket.
+    const t = g.troubleRead ? g.troubleRead() : null;
+    if (t) {
+      const nm = cap(t.name || 'something big');
+      return `<div class="pl-card pl-trouble"><div class="pl-eyebrow">Trouble</div><h2>${esc(nm)}</h2><p>${esc(t.why)}</p><div class="pl-choices">${t.choices.map(c => `<button type="button" class="pl-choice${c.id === 'face' ? ' danger' : ''}" data-pl-trouble="${esc(c.id)}"><span>${esc(c.label)}</span>${c.sub ? `<small>${esc(c.sub)}</small>` : ''}</button>`).join('')}</div></div>`;
     }
     return '';
   }
@@ -724,7 +727,21 @@
     // crossing the journey planner counts on, at the cost the engine charges.
     const crossing = ui.block ? blockCross(ui.block) : null;
     const blockCard = ui.block ? `<div class="pl-card pl-trouble"><div class="pl-eyebrow">The way is blocked</div><p>${esc(blockText(ui.block))}</p><div class="pl-choices">${crossing && crossing.can ? `<button type="button" class="pl-choice" data-pl="clear"><span>${esc(crossing.label)}</span><small>${esc(crossCostText(crossing))}</small></button>` : ''}<button type="button" class="pl-choice" data-pl="home"><span>Turn for home</span></button></div></div>` : '';
-    const pending = decisionCard() || troubleCard() || blockCard;
+    // Making camp is a commitment (Steve 2026-10-07: confirm before setting
+    // up camp); the classic confirm's words and its honest loss (game.js
+    // campAbandonLoss), asked on this screen, not in a browser dialog.
+    let campCard = '';
+    if (ui.campAsk && !ui.block) {
+      const old = g.state.camp, abandon = old && (old.px !== x || old.py !== y);
+      let loss = '';
+      if (abandon) {
+        let l = { tents: 1, fires: 1 };
+        try { l = g.campAbandonLoss ? g.campAbandonLoss(old.px, old.py) : l; } catch (e) { console.warn('[playloop] camp loss', e); }
+        loss = `Your old camp goes: ${l.tents > 1 ? `its ${l.tents} tents are wrecked` : l.tents === 1 ? 'its tent is wrecked' : 'it has no tent left to wreck'}, ${l.fires > 1 ? `its ${l.fires} fires die` : l.fires === 1 ? 'its fire dies' : 'its fire is already cold'}. `;
+      }
+      campCard = `<div class="pl-card pl-decision"><div class="pl-eyebrow">Make camp here?</div><div class="pl-body"><p>${esc(loss + 'Your tent and fire become a camp: a rough, breakable haven. One camp at a time.')}</p></div><div class="pl-choices"><button type="button" class="pl-choice" data-pl="camp-yes"><span>Make camp</span><small>${esc(cap(g.timeWords ? g.timeWords(30) : 'a while'))}</small></button><button type="button" class="pl-choice" data-pl="camp-no"><span>Not now</span></button></div></div>`;
+    }
+    const pending = decisionCard() || troubleCard() || blockCard || campCard;
     // The encounter's choices: strike, and the moves in this place's space,
     // each saying what it will do. Ordered by where its attention is.
     const encRows = [];
@@ -819,10 +836,26 @@
     // Bury and the words as if it were their equal.
     const bodyRows = [], bodyDark = [];
     for (const b of bodies) for (const r of b.rows) (r.dark ? bodyDark : bodyRows).push(`<button type="button" class="pl-choice${r.dark ? ' risky' : ''}${r.ok === false ? ' dim' : ''}" data-pl-body="${esc(b.id)}" data-bv="${esc(r.verb)}"${r.ok === false ? ' disabled' : ''}><span>${esc(r.label)}</span><small>${esc(r.sub || '')}</small></button>`);
+    // A beast's carcass here (journeys carcassesHere): its meat and hide wait
+    // on the body, searched as a body is, in the same sheet. Search leads
+    // with the place's first rows; Look closely waits under More here.
+    let carcs = [];
+    try { carcs = g.carcassesHere ? g.carcassesHere() : []; } catch (e) { console.warn('[playloop] carcasses', e); }
+    const carcRows = [], carcLater = [];
+    for (const b of carcs) for (const r of b.rows) (r.verb === 'search' ? carcRows : carcLater).push(`<button type="button" class="pl-choice" data-pl-body="${esc(b.id)}" data-bv="${esc(r.verb)}"><span>${esc(r.label)}</span><small>${esc(r.sub || '')}</small></button>`);
+    // A night out (C4, journeys nightOutRead): past dusk the bearer may sleep
+    // where they stand, in a tent standing here, by a fire, or on the ground,
+    // the bed said before the press (sleepPreview). Never forced: Head home
+    // stays. At night it leads; at dusk it follows the place's first choice.
+    let night = null;
+    try { night = (!enc && !pending0 && g.nightOutRead) ? g.nightOutRead() : null; } catch (e) { console.warn('[playloop] night out', e); }
+    const nightWarn = night && night.ok ? night.warnShort || '' : '';
+    const nightRow = night && night.ok ? [`<button type="button" class="pl-choice${nightWarn ? ' risky' : ''}" data-pl="sleep-out"><span>${night.bed ? 'Sleep in the tent' : night.quality === 'fireside' ? 'Sleep by the fire' : 'Sleep here'}</span><small>${esc(cap(night.name))}, heals about ${night.heal}${nightWarn ? ' · ' + esc(nightWarn) : ''}</small></button>`] : [];
+    const nightLead = (g.dayPart || 0) >= 3 ? nightRow : [], nightLate = (g.dayPart || 0) >= 3 ? [] : nightRow;
     const lead = Math.max(1, (fv && fv.kill) || 0); // a kill's own rows stay together
-    const rows = askIn.concat(held.first, encShown, duo, bodyRows.slice(0, 1), fsTop, fh, vRest, lmRows, fo.slice(0, lead), actRows.slice(0, 1), bodyRows.slice(1), held.later, sk.ready, fo.slice(lead), actRows.slice(1), fsRows, sk.later, bodyDark);
+    const rows = askIn.concat(held.first, encShown, nightLead, duo, bodyRows.slice(0, 1), carcRows.slice(0, 1), fsTop, fh, vRest, lmRows, fo.slice(0, lead), actRows.slice(0, 1), nightLate, bodyRows.slice(1), carcRows.slice(1), held.later, sk.ready, fo.slice(lead), actRows.slice(1), fsRows, sk.later, carcLater, bodyDark);
     // A body's line takes a row's room, as a news card does (one phone screen).
-    const nShow = bodies.length ? Math.min(nMain, 2) : nMain;
+    const nShow = (bodies.length || carcs.length) ? Math.min(nMain, 2) : nMain;
     const main = rows.slice(0, nShow), rest = rows.slice(nShow);
     // Opened, the place's stay and its first patch come straight after the
     // leading rows, so a phone shows them whole without a swipe however many
@@ -856,8 +889,15 @@
     // It stands beside a gift's sense line, never behind it: on a walk with
     // a gift the dead went unsaid (w6's pinned dice, 2026-12-26).
     const b0 = bodies[0];
-    const bodyLine = b0 ? `${b0.ash ? (b0.who ? cap(String(b0.who).split(' ')[0]) + "'s ashes lie" : 'Ashes lie') : (b0.who ? cap(b0.who) + ' lies' : b0.looks ? cap(b0.looks) + ', lies' : 'Someone you don\'t recognize lies')} here, ${b0.when}.${bodies.length > 1 ? ` ${bodies.length - 1} more dead with them.` : ''}` : '';
+    const c0 = !b0 && carcs[0];
+    const bodyLine = c0 ? `${cap(c0.who)} lies dead here, ${c0.when}.${carcs.length > 1 ? ` ${carcs.length - 1} more carcass${carcs.length > 2 ? 'es' : ''} with it.` : ''}` : b0 ? `${b0.ash ? (b0.who ? cap(String(b0.who).split(' ')[0]) + "'s ashes lie" : 'Ashes lie') : (b0.who ? cap(b0.who) + ' lies' : b0.looks ? cap(b0.looks) + ', lies' : 'Someone you don\'t recognize lies')} here, ${b0.when}.${bodies.length > 1 ? ` ${bodies.length - 1} more dead with them.` : ''}` : '';
     if (bodyLine) taught = [];
+    // A landmark here is named in the lesson's room, first (journeys
+    // landmarkHereLine): its choices alone left a guarded den, a worked
+    // place or a visited hut unnamed. Not while its guardian faces you: the
+    // standoff names it.
+    let lmLine = '';
+    try { lmLine = !bodyLine && !sense && !enc && g.landmarkHereLine ? g.landmarkHereLine() : ''; } catch (e) { console.warn('[playloop] landmark line', e); }
     // lately holds back older lines unless one is held open; those it
     // holds back, or that a message or the waking line stands in front of,
     // are never shown, so they stay unread (missed).
@@ -873,7 +913,7 @@
         <div class="pl-title"><h1>${esc(name)}</h1><span>${esc(known)}${gives ? ' · ' + esc(gives) : ''}${riskTxt ? ' · ' + riskTxt : ''}${S.PlayLoopHeld ? S.PlayLoopHeld.title(g, x, y) : ''}</span>${placeWhy}</div>
         ${line ? `<p class="pl-line" data-pl="line">${esc(line)}</p>` : ''}
         ${sense && !pending ? `<p class="pl-sense">${esc(sense)}</p>` : ''}
-        ${taught.length && !pending ? `<p class="pl-taught">${esc(taught.map(l => l.text).join(' · '))}</p>` : ''}
+        ${(lmLine || taught.length) && !pending ? `<p class="pl-taught">${esc([lmLine].concat(taught.map(l => l.text)).filter(Boolean).join(' · '))}</p>` : ''}
         ${bodyLine && !pending ? `<p class="pl-taught pl-dead">${esc(bodyLine)}</p>` : ''}
         ${news}
         ${pending || `<div class="pl-choices${ui.more ? ' scroll' : ''}">${(ui.more ? opened : main).join('')}
@@ -1576,7 +1616,7 @@
   function walkOn(home) {
     const g = G();
     // Arriving with nothing new to say shows no line: never an older one from another place.
-    ui.block = null; ui.more = false; ui.newsOpen = false; ui.newsSqueeze = false; ui.msg = null; markLog(); ui.mark.quiet = true;
+    ui.block = null; ui.campAsk = null; ui.more = false; ui.newsOpen = false; ui.newsSqueeze = false; ui.msg = null; markLog(); ui.mark.quiet = true;
     // One leg at a time. Heading home keeps walking until home or trouble.
     const r = g.journeyWalk(home);
     if (r.stop === 'blocked') ui.block = r.blocked;
@@ -1744,7 +1784,7 @@
     // Carry on: the death has been said; its unfinished line goes with it.
     on('[data-pl="fallen"]', () => { const lf = g.state.lastFall; g.state.fallenSeen = lf ? lf.n : null; ui.msg = null; g.spentWord = null; markLog(); ui.mark.quiet = true; rerender(); });
     on('[data-pl="clear"]', () => { const b = ui.block; ui.block = null; act(() => g.clearBlockage(b.x ?? b.tx, b.y ?? b.ty)); });
-    on('[data-pl="face"]', () => { ui.msg = null; try { g.startCombat(); } catch (e) { console.warn('[playloop] face', e); } settled(); rerender(); });
+    on('[data-pl-trouble]', el => { ui.msg = null; markLog(); try { g.troubleDo(el.dataset.plTrouble); } catch (e) { console.warn('[playloop] trouble', e); } settled(); rerender(); });
     on('[data-pl="fight"]', el => { ui.msg = null; try { g.startCombat(el.dataset.mid); } catch (e) { console.warn('[playloop] fight', e); } settled(); rerender(); });
     // The encounter: every choice is the engine's own (standoff.js); a walk
     // stops when it notices you more, and you choose again from there.
@@ -1830,8 +1870,12 @@
     on('[data-pl-act]', el => {
       const cx = +el.dataset.cx, cy = +el.dataset.cy, label = el.dataset.plAct;
       if (/^Garden/.test(label)) { ui.garden = true; ui.gardenX = false; fire.open = 'stores'; fire.expand = null; if (PLH()) { PLH().ui.open = null; } rerender(); return; }
+      if (label === 'Set up camp') { ui.campAsk = { cx, cy }; rerender(); return; }
       act(() => { if (g.areaPrepare(cx, cy)) UI().doContextAction(cx, cy, label); });
     });
+    on('[data-pl="camp-yes"]', () => { const c = ui.campAsk; ui.campAsk = null; if (!c) return rerender(); act(() => { if (g.areaPrepare(c.cx, c.cy)) g.setUpCamp(); }); });
+    on('[data-pl="camp-no"]', () => { ui.campAsk = null; rerender(); });
+    on('[data-pl="sleep-out"]', () => act(() => { const r = g.nightOutDo(); if (r && r.ok === false && r.why) g.say(r.why); return r; }));
     on('[data-pl="fire"]', () => {
       // A decision or trouble still waiting keeps the evening, where its card
       // is drawn (pinned open); the night draws none, and Sleep would only
