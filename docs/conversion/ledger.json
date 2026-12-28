@@ -607,6 +607,26 @@
    "done": [
     "Sources for ammunition, six foods, armor_gift, rearm_take and weapon_teach. Proof: scripts/godpath/test-loot-sources.js (failing controls), four mutants, evidence/2026-12-23/loot-sources."
    ]
+  },
+  {
+   "id": "C43",
+   "title": "A charge names whoever struck",
+   "status": "done",
+   "steve": "You keep choosing mechanical simple solutions when the reality is that the army is made of the complex villagers that live in this world.",
+   "today": "2026-12-28 (lane fights): seed 27131 day 17, Company member Hermann betrayed the bearer at Haven; Hannah's blow killed him as he ran, and the game booked it as the bearer's murder (tbHostileFalls: villageEvent murder, the crime and killerId always the bearer). Stan accused, the moot convicted 12 to 1, the exiled bearer died of thirst on day 26 (lone-death). Now an ally's killing blow goes to tbHostileFallsToAlly: self-defence for everyone on the bearer's side when the other side started it and the person was still in it (no charge); a blow that kills somebody running or done fighting opens a murder case against the one who struck (openCase, the existing moot). The bearer's own blow is judged as before.",
+   "doneWhen": [
+    "A killing blow by one of the bearer's side is never booked on the bearer; it is self-defence in a fight the other side started, else a case against the one who struck."
+   ],
+   "calls": [
+    "The lead, 2026-12-28, on the 27131 trace: a charge must name whoever actually struck the blow; a fight the betrayer started is self-defence for everyone on the bearer's side; never against the bearer by default."
+   ],
+   "sim": "A prepared scene from the 27131 trace (scripts/godpath/test-charge-names-striker.js).",
+   "proof": [
+    "scripts/godpath/test-charge-names-striker.js"
+   ],
+   "done": [
+    "2026-12-28: tbHostileFallsToAlly (game.js); test 11/11, the game before fails 6; mutants charge-books-ally-blow-on-bearer and charge-fleeing-kill-justified killed; quick 950 passed, the known 7 failed."
+   ]
   }
  ],
  "systems": {

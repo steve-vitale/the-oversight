@@ -53976,6 +53976,32 @@
      "cmd": "scripts/test-choice-bot-stall.js"
     }
    ]
+  },
+  {
+   "id": "charge-books-ally-blow-on-bearer",
+   "area": "combat",
+   "why": "C43 (27131): an ally's killing blow is booked on the bearer again (murder event, crime, killerId), so the bearer is charged for Hannah's blow",
+   "file": "src/js/game.js",
+   "find": "      if (strikerK && this.villagerId && strikerK !== this.villagerId) return this.tbHostileFallsToAlly(t, strikerK);",
+   "replace": "      if (false && strikerK) return this.tbHostileFallsToAlly(t, strikerK);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-charge-names-striker.js"
+    }
+   ]
+  },
+  {
+   "id": "charge-fleeing-kill-justified",
+   "area": "combat",
+   "why": "C43: a blow that kills a betrayer who is running counts as self-defence, so no case comes against the one who struck",
+   "file": "src/js/game.js",
+   "find": "      const justified = startedIt && !outOfIt;",
+   "replace": "      const justified = startedIt;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-charge-names-striker.js"
+    }
+   ]
   }
  ]
 }
