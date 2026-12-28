@@ -53450,6 +53450,19 @@
      "cmd": "scripts/test-goals-synergies-arm.js"
     }
    ]
+  },
+  {
+   "id": "goals-make-or-break-win-cut",
+   "area": "instruments",
+   "why": "C15 scoring: the make-or-break goals go back to cutting each pair at its first win, so a lost Table reads as no effect (the fault in evidence/2026-12-28/c15-why)",
+   "file": "scripts/goals-eval.js",
+   "find": "  const rd = pairRdHeld(none, cut);",
+   "replace": "  const rd = Object.assign(pairRd(none, cut), {}); rd.cut = rd.loss;",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-win-holds.js"
+    }
+   ]
   }
  ]
 }
