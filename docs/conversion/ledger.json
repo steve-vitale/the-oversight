@@ -631,7 +631,7 @@
    "status": "native",
    "work": "C7",
    "disposition": "convert",
-   "why": "Every classic call is reached from the play loop (aid calls, the relay's log, confrontation, probes, reroutes, communion: havenLife.js asks and rows). What comms says by itself (a crisis at the door, an aid party gone home with its debt, a linked fire that cannot answer) was only in the classic log; it is now flagged by what said it (comms.js mustShowSaid), so the play loop's night and first light offer it when unread (world lane 2026-12-28; test-world-lines-must-show.js, evidence/2026-12-28/world-lines-phone)."
+   "why": "Every classic call is reached from the play loop (aid calls, the relay's log, confrontation, probes, reroutes, communion: havenLife.js asks and rows). What comms says by itself (a crisis at the door, an aid party gone home with its debt, a linked fire that cannot answer) was only in the classic log; it is now flagged by what said it (comms.js mustShowSaid), so the play loop's night and first light offer it when unread (world lane 2026-12-28; test-world-lines-must-show.js, evidence/2026-12-28/world-lines-phone). Must-show means offered when there is room and reachable past the five, never dropped; it never ranks above a decision. A line that asks the player to decide by a day says so (mustShowSaid(why, run, ask): missAsk) and is offered first (feed lane 2026-12-28)."
   },
   "companion-score": {
    "status": "engine",
@@ -1190,7 +1190,7 @@
    "status": "partial",
    "work": "C13",
    "disposition": "convert",
-   "why": "Since 2026-12-23 (w10) the play-loop pack channels a worn keepsake once taught (playloop-pack.js), and the level-up draft is played over the play loop. Its content and rules stay. 2026-12-28 (world lane): its milestones were classic log lines the play loop dropped unread. They now say through mustShowSaid and are offered at night or first light: a slot's moment, the arcs, a crisis, the audience trial offered, won or let lapse, the table being set, the integration stage turning. Waits only on C11: integrationStage's fight-HUD stages (exact HP and odds at 2; the damage preview and the codex trick at 3) have no form in the play-loop fight card. pacingStats is the debug panel's (test-progression-moments-show.js, evidence/2026-12-28/world-c13-phone)."
+   "why": "Since 2026-12-23 (w10) the play-loop pack channels a worn keepsake once taught (playloop-pack.js), and the level-up draft is played over the play loop. Its content and rules stay. 2026-12-28 (world lane): its milestones were classic log lines the play loop dropped unread. They now say through mustShowSaid and are offered at night or first light: a slot's moment, the arcs, a crisis, the audience trial offered (an ask due when its window closes: offered first, never dropped while it is open; feed lane 2026-12-28), won or let lapse, the table being set, the integration stage turning. Waits only on C11: integrationStage's fight-HUD stages (exact HP and odds at 2; the damage preview and the codex trick at 3) have no form in the play-loop fight card. pacingStats is the debug panel's (test-progression-moments-show.js, evidence/2026-12-28/world-c13-phone)."
   },
   "raid-fight": {
    "status": "native",
@@ -1368,7 +1368,7 @@
    "status": "native",
    "work": "C2",
    "disposition": "keep",
-   "why": "Built for the play loop: carries every System line to a play-loop surface (night, dawn, contest card, the line under a place) and accounts for the rest."
+   "why": "Built for the play loop: carries every System line to a play-loop surface (night, dawn, contest card, the line under a place) and accounts for the rest. Words no screen let you read are ranked for the night and first light (feed lane 2026-12-28, after the audience trial, a 3-day ask, lost the last of five places to older must-show lines of equal weight and stayed only in Messages): an ask due by a day still to come (mustShowSaid's ask: the line's missAsk) comes first, soonest due first, and is always offered; then weight, a must-show flag before words at equal weight, newer first. At most five are offered; past them every line that matters stays reachable in the opened list (\"Also said\"), never marked dropped; only what does not matter is left to Messages (missedTake, missRank; scripts/godpath/test-missed-ranking.js, scripts/screen-truth/feed-ask-first.js, mutants missed-*)."
   },
   "table": {
    "status": "partial",

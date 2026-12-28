@@ -522,11 +522,13 @@
   // list, nothing twice.
   const STRIP_CHARS = 38; // what one strip line holds at 390 px before it is cut
   function dawnCount(word, morning) {
-    return (morning.gone || []).length + word.length + morning.top.length + morning.rest.length + (morning.miss || []).length;
+    return (morning.gone || []).length + word.length + morning.top.length + morning.rest.length + (morning.miss || []).length + (morning.missMore || []).length;
   }
   function nightStrip(word, morning, open) {
-    const gone = morning.gone || [], cast = morning.top.concat(morning.rest), miss = morning.miss || [];
-    const first = gone.length ? gone[0] : word.length ? (word[0].short || word[0].text) : cast.length ? castBody(cast[0]) : miss[0];
+    const gone = morning.gone || [], cast = morning.top.concat(morning.rest), miss = morning.miss || [], ask = morning.missAsk || [];
+    // An ask that is due by a day (the audience trial: systemFeed missRank)
+    // leads the strip after who left or died: it is a decision, not news.
+    const first = gone.length ? gone[0] : ask.length ? ask[0] : word.length ? (word[0].short || word[0].text) : cast.length ? castBody(cast[0]) : miss[0];
     if (!first) return '';
     const more = dawnCount(word, morning) - 1;
     // A lone line longer than the strip shows is cut ("..."): it opens to be
@@ -541,7 +543,7 @@
     // scrolled on its own before, and three long ones ran Set out off the
     // phone (w15's list, w11 2026-12-26).
     const sec = (cls, eyebrow, body) => body ? `<div class="pl-sec ${cls}"><div class="pl-eyebrow">${eyebrow}</div><div class="pl-cast-lines whole">${body}</div></div>` : '';
-    return `<div class="pl-pad pl-dawn-list">${sec('pl-gone', 'Gone from Haven', gone.map(t => `<p class="pl-cast-line">${esc(t)}</p>`).join(''))}${sec('pl-cast', 'First light', word.map(w => `<p class="pl-cast-line">${esc(w.text)}</p>${w.go ? `<button type="button" class="pl-choice" data-pl-word="${esc(w.go.kind)}" data-vid="${esc(w.go.vid || '')}"><span>${esc(w.go.label)}</span></button>` : ''}`).join(''))}${sec('pl-cast', 'On the broadcast overnight', cast.map(t => `<p class="pl-cast-line">${esc(castBody(t))}</p>`).join(''))}${sec('pl-missed', 'Said overnight', miss.map(t => `<p class="pl-cast-line">${esc(t)}</p>`).join(''))}</div>`;
+    return `<div class="pl-pad pl-dawn-list">${sec('pl-gone', 'Gone from Haven', gone.map(t => `<p class="pl-cast-line">${esc(t)}</p>`).join(''))}${sec('pl-cast', 'First light', word.map(w => `<p class="pl-cast-line">${esc(w.text)}</p>${w.go ? `<button type="button" class="pl-choice" data-pl-word="${esc(w.go.kind)}" data-vid="${esc(w.go.vid || '')}"><span>${esc(w.go.label)}</span></button>` : ''}`).join(''))}${sec('pl-cast', 'On the broadcast overnight', cast.map(t => `<p class="pl-cast-line">${esc(castBody(t))}</p>`).join(''))}${sec('pl-missed', 'Said overnight', miss.map(t => `<p class="pl-cast-line">${esc(t)}</p>`).join(''))}${sec('pl-missed pl-also', 'Also said overnight', (morning.missMore || []).map(t => `<p class="pl-cast-line">${esc(t)}</p>`).join(''))}</div>`;
   }
   function dawnScreen(st) {
     const g = G();
@@ -681,7 +683,7 @@
     // What was said overnight that no screen showed (a snare's catch, who
     // left: systemFeed.js missedDawn) and who left or died (betrayal.js
     // departuresTake, B3) ride the same strip and list as the night word.
-    if (!morning.miss) { try { const r = !dark && g.missedDawn ? g.missedDawn(st.day) : { top: [], rest: [] }; morning.miss = (r.top || []).concat(r.rest || []); } catch (e) { console.warn('[playloop] dawn missed', e); morning.miss = []; } }
+    if (!morning.miss) { try { const r = !dark && g.missedDawn ? g.missedDawn(st.day) : { top: [], rest: [] }; morning.miss = (r.top || []).concat(r.rest || []); morning.missMore = r.more || []; morning.missAsk = r.asks || []; } catch (e) { console.warn('[playloop] dawn missed', e); morning.miss = []; } }
     if (!morning.gone) { try { morning.gone = !dark && g.departuresTake ? g.departuresTake(st.day, 'dawn') : []; } catch (e) { console.warn('[playloop] dawn departures', e); morning.gone = []; } }
     const castOpen = !!ui.dawnCastOpen && dawnCount(word, morning) > 0;
     const strip = nightStrip(word, morning, castOpen);
@@ -1648,8 +1650,8 @@
     // (blind study 1, B1: "cut off with ... or replaced before it's read").
     let miss = ui.miss && ui.miss.day === st.day ? ui.miss : null;
     if (!miss) {
-      try { const r = g.missedTonight ? g.missedTonight(st.day) : { top: [], rest: [] }; miss = ui.miss = { day: st.day, all: (r.top || []).concat(r.rest || []) }; }
-      catch (e) { console.warn('[playloop] missed', e); miss = { day: st.day, all: [] }; }
+      try { const r = g.missedTonight ? g.missedTonight(st.day) : { top: [], rest: [] }; miss = ui.miss = { day: st.day, all: (r.top || []).concat(r.rest || []), more: r.more || [] }; }
+      catch (e) { console.warn('[playloop] missed', e); miss = { day: st.day, all: [], more: [] }; }
     }
     // Who left Haven or died today, and why (betrayal.js departuresTake;
     // blind study 1, B3: "12 to 11, nobody said"). Taken once a night.
@@ -1661,8 +1663,11 @@
     const goneSec = gone.all.length ? `<div class="pl-sec pl-gone"><div class="pl-eyebrow">Gone from Haven</div>${gone.all.slice(0, 3).map(t => `<p class="pl-feel">${esc(t)}</p>`).join('')}${gone.all.length > 3 ? `<p class="pl-feel quiet">And ${gone.all.length - 3} more.</p>` : ''}</div>` : '';
     const missMore = !!ui.missMore && miss.all.length > 0;
     const listOpen = castMore || missMore;
-    const missSec = miss.all.length ? `<div class="pl-sec pl-missed">${missMore ? `<div class="pl-eyebrow">You may have missed</div><div class="pl-cast-lines scroll">${miss.all.map(t => `<p class="pl-cast-line">${esc(t)}</p>`).join('')}</div>` : ''}
-        <div class="pl-foot-row"><button type="button" class="pl-text left" data-pl="miss-more">${missMore ? 'Fewer' : `You may have missed (${miss.all.length})`}</button><span></span></div></div>` : '';
+    // Past the five offered, the other lines that matter today follow in the
+    // same opened list ("Also said today"): reachable, never dropped.
+    const missAlso = miss.more || [];
+    const missSec = miss.all.length ? `<div class="pl-sec pl-missed">${missMore ? `<div class="pl-eyebrow">You may have missed</div><div class="pl-cast-lines scroll">${miss.all.map(t => `<p class="pl-cast-line">${esc(t)}</p>`).join('')}${missAlso.length ? `<div class="pl-eyebrow pl-also">Also said today</div>${missAlso.map(t => `<p class="pl-cast-line">${esc(t)}</p>`).join('')}` : ''}</div>` : ''}
+        <div class="pl-foot-row"><button type="button" class="pl-text left" data-pl="miss-more">${missMore ? 'Fewer' : `You may have missed (${miss.all.length + missAlso.length})`}</button><span></span></div></div>` : '';
     const roomy = !cast.top.length && !miss.all.length && !gone.all.length;
     const roads = listOpen || !S.PlayLoopRoads ? '' : S.PlayLoopRoads.nightSec(g, esc, 1);
     // Before you sleep: an ally being courted away decides in days, not at

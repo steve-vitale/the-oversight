@@ -1332,7 +1332,10 @@
   ['slotMoment', 'fireCrisis', 'checkArc', 'arcBeat', 'offerAudienceTrial', 'checkTrial', 'completeTrial'].forEach(function (k) {
     const f = Game[k];
     if (typeof f !== 'function') { console.warn('[progression] no ' + k + ' to flag'); return; }
-    Game[k] = function () { const self = this, args = arguments; return this.mustShowSaid ? this.mustShowSaid('the System', () => f.apply(self, args)) : f.apply(this, args); };
+    // The trial's offer asks you to decide within its window (pg.trial.expires):
+    // offered first at night and first light (feed lane, systemFeed missRank).
+    const ask = k === 'offerAudienceTrial' ? function () { const t = this.progState && this.progState().trial; return t && t.expires; } : undefined;
+    Game[k] = function () { const self = this, args = arguments; return this.mustShowSaid ? this.mustShowSaid('the System', () => f.apply(self, args), ask) : f.apply(this, args); };
   });
 
   // ============ WRAPS (chain-safe) ============

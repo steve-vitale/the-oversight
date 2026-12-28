@@ -24,8 +24,9 @@
 //   - feedTake(day, n, surface) -> {top, rest}: the taker both use
 //   - missNote(entry): called by Game.emit for every other narration line (not in a fight, an arena or a talk): noted until a screen shows it in full
 //   - playCut(items): a screen drew these lines cut short ("..."): unread again until the line is opened (playShow(items, 'opened'))
-//   - missedTonight(day) / missedDawn(day) -> {top:[text], rest:[text]}: the narration lines no screen let you read, oldest first, for the night's and first light's "You may have missed"; taken once
-//   - missedTake(day, n, surface): the taker both use; only lines that matter (missWeight >= 3), best first, at most MISS_SHOW; the rest marked dropped (in Messages) -> {top, rest, dropped}
+//   - missedTonight(day) / missedDawn(day) -> {top:[text], rest:[text], more:[text], asks:[text]}: the narration lines no screen let you read, ranked (missedTake), for the night's and first light's "You may have missed"; taken once
+//   - missedTake(day, n, surface): the taker both use; asks with a deadline still to come first (always offered), then lines that matter (missWeight >= 3) by weight, a must-show flag before words at equal weight, newer first; at most MISS_SHOW offered (asks past it too), the other lines that matter reachable in the opened list (more), only the rest marked dropped (in Messages) -> {top, rest, more, asks, dropped}
+//   - missRank(note, day) -> 2 an ask whose deadline (entry.missAsk, a day) is still to come, 1 flagged must-show (entry.missFloor >= 3), 0 otherwise
 //   - missWeight(text, entry?) -> how much a missed line matters (an entry its sayer flagged with missFloor counts at least that): an ask or decision, harm or loss, your own things, asked work that stopped, food ground given out, a warning, a person by name; Haven's routine (MISS_ROUTINE) is 0
 //   - screenWords(text) -> string: a log line as a screen says it: a trust change printed as a number ("(Trust +5.)", "Trust -5.", "trust +3", "Trust in you: -8") becomes words (trustShiftWords); nothing else changes. The log keeps its numbers (tests, analyzers, missWeight read the original)
 //   - feedCount(day) -> {produced, shown:{surface:n}, listed, listedAt:{surface:n}, filtered:{reason:n}, unseen}: the accounting a sim asserts on (all days when day is omitted)
@@ -254,15 +255,35 @@
       } catch (err) { console.warn('[systemFeed] miss names', err); }
       return w;
     },
+    // THE RANKING (feed lane 2026-12-28, after the audience trial, a 3-day
+    // ask, lost the last place to older lines of equal weight; "Decisions,
+    // not chores"): a line that asks you to decide by a day still to come
+    // (missRank 2: its sayer flagged missAsk, comms.js mustShowSaid) comes
+    // first, soonest due first, and is always offered, past MISS_SHOW too.
+    // Then by weight; at equal weight a line its sayer flagged must-show
+    // (missFloor) before one weighed by its words; then newer first. Past
+    // MISS_SHOW a line that matters (weight >= 3) stays reachable in the
+    // opened list (more), never dropped; only what does not matter is left
+    // to Messages, marked dropped.
+    missRank(x, d) {
+      const e = x && x.e;
+      if (e && typeof e === 'object' && e.missAsk != null && Number(e.missAsk) >= d) return 2;
+      return e && typeof e === 'object' && (e.missFloor | 0) >= 3 ? 1 : 0;
+    },
     missedTake(day, n, surface) {
       const d = day == null ? today() : day;
       const open = (G._miss || []).filter(x => !x.seen && !x.listed && x.day <= d);
       for (const x of open) x.listed = surface;
-      const ranked = open.map((x, i) => ({ x, i, w: G.missWeight(x.text, x.e) })).filter(r => r.w >= 3)
-        .sort((a, b) => b.w - a.w || a.i - b.i).slice(0, MISS_SHOW).map(r => r.x);
-      for (const x of open) if (ranked.indexOf(x) < 0) x.dropped = true;
+      const ranked = open.map((x, i) => ({ x, i, w: G.missWeight(x.text, x.e), k: G.missRank(x, d) }))
+        .filter(r => r.w >= 3 || r.k === 2)
+        .sort((a, b) => (b.k === 2) - (a.k === 2) || (a.k === 2 ? Number(a.x.e.missAsk) - Number(b.x.e.missAsk) : 0) || b.w - a.w || b.k - a.k || b.i - a.i);
+      const asks = ranked.filter(r => r.k === 2).length;
+      const shown = ranked.slice(0, Math.max(MISS_SHOW, asks)).map(r => r.x), more = ranked.slice(shown.length).map(r => r.x);
+      for (const x of more) x.more = true;
+      for (const x of open) if (shown.indexOf(x) < 0 && more.indexOf(x) < 0) x.dropped = true;
       // Ranked on the original line (missWeight above); shown in words.
-      return { top: ranked.slice(0, n).map(x => G.screenWords(x.text)), rest: ranked.slice(n).map(x => G.screenWords(x.text)), dropped: open.length - ranked.length };
+      const words = arr => arr.map(x => G.screenWords(x.text));
+      return { top: words(shown.slice(0, n)), rest: words(shown.slice(n)), more: words(more), asks: words(shown.slice(0, asks)), dropped: open.length - shown.length - more.length };
     },
     missedTonight(day) { return G.missedTake(day, 2, 'night'); },
     missedDawn(day) { return G.missedTake(day, 2, 'dawn'); },

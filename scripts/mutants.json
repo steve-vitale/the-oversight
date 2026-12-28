@@ -21673,10 +21673,10 @@
   {
    "id": "missed-list-uncapped",
    "area": "conversation",
-   "why": "At most five missed lines are offered, the weightiest first. test-missed-lines.js must see the cap gone.",
+   "why": "At most five missed lines are offered, the weightiest first (asks past it too; the rest that matter reachable in more). test-missed-lines.js must see the cap gone.",
    "file": "src/js/systemFeed.js",
-   "find": ".sort((a, b) => b.w - a.w || a.i - b.i).slice(0, MISS_SHOW).map(r => r.x);",
-   "replace": ".map(r => r.x);",
+   "find": "const shown = ranked.slice(0, Math.max(MISS_SHOW, asks)).map(r => r.x),",
+   "replace": "const shown = ranked.map(r => r.x),",
    "checks": [
     {
      "cmd": "scripts/godpath/test-missed-lines.js"
@@ -21766,8 +21766,8 @@
    "area": "conversation",
    "why": "First light leads with who died or left, then the night word (the merge of B3 with the contests' night word). screen-truth-check b3-gone-and-word must see the word first.",
    "file": "src/js/playloop.js",
-   "find": "    const first = gone.length ? gone[0] : word.length ? (word[0].short || word[0].text) :",
-   "replace": "    const first = word.length ? (word[0].short || word[0].text) : gone.length ? gone[0] :",
+   "find": "    const first = gone.length ? gone[0] : ask.length ? ask[0] : word.length ? (word[0].short || word[0].text) :",
+   "replace": "    const first = word.length ? (word[0].short || word[0].text) : gone.length ? gone[0] : ask.length ? ask[0] :",
    "checks": [
     {
      "cmd": "scripts/screen-truth-check.js --only b3-gone-and-word"
@@ -31871,8 +31871,8 @@
    "why": "What counts as missed is ranked on the original line, not the words.",
    "file": "src/js/systemFeed.js",
    "area": "brain",
-   "find": "      const ranked = open.map((x, i) => ({ x, i, w: G.missWeight(x.text, x.e) })).filter(r => r.w >= 3)",
-   "replace": "      const ranked = open.map((x, i) => ({ x, i, w: G.missWeight(G.screenWords(x.text), x.e) })).filter(r => r.w >= 3)",
+   "find": "      const ranked = open.map((x, i) => ({ x, i, w: G.missWeight(x.text, x.e), k: G.missRank(x, d) }))",
+   "replace": "      const ranked = open.map((x, i) => ({ x, i, w: G.missWeight(G.screenWords(x.text), x.e), k: G.missRank(x, d) }))",
    "checks": [
     {
      "cmd": "scripts/godpath/test-trust-screen.js"
@@ -52174,8 +52174,8 @@
    "area": "godpath",
    "why": "mustShowSaid flags what is said inside it for the play loop's night.",
    "file": "src/js/comms.js",
-   "find": "if (e && typeof e === 'object' && !((e.missFloor | 0) >= 3)) { e.missFloor = 3; e.missWhy = why; }",
-   "replace": "if (e && typeof e === 'object' && !((e.missFloor | 0) >= 3)) { e.missWhy = why; }",
+   "find": "if (!((e.missFloor | 0) >= 3)) { e.missFloor = 3; e.missWhy = why; }",
+   "replace": "if (!((e.missFloor | 0) >= 3)) { e.missWhy = why; }",
    "checks": [
     {
      "cmd": "scripts/test-world-lines-must-show.js"
@@ -52842,6 +52842,104 @@
    "checks": [
     {
      "cmd": "scripts/test-progression-moments-show.js"
+    }
+   ]
+  },
+  {
+   "id": "missed-no-ask-tier",
+   "area": "words",
+   "why": "an ask with a deadline no longer comes first: the audience trial loses the last place at first light to older lines of equal weight (the phone scene)",
+   "file": "src/js/systemFeed.js",
+   "find": ".sort((a, b) => (b.k === 2) - (a.k === 2) || ",
+   "replace": ".sort((a, b) => ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-missed-ranking.js",
+     "expect": "fail"
+    }
+   ]
+  },
+  {
+   "id": "missed-asks-capped",
+   "area": "words",
+   "why": "asks past the five are cut: a decision with a deadline can be lost",
+   "file": "src/js/systemFeed.js",
+   "find": "ranked.slice(0, Math.max(MISS_SHOW, asks))",
+   "replace": "ranked.slice(0, MISS_SHOW)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-missed-ranking.js",
+     "expect": "fail"
+    }
+   ]
+  },
+  {
+   "id": "missed-over-cap-dropped",
+   "area": "words",
+   "why": "lines that matter past the five are dropped again (Messages only), not reachable in the opened list",
+   "file": "src/js/systemFeed.js",
+   "find": "more = ranked.slice(shown.length).map(r => r.x);",
+   "replace": "more = [];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-missed-ranking.js",
+     "expect": "fail"
+    }
+   ]
+  },
+  {
+   "id": "missed-older-first",
+   "area": "words",
+   "why": "among equals the older line comes first (the old tiebreak that crowded out the newer ask)",
+   "file": "src/js/systemFeed.js",
+   "find": "|| b.k - a.k || b.i - a.i);",
+   "replace": "|| b.k - a.k || a.i - b.i);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-missed-ranking.js",
+     "expect": "fail"
+    }
+   ]
+  },
+  {
+   "id": "missed-words-before-flag",
+   "area": "words",
+   "why": "at equal weight a must-show flag no longer outranks a line weighed by its words",
+   "file": "src/js/systemFeed.js",
+   "find": "|| b.k - a.k || b.i - a.i);",
+   "replace": "|| b.i - a.i);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-missed-ranking.js",
+     "expect": "fail"
+    }
+   ]
+  },
+  {
+   "id": "mustshow-ask-unflagged",
+   "area": "words",
+   "why": "mustShowSaid ignores its ask: the trial offer is plain must-show news, never offered first",
+   "file": "src/js/comms.js",
+   "find": "if (until != null) e.missAsk = until;",
+   "replace": ";",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-missed-ranking.js",
+     "expect": "fail"
+    }
+   ]
+  },
+  {
+   "id": "trial-offer-not-an-ask",
+   "area": "words",
+   "why": "progression no longer says the audience trial offer is an ask due when its window closes",
+   "file": "src/js/progression.js",
+   "find": "const ask = k === 'offerAudienceTrial' ?",
+   "replace": "const ask = false ?",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-missed-ranking.js",
+     "expect": "fail"
     }
    ]
   }

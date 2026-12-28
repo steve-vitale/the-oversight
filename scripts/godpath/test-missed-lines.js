@@ -37,13 +37,19 @@ const K = require('./lib'), T = K.reporter('missed lines');
   T.ok('a line shown in full is not', !all.some(t => /shown in full/.test(t)), JSON.stringify(all));
   T.ok('a line opened and read is not', !all.some(t => /opened and read/.test(t)), JSON.stringify(all));
   T.ok('the broadcast keeps its own list (no 📺 line here)', !all.some(t => /broadcast line/.test(t)));
-  T.ok('the one that matters most comes first, two up front', r.top.length === 2 && /cut short and nobody opened/.test(r.top[0]), JSON.stringify(r));
+  // Both weigh the same (a loss and your own); at equal weight the newer
+  // comes first (feed lane 2026-12-28: this read the older first).
+  T.ok('the ones that matter most come first, newer first at equal weight, two up front', r.top.length === 2 && /pushed off/.test(r.top[0]) && /cut short and nobody opened/.test(r.top[1]) && G.missWeight(a.text, a) === G.missWeight(b.text, b), JSON.stringify(r));
   T.ok('taken once: the night does not list them again', G.missedTonight(day).top.length === 0);
   // However many matter, at most five are offered, the weightiest first.
+  // The rest that matter stay reachable in the opened list (more), never
+  // dropped (feed lane 2026-12-28: this asserted dropped === 4 when the four
+  // went to Messages only; the design changed on purpose,
+  // test-missed-ranking.js proves the new rule).
   for (let i = 0; i < 8; i++) said('Your net ' + i + ' was torn open and the catch lost.');
   said('Your stash was raided and the meat stolen; Mara asks you to answer it.');
   const many = G.missedTonight(day), shown = many.top.concat(many.rest);
-  T.ok('at most five are offered, the weightiest first; the rest stay in Messages', shown.length === 5 && /raided/.test(shown[0]) && many.dropped === 4, JSON.stringify(many));
+  T.ok('at most five are offered, the weightiest first; the rest that matter stay reachable', shown.length === 5 && /raided/.test(shown[0]) && many.more.length === 4 && many.dropped === 0, JSON.stringify(many));
   // Asked work that stopped and food ground that gave out wait on what you do
   // next; the engine's own lines, from the engine (w5 2026-12-24).
   {
