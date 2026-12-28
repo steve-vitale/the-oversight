@@ -52974,6 +52974,19 @@
      "cmd": "scripts/test-fight-table-finale.js"
     }
    ]
+  },
+  {
+   "id": "fight-every-monster-wave3-off-card",
+   "area": "combat",
+   "why": "C11 done-when: one wave's monsters are sent off the place screen's card (fightInPlace families)",
+   "file": "src/js/fightChoices.js",
+   "find": "const FAMILIES = [1, 2, 3, 4, 5, 6];",
+   "replace": "const FAMILIES = [1, 2, 4, 5, 6];",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-every-monster.js"
+    }
+   ]
   }
  ]
 }
