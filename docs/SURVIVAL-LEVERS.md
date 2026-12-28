@@ -1,5 +1,24 @@
 # Survival levers and investigation register
 
+## The feast buff is part of the next fight (2026-12-28, field lane C19, agent/goal-field)
+
+Steve (STEVE-ANSWERS, question UI 2026-12-28): "Honestly the feasted buff is
+some of the weakest gameplay we could use. Needlessly complex. Kinda dumb
+mechanic. Should be a minor part of a social or combat play if anything". The
+lead: "Go ahead, execute it all." Proved by scripts/test-feast-buff.js (its
+old-code control fails 6), mutants feast-next-fight-tbend-hook and
+feast-next-fight-dawns-end-it. The 64-seed holdout is in
+evidence/2026-12-28/field-r11-holdout.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| How long FEASTED lasts | feastBuff.js feastedActive, endFeastWithFight; game.js tbEnd | until the second dawn after the feast (durationNights 2), counted down in day parts | the next fight, however far off; its end clears it whatever the result. No clock |
+| What the player is told | feastDawnWord, grant line, feastedLine | "until tomorrow's dawn (N parts left)" | "until the next fight is over", "for the next fight" |
+
+Unchanged: the devotion gate, the multiplier (quality uplift x devotion), the
+smoke's draw and the twists. Whether the multiplier should also be smaller is
+asked in docs/OPEN-QUESTIONS.md; no number was tuned by hand.
+
 ## Everyone starts new, all at once (2026-12-28, field lane C18, agent/goal-field)
 
 Steve (STEVE-ANSWERS, question UI 2026-12-28): "When the game starts, everyone

@@ -47660,10 +47660,10 @@
   {
    "id": "feast-buff-past-dawn",
    "area": "food",
-   "why": "The feast buff runs through the dawn it should end at: the morning's strikes still carry the feast multiplier (test-feast-buff G9/G10, checked against the same hit before the feast; w12 2026-12-27).",
+   "why": "The feast buff runs on past the fight it belonged to: after that fight ends, strikes still carry the feast multiplier (test-feast-buff G9/G10, checked against the same hit before the feast; rewritten at endFeastWithFight for C19, 2026-12-28; was the dawn check, w12 2026-12-27).",
    "file": "src/js/feastBuff.js",
-   "find": "        if (day >= (b.untilDay || 0)) {\n          this.clearFeastBuff(true);",
-   "replace": "        if (day > (b.untilDay || 0)) {\n          this.clearFeastBuff(true);",
+   "find": "        if ((this.state.scholar || {}).feastBuff) this.clearFeastBuff(true);",
+   "replace": "        if (false && (this.state.scholar || {}).feastBuff) this.clearFeastBuff(true);",
    "checks": [
     {
      "cmd": "scripts/test-feast-buff.js"
@@ -54026,6 +54026,32 @@
    "checks": [
     {
      "cmd": "scripts/test-everyone-starts-new.js"
+    }
+   ]
+  },
+  {
+   "id": "feast-next-fight-tbend-hook",
+   "area": "food",
+   "why": "The fight ends and the feast stays: tbEnd no longer ends FEASTED, so it runs on into later fights (C19). Must be seen by test-feast-buff.js.",
+   "file": "src/js/game.js",
+   "find": "      try { if (this.endFeastWithFight) this.endFeastWithFight(); } catch (e) { console.warn('[feast] end with fight', e); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-feast-buff.js"
+    }
+   ]
+  },
+  {
+   "id": "feast-next-fight-dawns-end-it",
+   "area": "food",
+   "why": "The old window comes back: FEASTED ends at the second dawn after the feast, not with the next fight (C19). Must be seen by test-feast-buff.js.",
+   "file": "src/js/feastBuff.js",
+   "find": "        return !!(b && typeof b === 'object');",
+   "replace": "        return !!(b && typeof b === 'object') && (((this.state.scholar || {}).day || 0) < (b.day || 0) + 2);",
+   "checks": [
+    {
+     "cmd": "scripts/test-feast-buff.js"
     }
    ]
   }

@@ -1105,3 +1105,10 @@ the implementation trimmed outcomes instead of changing decisions.
 - Circles drawn at newGame are strangers who sat together, not friends: they keep their draws, ripples and fire-group perception but carry no +25 affinity (pairAffinity skips gr.start). An adopted village's circles keep theirs.
 - An old wound between peoples no longer says the two people knew each other ("It's not new." became "Their peoples never did.").
 - Census and what was left: evidence/2026-12-28/field-r11-holdout/README.md; open points in docs/OPEN-QUESTIONS.md.
+
+## 2026-12-28 — The feast buff is part of the next fight (Steve, field lane C19)
+
+- Steve (question UI, 2026-12-28): "Honestly the feasted buff is some of the weakest gameplay we could use. Needlessly complex. Kinda dumb mechanic. Should be a minor part of a social or combat play if anything". The lead: "Go ahead, execute it all."
+- The smallest shrink in place: FEASTED has no window of dawns and no countdown. It is part of the next fight and ends when that fight ends (game.js tbEnd calls feastBuff.js endFeastWithFight). Every promise now reads "until the next fight is over".
+- Kept: the devotion gate, the multiplier, the smoke's draw (a fight the feast brings), the twists. The multiplier's size is asked, not tuned (docs/OPEN-QUESTIONS.md).
+- Ledger: feastSurge closed as decided (native, keep, work C19). Register row: docs/SURVIVAL-LEVERS.md. Holdout: evidence/2026-12-28/field-r11-holdout.

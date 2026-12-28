@@ -22,7 +22,8 @@
 // promise of the window uses; the FEAST broadcast moves above the grant;
 // the demo drops the stray "the".
 //
-// T1 feastDawnWord() reads the lever ("tomorrow's dawn" at durationNights=2)
+// T1 feastDawnWord() names the true span ("the next fight is over" since C19,
+//    2026-12-28; it was "tomorrow's dawn" at durationNights=2)
 // T2 arm message promises the true window (no stale "until dawn")
 // T3 feast broadcast precedes the grant line (causal order)
 // T4 feast broadcast's surge bit promises the true window
@@ -78,12 +79,12 @@ async function main() {
 
   // T1: shared dawn word reads the data lever
   const word = (typeof Game.feastDawnWord === 'function') ? Game.feastDawnWord() : null;
-  check('T1 feastDawnWord() reads the lever', word === "tomorrow's dawn", 'got: ' + JSON.stringify(word));
+  check('T1 feastDawnWord() names the next fight (C19)', word === 'the next fight is over', 'got: ' + JSON.stringify(word));
 
   const { armMsg, rep, lines } = await honestArmedFeast(Game);
 
   // T2: the arm message promises the true window
-  check('T2 arm message names the true window', typeof armMsg === 'string' && armMsg.indexOf("tomorrow's dawn") !== -1,
+  check('T2 arm message names the true window', typeof armMsg === 'string' && armMsg.indexOf('until the next fight is over') !== -1,
     'armMsg=' + JSON.stringify(String(armMsg).slice(0, 160)));
   check('T2 arm message has no stale "until dawn"', typeof armMsg === 'string' && armMsg.indexOf('until dawn:') === -1,
     'armMsg=' + JSON.stringify(String(armMsg).slice(0, 160)));
@@ -96,7 +97,7 @@ async function main() {
 
   // T4: the broadcast's surge bit promises the true window
   const feastLine = feastIdx !== -1 ? lines[feastIdx] : '';
-  check('T4 broadcast surge bit names the true window', /tomorrow's dawn/.test(feastLine),
+  check('T4 broadcast surge bit names the true window', /until the next fight is over/.test(feastLine),
     'feastLine=' + JSON.stringify(feastLine.slice(0, 200)));
   check('T4 broadcast has no stale "until dawn"', !/until dawn,/.test(feastLine) && !/until dawn\)/.test(feastLine),
     'feastLine=' + JSON.stringify(feastLine.slice(0, 200)));

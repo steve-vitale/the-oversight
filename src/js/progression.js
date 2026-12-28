@@ -411,8 +411,8 @@
           return why;
         };
         // WINDOW WORD (journey-endgame r6 2026-10-12): the arm message must
-        // promise the true buff window (2 dawns since 2026-10-12), read from
-        // the same data lever as the grant — never a stale "until dawn".
+        // promise the true span (the next fight since C19, 2026-12-28), read
+        // from feastDawnWord like the grant — never a stale "until dawn".
         const dawnWord = (typeof this.feastDawnWord === 'function') ? this.feastDawnWord() : 'dawn';
         // FEAST-TOOLTIP-ONCE (journey-endgame r162, continued): the full
         // explanation fires once per keepsake; repeat armings of the same

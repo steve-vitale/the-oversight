@@ -37,9 +37,11 @@ const K = require('./lib'), T = K.reporter('feast-healing-use');
   s = ready(); s.kcal = 0;
   G.activateAbility('field_medicine');
   T.ok('starving refusal has no heal, cooldown or food-use credit', s.health === 40 && !s.fieldMedDayPart && !s.prog.feastSurgeUsed);
-  s = ready(); s.day = s.feastBuff.untilDay;
+  // C19 (2026-12-28): a feast ends with the next fight, not at a dawn. The
+  // wound is set back to 40 after the fight so only the feast differs.
+  s = ready(); G.tbfight = { fighters: [{ key: 'p', kind: 'player', hp: 100, maxHp: 100, alive: true }], over: false, round: 1, order: ['p'], turnIdx: 0 }; G.tbEnd('fled'); G.tbfight = null; s.health = 40;
   G.activateAbility('field_medicine');
-  T.ok('expired feast gives ordinary treatment only and no deed', s.health === 60 && !s.prog.feastSurgeUsed);
+  T.ok('a feast spent with its fight gives ordinary treatment only and no deed', s.health === 60 && !s.prog.feastSurgeUsed);
   s = ready();
   K.giveAbility(G, 'game_sense');
   G.useAbility('game_sense', 'read_sign');

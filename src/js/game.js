@@ -36535,7 +36535,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const menuBit = servedList.slice(0, 3).map(x => `${x.units}× ${x.name}`).join(', ');
       const skippedBit = skipped.length ? ` ${skipped.map(k => `${k.name} ${k.why}`).join('; ')}.` : '';
       // WINDOW WORD (journey-endgame r6 2026-10-12): the surge bit promises
-      // the true buff window from the data lever — never a stale "until dawn".
+      // the true span (the next fight, C19) from feastDawnWord — never a dawn.
       const dawnWord = (typeof this.feastDawnWord === 'function') ? this.feastDawnWord() : 'dawn';
       const surgeBit = surgeSpent ? ` The channeled keepsake feeds the feast — the feast was the weapon, and the surge rides the fire until ${dawnWord}, spent only when the blades are warmed. (FEAST SURGE ×${surgeSpent} armed)` : '';
       const tvBit = televised ? ' 📺' : '';
@@ -52814,6 +52814,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.tele('combat_end', { result: result, php: _ceP ? Math.round(_ceP.hp || 0) : null });
       } catch (e) {}
       f.over = true; f.result = result;
+      // FEASTED IS PART OF THE NEXT FIGHT (C19, Steve 2026-12-28): the fight
+      // is over, whatever its result, so the feast's strength is spent with it.
+      try { if (this.endFeastWithFight) this.endFeastWithFight(); } catch (e) { console.warn('[feast] end with fight', e); }
       try { if (this.noteWhoStood) this.noteWhoStood(f); } catch (e) { console.warn('[stand] note', e); }
       try { S.Godpath?.finishApexHunt(this, f, result); } catch (e) { console.warn('[godpath] hunt outcome', e); }
       try { S.Godpath?.finishWardRescues(this, f, result); } catch (e) { console.warn('[godpath] protection outcome', e); }

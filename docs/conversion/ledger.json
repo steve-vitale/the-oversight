@@ -10,9 +10,9 @@
   },
   "now": {
    "classic-only": 0,
-   "partial": 1,
+   "partial": 0,
    "unwired": 0,
-   "openWork": 7
+   "openWork": 8
   },
   "done": {
    "classic-only": 0,
@@ -682,6 +682,27 @@
     "scripts/test-everyone-starts-new.js",
     "scripts/godpath/test-bearer-meal.js"
    ]
+  },
+  {
+   "id": "C19",
+   "title": "The feast buff is a small part of the next fight",
+   "status": "in-progress",
+   "steve": "Honestly the feasted buff is some of the weakest gameplay we could use. Needlessly complex. Kinda dumb mechanic. Should be a minor part of a social or combat play if anything",
+   "today": "2026-12-28 (field lane, round 11; Steve via the lead: \"Go ahead, execute it all.\"). The smallest in-place shrink: FEASTED has no window of dawns and no countdown. It is part of the next fight, however far off, and game.js tbEnd ends it when that fight ends, whatever the result (feastBuff.js endFeastWithFight). Every promise reads \"until the next fight is over\" (feastDawnWord, used by the grant, the arm message, the feast broadcast and the report panel); feastedLine says \"for the next fight\". The devotion gate, the multiplier, the smoke's draw and the twists are unchanged; whether the multiplier should also shrink is asked in docs/OPEN-QUESTIONS.md. scripts/test-feast-buff.js (old-code control fails 6), mutants feast-next-fight-tbend-hook and feast-next-fight-dawns-end-it. The 64-seed holdout is pending (evidence/2026-12-28/field-r11-holdout).",
+   "doneWhen": [
+    "No clock or countdown runs FEASTED: the next fight carries it and its end clears it (a test proves days alone never end it and a fight's end always does)",
+    "feastSurge is closed in the ledger as decided",
+    "A 64-seed non-goal holdout is read and recorded in the survival lever register"
+   ],
+   "sim": "goals-probe playloop, 90 days, non-goal seeds 73001-73064, baseline vs candidate (evidence/2026-12-28/field-r11-holdout)",
+   "sources": [
+    "src/js/feastBuff.js",
+    "src/js/game.js",
+    "src/data/feast-surge.json"
+   ],
+   "proof": [
+    "scripts/test-feast-buff.js"
+   ]
   }
  ],
  "systems": {
@@ -925,10 +946,10 @@
    "why": "Save safety: keeps the save before the current one in the phone's larger store, so it takes no room from the save itself. Runs under any screen (engine/state.js calls it at each save)."
   },
   "feastSurge": {
-   "status": "partial",
-   "work": "C14",
-   "disposition": "convert",
-   "why": "Partial (field lane, 2026-12-28). The feast's buff runs in the engine whatever the screen (grantFeastBuff from the play loop's feast, the feasted strike and ability multipliers), and its draw is met in the play loop: the scavenger the feast's smoke brings is faced (faceFeastDraw) or driven off by the watch (driveOffFeastDraw) on the trouble card (journeys troubleRead; scripts/test-trouble-playloop.js). Still classic-only: the feasted countdown line (feastedLine, feastDawnWord) in the classic status bar."
+   "status": "native",
+   "work": "C19",
+   "disposition": "keep",
+   "why": "Closed as decided (field lane C19, 2026-12-28, on Steve's answer: \"Should be a minor part of a social or combat play if anything.\"). The feast's strength is now part of the next fight and nothing else: no window, no countdown, ended by tbEnd. The play loop reaches all of it: the play loop's feast grants it (grantFeastBuff), the next fight reads it, and the smoke's draw is faced or driven off on the trouble card (journeys troubleRead; scripts/test-trouble-playloop.js). The classic countdown line it had is gone; feastedLine now says only \"for the next fight\"."
   },
   "feel": {
    "status": "infrastructure",
