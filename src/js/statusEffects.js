@@ -32,6 +32,8 @@
 //   - partIdx()
 //   - cureEffectFor(effectId, treatment)
 //   - easeDisease(target, effectId, parts, source)
+//   - afflictionOffers() -> {rows:[{who, label, desc, note, acts:[{key,label,sub}]}]}: the classic affliction panel's care as data (examine, treat, folk remedies, medicine, tick removal, villager care), behind the same gates
+//   - afflictionDo(key) -> {ok, why?}: the panel's own call for an offered key
 // rules:
 //   - single_entry: all status applications go through applyStatus — no direct field sets (code: applyStatus)
 //   - never_silent: application, ticks, expiry, and cures all narrate via say() (code: applyStatus)
@@ -1017,6 +1019,65 @@
         }
       } catch (e) {}
       return false;
+    },
+
+    // AFFLICTIONS AS OFFERS (lane fights 2026-12-28): the classic affliction
+    // panel (app.js renderAfflictionsSection) as data, so the play loop's pack
+    // offers the same care behind the same gates, through the same calls.
+    // afflictionOffers() -> {rows:[{who, label, desc, note, severe, alien, acts:[{key, label, sub}]}]}
+    afflictionOffers: function () {
+      var g = this, rows = [], s = g.state.scholar || {};
+      var has = function (ab) { try { return !!g.hasAbility(ab); } catch (e) { console.warn('[afflictions] hasAbility', e); return false; } };
+      var sick = (g.sickDiseases && g.sickDiseases()) || [], alien = (g.alienAfflictions && g.alienAfflictions()) || [];
+      var v = (g.state && g.state.village) || {};
+      var canDx = !!(g.canDiagnose && g.canDiagnose());
+      for (var i = 0; i < sick.length; i++) {
+        var e = sick[i], def = g.seDef(e.id) || {}, dl = g.diseaseLabel('scholar', e) || {}, dx = g.isDiagnosed('scholar', e.id);
+        var acts = [];
+        if (!dx && canDx) acts.push({ key: 'examine', label: 'Examine it', sub: 'Put a name to it' });
+        if (has('herbal_remedy')) acts.push({ key: 'treat:herbal_remedy', label: 'Herbal remedy', sub: 'Your ability' });
+        if (has('field_medicine')) acts.push({ key: 'treat:field_medicine', label: 'Field medicine', sub: 'Your ability' });
+        if (has('triage')) acts.push({ key: 'treat:triage', label: 'Triage', sub: 'Your ability' });
+        acts.push({ key: 'folk:rest', label: 'Rest up', sub: 'A folk remedy' }, { key: 'folk:fluids', label: 'Clean water', sub: 'A folk remedy' },
+          { key: 'folk:tea', label: 'Bitter tea', sub: 'A folk remedy' }, { key: 'folk:fast', label: 'Fast', sub: 'A folk remedy' });
+        (s.inventory || []).forEach(function (m) { if (m && m.medType && (m.doses || 0) > 0) acts.push({ key: 'med:' + m.medType, label: m.name, sub: m.doses + ' dose' + (m.doses > 1 ? 's' : '') + ' · read the label' }); });
+        rows.push({ who: 'you', label: (dl.icon ? dl.icon + ' ' : '') + (dl.label || 'Unwell'), desc: dx ? (def.diagnosedDesc || def.description || '') : (def.description || ''), note: dx ? '' : 'Unnamed: examine to identify.', severe: !!e.severe, acts: acts });
+      }
+      for (var j = 0; j < alien.length; j++) {
+        var a = alien[j];
+        rows.push({ who: 'you', alien: true, label: (a.icon ? a.icon + ' ' : '') + a.label, desc: (a.description || '') + (a.transformation ? ' ' + a.transformation : ''),
+          note: a.permanent ? 'It doesn\u2019t leave. No earthly medicine touches alien biology.' : 'It will pass on its own. No earthly medicine speeds it.', acts: [] });
+      }
+      if (g.hasStatus && g.hasStatus('scholar', 'tick_attached')) {
+        var knows = !!(((g.state.codex || {}).techniques || {}).tick_removal) || has('triage') || has('field_medicine') || has('herbal_remedy');
+        rows.push({ who: 'you', label: 'Tick attached', desc: 'Something itches at your ankle: a tick, latched on. Each day it stays, the fever risk climbs.', note: '', acts: [{ key: 'removetick', label: knows ? 'Remove the tick' : 'Remove the tick (blind, risky)', sub: '' }] });
+      }
+      Object.keys(v.sick || {}).forEach(function (vid) {
+        var rec = v.sick[vid] || {}, name = vid;
+        try { name = String(g.displayName ? g.displayName(vid) : vid).split(' ')[0]; } catch (e) { console.warn('[afflictions] name', e); }
+        var acts = [];
+        if (canDx && !rec.diagnosed) acts.push({ key: 'vexamine:' + vid, label: 'Examine ' + name, sub: 'Put a name to it' });
+        acts.push({ key: 'vtend:' + vid, label: 'Tend ' + name, sub: '' });
+        ['herbal_remedy', 'field_medicine', 'triage'].forEach(function (ab) {
+          if (has(ab) && g.abilityLevel(ab) >= 2) acts.push({ key: 'vtreat:' + vid + ':' + ab, label: 'Treat ' + name, sub: (ab === 'herbal_remedy' ? 'Herbs' : ab === 'field_medicine' ? 'Field medicine' : 'Triage') + ' · 150 kcal' });
+        });
+        rows.push({ who: name, vid: vid, label: name + ': ' + (rec.diagnosed || 'sick (unnamed)'), desc: '', note: '', acts: acts });
+      });
+      return { rows: rows };
+    },
+    // afflictionDo(key): the classic panel's own call for that button.
+    afflictionDo: function (k) {
+      var offered = this.afflictionOffers().rows.some(function (r) { return r.acts.some(function (a) { return a.key === k; }); });
+      if (!offered) return { ok: false, why: 'Not offered now.' };
+      if (k === 'examine') this.examineSick();
+      else if (k.indexOf('treat:') === 0) { var ab = k.slice(6); this.treatDisease(ab); this.gainAbilityXP(ab, 1); }
+      else if (k.indexOf('folk:') === 0) this.folkRemedy(k.slice(5));
+      else if (k.indexOf('med:') === 0) this.useMedicine(k.slice(4));
+      else if (k.indexOf('vexamine:') === 0) this.examineSick(k.slice(9));
+      else if (k.indexOf('vtend:') === 0) this.tendVillager(k.slice(6));
+      else if (k.indexOf('vtreat:') === 0) { var parts = k.split(':'); this.treatVillager(parts[1], parts[2]); }
+      else if (k === 'removetick') this.removeTick();
+      return { ok: true };
     },
   };
   Object.assign(G, methods);

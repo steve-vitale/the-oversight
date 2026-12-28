@@ -50606,6 +50606,45 @@
      "cmd": "scripts/test-fight-pack-use.js"
     }
    ]
+  },
+  {
+   "id": "afflictions-no-folk",
+   "area": "food",
+   "why": "The play loop offers a sick bearer none of the folk remedies anyone can try (the classic affliction panel did).",
+   "file": "src/js/statusEffects.js",
+   "find": "acts.push({ key: 'folk:rest', label: 'Rest up', sub: 'A folk remedy' },",
+   "replace": "void ({ key: 'folk:rest', label: 'Rest up', sub: 'A folk remedy' },",
+   "checks": [
+    {
+     "cmd": "scripts/test-afflictions-offers.js"
+    }
+   ]
+  },
+  {
+   "id": "afflictions-tick-stays",
+   "area": "food",
+   "why": "An attached tick is offered for removal but the press does not remove it.",
+   "file": "src/js/statusEffects.js",
+   "find": "else if (k === 'removetick') this.removeTick();",
+   "replace": "else if (k === 'removetick') {}",
+   "checks": [
+    {
+     "cmd": "scripts/test-afflictions-offers.js"
+    }
+   ]
+  },
+  {
+   "id": "afflictions-runs-unoffered",
+   "area": "food",
+   "why": "afflictionDo runs a care the panel does not offer now (tending somebody who is not sick).",
+   "file": "src/js/statusEffects.js",
+   "find": "if (!offered) return { ok: false, why: 'Not offered now.' };",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-afflictions-offers.js"
+    }
+   ]
   }
  ]
 }
