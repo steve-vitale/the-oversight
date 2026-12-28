@@ -52298,6 +52298,136 @@
      "cmd": "scripts/godpath/test-titan-fire-verbs.js"
     }
    ]
+  },
+  {
+   "id": "roads-sought-unsaid",
+   "area": "conversation",
+   "why": "a power learned from the bearer or a villager is never said at the fire",
+   "file": "src/js/playloop-roads.js",
+   "find": "          if (sought[vid]) take('sought',",
+   "replace": "          if (false) take('sought',",
+   "checks": [
+    {
+     "cmd": "scripts/test-roads-sought-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "roads-sought-temper-ignored",
+   "area": "conversation",
+   "why": "a lesson is said the same whatever their sharing temperament",
+   "file": "src/js/playloop-roads.js",
+   "find": "said = typeof T[temper] === 'function' ? T[temper](data.teacherName || 'Someone') : T[temper];",
+   "replace": "said = typeof T.plain === 'function' ? T.plain(data.teacherName || 'Someone') : T.plain;",
+   "checks": [
+    {
+     "cmd": "scripts/test-roads-sought-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "roads-sought-teacher-lost",
+   "area": "conversation",
+   "why": "whose lesson it was is lost: the bearer's teaching reads as a villager's",
+   "file": "src/js/playloop-roads.js",
+   "find": "const T = data.teacher === 'player' ? SOUGHT.player :",
+   "replace": "const T = false ? SOUGHT.player :",
+   "checks": [
+    {
+     "cmd": "scripts/test-roads-sought-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "roads-sought-you-not-first",
+   "area": "conversation",
+   "why": "the bearer's own teaching ranks no higher than a lesson between villagers",
+   "file": "src/js/playloop-roads.js",
+   "find": "sought[vid] === 'player' ? WEIGHT.soughtYou : WEIGHT.sought);",
+   "replace": "WEIGHT.sought);",
+   "checks": [
+    {
+     "cmd": "scripts/test-roads-sought-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "c6-claim-unflagged",
+   "area": "conversation",
+   "why": "a contender's claim to lead stays in the log, under the night's floor",
+   "file": "src/js/playloop-roads.js",
+   "find": "e.missFloor = 3; e.missWhy = 'a claim to lead';",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-c6-acts-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "c6-expedition-unflagged",
+   "area": "conversation",
+   "why": "a villager going far on their own is never offered at the night",
+   "file": "src/js/playloop-roads.js",
+   "find": "    ['startExpedition', 'going their own way'],",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-c6-acts-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "c6-tier-unflagged",
+   "area": "conversation",
+   "why": "the wild changing a villager is never offered at the night",
+   "file": "src/js/playloop-roads.js",
+   "find": "    ['agencyTierCheck', 'the wild changing them'],",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-c6-acts-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "c6-dark-unflagged",
+   "area": "conversation",
+   "why": "a dark pull's lines rank under the night's floor",
+   "file": "src/js/darkPulls.js",
+   "find": "_darkSay(t) { return this.mustShowSaid ? this.mustShowSaid('a dark pull', () => this.say(capSay(t))) : this.say(capSay(t)); },",
+   "replace": "_darkSay(t) { return this.say(capSay(t)); },",
+   "checks": [
+    {
+     "cmd": "scripts/test-c6-acts-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "c6-refused-unsaid",
+   "area": "conversation",
+   "why": "turning the System down is never said at the fire",
+   "file": "src/js/playloop-roads.js",
+   "find": "          if (refused[vid]) take('refused');",
+   "replace": "          if (false) take('refused');",
+   "checks": [
+    {
+     "cmd": "scripts/test-c6-acts-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "c6-neighbours-unflagged",
+   "area": "conversation",
+   "why": "a neighbour's raid on the stores while you were away ranks under the night's floor",
+   "file": "src/js/playloop-roads.js",
+   "find": "    ['villageAgencyDaily', 'the neighbours'],",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-c6-acts-playloop.js"
+    }
+   ]
   }
  ]
 }

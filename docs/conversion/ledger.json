@@ -10,9 +10,9 @@
   },
   "now": {
    "classic-only": 0,
-   "partial": 22,
+   "partial": 19,
    "unwired": 2,
-   "openWork": 9
+   "openWork": 8
   },
   "done": {
    "classic-only": 0,
@@ -274,9 +274,9 @@
   {
    "id": "C6",
    "title": "Villagers pursue their own paths to success and power, as selfish as their personality",
-   "status": "in-progress",
+   "status": "done",
    "steve": "Each villager needs to pursue their own path to success and power. To varying degree of selfishness depending on personality.",
-   "today": "The engine runs villager goals, objectives, win plans, agency, builds and NPC godhood every day; the play loop shows almost none of it. Temperaments and personalities exist (villager-brain, minds, characterGen); how selfishly a villager pursues their path is not yet tied to them. Audit (evidence/2026-12-15/paths-audit): the 12 sharing styles do not predict a villager's work for Haven or their growth (the two bots disagree in sign); sharing style is read only for a rare big haul's share (kept food vanishes) and pantry theft. party_up is the top goal for 43 of 103 villagers. 2026-12-16: the evening and the fire now carry villagers' own roads in their words (playloop-roads.js): what a villager's day added (a power, a level, two powers grown into one, a calling, a god, a power used) is said by them, felt and never named, closed in the voice of their sharing temperament (the selfish keep it, the generous give it to Haven); a villager whose calling is the bearer's road says so, as rival or company. Not done: the mechanics of selfish pursuit beyond the voice (w9's food and own-store work; Water Breathing's finds already go to the stash only for a villager who shares the pot) and competing/cooperating paths beyond words. 2026-12-16 (w10): villagers-own-paths in the play loop was held down by unstaffed chores (wood/water/stone credit no deed); with the bot staffing Haven's duties it is met on agent/w10 on non-goal seeds 9101-9116 (0.702 to 0.770, screening). With w12's Haven evening more people join and stay, and the share is 0.66-0.67: villagers present 30-49 days grow about half the time, 50+ days about 80% (evidence/2026-12-16/playloop-staffing). 2026-12-18 (w12, proposal part C): the dark pulls through people (darkPulls.js): a villager's selfishness and cruelty now act, by their temperament, hunger, grudges, what they know of and their corruption, against their bonds and trust: they take the dead's store or pack, make a weaker person pay and work for them, argue in famine that someone should go and drive them out, or push a holder out of a Haven lead; the light road (standing up, merit for a place, Haven feeds everyone) is measured beside it (evidence/2026-12-18/w12-dark-pulls).",
+   "today": "Done (knowing lane 2026-12-28). The evening and the fire carry villagers' own roads in their words (playloop-roads.js), including a power learned from the bearer (the bearer's road crossing theirs, as company or rival) and the System turned down. Their own acts, as the engine models them and the classic log reported them, reach the play loop: a contender's claim to lead (must-show, then the challenge as a choice at the fire), a far trip of their own, coming back changed, the dark pulls (taking a share, making someone pay, fewer mouths, a merit claim: darkPulls.js, by temperament, hunger, grudges and corruption), the neighbours' acts; who is out says their own trips apart from work you asked. How selfishly they pursue it follows existing temperament data: the sharing temperament voices every road line, minds.js contenderPresses (bold, distrustful, standing) decides a claim, darkPulls acts by temperament. The work-for-Haven audit (sharing style does not predict work; evidence/2026-12-15/paths-audit) stands as recorded.",
    "doneWhen": [
     "The evening and the fire show villagers' progress on their own paths in their words",
     "Their paths compete and cooperate with the player's in visible ways",
@@ -285,12 +285,18 @@
    "sim": "NPC progression per run (existing npcExposure metrics) unchanged or explained.",
    "done": [
     "Doneness 1 of 3 (the evening and the fire show villagers' progress on their own paths in their words): playloop-roads.js, the dawn record on the endDay wrap, the fire's 'Their own roads' section and the evening's first sentence in the third action row's room. scripts/test-playloop-roads.js (quick list, 27 checks); mutants roads-no-dawn-snapshot, roads-temperament-ignored, roads-bearer-road-silent, roads-fire-unhooked killed. Browser proof at 390x844 and 390x736 by touch, failing pilots kept (evidence/2026-12-16/roads-phone).",
-    "Who is out (knowing lane 2026-12-28, toward doneness 2): villagers' own trips are said at the fire, by their own choice or as work you asked, with when they mean to be back as heard at the door (villager-objectives saidBack, tripBackWord); unheard trips say only 'out'. villager-objectives partial to native. scripts/test-who-is-out-playloop.js"
+    "Who is out (knowing lane 2026-12-28, toward doneness 2): villagers' own trips are said at the fire, by their own choice or as work you asked, with when they mean to be back as heard at the door (villager-objectives saidBack, tripBackWord); unheard trips say only 'out'. villager-objectives partial to native. scripts/test-who-is-out-playloop.js",
+    "A power learned from someone, said at the fire (knowing lane 2026-12-28, done-when 2): villagerSeekKnowledge and npcLearnFromTalk (villager-build.js) now reach 'Their own roads' every time, in the learner's words: from you (the bearer's road crossing theirs, ranked above a lesson between villagers), from another villager by name, or from the System; never the power's name; the selfish take it, the generous give it back to Haven. The classic said it only as a log line a quarter of the time at Haven. scripts/test-roads-sought-playloop.js; mutants roads-sought-unsaid, roads-sought-temper-ignored, roads-sought-teacher-lost, roads-sought-you-not-first killed; knowing-browser scene sought at 390x736 and 390x844.",
+    "Done-whens check (knowing lane 2026-12-28): (1) test-playloop-roads; (2) compete and cooperate visibly: a power learned from you said by the learner (test-roads-sought-playloop), same road as rival or company (test-playloop-roads), a claim to lead offered at the night and the challenge a choice (test-c6-acts-playloop), their own trips apart from work you asked (test-who-is-out-playloop); (3) selfishness from temperament: sharing voice (test-playloop-roads, test-roads-sought-playloop), dark pulls by temperament (godpath/test-dark-pulls), contenderPresses. Acts must-show: test-c6-acts-playloop (10), mutants c6-claim-unflagged, c6-expedition-unflagged, c6-tier-unflagged, c6-dark-unflagged, c6-refused-unsaid, c6-neighbours-unflagged killed; browser scenes sought and claim. Sim: NPC progression unchanged by construction and checked A/B (evidence/2026-12-28/knowing-c6-acts: seeds 9201 and 9202, NPC hash identical, whole save identical but wall-clock pacing)."
    ],
    "proof": [
     "scripts/test-playloop-roads.js",
     "evidence/2026-12-16/roads-phone",
-    "scripts/test-who-is-out-playloop.js"
+    "scripts/test-who-is-out-playloop.js",
+    "scripts/test-roads-sought-playloop.js",
+    "scripts/test-c6-acts-playloop.js",
+    "evidence/2026-12-28/knowing-c6-acts/README.md",
+    "scripts/godpath/test-dark-pulls.js"
    ]
   },
   {
@@ -941,10 +947,10 @@
    "why": "Keepsakes are worn, grown and channelled from the play loop's pack (playloop-pack.js), with the classic pack's two keepsake readings now there too: a keepsake's growth on its card (keepsakeLevelText, the classic card's title; its felt words not said twice) and the thread home under Worn (keepsakeClues: a Taken relative's name or place). Hook edit in the field lane's playloop-pack.js (knowing lane 2026-12-28). scripts/test-keepsake-pack-playloop.js; mutants keepsake-thread-hidden, keepsake-growth-hidden killed; knowing-browser scene keepsake at 390x736 and 390x844."
   },
   "ladder": {
-   "status": "partial",
+   "status": "native",
    "work": "C6",
    "disposition": "convert",
-   "why": "Standing (buyout, capstones) is a gathering in the play loop's evening; the rest stays with C6."
+   "why": "Standing (buyout, capstones) is a gathering in the play loop's evening; the System says each rung and cap aloud (ladderStageBeat/ladderCapBeat through sysSay), and every System line reaches a play-loop surface (systemFeed: nothing dropped without a recorded reason). Knowing lane 2026-12-28."
   },
   "landmarks": {
    "status": "native",
@@ -1478,10 +1484,10 @@
    "why": "app.js: the classic screens. They stay reachable (\"Classic view\") until every screen in this ledger is converted; see screens."
   },
   "villageAgency": {
-   "status": "partial",
+   "status": "native",
    "work": "C6",
    "disposition": "convert",
-   "why": "Neighbours' proposals (bows, covenants, trade, musters, feuds, famine) are gatherings in the play loop's evening; the rest stays with C6."
+   "why": "Neighbours' proposals (bows, covenants, trade, musters, feuds, famine, petitions, raids, succession) are gatherings and asks in the play loop's evening; what the neighbours do off-screen (a raid on the stores while you were away, a beggar who walked, a fire-fight resolved without you) is must-show for the night (playloop-roads wraps villageAgencyDaily with comms.js mustShowSaid). Knowing lane 2026-12-28; scripts/test-c6-acts-playloop.js, mutant c6-neighbours-unflagged."
   },
   "havenWork": {
    "status": "native",
@@ -1496,10 +1502,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "villager-agency": {
-   "status": "engine",
+   "status": "native",
    "work": "C6",
    "disposition": "keep",
-   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
+   "why": "Its rules run every day whatever the screen (villagers' own expeditions, deeds, tiers, leadership). The play loop now carries what the classic log reported of it: a far trip of their own and coming back changed are must-show for the night, and a contender's first press and challenge are offered at the night with the challenge a choice at the fire (playloop-roads.js wraps startExpedition, agencyTierCheck, agencyLeadershipTick; knowing lane 2026-12-28). scripts/test-c6-acts-playloop.js; mutants c6-expedition-unflagged, c6-tier-unflagged, c6-claim-unflagged killed."
   },
   "villager-brain": {
    "status": "native",
@@ -1508,10 +1514,10 @@
    "why": "Villagers' own choices (where they go, what they gather, what they remember of places) run every day whatever the screen; the play loop reaches it where the player meets it: what you find is told to villagers at the fire and in talk, into their own place memory (vbrainNotePlace, placeLore), and their targets show as where they went (vbrainSpatialTarget). The classic game had no screen of its own for it. Census audit, knowing lane 2026-12-28: nothing in it is reached only from app.js."
   },
   "villager-build": {
-   "status": "partial",
+   "status": "native",
    "work": "C6",
    "disposition": "keep",
-   "why": "Its rules run every day whatever the screen. The play loop reaches it through playloop-roads.js (villagers' own roads in their words, at the evening and the fire); the rest stays with C6."
+   "why": "Its rules run every day whatever the screen. What it decides reaches the play loop: powers, levels, callings and synergies at the evening and the fire (playloop-roads.js), a power learned from you, another villager or the System (villagerSeekKnowledge, npcLearnFromTalk) and turning the System down (villagerRefusesSystem) in the learner's own words; crafting and gifts of ammunition are said at Haven when the bearer is there. Knowing lane 2026-12-28; scripts/test-roads-sought-playloop.js, scripts/test-c6-acts-playloop.js."
   },
   "villager-goals": {
    "status": "engine",

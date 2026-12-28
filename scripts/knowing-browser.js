@@ -322,6 +322,55 @@ const SCENES = {
     H.check('heard at the door: what for and when back', /own choice|asked/.test(t) && /back/.test(t), t);
     await H.fits('the fire with who is out'); await H.shot('out');
   },
+  // C6: a power learned from the bearer, said at the fire in the learner's words.
+  async sought(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar, h = G.favorHomePoint();
+      G.map.px = h.x; G.map.py = h.y; s.insideHaven = true; G.dayPart = 0;
+    });
+    const learner = await H.prepare('the System has come and the bearer holds a power; a held talk teaches the first resident (npcLearnFromTalk)', () => {
+      const G = Scattering.Game; G.state.systemArrived = true;
+      const id = G.havenPeople()[0].vid;
+      const d = (G.data.abilities || []).find(x => x.lane === 'magic' && x.path && G.abilityKnowledge(id, x.id) < 2);
+      G.state.scholar.abilities = (G.state.scholar.abilities || []).concat([{ id: d.id }]);
+      G.npcLearnFromTalk(id, 'player');
+      return id;
+    });
+    await H.tap('[data-pl="stay"]'); await H.sheets();
+    for (let i = 0; i < 8 && await H.has('[data-plh-later]'); i++) await H.tap('[data-plh-later]');
+    await H.tap('[data-pl="fire"]'); await H.sheets();
+    const t = await H.text('.pl-roads') || '';
+    H.check("the fire's Their own roads says the lesson, from you", /Their own roads/i.test(t) && /\byou\b/i.test(t), t);
+    await H.fits('the fire'); await H.shot('fire');
+  },
+  // C6: a villager's own act (a claim to lead) reaches the night.
+  async claim(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar, h = G.favorHomePoint();
+      G.map.px = h.x; G.map.py = h.y; s.insideHaven = true; G.dayPart = 0;
+    });
+    await H.prepare('a resident wants to lead and presses today (agencyLeadershipTick with goal lead, standing 25, minds.js says they press); the stubs are put back after', () => {
+      const G = Scattering.Game, id = G.havenPeople()[0].vid, vv = G.data.villagers.find(x => x.id === id);
+      const keep = { goal: vv.goal, sc: G.agencyScore, pr: G.contenderPresses };
+      vv.goal = 'lead'; G.agencyScore = () => 25; G.contenderPresses = x => x === id;
+      G.agencyLeadershipTick();
+      vv.goal = keep.goal; G.agencyScore = keep.sc; G.contenderPresses = keep.pr;
+    });
+    await H.redraw();
+    const first = await H.page.evaluate(() => document.body.innerText);
+    const fate = await H.page.evaluate(() => { const m = (Scattering.Game._miss || []).find(x => /people are starting to look at them/.test(x.text)); return m ? { seen: m.seen, floor: m.e && m.e.missFloor } : null; });
+    await H.tap('[data-pl="stay"]'); await H.sheets();
+    const haven = await H.page.evaluate(() => document.body.innerText);
+    if (/people are starting to look at them/.test(haven)) await H.shot('haven');
+    for (let i = 0; i < 8 && await H.has('[data-plh-later]'); i++) await H.tap('[data-plh-later]');
+    await H.tap('[data-pl="fire"]'); await H.sheets();
+    if (await H.has('[data-pl="miss-more"]')) await H.tap('[data-pl="miss-more"]');
+    const t = await H.page.evaluate(() => document.body.innerText);
+    const fate2 = await H.page.evaluate(() => { const m = (Scattering.Game._miss || []).find(x => /people are starting to look at them/.test(x.text)); return m ? { seen: m.seen, listed: m.listed, dropped: m.dropped, day: m.day, part: m.part } : null; });
+    H.check('the claim is flagged must-show', fate && fate.floor >= 3, JSON.stringify(fate) + ' then ' + JSON.stringify(fate2));
+    H.check('the claim reaches the screen: read where it was said, or offered at the night', [first, haven, t].some(x => /people are starting to look at them/.test(x)), JSON.stringify(fate2) + ' :: ' + first.slice(0, 120) + ' || ' + t.slice(0, 300));
+    await H.fits('the night with what you may have missed'); await H.shot('night');
+  },
 };
 
 (async () => {
