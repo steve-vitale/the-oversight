@@ -50398,6 +50398,45 @@
      "cmd": "scripts/test-wake-card-playloop.js"
     }
    ]
+  },
+  {
+   "id": "no-words-no-hands",
+   "area": "conversation",
+   "why": "Someone you share no words with has no way to be reached at Haven's fire",
+   "file": "src/js/havenLife.js",
+   "find": "      if (comm.level === 'none') {\n        out.push({ id: 'nowords'",
+   "replace": "      if (false) {\n        out.push({ id: 'nowords'",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-no-words.js"
+    }
+   ]
+  },
+  {
+   "id": "no-words-gesture-runs-nothing",
+   "area": "conversation",
+   "why": "A gesture on the person card runs no classic gesture",
+   "file": "src/js/havenLife.js",
+   "find": "const r = G.nonverbalGesture(vid, arg); return { ok: !!r, arg, result: r };",
+   "replace": "const r = { ok: true }; return { ok: !!r, arg, result: r };",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-no-words.js"
+    }
+   ]
+  },
+  {
+   "id": "no-words-steps-on-card",
+   "area": "conversation",
+   "why": "The steps behind Without words crowd the person card off the phone",
+   "file": "src/js/playloop-haven.js",
+   "find": "const shown = p.acts.filter(a => !a.behind);",
+   "replace": "const shown = p.acts;",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-no-words.js"
+    }
+   ]
   }
  ]
 }

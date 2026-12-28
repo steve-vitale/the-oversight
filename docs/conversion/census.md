@@ -209,7 +209,7 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | TIME ECONOMY | 302 | classic | 0 | 1 | 1 |
 | REGIONS | 409 | play-loop | 2 | 0 | 23 |
 | EXPEDITION SETUP | 651 | play-loop | 2 | 4 | 53 |
-| NON-VERBAL COMMUNICATION | 3193 | play-loop | 5 | 4 | 30 |
+| NON-VERBAL COMMUNICATION | 3193 | play-loop | 8 | 1 | 30 |
 | THEFT & INTIMIDATION | 4413 | classic | 0 | 2 | 8 |
 | SOCIAL ACTIONS: paths to the content | 4733 | play-loop | 4 | 3 | 11 |
 | LEADERSHIP LINE POOLS & CONTENDER ESCALATION ARC | 5695 | play-loop | 9 | 2 | 27 |

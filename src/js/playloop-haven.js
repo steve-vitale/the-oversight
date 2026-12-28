@@ -111,10 +111,13 @@
         <div class="pl-choices scroll">${act.opts.map(o => (o.now
           // what they already do: the state, drawn as text, not a button
           ? `<div class="pl-choice pl-now" data-plh-now="${esc(o.id)}"><span>${esc(o.label)}</span><small>${esc(o.sub)}</small></div>`
+          // a choice that opens another act's choices (havenLife behind/opens)
+          : o.opens ? choiceBtn(`data-plh-do="${esc(o.opens)}"`, o)
           : choiceBtn(`data-plh-do="${esc(act.id)}" data-arg="${esc(o.id)}"`, o))).join('')}</div>
         ${foot('', '<button type="button" class="pl-text" data-plh="back">Back</button>')}</div>`;
     }
-    const acts = p.acts.filter(a => a.ok !== false).concat(p.acts.filter(a => a.ok === false));
+    const shown = p.acts.filter(a => !a.behind);
+    const acts = shown.filter(a => a.ok !== false).concat(shown.filter(a => a.ok === false));
     return `<div class="pl-card pl-decision pl-person"><div class="pl-eyebrow">${esc(p.name)}${p.tone ? ' · ' + esc(p.tone) : ''}</div>
       <div class="pl-body"><p>${esc(ui.result || (ui.said[p.vid] && ui.said[p.vid].day === day() ? ui.said[p.vid].text : '') || p.line)}</p></div>
       <div class="pl-choices scroll">${acts.map(a => choiceBtn(`data-plh-do="${esc(a.id)}"`, a)).join('')}</div>

@@ -367,7 +367,8 @@
    "done": [
     "Evening asks, Haven's people, conversations, use-names, graves, feasts, shelter, links, neighbours, standing and the relay played in the play loop (test-haven-talk.js, test-haven-talk-asks.js, phone proof)",
     "The human dead on the map (w9 2026-12-24): a person's body, found or told, offers the classic cell's five actions on the place screen and at Haven's evening fire (Look closely, Search the body through the pack sheet, Say a few words, Bury them with the marker at the fire, Butcher the body), with the classic functions, conditions and time said before the press; the ground's risk names the same death (journeys bodiesHere/bodyItems/bodyDo; test-bodies-playloop.js, screen-truth r-bodies)",
-    "Who you are now (knowing lane 2026-12-28): after the play loop's fallen card is carried on, the classic wake card (villager-roster.js wakeCardHTML: the new body, its abilities, what it wears and speaks, what went with the old body) with its button, \"I am <name> now\" (dismissWakeCard). Before, a play-loop player never saw it and the card stayed unseen all run. A card from an older death is not shown. scripts/test-wake-card-playloop.js (real playerDeath, the real screen); mutants wake-card-unshown, wake-card-never-seen, wake-card-stale-shown killed; scripts/knowing-browser.js scene wake by touch at 390x736 and 390x844, the whole card read without scrolling"
+    "Who you are now (knowing lane 2026-12-28): after the play loop's fallen card is carried on, the classic wake card (villager-roster.js wakeCardHTML: the new body, its abilities, what it wears and speaks, what went with the old body) with its button, \"I am <name> now\" (dismissWakeCard). Before, a play-loop player never saw it and the card stayed unseen all run. A card from an older death is not shown. scripts/test-wake-card-playloop.js (real playerDeath, the real screen); mutants wake-card-unshown, wake-card-never-seen, wake-card-stale-shown killed; scripts/knowing-browser.js scene wake by touch at 390x736 and 390x844, the whole card read without scrolling",
+    "Without words (knowing lane 2026-12-28): someone at Haven you share no tongue with has \"Without words\" on their card: Read them, and a step further the classic five gestures and four drawings in the dirt (game.js nonverbalRead, nonverbalGesture, nonverbalDraw: the classic person card's Read them, Gesture and Draw, 10 kcal each, their own lines). Before, the play loop offered only Talk, which they cannot follow. havenLife act behind/opens keeps the steps off the card (one phone screen). scripts/test-haven-no-words.js (seed 64091, a resident as generated); mutants no-words-no-hands, no-words-gesture-runs-nothing, no-words-steps-on-card killed; scripts/knowing-browser.js scene nowords by touch at 390x736 and 390x844 (prepared: the first person at the fire shares no words)"
    ],
    "proof": [
     "scripts/test-haven-talk.js",
@@ -375,7 +376,8 @@
     "evidence/2026-12-16/playloop-haven-phone/README.md",
     "evidence/2026-12-16/haven-life-coverage/README.md",
     "scripts/test-bodies-playloop.js",
-    "scripts/test-wake-card-playloop.js"
+    "scripts/test-wake-card-playloop.js",
+    "scripts/test-haven-no-words.js"
    ]
   },
   {

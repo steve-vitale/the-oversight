@@ -39,16 +39,17 @@ function install(Game) {
 // Elements of the last render, by a selector of the forms the play loop wires:
 // [data-x="v"], [data-x], [data-x^="v"].
 function matcher(sel) {
-  const m = String(sel).match(/^\[([\w-]+)(?:(\^?=)"([^"]*)")?\]$/);
-  if (!m) throw new Error('playloop-html: unsupported selector ' + sel);
-  const attr = m[1], op = m[2], val = m[3];
+  const parts = [];
+  const rest = String(sel).replace(/\[([\w-]+)(?:(\^?=)"([^"]*)")?\]/g, (_, attr, op, val) => { parts.push({ attr, op, val }); return ''; });
+  if (!parts.length || rest.trim()) throw new Error('playloop-html: unsupported selector ' + sel);
+  const valOf = (tag, attr) => { const m = tag.match(new RegExp('\\s' + attr + '(?:="([^"]*)")?(?=[\\s>/])')); return m ? (m[1] == null ? '' : m[1]) : null; };
   return html => {
     const out = [];
-    const re = new RegExp('<[a-z]+\\b[^>]*\\b' + attr + '(?:="([^"]*)")?[^>]*>', 'g');
+    const re = /<[a-z]+\b[^>]*>/g;
     let x;
     while ((x = re.exec(html))) {
-      const v = x[1] == null ? '' : x[1];
-      if (!op || (op === '=' && v === val) || (op === '^=' && v.startsWith(val))) out.push(x[0]);
+      const tag = x[0];
+      if (parts.every(p => { const v = valOf(tag, p.attr); return v != null && (!p.op || (p.op === '=' && v === p.val) || (p.op === '^=' && v.startsWith(p.val))); })) out.push(tag);
     }
     return out;
   };
