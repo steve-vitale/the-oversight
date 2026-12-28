@@ -9,9 +9,9 @@
    "openWork": 13
   },
   "now": {
-   "classic-only": 17,
-   "partial": 51,
-   "unwired": 11,
+   "classic-only": 16,
+   "partial": 50,
+   "unwired": 10,
    "openWork": 13
   },
   "done": {
@@ -922,16 +922,16 @@
    "why": "The place scene reads its fight gate (networkFightRefusal: a refused piece is not offered and cannot pin a lone bearer, w7 2026-12-18); its pieces are fought where they stand on the map like any monster; it is summoned by the engine (overtime) and its coalition is mustered through the titans' own verbs at the fire (havenLife.js titan rows, titanSelfActions). Its one classic-only line, networkStatus (where the march stands, told where the Table's seat is), is on the play loop's seat row too (havenLife.js, world lane 2026-12-28; scripts/test-haven-network-line.js, mutant haven-network-line-dropped)."
   },
   "nomad": {
-   "status": "classic-only",
+   "status": "native",
    "work": "C7",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "The Long Way Home is played in the play loop (playloop-nomad.js, world lane 2026-12-28): leaving is Around Haven's \"Leave the village\" on Haven's grounds (the classic doContextAction's two-tap leaveTap, which calls nomad.start; the census cannot see that call), and the road is the play loop's own screen, no longer the classic map: the leg, who each one seeks there, the legs ahead, the party, the food and how long it lasts (nomad.upkeep), Move on, Settle, Wait and Make camp. Leaving no longer opens the Table's rock-bottom sitting when the Table was never sat at (nomad.start: tableFail only falters a sitting in progress). scripts/test-playloop-nomad.js (23 checks; mutants nomad-road-classic, nomad-road-found-still-sought, nomad-move-shut, nomad-leave-fails-table); phone proof by trusted touch at 390x844 and 390x736, leave to settle (evidence/2026-12-28/world-nomad-phone)."
   },
   "nomad-drive": {
-   "status": "partial",
+   "status": "native",
    "work": "C7",
    "disposition": "convert",
-   "why": "Kin from the road come as an evening ask in the play loop (havenLife.js 'kin'); the rest stays with C7."
+   "why": "Every tap of the road driver is reached from the play loop: leave (Around Haven, the classic doContextAction's leaveTap), move on and settle (playloop-nomad.js), a changed reunion's choice and a village on the road (havenLife.js 'kin' and 'roadvillage', drawn as the road screen's card, world lane 2026-12-28). scripts/test-playloop-nomad.js (23 checks; mutants nomad-road-classic, nomad-road-found-still-sought, nomad-move-shut, nomad-leave-fails-table); phone proof by trusted touch at 390x844 and 390x736, leave to settle (evidence/2026-12-28/world-nomad-phone)."
   },
   "nomad-scenes": {
    "status": "engine",
@@ -940,10 +940,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "nomad-wild": {
-   "status": "unwired",
+   "status": "native",
    "work": "C7",
    "disposition": "keep",
-   "why": "Live: nomad.js and nomad-drive.js call it through Game.nomadWild (the census cannot see that). It belongs to The Long Way Home, work item C7."
+   "why": "Its provides now name each function (strangerForageMult, partyForage, villageEncounter...) so the census sees nomad.js and nomad-drive.js call it (an app.js function of the same name, joinVillage, is a different function). On the play loop's road (playloop-nomad.js, world lane 2026-12-28) its village encounters are the road's card (havenLife 'roadvillage'), its travel events and the party's foraging are said in the road's line, and strangers' foraging is said in words (strangerForageMult). scripts/test-playloop-nomad.js (23 checks; mutants nomad-road-classic, nomad-road-found-still-sought, nomad-move-shut, nomad-leave-fails-table); phone proof by trusted touch at 390x844 and 390x736, leave to settle (evidence/2026-12-28/world-nomad-phone)."
   },
   "npc-triggers": {
    "status": "engine",
@@ -1565,6 +1565,12 @@
    "work": "C11",
    "disposition": "keep",
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
+  },
+  "playloop-nomad": {
+   "status": "native",
+   "work": "C7",
+   "disposition": "keep",
+   "why": "Built for the play loop (world lane 2026-12-28): The Long Way Home's road screen (the leg, who each one seeks, the legs ahead, the party and its food, the road's decision, Move on, Settle, Wait, Make camp), from nomad.js, nomad-drive.js and nomad-wild.js with their own calls."
   }
  },
  "lost": {

@@ -197,6 +197,7 @@ const ASSETS = [
   "./src/js/playloop.js?v=92e1a9350d-20261227-214250",
   "./src/js/playloop-haven.js?v=92e1a9350d-20261227-214250",
   "./src/js/playloop-scatter.js?v=92e1a9350d-20261227-214250",
+  "./src/js/playloop-nomad.js?v=92e1a9350d-20261227-214250",
   "./src/js/theirThings.js?v=92e1a9350d-20261227-214250",
   "./src/js/raidFight.js?v=92e1a9350d-20261227-214250",
   "./src/js/playloop-feed.js?v=92e1a9350d-20261227-214250",

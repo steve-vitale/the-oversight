@@ -741,9 +741,9 @@
   {
    "system": "nomad",
    "file": "nomad.js",
-   "reach": "classic",
-   "functions": 7,
-   "playLoop": 0,
+   "reach": "play-loop",
+   "functions": 8,
+   "playLoop": 1,
    "classicOnly": 1
   },
   {
@@ -751,8 +751,8 @@
    "file": "nomad-drive.js",
    "reach": "play-loop",
    "functions": 24,
-   "playLoop": 4,
-   "classicOnly": 3
+   "playLoop": 6,
+   "classicOnly": 1
   },
   {
    "system": "nomad-scenes",
@@ -765,10 +765,10 @@
   {
    "system": "nomad-wild",
    "file": "nomad-wild.js",
-   "reach": "unwired",
-   "functions": 1,
-   "playLoop": 0,
-   "classicOnly": 0
+   "reach": "play-loop",
+   "functions": 10,
+   "playLoop": 1,
+   "classicOnly": 1
   },
   {
    "system": "npc-triggers",
@@ -909,6 +909,14 @@
   {
    "system": "playloop-held",
    "file": "playloop-held.js",
+   "reach": "play-loop",
+   "functions": 1,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "playloop-nomad",
+   "file": "playloop-nomad.js",
    "reach": "play-loop",
    "functions": 1,
    "playLoop": 0,
@@ -1553,7 +1561,7 @@
    "line": 409,
    "reach": "play-loop",
    "methods": 23,
-   "playLoop": 2,
+   "playLoop": 3,
    "classicOnly": 0
   },
   {

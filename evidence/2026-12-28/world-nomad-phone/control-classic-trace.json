@@ -1,0 +1,101 @@
+{
+ "seed": 4242,
+ "pass": 6,
+ "fail": 2,
+ "trace": [
+  {
+   "height": 844,
+   "scene": "road",
+   "prepared": "new run through newGame/depart, world monsters cleared, play loop on, saved and Continued by touch"
+  },
+  {
+   "height": 844,
+   "scene": "road",
+   "prepared": "scene set up"
+  },
+  {
+   "height": 844,
+   "scene": "road",
+   "prepared": "the leave gate opened (nomad.canLeave stubbed ok)"
+  },
+  {
+   "height": 844,
+   "scene": "road",
+   "prepared": "control: the road layer removed"
+  },
+  {
+   "height": 844,
+   "scene": "road",
+   "check": "Leave the village is in Around Haven, on the grounds",
+   "ok": true,
+   "info": null
+  },
+  {
+   "height": 844,
+   "scene": "road",
+   "check": "the first tap only says what leaving costs",
+   "ok": true,
+   "info": {
+    "on": false,
+    "leg": null,
+    "legs": 0,
+    "end": null,
+    "screen": false,
+    "days": null
+   }
+  },
+  {
+   "height": 844,
+   "scene": "road",
+   "check": "the second tap leaves: the road is the play loop's own screen",
+   "ok": false,
+   "info": {
+    "on": true,
+    "leg": -1,
+    "legs": 2,
+    "end": null,
+    "screen": false,
+    "days": 0
+   }
+  },
+  {
+   "height": 844,
+   "scene": "road",
+   "check": "the road between legs fits one phone screen",
+   "ok": true,
+   "info": {
+    "page": 844,
+    "inner": 844,
+    "off": []
+   }
+  },
+  {
+   "height": 844,
+   "scene": "road",
+   "check": "scene ran to its end",
+   "ok": false,
+   "info": "locator.boundingBox: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-pln=\"move\"]').first()\u001b[22m\n"
+  },
+  {
+   "height": 844,
+   "scene": "road",
+   "check": "every press was a trusted touch",
+   "ok": true,
+   "info": null
+  },
+  {
+   "height": 844,
+   "scene": "road",
+   "check": "nobody's turn broke in a fight",
+   "ok": true,
+   "info": []
+  },
+  {
+   "height": 844,
+   "scene": "road",
+   "check": "no page errors",
+   "ok": true,
+   "info": []
+  }
+ ]
+}

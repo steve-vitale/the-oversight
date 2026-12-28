@@ -10,7 +10,8 @@
 // provides:
 //   - Game.nomad = { canLeave(), start(), addLeg(regionId, kinName, ownerId),
 //     enterLeg(i), departLeg(), daily(), endRoad(reason), party(),
-//     endingData(), onRoad(), markKinFound(name, relation, fate, ownerId), addFood(kcal) }
+//     endingData(), onRoad(), upkeep(), markKinFound(name, relation, fate, ownerId), addFood(kcal) }
+//   - upkeep() -> kcal the party eats a day (daily's draw), for the play loop's road screen
 //   - canLeave() -> {ok} | {ok:false, reason:'rank'|'no_known_kin'|'on_road'|'no_state'}
 //   - addLeg(regionId, kinName, ownerId?) -> leg: one leg per region; legs
 //     carry kinNames[] and kinOwners{} (kin name -> seeking villager id, null
@@ -194,6 +195,13 @@
       return !!(r && r.active);
     },
 
+    // upkeep(): what the party eats a day from its supplies (daily's own
+    // draw), so a screen can say how long the food lasts.
+    upkeep() {
+      const r = road();
+      return r && r.active ? r.partyIds.length * KCAL_PER_PERSON_DAY : 0;
+    },
+
     canLeave() {
       const st = Game.state;
       if (!st || !st.village) return { ok: false, reason: 'no_state' };
@@ -218,7 +226,14 @@
       const d = day();
       // The Table is given up: tableFail('left')-style. The road is its own
       // ending, not an add-on to a Table path.
-      try { if (typeof Game.tableFail === 'function') Game.tableFail('left'); } catch (e) { /* the table was never approached */ }
+      // Only a sitting in progress falters (tableFail): a Table never sat at
+      // has nothing to fail, and failing it opened its rock-bottom offer on
+      // the road (world lane 2026-12-28, the phone proof of the play loop's
+      // road: leaving drew the Table's sitting instead of the road).
+      try {
+        const T = typeof Game.tableState === 'function' ? Game.tableState() : {};
+        if (T && T.phase && T.phase !== 'done' && typeof Game.tableFail === 'function') Game.tableFail('left');
+      } catch (e) { console.warn('[nomad] table given up', e && e.message); }
       const strength = villageStrength(v);
       let stores = 0;
       try { stores = typeof Game.pantryKcalLive === 'function' ? Game.pantryKcalLive(v) : 0; } catch (e) {}

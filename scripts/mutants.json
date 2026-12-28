@@ -50385,6 +50385,58 @@
      "cmd": "scripts/test-haven-network-line.js"
     }
    ]
+  },
+  {
+   "id": "nomad-road-classic",
+   "area": "godpath",
+   "why": "The Long Way Home is played in the play loop (goal C7, world lane); bowing out to the classic map on the road is the gap this closed.",
+   "file": "src/js/playloop.js",
+   "find": "return !!(S.PlayLoopNomad && S.PlayLoopNomad.screen); }",
+   "replace": "return false; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-nomad.js"
+    }
+   ]
+  },
+  {
+   "id": "nomad-road-found-still-sought",
+   "area": "godpath",
+   "why": "The road screen names whom each one still seeks on this leg; kin already found are found, not sought.",
+   "file": "src/js/playloop-nomad.js",
+   "find": "if ((r.foundKin || []).some(f => f.name === k)) continue;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-nomad.js"
+    }
+   ]
+  },
+  {
+   "id": "nomad-move-shut",
+   "area": "godpath",
+   "why": "Move on (nomadDrive.moveOnTap) must be open while a leg or a planned leg remains.",
+   "file": "src/js/playloop-nomad.js",
+   "find": "canMove: !!(leg || ahead.length)",
+   "replace": "canMove: false",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-nomad.js"
+    }
+   ]
+  },
+  {
+   "id": "nomad-leave-fails-table",
+   "area": "godpath",
+   "why": "Leaving Haven gives the Table up; only a sitting in progress falters. Failing a Table never sat at opened its rock-bottom offer on the road.",
+   "file": "src/js/nomad.js",
+   "find": "if (T && T.phase && T.phase !== 'done' && typeof Game.tableFail === 'function') Game.tableFail('left');",
+   "replace": "if (typeof Game.tableFail === 'function') Game.tableFail('left');",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-nomad.js"
+    }
+   ]
   }
  ]
 }
