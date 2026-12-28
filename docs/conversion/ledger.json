@@ -1,5 +1,26 @@
 {
  "_about": "The conversion's guiding ledger (docs/CONVERSION.md says how to use it). Every system in the census has an entry; every entry's status must agree with the census (scripts/test-conversion-ledger.js). Work items are the ordered queue: pick the first open one you can do, keep its fields true.",
+ "goal": {
+  "_about": "The goal (lead, 2026-12-28, under Steve 2026-12-28: \"It's the new version, simpler than the original to access and play, but without losing and of the depth below the surface.\"). Done when nothing the original game had is out of the play loop's reach: no system classic-only or partial, every unwired system wired or recorded as covered, every work item done. start is the count on 2026-12-28 and never changes; now must match the ledger and may only fall (scripts/test-conversion-ledger.js). Port, do not invent: a new parallel system is a defect (docs/CONVERSION.md).",
+  "start": {
+   "classic-only": 19,
+   "partial": 52,
+   "unwired": 11,
+   "openWork": 13
+  },
+  "now": {
+   "classic-only": 19,
+   "partial": 52,
+   "unwired": 11,
+   "openWork": 13
+  },
+  "done": {
+   "classic-only": 0,
+   "partial": 0,
+   "unwired": 0,
+   "openWork": 0
+  }
+ },
  "statuses": {
   "native": "Built for the play loop.",
   "partial": "The play loop reaches some of it; the rest is classic or engine-only.",

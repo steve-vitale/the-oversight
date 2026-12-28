@@ -153,6 +153,21 @@ for (const [id, e] of Object.entries(LOST.items || {})) {
 }
 ok('everything lost by accident on 2026-10-07 is on the ledger and in the canon inventory, with a state, a reason and where to look', Object.keys(LOST.items || {}).length >= 21 && !lostProbs.length, lostProbs.slice(0, 12).join('; '));
 
+// The goal (Steve 2026-12-28: "It's the new version, simpler than the original
+// to access and play, but without losing and of the depth below the surface."):
+// what the play loop cannot reach may only shrink, and goal.now stays true.
+const GOAL = ledger.goal || {}, goalProbs = [];
+const count = s => Object.values(ledger.systems || {}).filter(v => v.status === s).length;
+const actual = { 'classic-only': count('classic-only'), partial: count('partial'), unwired: count('unwired'), openWork: (ledger.work || []).filter(w => w.status !== 'done').length };
+for (const k of Object.keys(actual)) {
+  if (!GOAL.start || !GOAL.now || !GOAL.done || !(k in GOAL.start)) { goalProbs.push('goal lacks start/now/done for ' + k); continue; }
+  if (GOAL.now[k] !== actual[k]) goalProbs.push(`goal.now.${k} is ${GOAL.now[k]}, the ledger has ${actual[k]}`);
+  if (actual[k] > GOAL.start[k]) goalProbs.push(`${k} rose to ${actual[k]} from ${GOAL.start[k]}: the play loop lost reach`);
+}
+if (GOAL._about && !answers.includes("It's the new version, simpler than the original to access and play")) goalProbs.push('the goal quotes Steve with words not in STEVE-ANSWERS.md');
+ok('the goal stays true: what the play loop cannot reach only shrinks', !goalProbs.length, goalProbs.join('; '));
+console.log(`goal: ${Object.entries(actual).map(([k, v]) => `${k} ${v} (start ${(GOAL.start || {})[k]}, done at ${(GOAL.done || {})[k]})`).join(', ')}`);
+
 const agents = read('AGENTS.md');
 ok('AGENTS.md sends every session to docs/CONVERSION.md', agents.includes('docs/CONVERSION.md'));
 const guide = read('docs/CONVERSION.md');

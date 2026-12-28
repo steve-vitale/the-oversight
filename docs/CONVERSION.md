@@ -12,6 +12,25 @@ the game that already exists. The engine, the content, the simulations and
 the decisions in `docs/` all stay. Each piece is carried into the play
 loop's form; none is rebuilt beside it.
 
+## The goal (2026-12-28)
+
+> "It's the new version, simpler than the original to access and play, but
+> without losing and of the depth below the surface." (Steve, 2026-12-28)
+
+Before this, Steve said the play loop had become "a new worse game slapped
+onto a couple of the old features". The game as it played before 2026-12-14
+is the standard: whatever it let a player do, find, meet or fight, the play
+loop must also reach, carried through from the same code and data.
+
+The goal is done when the ledger's `goal.now` reaches `goal.done`:
+- no system is `classic-only` or `partial`;
+- no system is `unwired`;
+- no work item is open.
+
+`goal.start` holds the 2026-12-28 counts. The quick check fails when any of
+these counts rises, or when `goal.now` disagrees with the ledger. Lower
+`goal.now` in the same commit that closes a gap.
+
 ## The guiding system
 
 Three files, kept true by a check that runs on every change:
