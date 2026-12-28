@@ -52081,10 +52081,10 @@
   {
    "id": "membership-away-unshown",
    "area": "godpath",
-   "why": "Haven's people away tonight are a line at the fire (havenAwayRow: awayMembers).",
-   "file": "src/js/havenLife.js",
-   "find": "      if (!ids.length) return null;\n      const nm = id =>",
-   "replace": "      return null;\n      const nm = id =>",
+   "why": "Haven's people away on Haven's business (membership.js awayMembers) are in the one who-is-out paragraph at the fire.",
+   "file": "src/js/playloop-haven.js",
+   "find": "for (const vid of (g.awayMembers ? g.awayMembers() : []) || []) {",
+   "replace": "for (const vid of []) {",
    "checks": [
     {
      "cmd": "scripts/test-haven-membership-play.js"
@@ -52092,12 +52092,25 @@
    ]
   },
   {
-   "id": "membership-away-pressable",
+   "id": "membership-away-said-as-mechanics",
    "area": "godpath",
-   "why": "Who is away is a line to read, never a press.",
-   "file": "src/js/havenLife.js",
-   "find": "return { id: 'away', label: `Away tonight: ${who}`, sub: why, ok: false, why };",
-   "replace": "return { id: 'away', label: `Away tonight: ${who}`, sub: why, ok: true, why };",
+   "why": "What membership keeps for the away is said as people would, never as a benefits list.",
+   "file": "src/js/playloop-haven.js",
+   "find": "fed = ' Haven still feeds them.';",
+   "replace": "fed = ' Still Haven\\'s, no check-ins: pantry share, codex.';",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-membership-play.js"
+    }
+   ]
+  },
+  {
+   "id": "membership-away-said-twice",
+   "area": "godpath",
+   "why": "Someone already on their own trip is said once, as their trip, not again as away for Haven.",
+   "file": "src/js/playloop-haven.js",
+   "find": "if (listed[vid] || vid === g.villagerId) continue;",
+   "replace": "if (vid === g.villagerId) continue;",
    "checks": [
     {
      "cmd": "scripts/test-haven-membership-play.js"
