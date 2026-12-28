@@ -51999,6 +51999,84 @@
      "cmd": "scripts/godpath/test-titan-fire-verbs.js"
     }
    ]
+  },
+  {
+   "id": "bot-never-sleeps-out",
+   "area": "godpath",
+   "why": "The playloop bot sleeps out at night with home two legs or more away (journeys nightOutDo). test-playloop-bot-night.js must see it walk the dark.",
+   "file": "scripts/policies/playloop.js",
+   "find": "  const d = P.nightOutDo();\n  if (!d || !d.ok) { bump(ctx, 'plNightOutFailed'); return false; }",
+   "replace": "  const d = null;\n  if (!d || !d.ok) { bump(ctx, 'plNightOutFailed'); return false; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-playloop-bot-night.js"
+    }
+   ]
+  },
+  {
+   "id": "bot-sleeps-out-near-home",
+   "area": "godpath",
+   "why": "The bot walks home when it is one leg away rather than lie out. test-playloop-bot-night.js must see it sleep one leg from home.",
+   "file": "scripts/policies/playloop.js",
+   "find": "if (legsHome(P, j, atTarget) < SLEEPOUT_LEGS) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-playloop-bot-night.js"
+    }
+   ]
+  },
+  {
+   "id": "bot-trouble-unpressed",
+   "area": "godpath",
+   "why": "The bot answers the trouble card (troubleDo). test-playloop-bot-night.js must see the thicket left pending.",
+   "file": "scripts/policies/playloop.js",
+   "find": "  const r = P.troubleDo(pick.id);\n  return !!(r && r.ok);",
+   "replace": "  const r = null;\n  return !!(r && r.ok);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-playloop-bot-night.js"
+    }
+   ]
+  },
+  {
+   "id": "bot-line-walker-ignored",
+   "area": "godpath",
+   "why": "The bot speaks with a line walker met on its ground (fieldStoreDo meet:). test-playloop-bot-night.js must see no talk.",
+   "file": "scripts/policies/playloop.js",
+   "find": "        if ((P.fieldStoreDo(m.id) || {}).ok) { n++; bump(ctx, 'plLineMeet'); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-playloop-bot-night.js"
+    }
+   ]
+  },
+  {
+   "id": "bot-pack-unused-hurt",
+   "area": "godpath",
+   "why": "Badly hurt in a fight, the bot uses the pack item that heals most. test-playloop-bot-night.js must see nothing pressed.",
+   "file": "scripts/policies/playloop.js",
+   "find": "    if (heals.length && press(heals[0].c, 'heal')) return true;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-playloop-bot-night.js"
+    }
+   ]
+  },
+  {
+   "id": "bot-pack-press-loops",
+   "area": "godpath",
+   "why": "A pack press the fight card refuses is not pressed again that turn (the first pilot pressed Eat a ration 18,104 times). test-playloop-bot-night.js must see it pressed twice.",
+   "file": "scripts/policies/playloop.js",
+   "find": "    if (tried[key]) return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-playloop-bot-night.js"
+    }
+   ]
   }
  ]
 }

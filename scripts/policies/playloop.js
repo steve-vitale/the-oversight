@@ -59,6 +59,10 @@ const SURFACE = [
   // The home screen's stores line ("wood for ...", havenStoresDays): read only.
   'havenStoresDays',
   'fightInPlace', 'fightChoices', 'fightChoose',
+  // A night out (journeys.js nightOutRead/nightOutDo: Sleep here / by the
+  // fire / in the tent) and trouble that will not go around (troubleRead /
+  // troubleDo: the trouble card's Face it / Let the watch drive it off).
+  'nightOutRead', 'nightOutDo', 'troubleRead', 'troubleDo',
   // Haven's life in the evening form (havenLife.js, C12/C13), the field's
   // snares and stashes (fieldStores.js, C8), the Table's own screen.
   'havenAsks', 'havenAnswer', 'havenPeople', 'havenPersonDo', 'havenTalkState', 'havenTalkReply', 'havenTalkEnd',
@@ -92,7 +96,7 @@ const SURFACE = [
 const SHOWN_AFTER = {
   journeyWalk: 'place', areaDo: 'place', standoffWalkOut: 'place', standoffMove: 'place', standoffStrike: 'place',
   landmarkAct: 'place', heldAct: 'place', villageCardAction: 'place', fieldStoreDo: 'place', havenAnswer: 'haven', havenPersonDo: 'haven', havenGatherDo: 'haven', clearBlockage: 'place', placeSkillDo: 'place', contestChoose: 'place', counterDo: 'haven', gardenDo: 'haven', journeyStay: 'haven',
-  fieldDo: 'place',
+  fieldDo: 'place', nightOutDo: 'place', troubleDo: 'place',
 };
 function surface(Game) {
   const P = {};
@@ -1171,6 +1175,7 @@ function continueDay(P, ctx) {
       if (P.inCombat()) { ctx.plLastStop = 'work-fight'; return; }
     }
     const home = j.kind === 'home' || atTarget || P.part() >= (today.dusk ? 3 : TURN_BACK + 1);
+    if (home && sleepOut(P, ctx, j, atTarget)) { ctx.plLastStop = 'slept-out'; return; }
     const r = P.journeyWalk(home);
     if (r.stop === 'home') { ctx.plLastStop = 'home'; bump(ctx, 'plHome'); finishAtHome(P, ctx); return; }
     if (r.stop === 'nohome') { bump(ctx, 'plNoWayHome'); ctx.plLastStop = 'nohome'; return; }
@@ -1214,10 +1219,55 @@ function continueDay(P, ctx) {
       ctx.plLastStop = 'interrupted-' + r.interrupted;
       return;
     }
+    if (r.stop === 'encounter' && meetTrouble(P, ctx)) { ctx.plLastStop = 'trouble'; return; }
     if (r.stop === 'contest' || r.stop === 'encounter') { ctx.plLastStop = r.stop; return; } // the harness answers it
     if (r.stop === 'monster') continue;
   }
   ctx.plLastStop = 'guard';
+}
+
+// A night out (C4; lead 2026-12-28: the bot never played the night). Past
+// dusk with home still two legs or more away, a sensible player sleeps where
+// they stand rather than walk the dark: the place's own "Sleep here / by the
+// fire / in the tent" (journeys.js nightOutRead, nightOutDo), read first as
+// the row reads. Not on a freezing night without a fire or a tent, not
+// running on empty, not hurt below SLEEPOUT_HP, not with a monster shown;
+// "eat and drink first" is done first (the self bar's Eat, the pack's
+// Drink). Morning: the journey home goes on. PL_NOSLEEPOUT=1 is the A/B arm.
+const SLEEPOUT_LEGS = 2, SLEEPOUT_HP = 40;
+function legsHome(P, j, atTarget) {
+  if (!j || !j.path) return 0;
+  if (j.kind === 'home') return Math.max(0, j.path.length - (j.at || 0));
+  return atTarget ? j.path.length : (j.at || 0);
+}
+function sleepOut(P, ctx, j, atTarget) {
+  if (process.env.PL_NOSLEEPOUT || P.part() < 3 || shownMonster(P)) return false;
+  let r = P.nightOutRead();
+  if (!r || !r.ok) return false;
+  bump(ctx, 'plNightOutSeen');
+  if (legsHome(P, j, atTarget) < SLEEPOUT_LEGS) { bump(ctx, 'plNightOutNear'); return false; }
+  if ((P.st().scholar.health || 0) < SLEEPOUT_HP) { bump(ctx, 'plNightOutHurt'); return false; }
+  if (/eat and drink first|running on empty/.test(r.warnShort || '')) { eatIfHungry(P, ctx); water(P, ctx); r = P.nightOutRead(); if (!r || !r.ok) return false; }
+  const warm = /fire|tent/i.test(String(r.name || ''));
+  if (/running on empty/.test(r.warnShort || '') || (/freezing/.test(r.warnShort || '') && !warm)) { bump(ctx, 'plNightOutRefused'); return false; }
+  const d = P.nightOutDo();
+  if (!d || !d.ok) { bump(ctx, 'plNightOutFailed'); return false; }
+  bump(ctx, 'plNightOut'); bump(ctx, 'plNightOut_' + (warm ? (/tent/i.test(r.name) ? 'tent' : 'fire') : 'rough'));
+  return true;
+}
+// Trouble that will not go around (journeys.js troubleRead/troubleDo): the
+// trouble card's choices. A feast's scavenger is left to the watch (the
+// feast stays in you); anything else is faced, as the card's only choice.
+// PL_NOTROUBLE=1 leaves it to the harness, as before.
+function meetTrouble(P, ctx) {
+  if (process.env.PL_NOTROUBLE) return false;
+  const t = P.troubleRead();
+  if (!t) return false;
+  const pick = t.choices.find(c => c.id === 'driveoff') || t.choices.find(c => c.id === 'face');
+  if (!pick) return false;
+  bump(ctx, 'plTrouble'); bump(ctx, 'plTrouble_' + t.kind + '_' + pick.id);
+  const r = P.troubleDo(pick.id);
+  return !!(r && r.ok);
 }
 
 // Watched and unable to leave (C10 round 5): before this the bot ended its
@@ -1812,6 +1862,7 @@ function choiceFight(P, ctx) {
   }
   if (strangerRun(P, ctx, v)) return true;
   if (averseRun(P, ctx, v)) return true;
+  if (packInFight(P, ctx, v)) return true;
   const look = (x) => JSON.stringify(x && x.mine ? [x.round, x.moveLeft, x.acted, x.scene && x.scene.you.x, x.scene && x.scene.you.y] : null);
   const before = look(v);
   try { FB.turn(P, ctx.plFight.st); } catch (e) { note(ctx, 'choice turn: ' + e.message); }
@@ -1827,6 +1878,36 @@ function choiceFight(P, ctx) {
   if (!end) return false;
   P.fightChoose(end.id);
   return true;
+}
+
+// The pack in a fight (lead 2026-12-28): the card's "Use from your pack"
+// and its own verbs on carried things. Below PACK_HEAL_AT of health with the
+// action still free, a healing item from the pack (the most it heals),
+// else a ration (Eat a ration); two foes or more within reach and a gravity
+// well carried: the well, once a fight. PL_NOPACKFIGHT=1 is the A/B arm.
+const PACK_HEAL_AT = 0.4;
+function packInFight(P, ctx, v) {
+  if (process.env.PL_NOPACKFIGHT || !v || !v.mine || v.acted) return false;
+  const you = (v.scene && v.scene.you) || {}, C = v.choices || [];
+  // One try a turn for each: a press the card refuses (no ration left, the
+  // action spent elsewhere) is not pressed again that turn.
+  const tried = (ctx.plFight = ctx.plFight || {}).packTried || (ctx.plFight.packTried = {});
+  const press = (c, k) => {
+    const key = (v.round || 0) + ':' + k;
+    if (tried[key]) return false;
+    tried[key] = true;
+    bump(ctx, 'plPackFight'); bump(ctx, 'plPackFight_' + k); P.fightChoose(c.id); return true;
+  };
+  if (you.maxHp && you.hp / you.maxHp < PACK_HEAL_AT) {
+    const heals = C.filter(c => /^act:use:/.test(c.id)).map(c => ({ c, n: +((/Heals up to (\d+)/.exec(c.promise || '') || [])[1] || 0) })).filter(x => x.n > 0).sort((a, b) => b.n - a.n);
+    if (heals.length && press(heals[0].c, 'heal')) return true;
+    const eat = C.find(c => c.id === 'act:eat');
+    if (eat && press(eat, 'eat')) return true;
+  }
+  const well = C.find(c => c.id === 'act:well');
+  const near = ((v.scene && v.scene.foes) || []).filter(f => f && f.dist != null && f.dist <= 1).length;
+  if (well && near >= 2 && !ctx.plFight.well) { ctx.plFight.well = true; return press(well, 'well'); }
+  return false;
 }
 
 // Strangers (review 2026-12-17, item 9: strangers killed the play-loop
@@ -2054,8 +2135,25 @@ function fieldStores(P, ctx) {
     for (const a of acts.filter(x => /^dig:/.test(x.id) && x.ok !== false)) {
       if (P.fieldStoreDo(a.id).ok) { n++; bump(ctx, 'plStashDug'); }
     }
-    const rob = acts.find(x => /^rob:/.test(x.id) && x.ok !== false);
     const days = P.status().pantryDays || 0;
+    // Another haven's line walker met on this ground (fieldStores.js
+    // metOnLine): speak with them, as a person would with someone they know
+    // (one talk a day, the village card's own talk). Food for their fire
+    // only when Haven itself is well stocked, once a week a haven.
+    // PL_NOLINEMEET=1 is the A/B arm.
+    if (!process.env.PL_NOLINEMEET) {
+      const today = (P.st().scholar || {}).day || 0, gave = (ctx.lineGiftDay = ctx.lineGiftDay || {});
+      for (const m of acts.filter(x => /^meet:/.test(x.id) && x.ok !== false)) {
+        bump(ctx, 'plLineMeetSeen');
+        if ((P.fieldStoreDo(m.id) || {}).ok) { n++; bump(ctx, 'plLineMeet'); }
+      }
+      for (const g of acts.filter(x => /^meetgift:/.test(x.id) && x.ok !== false)) {
+        const ov = g.id.slice(9);
+        if (days < AFFORD_DAYS * 2 || (gave[ov] != null && today - gave[ov] < 7)) continue;
+        if ((P.fieldStoreDo(g.id) || {}).ok) { n++; gave[ov] = today; bump(ctx, 'plLineGift'); }
+      }
+    }
+    const rob = acts.find(x => /^rob:/.test(x.id) && x.ok !== false);
     if (rob) { bump(ctx, 'plSnareRobSeen'); if (days < ROB_NEED_DAYS && P.fieldStoreDo(rob.id).ok) { n++; bump(ctx, 'plSnareRobbed'); } }
     const onMap = P.snaresOnMap() || [];
     const mine = onMap.filter(m => m.mine && !m.stash).length;
@@ -2907,6 +3005,7 @@ const playloop = {
       if (!P.inCombat()) { strangerOver(P, ctx); kindOver(P, ctx); }
       readNight(P, ctx);
       if (P.over() || P.inCombat()) return;
+      if (meetTrouble(P, ctx)) return;
       answerKnack(P, ctx);
       answerOffer(Game, P, ctx);
       answerGrowth(P, ctx);
@@ -2985,4 +3084,4 @@ function playloopSummary(ctx) {
   return out;
 }
 
-module.exports = { playloop, playloopSummary, SURFACE, fuel: { hearthWood, stashHearthWood, workPlace, finishAtHome }, skills: { SKILL_WHEN, useSkills }, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut, safeKind, fellThere, groundClosed }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, averse: { averse, averseRun, choiceFight }, staff: { staffHaven, askThroughCard, sendHomeWhenOffered, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, strand: { strandWatch, surface }, held: { handleHeld, scoutReason }, knack: { answerKnack }, links: { linkAnswer, courtAtFire }, sense: { debtComfort, DEBT_NIGHTS, DEBT_DAYS, readyUsable, readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, foodAskPick, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered, spotSeen, spotNothing, workPlace } };
+module.exports = { playloop, playloopSummary, SURFACE, night: { sleepOut, meetTrouble, packInFight, fieldStores, legsHome }, fuel: { hearthWood, stashHearthWood, workPlace, finishAtHome }, skills: { SKILL_WHEN, useSkills }, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut, safeKind, fellThere, groundClosed }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, averse: { averse, averseRun, choiceFight }, staff: { staffHaven, askThroughCard, sendHomeWhenOffered, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, strand: { strandWatch, surface }, held: { handleHeld, scoutReason }, knack: { answerKnack }, links: { linkAnswer, courtAtFire }, sense: { debtComfort, DEBT_NIGHTS, DEBT_DAYS, readyUsable, readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, foodAskPick, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered, spotSeen, spotNothing, workPlace } };
