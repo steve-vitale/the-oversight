@@ -9,8 +9,8 @@
    "openWork": 13
   },
   "now": {
-   "classic-only": 8,
-   "partial": 54,
+   "classic-only": 7,
+   "partial": 53,
    "unwired": 4,
    "openWork": 13
   },
@@ -388,7 +388,8 @@
     "Haven's growth (knowing lane 2026-12-28): the play loop's Stores line carries the classic Haven panel's growth meter as one line (PlayLoopHaven.growthLines over havenGrowthMeter: tier, room, the next step's room and each store with have/req, a mark when met; 'Haven stands complete' at the last tier). scripts/test-haven-growth-playloop.js; mutants growth-lines-empty, growth-lines-unhooked, growth-lines-false-met killed; scripts/knowing-browser.js scene growth by touch at 390x736 and 390x844 (the line reads in view; the opened Stores line already scrolled before it, and the pantry's last choice is reached by a touch swipe)",
     "Time settlement (knowing lane 2026-12-28): proven under the play loop's own Sleep (one durable write after the whole dawn, nested saves deferred) and recorded as the shared engine it is (engine-core), not a classic screen. scripts/test-sleep-settles-playloop.js; mutants playloop-sleep-unsettled, playloop-sleep-uncommitted killed",
     "Growth line in the Stores line's terms (knowing lane 2026-12-28, lead's screenshot review): food bars (calories in the engine) read in nights at the Stores line's own rate ('food stored: 3 nights more', 'a little more', 'food stored ✓'), never a raw kcal figure beside 'Food for 1 night'; the threshold stays the engine's. A person's page asks an unknown with one question mark. Mutants growth-food-kcal, growth-food-rate, journal-page-double-ask killed; knowing-browser scenes know and growth at 390x736 and 390x844",
-    "Conversation depth (knowing lane 2026-12-28): the talk card keeps the classic chat's thinking pause (convoHesitationMs; their answer and the next replies wait, a '…' meanwhile, also in What was said), and a talk played on the card is shown to reach convoTopics, convo-wants, convo-mood, convo-scene, convo-beats and convo-dialogue as the classic chat does. conversation and convo-dialogue: partial to native. scripts/test-convo-depth-playloop.js; mutants talk-no-hesitation, talk-hesitation-own-ms, talk-thinking-shows-answer, talk-thinking-keeps-replies killed; knowing-browser scene think at 390x736 and 390x844 (prepared: the first pause held at 3 s for the shot)"
+    "Conversation depth (knowing lane 2026-12-28): the talk card keeps the classic chat's thinking pause (convoHesitationMs; their answer and the next replies wait, a '…' meanwhile, also in What was said), and a talk played on the card is shown to reach convoTopics, convo-wants, convo-mood, convo-scene, convo-beats and convo-dialogue as the classic chat does. conversation and convo-dialogue: partial to native. scripts/test-convo-depth-playloop.js; mutants talk-no-hesitation, talk-hesitation-own-ms, talk-thinking-shows-answer, talk-thinking-keeps-replies killed; knowing-browser scene think at 390x736 and 390x844 (prepared: the first pause held at 3 s for the shot)",
+    "The run's end and the kingdom ending (knowing lane 2026-12-28): the ending is composed by the engine (ledger.js runEndHTML, moved from app.js ending(); its four source-reading tests now read it there, same assertions) and drawn by the play loop in its own frame with Begin a new village; the valued subordinate is said on its link's row at the fire. leadership classic-only to native, hierarchy partial to native. scripts/test-run-end-playloop.js, scripts/test-valued-subordinate-playloop.js"
    ],
    "proof": [
     "scripts/test-haven-talk.js",
@@ -402,7 +403,9 @@
     "scripts/test-fallen-roll-playloop.js",
     "scripts/test-haven-growth-playloop.js",
     "scripts/test-sleep-settles-playloop.js",
-    "scripts/test-convo-depth-playloop.js"
+    "scripts/test-convo-depth-playloop.js",
+    "scripts/test-run-end-playloop.js",
+    "scripts/test-valued-subordinate-playloop.js"
    ]
   },
   {
@@ -835,10 +838,10 @@
    "why": "Built for the play loop: held places, scouting and stealth (heldPlaces.js; place screen through playloop-held.js)."
   },
   "hierarchy": {
-   "status": "partial",
+   "status": "native",
    "work": "C12",
    "disposition": "convert",
-   "why": "Its decisions are played in the play loop's evening through havenLife.js (asks, Haven's people, gatherings), with their authored words; the classic screen still draws them as well."
+   "why": "Its decisions are played in the play loop's evening through havenLife.js (asks, links, neighbours, the scale's beats), with their authored words; its earned ending frame, the valued subordinate (kingdomEndingEligible), is said on that link's row at Haven's fire as the classic link row says it (knowing lane 2026-12-28; scripts/test-valued-subordinate-playloop.js, mutant valued-subordinate-unsaid killed)."
   },
   "tributeWeek": {
    "status": "native",
@@ -889,10 +892,10 @@
    "why": "Partial (field lane, 2026-12-28). The play loop finds landmarks on arrival (landmarkArrive in the shared arrival), offers known ones as the dawn's spots in what the bearer knows of them (journeys over landmarkRowWords), offers every landmark choice at the place (landmarkHereActions/landmarkAct: search, clear the spring, climb the tower, share food with the hermit and invite them, rouse the den and take its hoard), and names the landmark where the bearer stands in the classic cell's words (journeys landmarkHereLine over landmarkCardText: a den asleep, guarded, its guardian gone, done). Still classic-only: the map's landmark badges (landmarkBadgeHTML): the dawn map does not mark landmarks; marking them needs a legend that works on touch (blind study 1: an SVG title never shows on a phone)."
   },
   "leadership": {
-   "status": "classic-only",
+   "status": "native",
    "work": "C12",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Its rules (the ledger, unity, food stance, legends, the bearer's death, the run's end reason) run whatever the screen; the run's end is composed once by the engine (runEndHTML over runEndCopy: title, meaning, the Table's story, the record, what the village learned, the bearers) and drawn by the play loop in its own frame (playloop.js endScreen), the classic ending() drawing the same with the play loop off (knowing lane 2026-12-28). scripts/test-run-end-playloop.js; mutants run-end-not-handed, run-end-empty, run-end-again-dead, run-end-loses-copy killed; knowing-browser scene end at 390x736 and 390x844."
   },
   "lifeseed": {
    "status": "engine",

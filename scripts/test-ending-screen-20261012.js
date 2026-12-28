@@ -86,7 +86,11 @@ async function main() {
   // ---- the rendering copy ----
   const appSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'js', 'app.js'), 'utf8');
   const endingFn = appSrc.slice(appSrc.indexOf('function ending()'));
-  const endBlock = endingFn.slice(0, endingFn.indexOf('\n  }\n') + 4);
+  // The ending's composition moved to the engine (ledger.js runEndHTML,
+  // 2026-12-28) so the play loop draws the same ending: read both.
+  const ledSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'js', 'ledger.js'), 'utf8');
+  const runEnd = ledSrc.slice(ledSrc.indexOf('    runEndHTML() {'));
+  const endBlock = endingFn.slice(0, endingFn.indexOf('\n  }\n') + 4) + runEnd.slice(0, runEnd.indexOf('\n    },\n') + 7);
   // strip line comments: the new header comment DOCUMENTS the fossil copy
   // ("SEVEN DAYS" etc.) — the assertions below are about rendered copy.
   const codeOnly = endBlock.split('\n').filter(l => !/^\s*\/\//.test(l)).join('\n');

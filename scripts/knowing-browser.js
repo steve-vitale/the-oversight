@@ -209,6 +209,19 @@ const SCENES = {
     H.check('a reply: they answer within the classic pause', !(await H.has('.pl-thinking')) && await H.has('[data-plh-reply]'));
     await H.fits('the talk'); await H.shot('answered');
   },
+  // The run's end in the play loop's frame (ledger.js runEndHTML).
+  async end(H) {
+    await H.newRun();
+    await H.prepare('the bearer dies in exile (loneDeathEnd, the real permadeath)', () => { Scattering.Game.loneDeathEnd('exiled', Scattering.Game.displayName(Scattering.Game.villagerId), 'the cold'); });
+    await H.redraw();
+    const t = await H.text('.pl-end') || '';
+    H.check('the play loop draws the end, with the lone death\'s own words', /NOBODY/.test(t) && /Permadeath/.test(t) && /Expedition record/i.test(t), t.slice(0, 300));
+    H.check('not the classic end screen', !(await H.has('#b-again')));
+    await H.fits('the end'); await H.shot('end');
+    await H.tap('[data-pl="again"]');
+    H.check('Begin a new village leaves the end', !(await H.has('.pl-end')));
+    await H.shot('after');
+  },
 };
 
 (async () => {

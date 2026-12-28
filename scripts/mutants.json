@@ -50970,6 +50970,71 @@
      "cmd": "scripts/test-convo-depth-playloop.js"
     }
    ]
+  },
+  {
+   "id": "run-end-not-handed",
+   "area": "journeys",
+   "why": "a run ended under the play loop falls back to the classic end screen",
+   "file": "src/js/app.js",
+   "find": "PL.endScreen(screen, title)) return;",
+   "replace": "false) return;",
+   "checks": [
+    {
+     "cmd": "scripts/test-run-end-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "run-end-empty",
+   "area": "journeys",
+   "why": "the play loop's end screen draws no ending",
+   "file": "src/js/playloop.js",
+   "find": "<div class=\"pl-end-body\">${end.html}</div>",
+   "replace": "<div class=\"pl-end-body\"></div>",
+   "checks": [
+    {
+     "cmd": "scripts/test-run-end-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "run-end-again-dead",
+   "area": "journeys",
+   "why": "the play loop's Begin a new village goes nowhere",
+   "file": "src/js/playloop.js",
+   "find": "b.onclick = (ev) => { ev.preventDefault(); document.body.classList.remove('playloop'); title(); };",
+   "replace": "b.onclick = (ev) => { ev.preventDefault(); };",
+   "checks": [
+    {
+     "cmd": "scripts/test-run-end-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "run-end-loses-copy",
+   "area": "journeys",
+   "why": "the engine's ending loses a lone death's own words",
+   "file": "src/js/ledger.js",
+   "find": "      const runCopy = (typeof this.runEndCopy === 'function') ? this.runEndCopy() : null;",
+   "replace": "      const runCopy = null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-run-end-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "valued-subordinate-unsaid",
+   "area": "conversation",
+   "why": "the play loop's link row never says Haven is the valued subordinate",
+   "file": "src/js/havenLife.js",
+   "find": "if (ke && ke.eligible && ke.linkId === l.id) valued",
+   "replace": "if (false) valued",
+   "checks": [
+    {
+     "cmd": "scripts/test-valued-subordinate-playloop.js"
+    }
+   ]
   }
  ]
 }

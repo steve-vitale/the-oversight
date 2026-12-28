@@ -8,6 +8,7 @@
 //   at Haven (the fire: one line per village, the stores one line) and night (what the day made of you).
 //   DOM only: in node it does nothing. The engine is journeys.js.
 // provides:
+//   - Scattering.PlayLoop.endScreen(root, title) -> draws the run's end (ledger.js runEndHTML) in the play loop's frame; true when drawn
 //   - Scattering.PlayLoop.takes(st, ctx) -> true when the play loop owns the screen (a fight only when playloop-fight.js draws it; not mid-conversation, not in a tent, not in classic view)
 //   - Scattering.PlayLoop.render(root, st): draws the current moment into root
 //   - Scattering.PlayLoop.sceneSVG(kind, part, x, y, opts): the place's painted scene (playloop-fight.js draws the fight in it)
@@ -2175,6 +2176,27 @@
       pill().classList.add('hidden');
       try { window.scrollTo(0, 0); } catch (e) { /* no scroll in some shells */ }
       return m;
+    },
+    // The run's end in the play loop's frame (ledger.js runEndHTML: the same
+    // ending the classic screen draws). app.js ending() hands it here; the
+    // ending reads in its own scroll, Begin a new village stays in reach.
+    endScreen(root, title) {
+      let end = null;
+      try { end = G().runEndHTML(); } catch (e) { console.warn('[playloop] end', e); }
+      if (!root || !end || !end.html) return false;
+      document.body.classList.add('playloop');
+      document.body.classList.remove('in-combat', 'titan-fight', 'pl-fight', 'pl-enter');
+      const word = { survived: 'The run is over: survived', endured: 'The run is over: endured', fallen: 'The run is over' }[end.tone] || 'The run is over';
+      root.innerHTML = `<div class="pl pl-end"><div class="pl-pad">
+        <div class="pl-eyebrow">${esc(word)}</div>
+        <div class="pl-end-body">${end.html}</div>
+        <div class="pl-foot"><button type="button" class="pl-primary" data-pl="again">Begin a new village</button></div>
+      </div></div>`;
+      const b = root.querySelector('[data-pl="again"]');
+      if (b) b.onclick = (ev) => { ev.preventDefault(); document.body.classList.remove('playloop'); title(); };
+      try { pill().classList.add('hidden'); } catch (e) { console.warn('[playloop] end pill', e); }
+      try { window.scrollTo(0, 0); } catch (e) { /* no scroll in some shells */ }
+      return true;
     },
     afterClassic(ctx) {
       document.body.classList.remove('playloop');

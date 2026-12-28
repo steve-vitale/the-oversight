@@ -498,3 +498,13 @@ body.large-text .pl-place:has(.pl-news.fold) .pl-line:not(.open) { -webkit-line-
 .pl-talk .pl-body p.pl-thinking { font-size: 24px; letter-spacing: 4px; line-height: 1; opacity: .8; animation: pl-think .9s ease-in-out infinite alternate; }
 @keyframes pl-think { from { opacity: .3; } to { opacity: .9; } }
 @media (prefers-reduced-motion: reduce) { .pl-talk .pl-body p.pl-thinking { animation: none; } }
+
+/* The run's end (playloop.js endScreen over ledger.js runEndHTML): the
+   ending reads in its own scroll; Begin a new village stays in reach. */
+.pl-end { height: var(--full); min-height: 0; }
+.pl-end .pl-pad { min-height: 0; height: 100%; }
+.pl-end-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.pl-end-body h1.title { font-size: 26px !important; margin: 4px 0 8px; color: var(--pl-text); letter-spacing: .5px; }
+.pl-end-body p, .pl-end-body .small { font-size: 15px; line-height: 1.5; color: var(--pl-text); }
+.pl-end-body .card { background: transparent; border: 0; border-top: 1px solid rgba(255,255,255,.12); border-radius: 0; padding: 10px 0 4px; margin: 8px 0 0; box-shadow: none; }
+.pl-end-body .card h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--pl-amber, #f0a830); margin: 0 0 6px; }
