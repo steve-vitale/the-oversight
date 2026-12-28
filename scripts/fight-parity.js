@@ -22,7 +22,9 @@
 // alone (the gate opened as w8's titanAlone opens it; fight-fixture.js
 // meetTitan). Cohorts (--cohort): solo (default), party (--party n of
 // Haven's people beside you, waves 3-5), late (a bearer later in the run,
-// waves 3-5: fight-fixture.js LATE), titans.
+// waves 3-5: fight-fixture.js LATE), titans, raid (a den's raid on Haven
+// with you at home and Haven's people on the board, waves 1-5:
+// fight-fixture.js meetRaid).
 //
 //   node scripts/fight-parity.js                     # 8 seeds, both arms, table
 //   node scripts/fight-parity.js --seeds 16 --par 2
@@ -92,7 +94,7 @@ function playOne(Game, arm, o) {
   const hp1 = Math.max(0, pEnd.hp || 0);
   const result = f0.over ? (f0.result || '?') : 'open';
   const alliesLost = allies0 - f0.fighters.filter(x => (x.kind === 'ally' || x.kind === 'villager') && x.alive).length;
-  const row = { result, won: (result === 'won' || result === 'routed') ? 1 : 0, died: (Game.over || hp1 <= 0) ? 1 : 0,
+  const row = { result, won: (result === 'won' || result === 'routed' || result === 'raid_won') ? 1 : 0, died: (Game.over || hp1 <= 0) ? 1 : 0,
     dmg: Math.max(0, hp0 - hp1), dmgFrac: maxHp ? Math.max(0, hp0 - hp1) / maxHp : 0, rounds: f0.round || 0,
     kcal: Math.max(0, kcal0 - (Game.state.scholar.kcal || 0)), allies: allies0, alliesLost, log: log ? log.slice(0, 30) : undefined, said: SAY ? said : undefined };
   if (Game.tbfight && !Game.tbfight.over) { try { Game.tbEnd('fled'); } catch (e) { Game.tbfight = null; } }
@@ -112,7 +114,7 @@ async function runArm(arm) {
   // The cohort's monsters: titans and campaign pieces for 'titans', waves
   // 3-5 for 'party' and 'late' (the waves a lone fresh bearer cannot win),
   // every wave 1-5 monster for 'solo'.
-  const mons = all.filter(m => (!ONLY || ONLY.split(',').includes(m.id)) && (COHORT === 'titans' ? big(m) : (!big(m) && (COHORT === 'solo' || ONLY || [3, 4, 5].includes(m.wave)))));
+  const mons = all.filter(m => (!ONLY || ONLY.split(',').includes(m.id)) && (COHORT === 'titans' ? big(m) : (!big(m) && (COHORT === 'solo' || COHORT === 'raid' || ONLY || [3, 4, 5].includes(m.wave)))));
   const rows = [];
   for (let si = 0; si < SEEDS; si++) {
     const seed = SEED0 + si;
@@ -137,11 +139,27 @@ async function runArm(arm) {
       Math.random = K.H.mulberry32(rng1);
       let mf = null;
       const o = { i: si + mi, known, hp: HP, kit: KIT };
+      if (COHORT === 'raid') {
+        try { mf = F.meetRaid(Game, md.id, o); } catch (e) { rows.push({ id: md.id, wave: md.wave, seed, error: 'start: ' + e.message }); continue; }
+        if (!mf || !Game.tbfight || Game.tbfight.over) { rows.push({ id: md.id, wave: md.wave, seed, leftAtStart: true }); continue; }
+        rows.push(Object.assign({ id: md.id, wave: md.wave, family: 'raid wave ' + md.wave, seed, known, path: mf.path }, playOne(Game, arm, { lib, rng2, committed: false, guard: 60 })));
+        continue;
+      }
       if (COHORT === 'party') o.party = PARTY;
       if (COHORT === 'late') o.late = true;
       try { mf = F.meet(Game, md.id, o); } catch (e) { rows.push({ id: md.id, wave: md.wave, seed, error: 'start: ' + e.message }); continue; }
       if (!mf || !Game.tbfight || Game.tbfight.over) { rows.push({ id: md.id, wave: md.wave, seed, leftAtStart: true }); continue; }
       rows.push(Object.assign({ id: md.id, wave: md.wave, family: 'wave ' + md.wave, seed, known }, playOne(Game, arm, { lib, rng2, committed: false, guard: 60 })));
+    }
+    // The raid cohort's people: a band from another village, answered with
+    // a fight at Haven (fight-fixture.js meetBand), two and three of them.
+    if (COHORT === 'raid' && !ONLY) for (const band of [2, 3]) for (let ti = 0; ti < 4; ti++) {
+      const rng1 = (seed * 7919 + (900 + band * 10 + ti) * 104729) >>> 0;
+      Math.random = K.H.mulberry32(rng1);
+      let mf = null;
+      try { mf = F.meetBand(Game, { i: ti, band, kit: KIT, hp: HP }); } catch (e) { rows.push({ id: 'band' + band, seed, error: 'start: ' + e.message }); continue; }
+      if (!mf || !Game.tbfight || Game.tbfight.over) { rows.push({ id: 'band' + band, seed, leftAtStart: true }); continue; }
+      rows.push(Object.assign({ id: 'band' + band + ':' + mf.town, family: 'raid band ' + band, seed, path: mf.path }, playOne(Game, arm, { lib, rng2: rng1 + 17, committed: false, guard: 60 })));
     }
   }
   return rows;

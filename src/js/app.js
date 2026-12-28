@@ -858,7 +858,7 @@
     document.getElementById('b-codex0').onclick = () => { toast('The Codex is empty. For now.'); };
     // META PROGRESSION (prog-meta 2026-10-10): cross-run achievement codex.
     const br = document.getElementById('b-records');
-    if (br) br.onclick = recordsScreen;
+    if (br) br.onclick = () => recordsScreen();
     const bt = document.getElementById('b-tel');
     if (bt) bt.onclick = () => telemetryScreen();
     document.getElementById('b-about').onclick = about;
@@ -963,7 +963,9 @@
   // Cross-run achievement codex. Unmet achievements show as ??? with a vague
   // hint — "if you don't know, it doesn't show". Long-term planning surface:
   // the list itself is allowed to scroll; the summary stays on one screen.
-  function recordsScreen() {
+  // back: where Back goes (the title by default; the play loop's ••• menu
+  // opens it mid-run and comes back to the day).
+  function recordsScreen(back) {
     const list = (Game.metaList ? Game.metaList() : []);
     const sum = (Game.metaSummary ? Game.metaSummary() : { total: list.length, unlocked: 0, byCat: {} });
     const CAT_LABEL = { flora: '🌿 Flora', fauna: '🐾 Fauna', monsters: '👹 Monsters', escalation: '📈 The Escalation', show: '📺 The Show', arcs: '◈ The Long Haul', table: '🌌 The Table', sickness: '🤒 Sickness', milestones: '⭐ Milestones' };
@@ -983,7 +985,7 @@
       <p class="small">Across every expedition: <b>${sum.unlocked} of ${sum.total}</b> remembered.<br>New expeditions start with nothing — the records are the only thing you keep.</p>
       <div style="max-height:52vh;overflow-y:auto;text-align:left;max-width:360px;margin:0 auto">${rows}</div>
       <button class="btn ghost" id="b-records-back" style="margin-top:12px">Back</button>`;
-    document.getElementById('b-records-back').onclick = title;
+    document.getElementById('b-records-back').onclick = typeof back === 'function' ? back : title;
   }
 
   // ---------- onboarding ----------
@@ -17291,6 +17293,8 @@
       const PL = globalThis.Scattering && globalThis.Scattering.PlayLoop;
       if (PL && PL.takes(st, { chat: !!chatView, inline: !!inlineView })) {
         PL.render(screen, st);
+        // The System's script shows through its lines here too (presentation.js glitchDue).
+        try { if (Game.state && Game.state.systemArrived) maybeAlienGlitch(); } catch (e) { console.warn('[presentation] glitch', e && e.message); }
         processPendingSheets();
         return;
       }
@@ -18445,10 +18449,8 @@
                     c.options.map(o => `<div><button class="btn sm${o.ok ? '' : ' ghost'}" data-stage-choice="${esc(c.stage)}|${esc(o.id)}"${o.ok ? '' : ' disabled'}>${esc(o.label)}</button><p class="small">${esc(o.desc || '')}${o.ok ? '' : ` (${esc(o.why || 'not now')})`}</p></div>`).join('') +
                     `</div></section>`;
                 }
-                const hls = Game.stageHeadliners ? Game.stageHeadliners() : [];
-                if (hls.length) {
-                  html += `<div style="margin-top:4px"><p class="small">🎯 <b>Headliners — last reported:</b> ` + hls.map(h => `${esc(h.name)}, ${esc(Game._stageDirection ? Game._stageDirection(h.tx, h.ty) : 'near Haven')}${h.seeking ? ' — coming for Haven' : ` — ${h.daysLeft} day${h.daysLeft === 1 ? '' : 's'} left`}`).join('; ') + `. They can move.</p></div>`;
-                }
+                const hl = Game.stageHeadlinerLine ? Game.stageHeadlinerLine() : '';
+                if (hl) html += `<div style="margin-top:4px"><p class="small">${esc(hl)}</p></div>`;
               } catch (e) { console.warn('stage beats html', e); }
               if (Game.state.pendingGlobal) {
                 html += `<div style="margin-top:4px"><p class="small">📡 <b>The Watchers:</b> the world feed wants Haven.<br><button class="btn sm" data-global="champion">📡 Send the champion (7 days)</button> <button class="btn sm ghost" data-global="feast">🍲 Feast the cameras (5,000 kcal)</button> <button class="btn sm ghost" data-global="decline">Decline on camera</button></p></div>`;
@@ -20157,8 +20159,11 @@
   function maybeAlienGlitch(force) {
     try { if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false; } catch (e) { return false; }
     if (!force && !(Game.glitchDue && Game.glitchDue(Date.now()))) return false;
-    const cands = Array.from(document.querySelectorAll('.sheet, .sys-ui, #log .sys, .sundial.post'))
-      .filter(el => { const r = el.getBoundingClientRect(); return r.width > 40 && r.height > 12 && r.bottom > 0 && r.top < window.innerHeight; });
+    const cands = Array.from(document.querySelectorAll('.sheet, .sys-ui, #log .sys, .sundial.post, .pl-cast .pl-cast-lines, .pl-cast-strip, .pl-commentary, .pl-cx-booth'))
+      .filter(el => { const r = el.getBoundingClientRect(); return r.width > 40 && r.height > 12 && r.bottom > 0 && r.top < window.innerHeight; })
+      // Only a line the player can see: one scrolled out of its box (the
+      // play loop's contest text) would put the script over the choices.
+      .filter(el => { const r = el.getBoundingClientRect(), at = document.elementFromPoint(r.left + Math.min(r.width, 40) / 2, r.top + Math.min(r.height, 20) / 2); return !!at && (at === el || el.contains(at)); });
     if (!cands.length) return false;
     const el = cands[Math.floor(Math.random() * cands.length)];
     const r = el.getBoundingClientRect();
@@ -20525,49 +20530,9 @@
     const sys = !!Game.state.systemArrived;
     const folks = Game.peopleJournal();
     if (!folks.length) return '';
-    const cards = folks.map(({ vid, e, self }) => {
-      const trust = (Game.state.village.trust || {})[vid] || 10;
-      const rel = self
-        ? (sys ? 'The Codex rides with you.' : "That's you.")
-        : trust >= 60 ? (sys ? 'Trusts you.' : 'I think they trust me.')
-        : trust >= 40 ? (sys ? 'Warming.' : 'Warming up, maybe.')
-        : trust >= 25 ? (sys ? 'Guarded.' : 'Still guarded.')
-        : (sys ? 'Distrustful.' : 'Doesn\'t trust me yet.');
-      const title = self
-        ? `YOU — ${esc(e.name ? e.name.value : Game.personDescriptor(vid))}`
-        : (e.name ? esc(e.name.value) : esc(Game.personDescriptor(vid)));
-      const nameNote = (!self && e.name)
-        ? (sys ? `<span class="small" style="opacity:.8"> · id: ${esc(e.name.how || 'filed')}</span>` : `<span class="small" style="opacity:.8"> · ${esc(e.name.how === 'overheard by the fire' ? 'heard someone say it' : e.name.how || '')}</span>`)
-        : '';
-      const q = sys ? '—' : '?';
-      const occ = e.occupation
-        ? (e.occupation.sure ? esc(e.occupation.value) : `<i>I think: ${esc(e.occupation.value)}?</i>`)
-        : (sys ? '—' : `<span style="opacity:.5">What did they do before? ${q}</span>`);
-      const goal = e.goal
-        ? `Wants ${esc(e.goal.want || e.goal.id)}.`
-        : (sys ? 'Motive: —' : `<span style="opacity:.5">What do they want? ${q}</span>`);
-      const langs = e.languages.length
-        ? e.languages.map(l => esc(l.label)).join(' · ')
-        : (sys ? '—' : `<span style="opacity:.5">Haven't really talked yet.</span>`);
-      const traits = (e.traits || []).map(t =>
-        `<p class="small">${t.sure ? '' : '<i>maybe: </i>'}${esc(t.text)} <span style="opacity:.45">· ${esc(t.via || 'noticed')}</span></p>`).join('');
-      const story = (e.backstory || []).map(b => `<p class="small"><i>"${esc(b.text)}"</i></p>`).join('');
-      const notes = (e.notes || []).map(n => `<p class="small">· ${esc(n.text)}</p>`).join('');
-      const promises = Game.journalPromises(vid, e).map(p => {
-        const failed = ['broken', 'expired', 'overdue'].includes(p.status);
-        const mark = p.status === 'kept' ? '✓' : failed ? '✗' : p.status === 'open' ? '○' : '–';
-        const col = p.status === 'kept' ? '#8f8' : failed ? '#f88' : p.status === 'open' ? '#fd8' : '#aaa';
-        const status = ({ open: 'Accepted', kept: 'Completed', expired: 'Expired', overdue: 'Overdue', broken: 'Broken', unavailable: 'Unavailable', cancelled: 'Cancelled — unavailable job', released: 'Released' })[p.status] || p.status;
-        return `<div class="small journal-promise" ${p.favorId ? `data-favor-id="${esc(p.favorId)}"` : ''} style="color:${col}">${mark} ${esc(p.text)} <span style="opacity:.8">(${esc(status)})</span>` +
-          (p.deadlineLabel ? `<p class="small">${esc(p.deadlineLabel)}</p>` : '') +
-          (p.requirements ? `<p class="small">${esc(p.requirements)}</p>` : '') + '</div>';
-      }).join('');
-      return `<div class="card codex"><h3>${title}${nameNote}</h3>
-        <p class="small">${sys ? `<b>OCC:</b> ${occ} · <b>GOAL:</b> ${goal} · <b>LANG:</b> ${langs}` : `${occ}<br>${goal}<br><span style="opacity:.8">Speaks: ${langs}</span>`}</p>
-        ${promises}${traits}${story}${notes}
-        ${Game.personDepthHTML ? Game.personDepthHTML(vid, e) : ''}
-        <p class="small" style="opacity:.8">${esc(rel)}</p></div>`;
-    }).join('');
+    // One person's page lives in journal.js (journalPersonHTML) so the play
+    // loop's person card opens the same page; the depth stays codex-people's.
+    const cards = folks.map(({ vid, e, self }) => Game.journalPersonHTML(vid, { e, self, depth: Game.personDepthHTML ? Game.personDepthHTML(vid, e) : '' })).join('');
     return `<h1 class="title" style="font-size:18px">PEOPLE</h1>
       <p class="small"><i>${sys ? 'personnel files. the System knows them better than you do.' : 'your handwriting. who these people are, as far as you can tell.'}</i></p>${cards}`;
   }
@@ -20814,82 +20779,15 @@
     // ending now shows the lineage — every bearer of the mantle, in order.
     // The chain is the resolution: the village is the protagonist, and its
     // story is the list of faces that carried it.
-    const st = Game.status();
-    const entries = Game.codexEntries().length;
-    const lin = st.lineage || [];
-    const last = lin[lin.length - 1] || {};
-    const chainHtml = lin.length
-      ? `<div class="card"><h3>The bearers</h3>` + lin.map(e => {
-        const nm = esc(e.name || 'Someone');
-        const days = e.day || 0;
-        const dstr = `${days} ${days === 1 ? 'day' : 'days'}`;
-        let tail = '';
-        const cause = e.cause ? ` (${esc(e.cause)})` : '';
-        if (e.outcome === 'village-lost') tail = cause + ' — the last';
-        else if (e.outcome === 'lone-death') tail = cause + ' — alone, the last';
-        else if (e.outcome === 'sad-winners') tail = ' — survived, barely';
-        else if (e.outcome === 'haven-endures') tail = ` — ${esc(e.epithet || e.frame || 'the ending')}`;
-        else if (e.cause) tail = ` (${esc(e.cause)})`;
-        return `<p class="small">🕯️ ${nm} — ${dstr}${tail}</p>`;
-      }).join('') + `</div>`
-      : '';
-    // Keep exactly the resolved story, independently of log truncation/build changes.
-    // A LOST DOOR (2026-11-14): the Table is losable. A run that lost the
-    // door it chose and took a smaller one still has a complete ending
-    // (TABLE.md law 4), told from its own resolution, but it is not a win.
-    const tbl = ((Game.state.scholar.prog || {}).table || {});
-    const tableLost = !st.won && !st.villageLost && (tbl.result === 'downgraded' || tbl.result === 'rockbottom');
-    const resolution = (st.won || tableLost) && tbl.resolution;
-    const storyHtml = resolution && Array.isArray(resolution.lines)
-      ? `<div class="card"><h3>At the Table</h3>${resolution.lines.map(line => `<p>${esc(line)}</p>`).join('')}</div>` : '';
-    let endTitle, sub, record;
-    // LOSS MODEL (Steve 2026-11-15): a lone permadeath and the sad-winners
-    // ending carry their own copy (ledger.js runEndCopy).
-    const runCopy = (typeof Game.runEndCopy === 'function') ? Game.runEndCopy() : null;
-    if (runCopy) {
-      endTitle = runCopy.endTitle;
-      sub = runCopy.sub;
-      record = `Days: ${st.day} · Bearers: ${lin.length || 1} · Plants learned: ${entries}<br>${esc(runCopy.recordTail || '')}`;
-    } else if (st.won) {
-      endTitle = String((resolution && resolution.title) || last.epithet || 'the ending').toUpperCase();
-      sub = (resolution && resolution.label) || 'The village endures. The Codex closes on a story the galaxy will retell.';
-      record = `Days: ${st.day} · Bearers: ${lin.length || 1} · Plants learned: ${entries}`;
-    } else if (tableLost) {
-      endTitle = String((resolution && resolution.title) || 'a smaller door').toUpperCase();
-      sub = 'The door you chose was lost at the Table, and you took a smaller one. The village endures on the table\'s terms. The seat you came for went unwon.';
-      record = `Days: ${st.day} · Bearers: ${lin.length || 1} · Plants learned: ${entries}`;
-    } else if (st.villageLost) {
-      // SCATTERING (journey-crisis r37 2026-10-21): villageLost covers both
-      // extinction and the scattering — the scattering's beat says people
-      // walked away alive, so it gets its own ending copy via
-      // Game.villageLostCopy(). The literals below are the extinction text
-      // (test-ending-screen-20261012 pins them); they also cover a stale
-      // cached game.js where villageLostCopy doesn't exist yet.
-      const vlc = (typeof Game.villageLostCopy === 'function') ? Game.villageLostCopy() : null;
-      endTitle = (vlc && vlc.endTitle) || 'THE VILLAGE DIES OUT';
-      sub = (vlc && vlc.sub) || 'No one is left to pick up the Codex. The village dies out — quietly, the way villages do. The season ends here.';
-      record = `Days: ${st.day} · Bearers: ${lin.length || 1} · Plants learned: ${entries}<br>${(vlc && vlc.recordTail) || 'The Codex closes. Nobody will carry it.'}`;
-    } else {
-      endTitle = 'THE WOODS KEEP YOU';
-      sub = 'The story ends here. The Codex keeps what was brought home.';
-      record = `Days: ${st.day} · Plants learned: ${entries}`;
-    }
-    // VILLAGE DEBRIEF (rogue P0-4, 2026-10-22): "what the village learned"
-    // renders on village-lost only — failure becomes curriculum. Defensive:
-    // a missing/stale game.js simply renders no card.
-    const debrief = (st.villageLost && typeof Game.villageDebrief === 'function') ? Game.villageDebrief() : [];
-    const debriefHtml = debrief.length
-      ? `<div class="card"><h3>What the village learned</h3>${debrief.map(l => `<p class="small">${esc(l)}</p>`).join('')}</div>`
-      : '';
+    // The ending itself is composed by the engine (ledger.js runEndHTML),
+    // so the play loop draws the same ending in its own frame
+    // (playloop.js endScreen); with the play loop off this screen draws it.
+    const PL = globalThis.Scattering && globalThis.Scattering.PlayLoop;
+    if (PL && PL.endScreen && PL.enabled() && !PL.ui.classic && typeof document !== 'undefined' && document.body && PL.endScreen(screen, title)) return;
+    const end = Game.runEndHTML();
     screen.innerHTML = `
-      ${bar('scattering://end', st.won ? 'survived' : (tableLost ? 'endured' : 'fallen'))}
-      <h1 class="title" style="font-size:26px">${esc(endTitle)}</h1>
-      <p class="small">${esc(sub)}</p>
-      ${storyHtml}
-      <div class="card"><h3>Expedition record</h3>
-        <p class="small">${record}</p></div>
-      ${debriefHtml}
-      ${chainHtml}
+      ${bar('scattering://end', end.tone)}
+      ${end.html}
       <button class="btn" id="b-again">Begin a new village</button>`;
     document.getElementById('b-again').onclick = () => title();
   }
@@ -21194,7 +21092,7 @@
   // actions through these, so a place's buttons and the classic buttons are
   // the same code.
   globalThis.Scattering.ui = Object.assign(globalThis.Scattering.ui || {}, {
-    rerender, doContextAction, runCellAction, invSheet, codexScreen, characterSheet, openRoster, openSettings,
+    rerender, doContextAction, runCellAction, invSheet, codexScreen, recordsScreen, characterSheet, openRoster, openSettings,
     // The play loop's "Back to the day": an open card or talk closes as its ✕ would (VERDICTS C1).
     // The play loop's pack (playloop-pack.js) runs each press through the classic pack's own feedback and save.
     packActionFeedback, ksPips,

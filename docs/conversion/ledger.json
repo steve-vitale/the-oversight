@@ -1,7 +1,7 @@
 {
  "_about": "The conversion's guiding ledger (docs/CONVERSION.md says how to use it). Every system in the census has an entry; every entry's status must agree with the census (scripts/test-conversion-ledger.js). Work items are the ordered queue: pick the first open one you can do, keep its fields true.",
  "goal": {
-  "_about": "The goal (lead, 2026-12-28, under Steve 2026-12-28: \"It's the new version, simpler than the original to access and play, but without losing and of the depth below the surface.\"). Done when nothing the original game had is out of the play loop's reach: no system classic-only or partial, every unwired system wired or recorded as covered, every work item done. start is the count on 2026-12-28 and never changes; now must match the ledger and may only fall (scripts/test-conversion-ledger.js). Port, do not invent: a new parallel system is a defect (docs/CONVERSION.md).",
+  "_about": "The goal (lead, 2026-12-28, under Steve 2026-12-28: \"It's the new version, simpler than the original to access and play, but without losing and of the depth below the surface.\"). Done when nothing the original game had is out of the play loop's reach: no system classic-only or partial, every unwired system wired or recorded as covered, every work item done. start is the count on 2026-12-28 and never changes; now must match the ledger and may only fall (scripts/test-conversion-ledger.js). Port, do not invent: a new parallel system is a defect (docs/CONVERSION.md). partial may rise only when a system moves into it from classic-only or unwired: the three together may only fall.",
   "start": {
    "classic-only": 19,
    "partial": 52,
@@ -9,10 +9,10 @@
    "openWork": 13
   },
   "now": {
-   "classic-only": 16,
-   "partial": 50,
-   "unwired": 9,
-   "openWork": 13
+   "classic-only": 0,
+   "partial": 35,
+   "unwired": 2,
+   "openWork": 12
   },
   "done": {
    "classic-only": 0,
@@ -86,12 +86,16 @@
     "16 matched seeds x 60 days (evidence/2026-12-15/counter-garden): garden 6/16 survived vs no garden 7/16 (discordant 5 vs 6, noise); pantry at the end 2384 vs 561 kcal; roster 6.4 vs 5.4. No bed was ever harvested: neighbour raids trampled 46 beds in 4 seeds, weeds none. The raids are the commons system answering heavy foraging on their turf; the deal that stops them is classic-only (C7)",
     "Garden revamp (docs/GARDENS.md, 2026-12-15): weeds cost a tenth of the harvest a day down to 40% and only 21 untended days kill a crop; every resident at Haven holding green magic casts on the beds once a day, strongest first, paid from their own belly; with no caretaker named a resident volunteers, selfish styles only for their own magic; the sow choice says the ripening day and, for a known plant, what a harvest gives and how often, ordered by food per bed-day; a ripe bed is picked even when the pantry reads full. Proof scripts/test-garden-revamp.js; mutants garden-* in scripts/mutants.json, all killed",
     "Measured (evidence/2026-12-15/revamp-audit): no yield x1-x8 makes an ordinary garden pay while neighbours raid every 4-6 days (2-4 harvests in 16 runs); with neighbours settled the play-loop garden gives 22 harvests and 0.89x a forage day at x1. Villagers eat 94-98% of their food from villagerDayProduction, not the pantry (Q26), so the pantry reads 40-50 days full. yieldScale stays 1 until C7 makes the commons deal playable (Q27)",
-    "Field depth (2026-12-16, evidence/2026-12-16/field-depth): hunting, fishing and foraging in the place scene keep the grid's decisions as choices that say their promise before the press: creep, walk, hold, back off, cut off its way out, circle downwind (known wind only), run it down, wait for a fish to surface, ready a bow or spear, take a blade in hand for big game, strike (worded by the animal's state), snare, net, cast (running or still water), up to three forage patches named as known, look closely, gut it here. Each runs the engine's verb (stalkAnimal, microMove, animalTurn, huntAnimal, setTrap, setNet, fish, cellInteract, examineCell, cleanCarcass). The carry read gives pack weight, capacity and what spoils. scripts/test-hunt-fish-forage.js (51 checks, seeds 7/42/99); 11 mutants in prey and food, all killed. Browser proof by touch at 390x844 and 390x736"
+    "Field depth (2026-12-16, evidence/2026-12-16/field-depth): hunting, fishing and foraging in the place scene keep the grid's decisions as choices that say their promise before the press: creep, walk, hold, back off, cut off its way out, circle downwind (known wind only), run it down, wait for a fish to surface, ready a bow or spear, take a blade in hand for big game, strike (worded by the animal's state), snare, net, cast (running or still water), up to three forage patches named as known, look closely, gut it here. Each runs the engine's verb (stalkAnimal, microMove, animalTurn, huntAnimal, setTrap, setNet, fish, cellInteract, examineCell, cleanCarcass). The carry read gives pack weight, capacity and what spoils. scripts/test-hunt-fish-forage.js (51 checks, seeds 7/42/99); 11 mutants in prey and food, all killed. Browser proof by touch at 390x844 and 390x736",
+    "A beast's carcass in the play loop (field lane, 2026-12-28): a monster killed on a day out left its meat, hide and glands on its body (tbKillRewards: \"search the body if you want the meat\") and the play loop had no way to it, so the meat rotted. journeys carcassesHere offers Search the carcass (its first handling's time said before the press) with the place's first rows and Look closely under More here; the pack's body sheet takes from it with the classic loot functions; killCarry's own kills stay on the field card. scripts/test-carcass-playloop.js (20 checks, seed 777); mutants carcass-not-offered, carcass-search-unreachable, carcass-offers-killcarry-twice killed; browser by touch at 390x736 and 390x844 (evidence/2026-12-28/field-carcass)",
+    "The pantry and the whole counter in the play loop (field lane, 2026-12-28): the classic pantry's \"pack for the day\" had no play-loop way: the Pack now has The pantry at Haven (or by the System's requisition): what you know with how many fit, clean water, the heft of what you do not know, and a how-many stepper that says what the take leaves Haven and marks a take past the day's share before Take (journeys pantryTakeRead/pantryTakeWords/pantryTakeDo over takeFromPantryBulk, through the hall's door). The counter card showed only its most urgent haul and sent the rest to the classic pack; More at the counter now lists everything on it, a chosen haul is worked with its own choices and a chosen finished batch is packed (counterOptions(pick)); the classic-pack link is gone. scripts/test-pantry-counter-playloop.js (21 checks); mutants pantry-* (5) and counter-* (3) killed; browser by trusted touch at 390x736 and 390x844, 38 passed (evidence/2026-12-28/field-pantry)"
    ],
    "proof": [
     "scripts/test-counter-garden.js",
     "scripts/test-playloop-policy.js",
-    "scripts/test-hunt-fish-forage.js"
+    "scripts/test-hunt-fish-forage.js",
+    "scripts/test-carcass-playloop.js",
+    "scripts/test-pantry-counter-playloop.js"
    ]
   },
   {
@@ -149,7 +153,12 @@
     "src/js/systemFeed.js notes every System line (the 📺 mark) at emit until a play-loop surface shows it: the line under a place or Haven, the fight log, the arena, a contest card (two commentary lines), first light (the best overnight line, the rest one tap away) and the night (the day's best two, the rest under More from the broadcast). Lines nobody showed are counted, and filtered lines carry their reason (bookkeeping, decoration, another surface)",
     "scripts/test-system-feed.js counts produced against shown, listed and filtered on real runs with narration on (seeds 7, 42, 99; 20 and 40 days): nothing unaccounted. Seed 7, 20 days: 173 lines; fight 72, dawn 13, night 6 shown; 72 listed; 7 filtered as decoration",
     "Browser proof at 390x736 and 390x844 with the System's real lines: night shows two and More (1); dawn shows the best line with +1 more, which opens the list while Set out stays",
-    "Contests in the place screen (2026-12-23): src/js/playloop-contest.js draws each phase, its choices, the result of the last choice, the meter as a sign and the ending in the fight's form; an arena opened at Haven is fought there too (fightChoices.js inPlace). A beast that runs or is calmed in the arena no longer ends the contest as your own flight. Browser proof with real touch at 390x736 and 390x844, one of each kind, with Continue in the middle and the same numbers as the classic screen for the same choices (scripts/contest-place-browser.js, evidence/2026-12-23/contests-place/)"
+    "Contests in the place screen (2026-12-23): src/js/playloop-contest.js draws each phase, its choices, the result of the last choice, the meter as a sign and the ending in the fight's form; an arena opened at Haven is fought there too (fightChoices.js inPlace). A beast that runs or is calmed in the arena no longer ends the contest as your own flight. Browser proof with real touch at 390x736 and 390x844, one of each kind, with Continue in the middle and the same numbers as the classic screen for the same choices (scripts/contest-place-browser.js, evidence/2026-12-23/contests-place/)",
+    "Broadcast mode in the place screen (2026-12-28): a show or watched contest on air says LIVE and whether you are in it or watching in its pill (broadcastWatching), and each booth line carries the crowd's reaction from the broadcast ticker, as the classic box's LIVE bug, ribbon and ticker did; the player's own contest is not on air (control). test-contest-place.js; mutants contest-off-air, contest-crowd-silent, contest-always-yours killed.",
+    "The presentation ladder in the play loop (2026-12-28): the painted land climbs from the same colours at stage 0 to richer by stage 4 (presentationTint, presentation.json sceneTint.satLift, a visual v1 for Steve's eyes), earned on Codex depth and days, never days alone; the alien script glitch shows through the play loop's System lines once the System has arrived. scripts/godpath/test-playloop-ladder.js (quick); mutants killed; trusted-touch browser checks at 390x844 and 390x736.",
+    "The contest countdown at first light (2026-12-28): while a grab is pending, first light leads with the contest, when, and everyone it takes by name (you for the bearer), from the engine's pendingContest, as the classic status card's row did (Steve 2026-10-06: \"the countdown is the dread\"). test-contest-countdown.js (quick; mutants dawn-forgets-the-grab, countdown-names-one); trusted-touch browser check at 390x736 and 390x844.",
+    "The stage's headliners at first light (2026-12-28): stageBeats.js stageHeadlinerLine says who is out, which way from Haven and how long, once for both screens (the classic Haven panel's inline copy now reads it; a den says it claimed ground instead of \"0 days left\"); first light carries it in the play loop. test-dawn-headliners.js (quick; mutants dawn-forgets-the-headliners, headliner-den-counts-down); trusted-touch browser check at 390x736 and 390x844.",
+    "Lead review fixes (2026-12-28): first light's one-line strip reads the headliner's short form (stageHeadlinerLine(true): the name and how long first, then which way; the whole line stays in the opened list; mutant dawn-strip-long-headliner killed); the alien glitch keeps the classic rate and moment (presentation.json: chance 0.3, 40 s apart, 450 ms, then removed) and is drawn only over a System line the player can actually see, never over a line scrolled out of its box onto the choices (app.js maybeAlienGlitch). Browser checks at 390x736 and 390x844: at rest nothing covers the strip."
    ],
    "proof": [
     "scripts/test-system-feed.js",
@@ -162,7 +171,7 @@
    "title": "A place teaches what the original game teaches",
    "status": "in-progress",
    "steve": "A place should teach other stuff, again see the original built game.",
-   "today": "Places now teach from the codex (placeTaught). Still classic-only: the journal's deeper reading, perception hints (peripheral notices), ground reading as a line, water. Water has no per-place knowledge store in the engine: what is learned about water arrives as sickness and its lines. Examine reaches the place scene as Look closely (field depth 2026-12-16).",
+   "today": "Places now teach from the codex (placeTaught). Still classic-only: the journal's deeper reading, the journal's deeper reading. Perception hints, ground reading and water as a line are on the place screen (2026-12-28). Water has no per-place knowledge store in the engine: what is learned about water arrives as sickness and its lines. Examine reaches the place scene as Look closely (field depth 2026-12-16).",
    "doneWhen": [
     "The place screen and the night show what was learned at a place from the existing knowledge systems, never a new parallel one",
     "If you don't know, it doesn't show"
@@ -178,11 +187,20 @@
     "The place screen shows what the place has taught as a quiet line under the message (the classic perception line's manner); the night's The map learned leads each place with what it taught today. Browser proof by touch at 390x736 and 390x844 (prepared: two lessons granted at the place by script)",
     "scripts/test-place-teaches.js proves crediting, the K0 rule, knowledge-gated words, Haven exclusion and that the bot's real days earn lessons (seeds 7, 42, 99)",
     "Sweep (evidence/2026-12-15/place-teaches, playloop, 8 seeds x 30 days): 18.1 lessons a run across 9.5 places (0.48 a day): monsters seen 8.7, plants 3.6, counters 2.2, strikes 3.0, people 1.5, animals 1.2, a recipe and a technique. Haven gains 62 a run (fire, counter, teaching). Before this nothing was credited or shown",
-    "Field depth (2026-12-16): the place scene's field choices say only what the bearer knows. An unknown animal is read by its descriptor; a forage patch names a plant only once it is known (a bush once its patch was recognized), else \"N unfamiliar\"; a known poison is said and the choice marked; the wind is named only to a bearer with hunting practice, the Tracker gift, ambush or stalk, or a hunter's past. Look closely (examineCell) reaches the place scene. scripts/test-hunt-fish-forage.js; mutants prey-wind-told-unknowing and food-forage-names-unknown (mustKill) killed"
+    "Field depth (2026-12-16): the place scene's field choices say only what the bearer knows. An unknown animal is read by its descriptor; a forage patch names a plant only once it is known (a bush once its patch was recognized), else \"N unfamiliar\"; a known poison is said and the choice marked; the wind is named only to a bearer with hunting practice, the Tracker gift, ambush or stalk, or a hunter's past. Look closely (examineCell) reaches the place scene. scripts/test-hunt-fish-forage.js; mutants prey-wind-told-unknowing and food-forage-names-unknown (mustKill) killed",
+    "What you notice (knowing lane 2026-12-28): perceive.js perceptionHints, the classic line under the grid, shares the place screen's quiet line with the lessons (two notes at most, one each when both): a tree and what your tools make of it, the water's look (murky, stagnant), something of yours buried there, ground worth a closer look, someone out there. What the screen says itself is skipped by kind (opts.skip: the threat, the hunt row's animal, the forage rows' patches, whoever walks with you); no opts is the classic line unchanged. scripts/test-place-noticed.js (24 checks; the real screen drawn by scripts/lib/playloop-html.js; the bot's real days on seeds 7 and 42 notice things the screen says nowhere else); mutants noticed-skip-ignored, noticed-withyou-said, noticed-not-asked killed; scripts/knowing-browser.js scene noticed by touch at 390x736 and 390x844 (prepared: a tree beside the bearer)",
+    "What you know of a person (knowing lane 2026-12-28): the classic codex's People page for one person moved from app.js to journal.js (journalPersonHTML; the classic codex calls it too) and opens from Haven's person card (What you know), with codex-people's depth (personDepthHTML). If you don't know, it doesn't show: their work is asked until a talk teaches it. scripts/test-person-journal-playloop.js; mutants journal-page-unreachable, journal-page-no-depth, journal-page-tells-unknown-work killed; scripts/knowing-browser.js scene know by touch at 390x736 and 390x844 (prepared: their name and work learned by talk)",
+    "Keepsakes in the pack (knowing lane 2026-12-28): a keepsake's growth on its card and the thread home under Worn, as the classic pack. Hook edit in playloop-pack.js. keepsakes partial to native. scripts/test-keepsake-pack-playloop.js",
+    "Examine-recognition (knowing lane 2026-12-28): a green you looked over closely reads as studied on its patch row and its pack card, as the classic examine depth did, never naming it early. Hook edits in fieldChoices.js and playloop-pack.js. examine-recognition classic-only to native. scripts/test-studied-plant-playloop.js"
    ],
    "proof": [
     "scripts/test-place-teaches.js",
-    "scripts/test-hunt-fish-forage.js"
+    "scripts/test-hunt-fish-forage.js",
+    "scripts/test-place-noticed.js",
+    "scripts/knowing-browser.js",
+    "scripts/test-person-journal-playloop.js",
+    "scripts/test-keepsake-pack-playloop.js",
+    "scripts/test-studied-plant-playloop.js"
    ]
   },
   {
@@ -201,19 +219,23 @@
     "At dusk the evening offers Out after dark: the same choice of a day out, read for the dark (risk and yield for the night, the engine's own night warning, never walked this way after dark said plainly). Plans say back by honestly past dusk (after dark; not tonight past the day's end). Browser proof by touch at 390x736 and 390x844: out at dusk, a hunt at Creekside grove, home, the fire, the night",
     "Accounts keep their hour (journeys tell, placeLore already did); places count visits after dark. placeRisk and placeYield take when (light or dark): the other half of the day weighs 0.35, an account with no hour counts in full, and a place never walked after dark is darkUnknown. scripts/test-time-of-day.js proves each (seeds 7, 42, 99); control: dropping the hour fails 4 checks",
     "The playloop bot goes out at dusk to hunt when the pantry is short and it is fit (PL_NODUSK turns it off). 16 matched seeds x 60 days (evidence/2026-12-15/time-of-day): dusk 5/16 vs no dusk 6/16 (discordant 3 vs 4, noise); 2.7 dusk hunts a run, landing 53% of tries vs 31% at first light; monsters met at dusk 3.4 a run vs 0.5. The no-dusk arm is outcome-identical to the C14 garden runs: the engine changes are neutral by day",
-    "Field depth (2026-12-16): the place scene's hunt is played on the grid's own animal turns at every hour (areaPrepare walks real steps when an animal is on the place, no free walk), so the engine's day-part behaviour and night strike odds reach the play loop. A day's wind (fieldWind, a deterministic hash of day and region, no RNG) makes an animal downwind of you notice x1.25 and upwind x0.85 (encWindRate in animalTurn; fallback numbers mirroring the approach factor, recorded in evidence/2026-12-16/field-depth/README.md). scripts/test-hunt-fish-forage.js; mutants prey-wind-not-read, prey-wind-backwards, prey-hunt-walk-free killed"
+    "Field depth (2026-12-16): the place scene's hunt is played on the grid's own animal turns at every hour (areaPrepare walks real steps when an animal is on the place, no free walk), so the engine's day-part behaviour and night strike odds reach the play loop. A day's wind (fieldWind, a deterministic hash of day and region, no RNG) makes an animal downwind of you notice x1.25 and upwind x0.85 (encWindRate in animalTurn; fallback numbers mirroring the approach factor, recorded in evidence/2026-12-16/field-depth/README.md). scripts/test-hunt-fish-forage.js; mutants prey-wind-not-read, prey-wind-backwards, prey-hunt-walk-free killed",
+    "A night out (field lane, 2026-12-28): out past dusk the place screen offers the night where the bearer stands, the engine's own sleep with its bed read first (journeys nightOutRead/nightOutDo over sleepPreview: Sleep here on the cold ground, Sleep by the fire, or Sleep in the tent when a tent stands on this ground, the bearer stepping to it), its cold, raw-meat and eyes warnings in the row; at night it leads, at dusk it follows the place's first choice. Never forced (Steve: \"Camping shouldn't be forced\"): Head home stays. Set up camp is asked on the play loop's own card with the classic confirm's words and its honest abandon loss (campAbandonLoss), not a browser dialog. The classic view had a Sleep button anywhere; the play loop had none out on the land. scripts/test-night-out.js (19 checks, seed 777; Pitch tent is no longer offered on the bearer's own square, where pitchTent always refused); mutants nightout-* (7) killed; browser by touch at 390x736 and 390x844: pitch a tent, start a fire, make camp (Not now cancels), sleep in the tent, wake out on the same ground (evidence/2026-12-28/field-night-out)",
+    "Trouble at night, as the classic panel met it (field lane, 2026-12-28): the play loop's trouble card had one Face it, a plain fight from across the clearing, for all three of the classic panel's cases. journeys troubleRead/troubleDo give it the three: a thing in the tent with you (faceTentIntruder: out through the flap, the fight at arm's length; a night out in a tent now reaches this), the feast's scavenger (faceFeastDraw, or Let the watch drive it off, the feast's strength unspent), and one out of the thicket (startCombat). scripts/test-trouble-playloop.js (16 checks); mutants trouble-tent-plain-fight, trouble-feast-no-driveoff, trouble-feast-face-unspent killed; browser by trusted touch at 390x736 and 390x844, 30 passed: the tent card, Face it out of the tent at arm's length, the feast card, the watch drives it off with no fight and the feast still in you (evidence/2026-12-28/field-trouble)"
    ],
    "proof": [
     "scripts/test-time-of-day.js",
-    "scripts/test-hunt-fish-forage.js"
+    "scripts/test-hunt-fish-forage.js",
+    "scripts/test-night-out.js",
+    "scripts/test-trouble-playloop.js"
    ]
   },
   {
    "id": "C5",
    "title": "Villagers and the player tell each other what they know",
-   "status": "in-progress",
+   "status": "done",
    "steve": "Yes villagers should be constant info source and vice versa.",
-   "today": "Villagers already keep place memory and trade it (villager-brain notePlace/vbrainTellPlace, mapmem, monsterSightings, gossip). The player hears only villagers' forage returns at the fire (placeLore). The player cannot tell villagers what they found. Still open: conversation topics as such (asking someone where the good ground is) are not yet a topic of their own; the trade rides on any held conversation.",
+   "today": "Done 2026-12-28. Villagers' place knowledge reaches the player at the fire (forage and hunt tellings, weighted as told) and in talk; what the player found reaches villagers' place memory at the fire and in talk, and changes where they go; and the good ground is a topic of its own (Ask about: Where is the good ground?), carrying place news both ways.",
    "doneWhen": [
     "Villagers' own place knowledge reaches the player through the same accounts (told, weighted as told)",
     "What the player learned reaches villagers' brains and changes where they go",
@@ -226,11 +248,13 @@
     "A held conversation (4+ lines, conversation.js endConvo) trades best ground both ways, as villagers already do with each other on a visit: their best place seen with their own feet becomes an account from them, heard at once; your best find of the last week goes to them as an honest story. A telling on record is not told again",
     "The night's Told at the fire names who heard it and how you left the ground (\"You told Kathleen and Petra it gave about 180 kcal, and you left it thinning\"); The map learned names each act (\"No kill\" beside a forage's kcal, never a bare Empty-handed). Browser proof by touch at 390x844 and 390x736: forage at Creekside grove, home, the fire, the night",
     "scripts/test-fire-both-ways.js, 22 checks (seeds 7, 42, 99, 3, 11, 5); controls: cutting the fire telling, the hunt hook or the conversation hook each fails it. Sweep (evidence/2026-12-15/fire-both-ways): about 110 tellings a run across 8 places reach 12 villagers. Outcome neutral: 16 screening seeds 2/16 vs 5/16 survived, 64 holdout seeds 21/64 vs 17/64 (discordant 9 vs 5, p 0.42), days +0.3 +- 0.65. Villagers' own forage hauls run about 7% lower with stories in both panels: a finding, not yet explained. The no-telling arm is outcome-identical to C4's dusk runs. The playloop bot holds no conversations, so the talk trade is proven by test only",
-    "A telling at the fire from someone you share no words with is in their own tongue, as every classic beat with them is (foreignLine + renderForeign: never auto-translated; what you catch shows as you learn), and hearing it is how the tongue is learned (langExposureGain); the food they carried needs no words (journeys fireVoice, playloop night screen). Before, the play loop's fire told everyone in plain English and no language was ever heard (evidence/2026-12-15/diversity). scripts/test-fire-tongue.js; 5 mutants killed. Browser check of a prepared scene at 390x736: evidence/2026-12-15/diversity/browser/night-390x736-fire-in-yoruba-prepared.jpg"
+    "A telling at the fire from someone you share no words with is in their own tongue, as every classic beat with them is (foreignLine + renderForeign: never auto-translated; what you catch shows as you learn), and hearing it is how the tongue is learned (langExposureGain); the food they carried needs no words (journeys fireVoice, playloop night screen). Before, the play loop's fire told everyone in plain English and no language was ever heard (evidence/2026-12-15/diversity). scripts/test-fire-tongue.js; 5 mutants killed. Browser check of a prepared scene at 390x736: evidence/2026-12-15/diversity/browser/night-390x736-fire-in-yoruba-prepared.jpg",
+    "Where is the good ground? (knowing lane 2026-12-28): a topic of its own under Ask about on a person's card at Haven's fire (askAbout 'ground'), the same trade a held conversation makes (placeLoreTalk): their best ground seen with their own feet becomes an account from them, your best recent find goes to them as an honest story, both said with the place named; 10 kcal as every ask; nothing told twice. Not offered to someone you share no words with. scripts/test-ground-topic-playloop.js (control: the trade cut); mutants ground-topic-unoffered, ground-topic-no-trade, ground-topic-unsaid killed; knowing-browser scene ground by touch at 390x736 and 390x844 (prepared: their worked ground and your week's forage)"
    ],
    "proof": [
     "scripts/test-fire-both-ways.js",
-    "scripts/test-fire-tongue.js"
+    "scripts/test-fire-tongue.js",
+    "scripts/test-ground-topic-playloop.js"
    ]
   },
   {
@@ -328,12 +352,14 @@
     "ONE-GAME call 5, answered by Steve 2026-12-16: \"Both. Some places need to basically be unlocked by defeating monsters, then replaced by the usual probability of spawn on that place.\""
    ],
    "done": [
-    "Held places, scouting and stealth (heldPlaces.js, playloop-held.js, early-variety.json held): seeded fitted places and holders; holders keep their ground (not roaming, raids or cap); if you don't know, it doesn't show (seen, scouted, told at the fire, neighbour, fire tower); creep and slip are real rolls on the fieldFights awareness profile with quiet, hours and cover, heard means startCombat at close quarters; fled keeps wounds, beaten opens it for good; villagers (world tick) and other havens (fieldFight) clear it and the word comes home; the dawn map rings known held ground and offers the way; the take is a placeLore account and says only what you can tell"
+    "Held places, scouting and stealth (heldPlaces.js, playloop-held.js, early-variety.json held): seeded fitted places and holders; holders keep their ground (not roaming, raids or cap); if you don't know, it doesn't show (seen, scouted, told at the fire, neighbour, fire tower); creep and slip are real rolls on the fieldFights awareness profile with quiet, hours and cover, heard means startCombat at close quarters; fled keeps wounds, beaten opens it for good; villagers (world tick) and other havens (fieldFight) clear it and the word comes home; the dawn map rings known held ground and offers the way; the take is a placeLore account and says only what you can tell",
+    "A landmark is named where the bearer stands (field lane, 2026-12-28): the place screen offered only a landmark's choices, so a den whose guardian was out, a worked place or a visited hut stood unnamed (Steve: \"Why are monster dens a thing if they can't be entered\"). journeys landmarkHereLine gives it the classic cell's words (landmarkCardText) in the lesson's room: a den asleep beside Rouse, its guardian gone beside Take the hoard, done; it gives way to the standoff while the guardian faces you. scripts/test-landmark-playloop.js (15 checks, seed 777); mutants landmark-line-unsaid, landmark-line-heard-said, landmark-line-anywhere killed; browser by trusted touch at 390x736 and 390x844, 28 passed: found, roused, its guardian gone, the hoard taken (evidence/2026-12-28/field-landmark)"
    ],
    "proof": [
     "scripts/test-held-places.js (quick list), 61 checks; 10 mutants area combat, all killed (4 mustKill)",
     "evidence/2026-12-16/held-places: matched seeds 190391-190406, 60 days, playloop and capable, on/off/no-road arms; browser receipts at 390x844 and 390x736; capable 90-day screening and 64 holdouts (290001-290064); goals-eval report; real neutral balance proof refreshed (evidence/2026-12-16/balance-proof)",
-    "evidence/2026-12-16/held-places/README.md Round 5 (r5/): browser fit and threat-bar receipts at 390x736/844 with retained failing pilots; villages lost by game night on 64 holdouts; 24-seed time attribution before and after the bot fix; goals-eval playloop on f0f7a1323; instruments mutants playloop-watched-no-getaway, playloop-scout-coinflip, playloop-afterfight-once killed"
+    "evidence/2026-12-16/held-places/README.md Round 5 (r5/): browser fit and threat-bar receipts at 390x736/844 with retained failing pilots; villages lost by game night on 64 holdouts; 24-seed time attribution before and after the bot fix; goals-eval playloop on f0f7a1323; instruments mutants playloop-watched-no-getaway, playloop-scout-coinflip, playloop-afterfight-once killed",
+    "scripts/test-landmark-playloop.js"
    ],
    "sim": "Per-place yield and risk spread across the map, per region."
   },
@@ -342,14 +368,19 @@
    "title": "Fights in the place screen",
    "status": "in-progress",
    "steve": "Don't just look at this deer fight, but the intention for every fight.",
-   "today": "2026-12-16 (w5, round 2): every wild fight and every titan and campaign piece (families 1-6) is played in the place scene as choices from the live tbfight (fightChoices.js, playloop-fight.js); Haven raids stay on their own screen and the grid is a hidden developer view. The card names what you know works on a monster (its found counter), shows health in words until its attack is survived, carries the signature's pinned signs (the focus group's ratings), does not offer a strike on the union rep behind its picket line, and does not offer a signature verb again once the engine refused it. scripts/test-fight-choices.js (quick, titans and pieces included) and scripts/test-fight-choice-rules.js (quick) hold the promises; 18 combat mutants killed in all. scripts/fight-parity.js, 16 matched seeds: waves 1-5 alone, waves 3-5 in a party of three and as a late bearer, titans with their muster and alone, and the campaign pieces with theirs are all at parity with the capable grid player (wins, deaths, damage, allies lost). The play-loop sim policy fights wild fights through the same choice player (scripts/lib/fight-choice-bot.js). Browser proof at 390x844 and 390x736 with taps only: the deer, mirror stag, redactor, the herald with its muster (won), the eater (wave 4) and the focus group with its ratings sign (evidence/2026-12-16/fight-choices). Round 3: a known monster's hidden counters (the focus group's boredom, the redactor's quiet and starving, the timeslot's venue and boring count, the cancellation stamp) are pinned signs on the grid and the card; the choice player plays to them and spends food on abilities through the grid player's plan; parity re-run in every cohort (parity3-*.txt), the focus_group, redactor and timeslot gaps closed; a titan muster no longer opens with \"You're on your own.\". Open: titans alone are emulated through titanEntryGate until w8's roads.js titanAlone lands; smaller per-monster spreads (suburb, review_drone, spool damage).",
+   "today": "2026-12-16 (w5, round 2): every wild fight and every titan and campaign piece (families 1-6) is played in the place scene as choices from the live tbfight (fightChoices.js, playloop-fight.js); Haven raids stay on their own screen and the grid is a hidden developer view. The card names what you know works on a monster (its found counter), shows health in words until its attack is survived, carries the signature's pinned signs (the focus group's ratings), does not offer a strike on the union rep behind its picket line, and does not offer a signature verb again once the engine refused it. scripts/test-fight-choices.js (quick, titans and pieces included) and scripts/test-fight-choice-rules.js (quick) hold the promises; 18 combat mutants killed in all. scripts/fight-parity.js, 16 matched seeds: waves 1-5 alone, waves 3-5 in a party of three and as a late bearer, titans with their muster and alone, and the campaign pieces with theirs are all at parity with the capable grid player (wins, deaths, damage, allies lost). The play-loop sim policy fights wild fights through the same choice player (scripts/lib/fight-choice-bot.js). Browser proof at 390x844 and 390x736 with taps only: the deer, mirror stag, redactor, the herald with its muster (won), the eater (wave 4) and the focus group with its ratings sign (evidence/2026-12-16/fight-choices). Round 3: a known monster's hidden counters (the focus group's boredom, the redactor's quiet and starving, the timeslot's venue and boring count, the cancellation stamp) are pinned signs on the grid and the card; the choice player plays to them and spends food on abilities through the grid player's plan; parity re-run in every cohort (parity3-*.txt), the focus_group, redactor and timeslot gaps closed; a titan muster no longer opens with \"You're on your own.\". Open: titans alone are emulated through titanEntryGate until w8's roads.js titanAlone lands; smaller per-monster spreads (suburb, review_drone, spool damage). 2026-12-28 (lane fights): every one of the 51 signature answers the grid drew (sigW3a/3b/3c/4/5) is offered on the place screen's card and taken when pressed (scripts/test-fight-sig-verbs.js, with --control and four mutants); three card defects that lost answers are fixed: a refused answer came back never (the Influencer's Out-entertain, refused before its followers arrive; now it returns when who is in the fight or the pack changes), an answer the engine takes without changing the fight was read as refused (reading your notes to the Rerun), and the Editor's cutting-room floor could not be walked to (the card now offers the way, up front). The census counts fightChoices.js as the play loop's (it is the place screen's fight layer): the five sig files are native. Browser proof by touch at 390x844 and 390x736 (scripts/fight-sig-browser.js). Haven raids (2026-12-27): fight-parity.js --cohort raid meets a den's raid at Haven as havenRaidTick hands it on (K.raidDen, fight-fixture.js meetRaid; waves 1-5 at their head, Haven's people on the board) and a band from another village answered with a fight (meetBand: the game's own _vaStageRaidDefense, answerRaidDefense 'fight'); on 16 matched seeds every raid family is at parity with the capable grid player (D:-side output; the choice player runs from a raid more often, dies less and takes less). fightInPlace no longer excludes Haven: raids and every other fight at Haven are played on the card, whose way out says what running leaves (havenLeaveNote). Four tests that held the old rule were changed on purpose in the same commit. Mutant haven-raid-off-the-card killed; browser proof by touch at 390x844 and 390x736 (scripts/haven-raid-browser.js, den and band). Also 2026-12-28: what you carry is usable in a fight again. The classic pack let a bearer use a first-aid kit, sutures or medicine mid-fight for the action (game.js useItem); the play loop's pack closes in a fight, so the card offers every usable thing under one 'Use from your pack' row, never a bonded one (scripts/test-fight-pack-use.js, quick, two mutants; browser proof in scripts/fight-sig-browser.js).",
    "doneWhen": [
     "Every monster's bespoke mechanics are played in the place screen (ONE-GAME.md order)"
    ],
    "calls": [
     "ONE-GAME calls 1-9"
    ],
-   "sim": "Existing combat panels with the play-loop policy."
+   "sim": "Existing combat panels with the play-loop policy.",
+   "proof": [
+    "scripts/test-fight-sig-verbs.js",
+    "scripts/test-fight-pack-use.js",
+    "scripts/haven-raid-browser.js"
+   ]
   },
   {
    "id": "C12",
@@ -363,14 +394,33 @@
    "sim": "Existing social metrics per policy.",
    "done": [
     "Evening asks, Haven's people, conversations, use-names, graves, feasts, shelter, links, neighbours, standing and the relay played in the play loop (test-haven-talk.js, test-haven-talk-asks.js, phone proof)",
-    "The human dead on the map (w9 2026-12-24): a person's body, found or told, offers the classic cell's five actions on the place screen and at Haven's evening fire (Look closely, Search the body through the pack sheet, Say a few words, Bury them with the marker at the fire, Butcher the body), with the classic functions, conditions and time said before the press; the ground's risk names the same death (journeys bodiesHere/bodyItems/bodyDo; test-bodies-playloop.js, screen-truth r-bodies)"
+    "The human dead on the map (w9 2026-12-24): a person's body, found or told, offers the classic cell's five actions on the place screen and at Haven's evening fire (Look closely, Search the body through the pack sheet, Say a few words, Bury them with the marker at the fire, Butcher the body), with the classic functions, conditions and time said before the press; the ground's risk names the same death (journeys bodiesHere/bodyItems/bodyDo; test-bodies-playloop.js, screen-truth r-bodies)",
+    "Who you are now (knowing lane 2026-12-28): after the play loop's fallen card is carried on, the classic wake card (villager-roster.js wakeCardHTML: the new body, its abilities, what it wears and speaks, what went with the old body) with its button, \"I am <name> now\" (dismissWakeCard). Before, a play-loop player never saw it and the card stayed unseen all run. A card from an older death is not shown. scripts/test-wake-card-playloop.js (real playerDeath, the real screen); mutants wake-card-unshown, wake-card-never-seen, wake-card-stale-shown killed; scripts/knowing-browser.js scene wake by touch at 390x736 and 390x844, the whole card read without scrolling",
+    "Without words (knowing lane 2026-12-28): someone at Haven you share no tongue with has \"Without words\" on their card: Read them, and a step further the classic five gestures and four drawings in the dirt (game.js nonverbalRead, nonverbalGesture, nonverbalDraw: the classic person card's Read them, Gesture and Draw, 10 kcal each, their own lines). Before, the play loop offered only Talk, which they cannot follow. havenLife act behind/opens keeps the steps off the card (one phone screen). scripts/test-haven-no-words.js (seed 64091, a resident as generated); mutants no-words-no-hands, no-words-gesture-runs-nothing, no-words-steps-on-card killed; scripts/knowing-browser.js scene nowords by touch at 390x736 and 390x844 (prepared: the first person at the fire shares no words)",
+    "The villager roster (knowing lane 2026-12-28): the menu's People opened the classic view; it now opens officeRosterHTML as a sheet over the day, Close back to it. scripts/test-roster-playloop.js; mutant roster-throws-to-classic killed; scripts/knowing-browser.js scene roster by touch at 390x736 and 390x844",
+    "The fallen (knowing lane 2026-12-28): Haven's fire has The fallen once someone has fallen (memorialRoll), opening the classic codex's roll (fallenMemorialHTML, its epitaph taps wired) under Haven's people; reading it runs nothing. scripts/test-fallen-roll-playloop.js (a real hurtVillager death); mutants fallen-roll-unshown, fallen-roll-empty-card, fallen-roll-closes-line killed; scripts/knowing-browser.js scene fallen by touch at 390x736 and 390x844 (prepared: a resident killed at Haven)",
+    "Haven's growth (knowing lane 2026-12-28): the play loop's Stores line carries the classic Haven panel's growth meter as one line (PlayLoopHaven.growthLines over havenGrowthMeter: tier, room, the next step's room and each store with have/req, a mark when met; 'Haven stands complete' at the last tier). scripts/test-haven-growth-playloop.js; mutants growth-lines-empty, growth-lines-unhooked, growth-lines-false-met killed; scripts/knowing-browser.js scene growth by touch at 390x736 and 390x844 (the line reads in view; the opened Stores line already scrolled before it, and the pantry's last choice is reached by a touch swipe)",
+    "Time settlement (knowing lane 2026-12-28): proven under the play loop's own Sleep (one durable write after the whole dawn, nested saves deferred) and recorded as the shared engine it is (engine-core), not a classic screen. scripts/test-sleep-settles-playloop.js; mutants playloop-sleep-unsettled, playloop-sleep-uncommitted killed",
+    "Growth line in the Stores line's terms (knowing lane 2026-12-28, lead's screenshot review): food bars (calories in the engine) read in nights at the Stores line's own rate ('food stored: 3 nights more', 'a little more', 'food stored ✓'), never a raw kcal figure beside 'Food for 1 night'; the threshold stays the engine's. A person's page asks an unknown with one question mark. Mutants growth-food-kcal, growth-food-rate, journal-page-double-ask killed; knowing-browser scenes know and growth at 390x736 and 390x844",
+    "Conversation depth (knowing lane 2026-12-28): the talk card keeps the classic chat's thinking pause (convoHesitationMs; their answer and the next replies wait, a '…' meanwhile, also in What was said), and a talk played on the card is shown to reach convoTopics, convo-wants, convo-mood, convo-scene, convo-beats and convo-dialogue as the classic chat does. conversation and convo-dialogue: partial to native. scripts/test-convo-depth-playloop.js; mutants talk-no-hesitation, talk-hesitation-own-ms, talk-thinking-shows-answer, talk-thinking-keeps-replies killed; knowing-browser scene think at 390x736 and 390x844 (prepared: the first pause held at 3 s for the shot)",
+    "The run's end and the kingdom ending (knowing lane 2026-12-28): the ending is composed by the engine (ledger.js runEndHTML, moved from app.js ending(); its four source-reading tests now read it there, same assertions) and drawn by the play loop in its own frame with Begin a new village; the valued subordinate is said on its link's row at the fire. leadership classic-only to native, hierarchy partial to native. scripts/test-run-end-playloop.js, scripts/test-valued-subordinate-playloop.js",
+    "Graves recorded native (knowing lane 2026-12-28): the markers already played at the fire (payGraveRespects, examineGrave saying graveDesc); graveAt is the classic grid's cell lookup."
    ],
    "proof": [
     "scripts/test-haven-talk.js",
     "scripts/test-haven-talk-asks.js",
     "evidence/2026-12-16/playloop-haven-phone/README.md",
     "evidence/2026-12-16/haven-life-coverage/README.md",
-    "scripts/test-bodies-playloop.js"
+    "scripts/test-bodies-playloop.js",
+    "scripts/test-wake-card-playloop.js",
+    "scripts/test-haven-no-words.js",
+    "scripts/test-roster-playloop.js",
+    "scripts/test-fallen-roll-playloop.js",
+    "scripts/test-haven-growth-playloop.js",
+    "scripts/test-sleep-settles-playloop.js",
+    "scripts/test-convo-depth-playloop.js",
+    "scripts/test-run-end-playloop.js",
+    "scripts/test-valued-subordinate-playloop.js"
    ]
   },
   {
@@ -391,7 +441,9 @@
     "Villager System refusal (tracks.json systemRefusal, villager-build.js villagerRefusesSystem; gates in spawn-knack.js, villagerResolveLevelUps, npcGrantAbility, party-bond, the pellet pass): test-system-refusal.js, mutants refusal-grant-gate-gone, refusal-knack-gate-gone, refusal-sheet-taken, refusal-ignores-curiosity, refusal-pellet-to-refuser killed; paths-win records heirsFree per bearer",
     "doorseek policy (scripts/policies/doorseek.js; capable.js ctx.capReadBar/capDoorPref), registered in sweep-compare and paths-win (door:relay, door:storm, door:defiant, door:assimilated): test-table-door-bar.js check 5, mutants doorseek-reads-bar, doorseek-no-door-pref, capable-ignores-read-bar-flag killed",
     "Physical bot courts the magic-free (ambition.js courtFree/courtGift, capable.js ctx.capCourt; COURT_FREE=0 the counterfactual); paths-win records heirTrust/heirFreeTrust: test-court-free.js, mutants court-physical-unset, court-holder-courted, capable-ignores-court, court-gift-never-run, court-gift-past-the-top, court-gift-ignores-off killed",
-    "The road to the Network is said and its heart is played in the place screen (w14, evidence/2026-12-23/network-road): the System says which of the three climaxes fell and what waiting brings (overtime.js networkKeyLine), a fed camp night mends allied blades 3 a day (titans.json _camp.restHp), titan pieces near Haven are fought in the place screen with the title card's count on the card and the feeding up front. Trying bot, 16 seeds x 180 days before the change: all three climaxes down 3/16, march started 3/16, heart met 0/16. The heart from a prepared scene: fell in 8 of 12 tries with 28 fresh blades, the bearer living through it in 2. Proof: scripts/godpath/test-network-road.js, scripts/network-heart-browser.js."
+    "The road to the Network is said and its heart is played in the place screen (w14, evidence/2026-12-23/network-road): the System says which of the three climaxes fell and what waiting brings (overtime.js networkKeyLine), a fed camp night mends allied blades 3 a day (titans.json _camp.restHp), titan pieces near Haven are fought in the place screen with the title card's count on the card and the feeding up front. Trying bot, 16 seeds x 180 days before the change: all three climaxes down 3/16, march started 3/16, heart met 0/16. The heart from a prepared scene: fell in 8 of 12 tries with 28 fresh blades, the bearer living through it in 2. Proof: scripts/godpath/test-network-road.js, scripts/network-heart-browser.js.",
+    "Records from the play loop (2026-12-28): the ••• menu reaches every run's records (metaProgression.js) mid-run, its row counting what is remembered from Game.metaSummary, Back returning to the day; before, only the title screen opened them. test-playloop-records.js (quick); browser check by trusted touch at both heights.",
+    "The level-up draft is played over the play loop (2026-12-28): scripts/draft-playloop-browser.js earns a level by the engine's gainTrackXP, then by trusted touch at 390x736 and 390x844 finds the sheet over a play-loop screen with its cards (their god-path chips), Keep, Reroll and Banish; Reroll pays its food and deals three new cards; a card closes it to the day. tracks and godpath: partial -> native."
    ],
    "proof": [
     "scripts/test-table-evening.js",
@@ -473,10 +525,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "broadcast": {
-   "status": "classic-only",
+   "status": "native",
    "work": "C2",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Played in the place screen (playloop-contest.js, 2026-12-28): the entry card, lower third, replay and the booth's commentary were already there; the classic box's LIVE bug and \"you are watching\" ribbon are now the pill (LIVE · A show · Watching, from broadcastWatching) and its ticker's crowd reaction follows each booth line (the ticker's broadcastCrowd row). broadcastTickerHTML is the classic box's HTML only. Proven by test-contest-place.js (mutants contest-off-air, contest-crowd-silent, contest-always-yours)."
   },
   "build-version": {
    "status": "infrastructure",
@@ -495,10 +547,10 @@
    "why": "The shared engine: the play loop runs on it unchanged."
   },
   "care-explore": {
-   "status": "partial",
+   "status": "native",
    "work": "C12",
    "disposition": "convert",
-   "why": "Examine now runs through the play loop's place actions (areaDo); giving food and comfort are still on the classic person sheet."
+   "why": "Giving food and comfort are on a person's card at Haven's fire (havenPersonDo give/comfort over giveFoodOptions, giveFood, comfortOptions, comfort; the old why that called them classic-only was stale) and Examine runs through the play loop's place actions (areaDo, examineCell); tileFeature is the engine's. The classic sheet draws the same verbs. Proof: scripts/test-haven-talk.js (every Haven-panel and person-card verb is called from havenLife.js). Census audit, knowing lane 2026-12-28: nothing in it is reached only from app.js."
   },
   "challenge": {
    "status": "partial",
@@ -507,16 +559,15 @@
    "why": "A challenge to the leadership comes as an evening ask in the play loop (havenLife.js 'challenge'); the rest of its decisions stay with C2."
   },
   "codex-people": {
-   "status": "classic-only",
+   "status": "native",
    "work": "C3",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "What the classic codex showed of a person's depth (personDepthHTML: the chapter, how they see you, what you confirmed, the closed book) is on their page in the play loop: Haven's person card, What you know (knowing lane 2026-12-28). The classic codex draws the same page."
   },
   "combat-engine": {
-   "status": "partial",
-   "work": "C11",
-   "disposition": "convert",
-   "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest."
+   "status": "engine-core",
+   "disposition": "keep",
+   "why": "The shared engine: the pure grid helpers (rolls, distance, turn order, pattern cells) every fight runs on, the place screen's card as much as the grid. Like the calorie and day engines, it carries over unchanged."
   },
   "comms": {
    "status": "partial",
@@ -537,58 +588,58 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "contests": {
-   "status": "partial",
+   "status": "native",
    "work": "C2",
    "disposition": "convert",
-   "why": "Contests, shows and the summons are played in the play loop's place screen (playloop-contest.js), arenas included; the classic screen still draws them for a player who chose it. The countdown row (who, in how many days) is only on the classic status card; the play loop hears the date in the System's own line."
+   "why": "Contests, shows and the summons are played in the play loop's place screen (playloop-contest.js), arenas included, on air with LIVE and the crowd. The countdown row of the classic status card (the contest, everyone taken, when) leads first light while a grab is pending (playloop-contest.js countdown, 2026-12-28); who can go and why (contestEligible) is in the Journal the ••• menu opens. The classic screen still draws them for a player who chose it. test-contest-place.js, test-contest-countdown.js."
   },
   "conversation": {
-   "status": "partial",
+   "status": "native",
    "work": "C12",
    "disposition": "convert",
-   "why": "Its decisions are played in the play loop's evening through havenLife.js (asks, Haven's people, gatherings), with their authored words; the classic screen still draws them as well."
+   "why": "The play loop's talk card runs the classic chat's own entry points (startConvo, convoUI, convoTurn through havenLife.js), so every turn, menu, thread, recap, voice and goodbye in conversation.js is played there; the classic chat's one screen-side part, people thinking before they answer (convoHesitationMs: a '…' shaped by temper and acquaintance, replies held until they speak), is on the talk card too. Proven by touch on the talk card: scripts/test-convo-depth-playloop.js (a talk played on the card reaches topics, wants, mood, scene, beats and dialogue) and scripts/knowing-browser.js scene think (knowing lane 2026-12-28)."
   },
   "conversation-topics": {
    "status": "engine",
    "work": "C5",
    "disposition": "keep",
-   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
+   "why": "Engine depth behind conversation.js (convoChoices, convoTurn): it runs whatever the screen, and the player meets it in the play loop's Haven talk exactly as in the classic chat, through the same convoUI/convoTurn. Proven by touch on the talk card: scripts/test-convo-depth-playloop.js (a talk played on the card reaches topics, wants, mood, scene, beats and dialogue) and scripts/knowing-browser.js scene think (knowing lane 2026-12-28). Place news is a topic of its own too: Ask about 'Where is the good ground?' (askAbout 'ground', placeLoreTalk), ledger C5."
   },
   "convo-beats": {
    "status": "engine",
    "work": "C12",
    "disposition": "keep",
-   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
+   "why": "Engine depth behind conversation.js (convoChoices, convoTurn): it runs whatever the screen, and the player meets it in the play loop's Haven talk exactly as in the classic chat, through the same convoUI/convoTurn. Proven by touch on the talk card: scripts/test-convo-depth-playloop.js (a talk played on the card reaches topics, wants, mood, scene, beats and dialogue) and scripts/knowing-browser.js scene think (knowing lane 2026-12-28)."
   },
   "convo-dialogue": {
-   "status": "partial",
+   "status": "native",
    "work": "C12",
    "disposition": "convert",
-   "why": "Conversations run in the play loop's evening (havenTalk/havenTalkReply, the engine's convoTurn and its authored dialogue); the classic sheet still draws them as well."
+   "why": "Conversations run in the play loop's evening (havenTalk/havenTalkReply, the engine's convoTurn and its authored dialogue), with the classic chat's thinking pause before each answer. Proven by touch on the talk card: scripts/test-convo-depth-playloop.js (a talk played on the card reaches topics, wants, mood, scene, beats and dialogue) and scripts/knowing-browser.js scene think (knowing lane 2026-12-28)."
   },
   "convo-mood": {
    "status": "engine",
    "work": "C12",
    "disposition": "keep",
-   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
+   "why": "Engine depth behind conversation.js (convoChoices, convoTurn): it runs whatever the screen, and the player meets it in the play loop's Haven talk exactly as in the classic chat, through the same convoUI/convoTurn. Proven by touch on the talk card: scripts/test-convo-depth-playloop.js (a talk played on the card reaches topics, wants, mood, scene, beats and dialogue) and scripts/knowing-browser.js scene think (knowing lane 2026-12-28)."
   },
   "convo-scene": {
    "status": "engine",
    "work": "C12",
    "disposition": "keep",
-   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
+   "why": "Engine depth behind conversation.js (convoChoices, convoTurn): it runs whatever the screen, and the player meets it in the play loop's Haven talk exactly as in the classic chat, through the same convoUI/convoTurn. Proven by touch on the talk card: scripts/test-convo-depth-playloop.js (a talk played on the card reaches topics, wants, mood, scene, beats and dialogue) and scripts/knowing-browser.js scene think (knowing lane 2026-12-28)."
   },
   "convo-wants": {
    "status": "engine",
    "work": "C12",
    "disposition": "keep",
-   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
+   "why": "Engine depth behind conversation.js (convoChoices, convoTurn): it runs whatever the screen, and the player meets it in the play loop's Haven talk exactly as in the classic chat, through the same convoUI/convoTurn. Proven by touch on the talk card: scripts/test-convo-depth-playloop.js (a talk played on the card reaches topics, wants, mood, scene, beats and dialogue) and scripts/knowing-browser.js scene think (knowing lane 2026-12-28)."
   },
   "corpses": {
-   "status": "partial",
+   "status": "native",
    "work": "C14",
    "disposition": "convert",
-   "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest. The person dead are played in the play loop (C12, the human dead on the map); the rest still to port is animals' carcasses only."
+   "why": "Native (field lane, 2026-12-28). The human dead are played in the play loop (journeys bodiesHere/bodyItems/bodyDo, the classic body's five actions, w9 2026-12-24); a beast's or animal's carcass now is too: journeys carcassesHere gives the place screen the classic cell's \"A carcass\" (Search the carcass, Look closely), and the pack's body sheet takes its meat, hide, glands and any System gift through corpseTakeItem/UseItem/EatItem/LootAll at the classic time (scripts/test-carcass-playloop.js). Left in the classic view only: corpseGlyph (the grid's map glyph; the play loop has no grid) and corpseAt/corpseDesc (the classic cell popup's lookup and random line; the place screen says the body or carcass in its own line)."
   },
   "corruption": {
    "status": "partial",
@@ -618,10 +669,10 @@
    "why": "Art, audio, text or tooling: carries over as it is."
   },
   "encounters": {
-   "status": "partial",
+   "status": "native",
    "work": "C4",
    "disposition": "convert",
-   "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest."
+   "why": "Native (field lane, 2026-12-28). The play loop meets every encounter the classic view did: an animal on the grid's own turns (fieldChoices), a monster in the place's standoff, and trouble that will not go around as the classic panel's three (journeys troubleRead/troubleDo: in the tent with you, faceTentIntruder; the feast's scavenger, faceFeastDraw or let the watch drive it off; out of the thicket). Left classic-only: feedbackMark, the classic narration box's bookmark into the log; the play loop keeps its own (playloop.js markLog)."
   },
   "ending-key": {
    "status": "engine",
@@ -636,10 +687,10 @@
    "why": "Since 2026-12-23 (w10) the play-loop pack wears, equips and takes off gear and keepsakes through the same Game calls (playloop-pack.js); the rest still reaches the player only through the classic view. Its content and rules stay."
   },
   "examine-recognition": {
-   "status": "classic-only",
+   "status": "native",
    "work": "C3",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "A close look at an unfamiliar green is played at the place (fieldChoices 'Look closely at the unfamiliar green', S.Examine.examinePlant), and what it learned now shows where the player decides: the patch row reads 'N unfamiliar, studied' once the green has been looked over (S.Examine.observedPlant), and the pack card says 'studied, not yet named' (S.Examine.plantVisualDepth, the classic pack's visual-only depth). If you don't know, it doesn't show: no name is given until it is learned. Hook edits in the field lane's fieldChoices.js (cellKnowing/patchWords) and playloop-pack.js (studied) (knowing lane 2026-12-28). scripts/test-studied-plant-playloop.js; mutants studied-patch-unsaid, studied-pack-unsaid, studied-pack-known-too killed; knowing-browser scene studied at 390x736 and 390x844."
   },
   "exposure": {
    "status": "unwired",
@@ -648,10 +699,10 @@
    "why": "Live: it wraps endDay and npcGossipAbout (the census cannot see wrappers). The Witness path at the Table reads its list."
   },
   "fallen-memorial": {
-   "status": "classic-only",
+   "status": "native",
    "work": "C12",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "The village's memorial roll (fallenMemorialHTML: every death the bearer knows of, named as known, day and cause, a bearer's epitaph behind a tap) is The fallen at Haven's evening fire in the play loop, once someone has fallen (knowing lane 2026-12-28). The classic codex draws the same roll."
   },
   "favor-company": {
    "status": "engine",
@@ -684,10 +735,10 @@
    "why": "Save safety: keeps the save before the current one in the phone's larger store, so it takes no room from the save itself. Runs under any screen (engine/state.js calls it at each save)."
   },
   "feastSurge": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C14",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Partial (field lane, 2026-12-28). The feast's buff runs in the engine whatever the screen (grantFeastBuff from the play loop's feast, the feasted strike and ability multipliers), and its draw is met in the play loop: the scavenger the feast's smoke brings is faced (faceFeastDraw) or driven off by the watch (driveOffFeastDraw) on the trouble card (journeys troubleRead; scripts/test-trouble-playloop.js). Still classic-only: the feasted countdown line (feastedLine, feastDawnWord) in the classic status bar."
   },
   "feel": {
    "status": "infrastructure",
@@ -717,10 +768,10 @@
    "why": "Art, audio, text or tooling: carries over as it is."
   },
   "food": {
-   "status": "partial",
+   "status": "native",
    "work": "C14",
    "disposition": "convert",
-   "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest."
+   "why": "Native (field lane, 2026-12-28). Every food decision the classic pack, counter and pantry offered is in the play loop: eat, test, clean, cook, smoke, render, sort, shell, detox and give to the pantry from the pack (playloop-pack.js, the classic verbs); the whole counter, any haul on it chosen and worked or a finished batch packed (journeys counterOptions(pick)), with its batch work and Haven's hands; the pantry into your pack, food and clean water, with what the take leaves Haven before the press (journeys pantryTakeRead/pantryTakeDo over takeFromPantryBulk); bigger bins (havenLife storage). The classic status chip's bank and feasting words are said as you eat past full (feastLine). Proof: scripts/test-pantry-counter-playloop.js, scripts/godpath/test-counter-pack-hauls.js, scripts/test-counter-garden.js."
   },
   "foodPower": {
    "status": "engine",
@@ -729,16 +780,16 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "killCarry": {
-   "status": "partial",
+   "status": "native",
    "work": "C14",
    "disposition": "keep",
-   "why": "Its rules run every day whatever the screen: a carcass too big for a pack lies where it fell, one weight rule for the bearer and villagers, and people who know of the meat judge whether to fetch it. The bearer cuts and takes, tells Haven or leaves it on the play loop's field card (fieldChoices.js; test-kill-carry.js)."
+   "why": "Native (field lane, 2026-12-28). Its rules run every day whatever the screen: a carcass too big for a pack lies where it fell, one weight rule for the bearer and villagers, and people who know of the meat judge whether to fetch it. The bearer cuts and takes, tells Haven or leaves it on the play loop's field card (fieldChoices.js), and a carcass left on the ground is searched from the place screen (journeys carcassesHere, the body sheet). The classic view had no other kill-carry choice. Proof: scripts/godpath/test-kill-carry.js, scripts/test-carcass-playloop.js."
   },
   "foodStore": {
-   "status": "partial",
+   "status": "native",
    "work": "C14",
    "disposition": "keep",
-   "why": "Its rules run every day whatever the screen: kept food in villagers' own stores, the kinds of food in the pot, the pulling-weight ledger and Feed it. The bearer's Feed it decision is reached in the play loop (playloop-feed). With fieldStores.js (2026-12-17, one store per keeper): a villager who becomes the bearer carries their kept food in the pack (ownStoreToPack), and loot one of ours finds first is their haul, split by keepHaul."
+   "why": "Native (field lane, 2026-12-28). Its rules run every day whatever the screen: kept food in villagers' own stores, the kinds of food in the pot, the pulling-weight ledger and Feed it (playloop-feed). The pantry take's own words are in the play loop: what a take leaves Haven and when it is past the day's share (pantryTakeNote), and with light fingers who in the hall is watching (lightFingersWatch), on the Pack's pantry line before Take. With fieldStores.js: a villager who becomes the bearer carries their kept food in the pack (ownStoreToPack); loot one of ours finds first is their haul (keepHaul). Proof: scripts/test-pantry-counter-playloop.js."
   },
   "forage-engine": {
    "status": "engine-core",
@@ -762,10 +813,10 @@
    "why": "The shared engine: the play loop runs on it unchanged."
   },
   "gardenCultivation": {
-   "status": "partial",
+   "status": "native",
    "work": "C14",
    "disposition": "convert",
-   "why": "The play loop reaches only its keeper check: Haven's hands at the counter (journeys counterHandsTurn, 2026-12-17) ask gardenKeeperReady who is free this part. Its decisions (what to sow, beds, keeper) are still reached only through the classic view; port them into the play loop. Its content and rules stay."
+   "why": "Native (field lane, 2026-12-28; the old why was stale). Its decisions reach the play loop through game.js gardenChoices/gardenDo (the play loop's garden card, playloop.js gardenCard): make a bed, sow (quickest crop first), tend, harvest, clear a dead bed (reclaimGarden), cultivate with garden magic (cultivateGarden), and the caretaker (setGardenKeeper), each behind its classic gate; Haven's hands ask gardenKeeperReady. The census counts those four as classic-only because app.js calls them directly and the play loop reaches them through game.js. gardenHomeTile stays the classic view's own lookup (its Recover garden shortcut). Proof: scripts/test-counter-garden.js, scripts/test-garden-revamp.js."
   },
   "godhood": {
    "status": "partial",
@@ -774,10 +825,10 @@
    "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest."
   },
   "godpath": {
-   "status": "partial",
+   "status": "native",
    "work": "C13",
    "disposition": "convert",
-   "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest."
+   "why": "The god paths are chosen through the level-up draft, whose cards carry their paths (abilityPaths) and lean to a forming path (levelUpOffers); the draft opens over the play loop (scripts/draft-playloop-browser.js, 2026-12-28). The path's class and lean are felt at night in the play loop (intuitions: godpathClass, godpathLean, classLine)."
   },
   "godverbs": {
    "status": "engine",
@@ -786,16 +837,16 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "graves": {
-   "status": "partial",
+   "status": "native",
    "work": "C12",
    "disposition": "convert",
-   "why": "Its decisions are played in the play loop's evening through havenLife.js (asks, Haven's people, gatherings), with their authored words; the classic screen still draws them as well."
+   "why": "The markers by the fire are Haven's gatherings in the play loop (havenLife.js): a few words at each unpaid marker (payGraveRespects) and Look at the grave markers (examineGrave, which says graveDesc's own words). graveAt is the classic grid's lookup for the cell you stand on; the play loop has no Haven grid, its rows stand where the cells did. Census audit, knowing lane 2026-12-28; proof scripts/test-haven-talk.js (a burial raises a marker; its words are said)."
   },
   "havenGrowth": {
-   "status": "partial",
+   "status": "native",
    "work": "C12",
    "disposition": "convert",
-   "why": "Its decisions are played in the play loop's evening through havenLife.js (asks, Haven's people, gatherings), with their authored words; the classic screen still draws them as well."
+   "why": "Its growth runs at each dawn under any screen (havenGrowthDaily, havenTierUp, raids); its decisions (the lingerers) are played in the play loop's evening through havenLife.js; its live meter (havenGrowthMeter: the tier, its room, the next step's stores with the engine's numbers) is a line in the play loop's Stores panel (knowing lane 2026-12-28), as the classic Haven panel draws it."
   },
   "held-places": {
    "status": "native",
@@ -804,10 +855,10 @@
    "why": "Built for the play loop: held places, scouting and stealth (heldPlaces.js; place screen through playloop-held.js)."
   },
   "hierarchy": {
-   "status": "partial",
+   "status": "native",
    "work": "C12",
    "disposition": "convert",
-   "why": "Its decisions are played in the play loop's evening through havenLife.js (asks, Haven's people, gatherings), with their authored words; the classic screen still draws them as well."
+   "why": "Its decisions are played in the play loop's evening through havenLife.js (asks, links, neighbours, the scale's beats), with their authored words; its earned ending frame, the valued subordinate (kingdomEndingEligible), is said on that link's row at Haven's fire as the classic link row says it (knowing lane 2026-12-28; scripts/test-valued-subordinate-playloop.js, mutant valued-subordinate-unsaid killed)."
   },
   "tributeWeek": {
    "status": "native",
@@ -822,10 +873,10 @@
    "why": "Built for the play loop."
   },
   "journal": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C3",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay. BUILT BUT UNUSED (w5 2026-12-25): the plant's one-line progress (codexPlantLine, carried as journalLine by codexEntries) is drawn on no screen; the Codex card has its own words for how well a plant is known. The tests that read the line (test-journal-knowledge-20261007, test-break-knowledge-deadcode-20261008) do not show that a player sees it."
+   "why": "One person's page (journalPersonHTML, moved from app.js peopleSection so both views draw the same page: what they did before as far as you know, what they want, their tongues, promises, traits, their words, notes) opens from Haven's person card in the play loop, What you know (knowing lane 2026-12-28). Still classic: the codex's list of everyone (peopleJournal), the journal's opening line (journalOpening) and the roster line's work label (occupationLabel). BUILT BUT UNUSED (w5 2026-12-25): the plant's one-line progress (codexPlantLine) is drawn on no screen."
   },
   "journeys": {
    "status": "native",
@@ -834,16 +885,16 @@
    "why": "Built for the play loop."
   },
   "justice": {
-   "status": "engine",
+   "status": "partial",
    "work": "C7",
    "disposition": "keep",
-   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
+   "why": "Its rules run every day whatever the screen. A villager who turned on you is talked to from the place screen's fight card (tbTalkRead says whether words reach them); confronting and the uprising's aftermath are its work item."
   },
   "keepsakes": {
-   "status": "partial",
+   "status": "native",
    "work": "C3",
    "disposition": "convert",
-   "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest."
+   "why": "Keepsakes are worn, grown and channelled from the play loop's pack (playloop-pack.js), with the classic pack's two keepsake readings now there too: a keepsake's growth on its card (keepsakeLevelText, the classic card's title; its felt words not said twice) and the thread home under Worn (keepsakeClues: a Taken relative's name or place). Hook edit in the field lane's playloop-pack.js (knowing lane 2026-12-28). scripts/test-keepsake-pack-playloop.js; mutants keepsake-thread-hidden, keepsake-growth-hidden killed; knowing-browser scene keepsake at 390x736 and 390x844."
   },
   "ladder": {
    "status": "partial",
@@ -855,13 +906,13 @@
    "status": "partial",
    "work": "C9",
    "disposition": "convert",
-   "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest."
+   "why": "Partial (field lane, 2026-12-28). The play loop finds landmarks on arrival (landmarkArrive in the shared arrival), offers known ones as the dawn's spots in what the bearer knows of them (journeys over landmarkRowWords), offers every landmark choice at the place (landmarkHereActions/landmarkAct: search, clear the spring, climb the tower, share food with the hermit and invite them, rouse the den and take its hoard), and names the landmark where the bearer stands in the classic cell's words (journeys landmarkHereLine over landmarkCardText: a den asleep, guarded, its guardian gone, done). Still classic-only: the map's landmark badges (landmarkBadgeHTML): the dawn map does not mark landmarks; marking them needs a legend that works on touch (blind study 1: an SVG title never shows on a phone)."
   },
   "leadership": {
-   "status": "classic-only",
+   "status": "native",
    "work": "C12",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Its rules (the ledger, unity, food stance, legends, the bearer's death, the run's end reason) run whatever the screen; the run's end is composed once by the engine (runEndHTML over runEndCopy: title, meaning, the Table's story, the record, what the village learned, the bearers) and drawn by the play loop in its own frame (playloop.js endScreen), the classic ending() drawing the same with the play loop off (knowing lane 2026-12-28). scripts/test-run-end-playloop.js; mutants run-end-not-handed, run-end-empty, run-end-again-dead, run-end-loses-copy killed; knowing-browser scene end at 390x736 and 390x844."
   },
   "lifeseed": {
    "status": "engine",
@@ -882,16 +933,16 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "metaProgression": {
-   "status": "classic-only",
+   "status": "native",
    "work": "C13",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Every run's records are reached from the play loop (2026-12-28): the ••• menu has a Records row that says how much is remembered (Game.metaSummary) and opens the same records list the title screen opens (app.js recordsScreen, Back returning to the day). The records grant nothing and hold no decision; unlocks run in the engine whatever the screen. test-playloop-records.js (mutants playloop-menu-drops-records, records-row-not-counted); trusted-touch browser check at 390x736 and 390x844 (D:/owtmp/goal/long-out/records-browser)."
   },
   "minds": {
-   "status": "partial",
+   "status": "native",
    "work": "C5",
    "disposition": "keep",
-   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item. First met there: whether a neighbour empties your snare (vaCharacter, fieldStores.js lineWalker, w5 2026-12-27)."
+   "why": "How people and creatures choose (combat reads, targets, abilities, the alien players' kit turns, a villager's character) runs wherever they act: the play loop's fights and field run it as the classic did, and vaCharacter decides whether a neighbour empties your snare on the play loop's line walk (fieldStores.js). The classic game had no screen of its own for it. Census audit, knowing lane 2026-12-28: nothing in it is reached only from app.js."
   },
   "modifier-pipeline": {
    "status": "engine-core",
@@ -910,10 +961,10 @@
    "why": "Art, audio, text or tooling: carries over as it is."
   },
   "naming-rite": {
-   "status": "partial",
+   "status": "native",
    "work": "C12",
    "disposition": "convert",
-   "why": "Use-names for adults are given from a person's card in the play loop's evening (useNameAvailable, bestowUseName); there are no newborns. The classic sheet still draws it as well."
+   "why": "Use-names for adults are asked and given from a person's card at Haven's fire (useNameAvailable, askAbout usename, bestowUseName; the name taken check and sanitising are the engine's); there are no newborns. Proof: scripts/test-haven-talk.js (offered to an adult who trusts you, not a stranger; bestowed; the true name kept). Census audit, knowing lane 2026-12-28: nothing in it is reached only from app.js."
   },
   "network-campaign": {
    "status": "native",
@@ -982,16 +1033,16 @@
    "why": "Live: it wraps startCombat, tbVillagerTurn, tbDamage, tbEnd and the rest (the census cannot see wrappers). Parties are part of fights, work item C11."
   },
   "of-use": {
-   "status": "engine",
+   "status": "native",
    "work": "C11",
    "disposition": "keep",
-   "why": "What a friend does in a fight when their own temper leaves them only watching (2026-12-24). It runs in every fight; the place screen offers the word that keeps them."
+   "why": "What a friend does in a fight when their own temper leaves them only watching (2026-12-24). It runs in every fight; the place screen's fight card offers the word that keeps them (free:stay, ofUseStay), its only decision; nothing of it is classic-only."
   },
   "party-tactics": {
-   "status": "engine",
+   "status": "native",
    "work": "C11",
    "disposition": "keep",
-   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
+   "why": "Monsters' party-aware tactics (pack hunters, splitters, group punishers) run inside every fight the place screen plays; the card reads the pack's sign off it (tbIsolatedFighter: whoever stands apart). It offers the player no verb of its own, and nothing of it is classic-only."
   },
   "party-wiring": {
    "status": "engine",
@@ -1000,10 +1051,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "perceive": {
-   "status": "classic-only",
+   "status": "native",
    "work": "C3",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Every note the classic line under the grid gave is on the play loop's place screen (knowing lane 2026-12-28): perceptionHints shares the lesson's quiet line, less what the screen already says itself (the threat, the hunt row's animal, the forage rows' patches, whoever walks with you: opts.skip). Tree and tools, the water's look, your buried goods, ground worth a closer look, someone out there."
   },
   "person-trust": {
    "status": "engine",
@@ -1072,10 +1123,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "presentation": {
-   "status": "classic-only",
+   "status": "native",
    "work": "C2",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "The ladder climbs in the play loop (2026-12-28): its painted land (playloop.js sceneSVG) is the same at stage 0 and richer, hue and lightness kept, as the stage is earned on Codex depth and days (presentation.js presentationTint, presentation.json sceneTint; the classic map palette in tile-scenes.js does the same), and the System's script shows through its lines on the play-loop screens (the cast lines, the commentary, the booth) as it did on the classic overlay (app.js maybeAlienGlitch, glitchDue, alienScript). test-playloop-ladder.js (mutants playloop-land-never-climbs, ladder-tint-ignores-stage); browser receipts at 390x844/736 in D:/owtmp/goal/long-out/ladder-browser and glitch-browser."
   },
   "progression": {
    "status": "partial",
@@ -1155,40 +1206,40 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "shelter": {
-   "status": "partial",
+   "status": "native",
    "work": "C12",
    "disposition": "convert",
-   "why": "Its decisions are played in the play loop's evening through havenLife.js (asks, Haven's people, gatherings), with their authored words; the classic screen still draws them as well."
+   "why": "Shelter's decisions (the threat near Haven, muster, stand down, a sortie, calling for help, the yard) are Haven's asks and gatherings in the play loop through havenLife.js with their authored words; who shelters and the muster's plan are the engine's. Proof: scripts/test-haven-talk.js, scripts/test-haven-talk-asks.js. Census audit, knowing lane 2026-12-28: nothing in it is reached only from app.js."
   },
   "sig-w3b": {
-   "status": "classic-only",
+   "status": "native",
    "work": "C11",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Played on the place screen's fight card (fightChoices.js reads the wave's own buttons as choices and presses them through the same verbs): the Spool's reel, the Chorus Line's dance and gravel, and the Terms of Service's read, object, accept and §0 loophole. scripts/test-fight-sig-verbs.js proves every one of the 51 signature answers the grid drew is offered on the card and taken when pressed (2026-12-28, lane fights). What the census still counts as classic is the grid's DOM wiring (the Wire function) and app.js's sound handlers of the same name; the card dispatches the verbs itself and the sounds play on any screen."
   },
   "sig-w3c": {
-   "status": "classic-only",
+   "status": "native",
    "work": "C11",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Played on the place screen's fight card (fightChoices.js reads the wave's own buttons as choices and presses them through the same verbs): the Callback's funeral and name-it, Buffering's close-your-eyes, and the Ad Break's skip and look-away. scripts/test-fight-sig-verbs.js proves every one of the 51 signature answers the grid drew is offered on the card and taken when pressed (2026-12-28, lane fights). What the census still counts as classic is the grid's DOM wiring (the Wire function) and app.js's sound handlers of the same name; the card dispatches the verbs itself and the sounds play on any screen."
   },
   "sig-w4": {
-   "status": "classic-only",
+   "status": "native",
    "work": "C11",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Played on the place screen's fight card (fightChoices.js reads the wave's own buttons as choices and presses them through the same verbs): the Congregation, the Strike, the Influencer, the Audit, the Suburb, the Eulogy, the Algorithm and the Eater (16 answers; the Reunion has none, its counter is variety). scripts/test-fight-sig-verbs.js proves every one of the 51 signature answers the grid drew is offered on the card and taken when pressed (2026-12-28, lane fights). What the census still counts as classic is the grid's DOM wiring (the Wire function) and app.js's sound handlers of the same name; the card dispatches the verbs itself and the sounds play on any screen."
   },
   "sig-w5": {
-   "status": "classic-only",
+   "status": "native",
    "work": "C11",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Played on the place screen's fight card (fightChoices.js reads the wave's own buttons as choices and presses them through the same verbs): Cancellation, the Editor (the card walks you to the cutting-room floor), the Rerun's three notes and reading them, the Spoiler, the Timeslot, the Nielsen, the Finale's three feeds and the Network Note. scripts/test-fight-sig-verbs.js proves every one of the 51 signature answers the grid drew is offered on the card and taken when pressed (2026-12-28, lane fights). What the census still counts as classic is the grid's DOM wiring (the Wire function) and app.js's sound handlers of the same name; the card dispatches the verbs itself and the sounds play on any screen."
   },
   "signature-wave3a": {
-   "status": "classic-only",
+   "status": "native",
    "work": "C11",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Played on the place screen's fight card (fightChoices.js reads the wave's own buttons as choices and presses them through the same verbs): the Gavel's object, recess and confess, and the Focus Group's dodge; the redactor's point and the ratings are signs on the card. scripts/test-fight-sig-verbs.js proves every one of the 51 signature answers the grid drew is offered on the card and taken when pressed (2026-12-28, lane fights). What the census still counts as classic is the grid's DOM wiring (the Wire function) and app.js's sound handlers of the same name; the card dispatches the verbs itself and the sounds play on any screen."
   },
   "skill-teaching": {
    "status": "engine",
@@ -1197,10 +1248,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "villager-learning": {
-   "status": "partial",
+   "status": "native",
    "work": "C5",
    "disposition": "keep",
-   "why": "What a villager knows changes the work they already do (the hunt, Haven's mending, the hearth's boiling, the bench, the healer's patch, the road with you), deepens by use and spreads by lessons from causes. It runs every day whatever the screen; the player meets it as people, one felt line when a skill made the difference. One part has a choice of its own on a person's card: who is right in a quarrel."
+   "why": "What a villager knows changes the work they already do and deepens by use; the player meets it as people, a felt line when a skill made the difference (skillFelt, through the play loop's own lines), and one choice on a person's card at Haven's fire: who is right in a quarrel (quarrelSides). A snare a villager knows works on the play loop's line walk (villagerKnowsSnare, trapCatchChance). The classic game had no screen of its own for the rest. Census audit, knowing lane 2026-12-28: nothing in it is reached only from app.js."
   },
   "villager-magic": {
    "status": "engine",
@@ -1220,10 +1271,10 @@
    "why": "Art, audio, text or tooling: carries over as it is."
   },
   "stageBeats": {
-   "status": "partial",
+   "status": "native",
    "work": "C2",
    "disposition": "convert",
-   "why": "Stage beats come as evening asks in the play loop (havenLife.js 'stage'), with their authored words; the rest stays with C2."
+   "why": "Stage beats come as evening asks in the play loop (havenLife.js 'stage'), with their authored words; the headliners last reported (who, which way from Haven, how long, coming for Haven or claimed ground) are said at first light (2026-12-28), from the line the classic Haven panel now reads too (stageBeats.js stageHeadlinerLine). test-stage-beats.js, test-dawn-headliners.js."
   },
   "standing": {
    "status": "engine",
@@ -1253,7 +1304,7 @@
    "status": "partial",
    "work": "C11",
    "disposition": "keep",
-   "why": "The engine for poison, bleed, fear and the rest. Applied by the engine; app.js only draws the badges. First met in the play loop: a rattlesnake's venom from your own box trap (fieldStores.js trapMeet, w5 2026-12-27)."
+   "why": "The engine for poison, bleed, fear and the rest. Applied by the engine; app.js only draws the badges. First met in the play loop: a rattlesnake's venom from your own box trap (fieldStores.js trapMeet, w5 2026-12-27). 2026-12-28 (lane fights): the classic affliction panel (examine, treat, folk remedies, medicine, tick removal, villager care) is in the play loop's pack as an Unwell line, shown only while something is wrong, from Game.afflictionOffers/afflictionDo behind the same gates and through the same calls (scripts/test-afflictions-offers.js, scripts/afflictions-browser.js). Still to check before native: every status a fighter carries shown on the fight card."
   },
   "systemFeed": {
    "status": "native",
@@ -1268,22 +1319,22 @@
    "why": "The Table seat is an evening ask in the play loop, through the seat-taker, and its choices are drawn and answered there (chooseTableOption) to the doors and beats; trial fights are the place scene's (C11, another worker)."
   },
   "table-assimilated": {
-   "status": "unwired",
+   "status": "partial",
    "work": "C13",
    "disposition": "keep",
-   "why": "Live: registers its Table path at load (tableRegisterPath). Reached when the Table is (C13)."
+   "why": "A Table path: it hands its definition to Game.tableRegisterPath at load and table.js plays every registered path, so it is reached wherever table.js is (census rule, 2026-12-28). Its status follows table.js, which is partial."
   },
   "table-beloved": {
-   "status": "unwired",
+   "status": "partial",
    "work": "C13",
    "disposition": "keep",
-   "why": "Live: registers its Table path at load (tableRegisterPath). Reached when the Table is (C13)."
+   "why": "A Table path: it hands its definition to Game.tableRegisterPath at load and table.js plays every registered path, so it is reached wherever table.js is (census rule, 2026-12-28). Its status follows table.js, which is partial."
   },
   "table-defiant": {
-   "status": "unwired",
+   "status": "partial",
    "work": "C13",
    "disposition": "keep",
-   "why": "Live: registers its Table path at load (tableRegisterPath). Reached when the Table is (C13)."
+   "why": "A Table path: it hands its definition to Game.tableRegisterPath at load and table.js plays every registered path, so it is reached wherever table.js is (census rule, 2026-12-28). Its status follows table.js, which is partial."
   },
   "table-feared": {
    "status": "engine",
@@ -1292,28 +1343,28 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "table-indispensable": {
-   "status": "unwired",
+   "status": "partial",
    "work": "C13",
    "disposition": "keep",
-   "why": "Live: registers its Table path at load (tableRegisterPath). Reached when the Table is (C13)."
+   "why": "A Table path: it hands its definition to Game.tableRegisterPath at load and table.js plays every registered path, so it is reached wherever table.js is (census rule, 2026-12-28). Its status follows table.js, which is partial."
   },
   "table-relay": {
-   "status": "unwired",
+   "status": "partial",
    "work": "C13",
    "disposition": "keep",
-   "why": "Live: registers its Table path at load (tableRegisterPath). Reached when the Table is (C13)."
+   "why": "A Table path: it hands its definition to Game.tableRegisterPath at load and table.js plays every registered path, so it is reached wherever table.js is (census rule, 2026-12-28). Its status follows table.js, which is partial."
   },
   "table-storm": {
-   "status": "unwired",
+   "status": "partial",
    "work": "C13",
    "disposition": "keep",
-   "why": "Live: registers its Table path at load (tableRegisterPath). Reached when the Table is (C13)."
+   "why": "A Table path: it hands its definition to Game.tableRegisterPath at load and table.js plays every registered path, so it is reached wherever table.js is (census rule, 2026-12-28). Its status follows table.js, which is partial."
   },
   "table-witness": {
-   "status": "unwired",
+   "status": "partial",
    "work": "C13",
    "disposition": "keep",
-   "why": "Live: registers its Table path at load (tableRegisterPath). Reached when the Table is (C13)."
+   "why": "A Table path: it hands its definition to Game.tableRegisterPath at load and table.js plays every registered path, so it is reached wherever table.js is (census rule, 2026-12-28). Its status follows table.js, which is partial."
   },
   "telemetry-hooks": {
    "status": "infrastructure",
@@ -1337,10 +1388,10 @@
    "why": "Art, audio, text or tooling: carries over as it is."
   },
   "timeSettlement": {
-   "status": "classic-only",
+   "status": "engine-core",
    "work": "C12",
    "disposition": "keep",
-   "why": "Save safety: commits a save only after time, sleep, dawn and combat settle. Runs under any screen (app.js calls it at the boundary)."
+   "why": "Save safety for the shared engine: it wraps the engine's own tickAction, advancePart, endDay, sleep and tbEnd at Game.init (docs/TIME-SETTLEMENT.md), so every screen's time calls settle through it; app.js only boots init. The play loop's Sleep commits one whole dawn through it, a nested save reading 'deferred' (scripts/test-sleep-settles-playloop.js; mutants playloop-sleep-unsettled, playloop-sleep-uncommitted killed; knowing lane 2026-12-28). No code changed."
   },
   "titans": {
    "status": "partial",
@@ -1355,10 +1406,10 @@
    "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest."
   },
   "tracks": {
-   "status": "partial",
+   "status": "native",
    "work": "C13",
    "disposition": "convert",
-   "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest."
+   "why": "Track XP runs in the engine whatever the screen; what it gives the player, the level-up draft (its cards, Keep what I have, Reroll and Banish paid in food), opens over the play loop through the shared sheet the play loop's own pending-sheet pump opens (app.js processPendingSheets after PlayLoop.render), and the felt line heads it (trackFelt). Proven by touch at 390x736 and 390x844 (scripts/draft-playloop-browser.js, 2026-12-28: Reroll pays its food and deals three new cards; a card closes it to the day). Track standing is on the You page the ••• menu opens."
   },
   "trial-deeds": {
    "status": "engine",
@@ -1407,10 +1458,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "villager-brain": {
-   "status": "partial",
+   "status": "native",
    "work": "C5",
    "disposition": "keep",
-   "why": "Its rules run every day whatever the screen; they carry over unchanged. The play loop now reaches it: what you find is told to villagers at the fire and in talk, into their own place memory (placeLore, C5)."
+   "why": "Villagers' own choices (where they go, what they gather, what they remember of places) run every day whatever the screen; the play loop reaches it where the player meets it: what you find is told to villagers at the fire and in talk, into their own place memory (vbrainNotePlace, placeLore), and their targets show as where they went (vbrainSpatialTarget). The classic game had no screen of its own for it. Census audit, knowing lane 2026-12-28: nothing in it is reached only from app.js."
   },
   "villager-build": {
    "status": "partial",
@@ -1437,10 +1488,10 @@
    "why": "Its rules run every day whatever the screen. The play loop now sets one objective itself: a resident who cleans, cooks or smokes at Haven's counter spends their part on it as a cook chore (journeys counterHandsTurn, 2026-12-17). The rest the player meets only through message lines; where they meet it is its work item."
   },
   "villager-roster": {
-   "status": "partial",
+   "status": "native",
    "work": "C12",
    "disposition": "convert",
-   "why": "The play loop's menu asks officeRoster whether a roster exists before it offers People (2026-12-16, so day 1 opens no empty roster); the roster itself and its decisions are still the classic sheet. Port its decisions into the play loop; its content and rules stay."
+   "why": "Every part the classic gave is in the play loop (knowing lane 2026-12-28): the menu's People opens the System's roster (officeRosterHTML) as a sheet over the day, offered only once a roster exists (officeRoster); after a death, Who you are now (pendingWakeCard, wakeCardHTML, dismissWakeCard) follows the fallen card with the classic card's own markup and button."
   },
   "voice-piper": {
    "status": "infrastructure",
@@ -1453,10 +1504,10 @@
    "why": "Art, audio, text or tooling: carries over as it is."
   },
   "waves": {
-   "status": "partial",
+   "status": "native",
    "work": "C2",
    "disposition": "convert",
-   "why": "The waves run by date on the exam calendar (Steve 2026-12-18) whatever the screen. The one decision they offer, calling the next wave early once the top wave is mastered, is a standing row at Haven in the play loop (havenGatherings wave:call, 2026-12-18); the ledger's halfway and full beats are said on air like any System line."
+   "why": "The waves run by date on the exam calendar (Steve 2026-12-18) whatever the screen. Their one decision, calling the next wave early once the top wave is mastered, is a standing row at Haven in the play loop (havenGatherings wave:call, test-playloop-early-call.js); the ledger's halfway and full beats are said on air like any System line (counted by systemFeed); each beast's counter, once found (monsterCounterKnown), is in the Journal's beasts, which the play loop's ••• menu opens. ledgerProgressLine has no screen in either view on purpose (Steve 2026-10-14: the ledger is internal; app.js names it only in a comment). Reclassified 2026-12-28 after reading every classic caller."
   },
   "wayfarers": {
    "status": "native",

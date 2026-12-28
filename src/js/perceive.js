@@ -2,8 +2,9 @@
 // system: perceive
 // description: Perception system. Proximity hints, spotting.
 // provides:
-//   - perceptionHints()
+//   - perceptionHints(opts?) -> [text]: opts.skip names kinds a screen already says (danger, person, withYou, cache, stash, tree, water, forage, animal, curiosity); no opts is the classic line unchanged
 // rules:
+//   - skip_only_what_is_said: a screen skips a kind only when it already says that thing itself; the rest keep the classic order and cap (code: perceptionHints opts.skip)
 //   - danger_hint_derives_from_tile: the danger hint reads the player-tile monster via playerMonster(), never the possibly-stale scholar.monster alias (code: perceptionHints, explorer break-it 2026-10-09)
 // consumes:
 //   - scholar.perception
@@ -49,14 +50,17 @@
 
   // perceptionHints(): [{text, priority}] sorted, capped. Strings only
   // leave this function — app.js renders them verbatim (escaped).
-  Game.perceptionHints = function () {
+  const warned = {};
+  const warn = (what, e) => { if (warned[what]) return; warned[what] = true; console.warn('[perceive] ' + what + ': ' + ((e && e.message) || e)); };
+  Game.perceptionHints = function (opts) {
     const hints = [];
+    const skip = new Set((opts && opts.skip) || []);
     // OVER-FLAG HONESTY (break-it travel r11 2026-10-10): phantom -> live this.over.
     if (this.over || this.tbfight) return [];
     const s = this.state.scholar || {};
     const px = s.mx ?? 4, py = s.my ?? 4;
     const observant = isObservant();
-    const push = (text, priority) => { if (text) hints.push({ text, priority }); };
+    const push = (text, priority, kind) => { if (text && !skip.has(kind)) hints.push({ text, priority }); };
     const cheb = (x1, y1, x2, y2) => Math.max(Math.abs(x1 - x2), Math.abs(y1 - y2));
 
     // ---- DANGER: monster close by (knowledge-gated name) ----
@@ -72,11 +76,11 @@
           if (d <= 1 || (observant && d <= 2)) {
             const known = this.monsterKnown ? this.monsterKnown(mon.id) : false;
             const desc = this.monsterDesc ? this.monsterDesc(mon.id) : 'something moving';
-            push(known ? `A ${desc} is close.` : `Something moves nearby — ${desc}.`, 100);
+            push(known ? `A ${desc} is close.` : `Something moves nearby — ${desc}.`, 100, 'danger');
           }
         }
       }
-    } catch (e) {}
+    } catch (e) { warn('danger', e); }
 
     // ---- PERSON: who's next to you, what they're doing ----
     try {
@@ -84,6 +88,8 @@
       let best = null, bestD = 99;
       for (const rid of Object.keys(vpos)) {
         if (rid === this.villagerId) continue;
+        // Someone walking with you is said by the screen that shows them (withYou).
+        if (skip.has('withYou') && ((this.inParty && this.inParty(rid)) || (((this.state.village || {}).followers) || []).includes(rid))) continue;
         const p = vpos[rid] || {};
         const d = cheb(p.mx, p.my, px, py);
         if (d <= 1 && d < bestD) { best = rid; bestD = d; }
@@ -91,18 +97,18 @@
       if (best) {
         const act = this.personActivityLine ? this.personActivityLine(best) : null;
         const who = this.displayName ? this.displayName(best) : 'Someone';
-        push(act ? `${who} — ${act}` : `${who} is nearby.`, 80);
+        push(act ? `${who} — ${act}` : `${who} is nearby.`, 80, 'person');
       }
-    } catch (e) {}
+    } catch (e) { warn('person', e); }
 
     // ---- CACHE: your buried goods on this ground ----
     try {
       if (this.playerCaches) {
         const here = this.playerCaches().filter(c => c.node && c.node.x === this.map.px && c.node.y === this.map.py);
-        if (here.some(c => c.found)) push(`Disturbed earth nearby. Someone dug here.`, 65);
-        else if (here.length) push(`Something of yours is buried on this ground.`, 60);
+        if (here.some(c => c.found)) push(`Disturbed earth nearby. Someone dug here.`, 65, 'cache');
+        else if (here.length) push(`Something of yours is buried on this ground.`, 60, 'cache');
       }
-    } catch (e) {}
+    } catch (e) { warn('cache', e); }
 
     // ---- STASH: the village pile, at Haven ----
     // HAVEN COORD (fix 2026-10-07): tile type, not coordinates.
@@ -118,9 +124,9 @@
           if (n > 0) parts.push(`${n} ${MAT_PLURAL[m] || m}`);
         }
         if ((st.tools || []).length) parts.push(`${st.tools.length} tool${st.tools.length > 1 ? 's' : ''}`);
-        if (parts.length) push(`The village stash: ${parts.join(', ')}.`, 55);
+        if (parts.length) push(`The village stash: ${parts.join(', ')}.`, 55, 'stash');
       }
-    } catch (e) {}
+    } catch (e) { warn('stash', e); }
 
     // ---- RESOURCE: trees, water, and forageables, tool-aware ----
     try {
@@ -156,32 +162,32 @@
             }
             if (observant && mod.health === 'diseased') t += ` It looks diseased.`;
             else if (observant && mod.health === 'healthy') t += ` Healthy — good timber.`;
-            push(t, 50);
+            push(t, 50, 'tree');
             treeSaid = true;
           } else if (!waterSaid && cell === 'water') {
             if (mod.flow === 'stagnant' || mod.clarity === 'murky') {
               const w = mod.flow === 'stagnant' ? 'stagnant' : 'murky';
-              push(`The water here looks ${w}.`, 45);
+              push(`The water here looks ${w}.`, 45, 'water');
               waterSaid = true;
             }
           } else if (!forageSaid && (cell === 'plant' || cell === 'bush' || cell === 'tree')) {
             // FORAGEABLES: the most common thing you notice. Quiet, specific.
             // Depleted ones read as picked-clean, not as bounty.
             if (depleted) {
-              push(cell === 'plant' ? `Picked-over ground here. It needs time.` : `This ${cell} is picked clean. It'll recover.`, 42);
+              push(cell === 'plant' ? `Picked-over ground here. It needs time.` : `This ${cell} is picked clean. It'll recover.`, 42, 'forage');
             } else if (cell === 'bush') {
               const bs = (tile.bushSpecies || {})[cx + ',' + cy];
               const codex = (this.state.codex || {}).plants || {};
               if (bs && codex[bs] && codex[bs].level >= 1) {
                 const pdef = (this.data.plants || []).find(p => p.id === bs) || {};
-                push(`A ${pdef.name || bs} bush, heavy with fruit.`, 48);
+                push(`A ${pdef.name || bs} bush, heavy with fruit.`, 48, 'forage');
               } else if (bs) {
-                push(`A berry bush. You don't know which kind yet.`, 48);
+                push(`A berry bush. You don't know which kind yet.`, 48, 'forage');
               } else {
-                push(`A bush with berries. Worth a closer look.`, 44);
+                push(`A bush with berries. Worth a closer look.`, 44, 'forage');
               }
             } else if (cell === 'plant') {
-              push(`Something green and low-growing. Might be edible.`, 44);
+              push(`Something green and low-growing. Might be edible.`, 44, 'forage');
             } else {
               // TREE SPECIES GATING (Steve 2026-10-06): name only if known —
               // the bush branch 10 lines above gates on codex.plants level; the
@@ -192,19 +198,19 @@
               // the "nut tree" fallback promising food on every unknown tree.)
               const sp = (mod.species && this.treeLevel(mod.species) >= 1) ? mod.species : null;
               if (!sp) {
-                push(`A tree. Worth a closer look.`, 44);
+                push(`A tree. Worth a closer look.`, 44, 'forage');
               } else {
                 // TEXT MODULE (rogue P0-2 2026-10-22): shared article.
                 const art = Text.article(sp) === 'an' ? 'An' : 'A';
                 const nutty = /oak|hickory/i.test(sp);
-                push(`${art} ${sp}.${nutty ? ' There might be nuts.' : ''}`, 44);
+                push(`${art} ${sp}.${nutty ? ' There might be nuts.' : ''}`, 44, 'forage');
               }
             }
             forageSaid = true;
           }
         }
       }
-    } catch (e) {}
+    } catch (e) { warn('resource', e); }
 
     // ---- ANIMAL: normal wildlife, close ----
     try {
@@ -218,10 +224,10 @@
           const desc = (typeof this.encDescribeAnimal === 'function')
             ? this.encDescribeAnimal(adef) : 'something moving';
           const cap = (typeof this.encCap === 'function') ? this.encCap(desc) : desc;
-          push(`${cap} is close, watching you.`, 40);
+          push(`${cap} is close, watching you.`, 40, 'animal');
         }
       }
-    } catch (e) {}
+    } catch (e) { warn('animal', e); }
 
     // ---- CURIOSITY: the world hides things — tracks, old camps, strange
     // growths, hollows, remnants. Standing right next to one surfaces a
@@ -252,13 +258,13 @@
             if (!feat) continue;
             const featKey = `${this.map.px},${this.map.py},${cx},${cy}:feat`;
             if (examined[featKey]) continue;
-            if (curiosityLines[feat]) { push(curiosityLines[feat], 37); }
+            if (curiosityLines[feat]) { push(curiosityLines[feat], 37, 'curiosity'); }
             dy = 2; // one whisper at a time
             break;
           }
         }
       }
-    } catch (e) {}
+    } catch (e) { warn('curiosity', e); }
 
     hints.sort((a, b) => b.priority - a.priority);
     return hints.slice(0, observant ? 3 : 2).map(h => h.text);

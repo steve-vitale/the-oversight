@@ -5,6 +5,7 @@
 //   - presentationStage() -> 0..4, the current ladder stage (monotonic per run)
 //   - presentationInfo() -> {stage, id, label, codexDepth, days, next} for debug and tests
 //   - codexDepth() -> knowledge depth across every codex section (plant/tree/skill/animal/ability levels; one per beast, recipe, terrain)
+//   - presentationTint(paint) -> the same SVG paint with every #rrggbb colour's saturation lifted by the ladder: unchanged at stage 0, richest at stage 4 (the play loop's painted land climbs as tile-scenes' map palette does)
 //   - alienScript(n, seed) -> n glyphs of untranslated System script (generated, zero assets)
 //   - glitchDue(now) -> true when an alien-script glitch may play now (rate-limited by presentation.json glitch)
 // consumes:
@@ -14,6 +15,7 @@
 //   - earned_not_timed: a stage needs BOTH its codexDepth and its days; days alone never advance it (code: presentationStage)
 //   - never_taken_back: the reached stage is kept on state.presentation.maxStage; the interface is a reward (code: presentationStage)
 //   - glitch_is_occasional: at most one glitch per glitch.minGapMs, and only on a chance roll (code: glitchDue)
+//   - tint_climbs: presentationTint leaves stage 0 byte for byte and lifts saturation by presentation.json sceneTint.satLift at stage 4, hue and lightness kept, so the land reads the same and only gets richer (code: presentationTint)
 //   - zero_assets: the alien script is generated from fixed unicode ranges, no font or image (code: alienScript)
 (function () {
   const S = globalThis.Scattering = globalThis.Scattering || {};
@@ -40,6 +42,7 @@
       { stage: 4, id: 'tileset', label: 'Full tileset', codexDepth: 45, days: 28 },
     ],
     glitch: { minGapMs: 40000, chance: 0.3, durationMs: 450 },
+    sceneTint: { satLift: 0.5 },
   };
   const cfg = () => {
     const d = Game.data && Game.data.presentation;
@@ -97,6 +100,29 @@
 
     presentationStage() {
       try { return this.presentationInfo().stage; } catch (e) { warn('presentationStage', e); return 0; }
+    },
+
+    // The play loop's painted land (playloop.js sceneSVG) climbs the ladder
+    // the way tile-scenes' map palette does: the same colours at stage 0,
+    // their saturation lifted by sceneTint.satLift (presentation.json) at stage 4. Hue and lightness
+    // stay, so a place still reads as itself; it only gets richer.
+    presentationTint(paint) {
+      const src = String(paint == null ? '' : paint);
+      let stage = 0;
+      try { stage = this.presentationStage(); } catch (e) { warn('presentationTint', e); }
+      const lift = Number((cfg().sceneTint || FALLBACK.sceneTint).satLift);
+      const k = 1 + (isFinite(lift) ? lift : FALLBACK.sceneTint.satLift) * Math.max(0, Math.min(4, stage | 0)) / 4;
+      if (k === 1) return src;
+      return src.replace(/#([0-9a-fA-F]{6})\b/g, (m, hex) => {
+        const n = parseInt(hex, 16), r = (n >> 16 & 255) / 255, gg = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+        const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), l = (mx + mn) / 2, d = mx - mn;
+        if (!d) return m;
+        const sat = Math.min(1, (l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn)) * k);
+        const h = mx === r ? ((gg - b) / d + (gg < b ? 6 : 0)) / 6 : mx === gg ? ((b - r) / d + 2) / 6 : ((r - gg) / d + 4) / 6;
+        const q = l < 0.5 ? l * (1 + sat) : l + sat - l * sat, p = 2 * l - q;
+        const ch = (t) => { t = (t + 1) % 1; const v = t < 1 / 6 ? p + (q - p) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; return Math.round(v * 255); };
+        return '#' + [ch(h + 1 / 3), ch(h), ch(h - 1 / 3)].map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+      });
     },
 
     alienScript(n, seed) {

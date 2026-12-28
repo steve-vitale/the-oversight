@@ -305,6 +305,8 @@ const DEBUG = args.includes('--debug');
                 }
                 ok = best === ck.d; } }
             else if (ck.kind === 'behind') { const m = at(ck.key); ok = !m || Game.fighterDistTo(m, p.mx, p.my) === 1; }
+            else if (ck.kind === 'beside') ok = Math.max(Math.abs(ck.x - p.mx), Math.abs(ck.y - p.my)) <= 1;
+            else if (ck.kind === 'near') ok = Math.max(Math.abs(ck.x - p.mx), Math.abs(ck.y - p.my)) === ck.d;
             else if (ck.kind === 'together') { const a = at(ck.key); ok = !a || Math.max(Math.abs(a.mx - p.mx), Math.abs(a.my - p.my)) <= 1; }
             if (!ok) { stats.moveBroken++; note(mid, seed, `${c.id} ended at ${p.mx},${p.my} (dest ${c.dest}): ${c.promise}`); }
           }

@@ -27,8 +27,10 @@ The goal is done when the ledger's `goal.now` reaches `goal.done`:
 - no system is `unwired`;
 - no work item is open.
 
-`goal.start` holds the 2026-12-28 counts. The quick check fails when any of
-these counts rises, or when `goal.now` disagrees with the ledger. Lower
+`goal.start` holds the 2026-12-28 counts. The quick check fails when
+`classic-only`, `unwired` or the open work rises, when the three out-of-reach
+counts together rise (`partial` may grow only from systems coming up out of
+the other two), or when `goal.now` disagrees with the ledger. Lower
 `goal.now` in the same commit that closes a gap.
 
 ## The guiding system

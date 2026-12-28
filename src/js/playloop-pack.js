@@ -1,9 +1,9 @@
 // @ontology
 // system: playloop-pack
-// description: The pack in the play loop's own look (ledger C8 parity; Steve "I kinda hate changing views … One mobile screen."; blind study 1, 2026-12-23: the classic pack "felt like a different game"). One screen of lines like the evening fire: Water, Food, Not known yet, Gear, Things, Worn, Tools, Make, The counter. A line opens its items, an item opens its verbs in place, Eat and Give to the pantry open a how-many stepper in place. Every verb is the classic pack's, behind the same gate, calling the same engine function through the classic pack's own feedback and save (Scattering.ui.packActionFeedback). Back to the day is always on screen.
+// description: The pack in the play loop's own look (ledger C8 parity; Steve "I kinda hate changing views … One mobile screen."; blind study 1, 2026-12-23: the classic pack "felt like a different game"). One screen of lines like the evening fire: Water, Food, Not known yet, Gear, Things, Unwell (only while something is wrong: the classic affliction panel's care, Game.afflictionOffers), Worn, Tools, Make, The counter. A line opens its items, an item opens its verbs in place, Eat and Give to the pantry open a how-many stepper in place. Every verb is the classic pack's, behind the same gate, calling the same engine function through the classic pack's own feedback and save (Scattering.ui.packActionFeedback). Back to the day is always on screen.
 // provides:
 //   - Scattering.PlayLoopPack.open(PLui) / close(PLui) / takes(PLui) -> the pack screen is up while PLui.pack is set (the ••• menu's Pack)
-//   - Scattering.PlayLoopPack.openBody(PLui, cid) -> the same sheet over a body's things (Search the body; journeys bodyItems/bodyDo)
+//   - Scattering.PlayLoopPack.openBody(PLui, cid) -> the same sheet over a body's things (Search the body, or a beast's carcass: Search the carcass; journeys bodyItems/bodyDo)
 //   - Scattering.PlayLoopPack.screen(st, kit) -> the pack screen's HTML (kit: {counterCard, menuSheet})
 //   - Scattering.PlayLoopPack.wire(root, kit) -> wires its buttons (kit: {rerender})
 //   - Scattering.PlayLoopPack.lines() -> [{id, name, items:[idx]}]: the pack's lines over the canonical inventory (tests read it)
@@ -15,7 +15,7 @@
 //   - said_in_full: what a press says (the classic pack's own feedback: new lines, time spent, the save note) is shown in full in the line pressed (code: run, screen)
 //   - one_screen: the page never scrolls; an opened line scrolls inside the list; Back to the day stays on screen (code: screen; css .pl-pack)
 // consumes:
-//   - Game.state.scholar.inventory/water/tools/equipped, Game.status, Game.carryCapacity, Game.itemDisplayName, foodMarker, spoilBonusDays, isKeepsake, keepsakeEffectText, isSpoiled, isUsable, isWeapon, isArmor, isMedicine, isStashableMaterial/Tool/Weapon/Armor, knowsTechnique, hasCuttingTool, specialistsHere, nearFire, sentimentTaught, channelLabel, pantryDonationOptions, inCombat
+//   - Game.state.scholar.inventory/water/tools/equipped, Game.status, Game.carryCapacity, Game.itemDisplayName, foodMarker, spoilBonusDays, isKeepsake, keepsakeEffectText, keepsakeLevelText, keepsakeClues, Scattering.Examine.plantVisualDepth, isSpoiled, isUsable, isWeapon, isArmor, isMedicine, isStashableMaterial/Tool/Weapon/Armor, knowsTechnique, hasCuttingTool, specialistsHere, nearFire, sentimentTaught, channelLabel, pantryDonationOptions, inCombat
 //   - Game.readBook/useItem/openFanPackage/eatOne/eatPortions/shellNuts/testCautiously/experimentWith/watchFauna/testMonsterMeat/cleanCarcass/askSpecialist/preserveFood/renderFat/cookFood/equip/equipAccessory/unequip/channelSentiment/donateToPantry/dropItem/donateMaterial/donateTool/donateWeapon/donateArmor/donateMedicine/doAction('drink')/pourWater/filterWater/setTrap/craft/craftRead/kcalShown
 //   - Scattering.ui.packActionFeedback/ksPips (app.js), PlayLoop counterCard (playloop.js)
 (function () {
@@ -37,8 +37,9 @@
     said: null,   // what the last press said, in full
     saidLine: null,
     body: null,   // a body's id: the sheet shows what they carried (openBody)
+    take: null,   // the pantry row whose how-many stepper is open (its key: an index or 'water')
   };
-  function open(PLui) { PLui.pack = true; Object.assign(ui, { open: null, item: null, sub: null, pick: null, said: null, saidLine: null, body: null }); }
+  function open(PLui) { PLui.pack = true; Object.assign(ui, { open: null, item: null, sub: null, pick: null, said: null, saidLine: null, body: null, take: null }); }
   // Search the body (w9 2026-12-24): the same sheet, over what they carried.
   function openBody(PLui, cid) { open(PLui); ui.body = cid; }
   function close(PLui) { PLui.pack = false; ui.sub = null; ui.pick = null; ui.body = null; }
@@ -70,6 +71,14 @@
     if (!safe(() => G().kcalShown(i), false)) return '? kcal';
     return ((i.kcalEach || 0) * (i.units || 1)) + ' kcal';
   }
+  // A plant you have examined but not learned (examine.js plantVisualDepth
+  // 1; the classic pack drew its sprite a step clearer): studied, not named.
+  function studied(i) {
+    const pid = i && i.plantId;
+    if (!pid || String(pid).startsWith('meat_')) return false;
+    const Ex = S.Examine;
+    return !!(Ex && Ex.plantVisualDepth && safe(() => Ex.plantVisualDepth(pid), 0) === 1);
+  }
   function facts(i) {
     const g = G(), day = (g.status() || {}).day;
     const gb = safe(() => (g.spoilBonusDays ? g.spoilBonusDays() : 0), 0);
@@ -83,6 +92,7 @@
       safe(() => g.isSpoiled(i), false) ? 'spoiled' : '',
       i.bonded ? [keepsake(i) ? '' : safe(() => g.keepsakeFelt(i), '')].concat(i.enhancements || []).filter(Boolean).join(' · ') : '',
       keepsake(i) ? 'keepsake' + (pips ? ', ' + pips : '') : '',
+      studied(i) ? 'studied, not yet named' : '',
     ].filter(Boolean).join(' · ');
   }
   // One item's verbs: the classic pack's buttons, same gates, in the same order.
@@ -209,7 +219,12 @@
         <div class="pl-foot-row"><span></span><button type="button" class="pl-text" data-pk="back">Back</button></div>`;
     }
     const eff = String(safe(() => g.keepsakeEffectText(i), '') || '');
-    return `<div class="pf-sec">${esc(name)} · ${esc(facts(i))}</div>${eff ? `<p class="pk-note">${esc(eff)}</p>` : ''}
+    // A keepsake's growth as the classic pack's card carries it (keepsakes.js
+    // keepsakeLevelText, its tooltip there; a phone has no hover).
+    // Its felt words already sit in the line above (facts): not twice.
+    const felt = keepsake(i) ? String(safe(() => g.keepsakeFelt(i), '') || '') : '';
+    const grown = keepsake(i) ? String(safe(() => g.keepsakeLevelText(i), '') || '').replace(felt && facts(i).includes(felt) ? felt + ' · ' : '\u0000', '') : '';
+    return `<div class="pf-sec">${esc(name)} · ${esc(facts(i))}</div>${eff ? `<p class="pk-note">${esc(eff)}</p>` : ''}${grown ? `<p class="pk-note pk-grown">${esc(grown)}</p>` : ''}
       <div class="pl-choices">${verbs(idx).map(v => v.off ? `<div class="pl-choice dim"><span>${esc(v.label)}</span><small>${esc(v.sub || '')}</small></div>` : btn(`data-pk-v="${v.k}"${v.vid ? ` data-vid="${esc(v.vid)}"` : ''}`, v.label, v.sub || '')).join('')}</div>
       <div class="pl-foot-row"><span></span><button type="button" class="pl-text" data-pk="back">Back</button></div>`;
   }
@@ -221,17 +236,18 @@
   const BODY_VERB = { take: 'Take', use: 'Use', eat: 'Eat', leave: 'Leave' };
   function bodyScreen(st, kit) {
     const g = G(), cid = ui.body;
-    const b = safe(() => g.bodiesHere().find(x => x.id === cid), null);
+    const b = safe(() => g.bodiesHere().concat(g.carcassesHere ? g.carcassesHere() : []).find(x => x.id === cid), null);
     const c = safe(() => g.corpses().find(x => x.id === cid), null);
     const items = b ? safe(() => g.bodyItems(cid), []) : [];
     const said = ui.said ? `<p class="pl-result pf-said">${esc(ui.said)}</p>` : '';
     const first = b && b.who ? String(b.who).split(' ')[0] : '';
-    const title = !b ? 'Nothing there' : b.ash ? (first ? `${first}'s ashes` : 'The ashes') : (first ? `${first}'s things` : 'What they carried');
+    const title = !b ? 'Nothing there' : b.carcass ? 'On the carcass' : b.ash ? (first ? `${first}'s ashes` : 'The ashes') : (first ? `${first}'s things` : 'What they carried');
     const out = [];
     if (b && c) {
-      const note = b.ash ? 'What they carried belongs to the village now, not to whoever\'s standing here. Pocket it, or bring it home. The village will remember.'
+      const note = b.carcass ? `${cap1(b.who)}, dead ${b.when === 'today' ? 'today' : b.when}. Take what you want; meat rots where it lies.`
+        : b.ash ? 'What they carried belongs to the village now, not to whoever\'s standing here. Pocket it, or bring it home. The village will remember.'
         : 'Take what you want. What\'s left stays, and meat rots where it lies.';
-      const touch = c._touched ? '' : ` ${cap1(safe(() => g.timeWords(8), 'a while'))} the first time you handle ${b.ash ? 'them' : 'the body'}.`;
+      const touch = c._touched ? '' : ` ${cap1(safe(() => g.timeWords(8), 'a while'))} the first time you handle ${b.carcass ? 'it' : b.ash ? 'them' : 'the body'}.`;
       out.push(`<p class="pk-note">${esc(note + touch)}</p>`);
       if (items.length) out.push(`<div class="pl-choices">${btn('data-pkb="all"', 'Take all', items.some(r => r.item.plantId === 'meat_human') ? 'Not the human meat' : '')}</div>`);
       for (const [id, name] of LINES) {
@@ -262,6 +278,34 @@
       </div>${kit && kit.menuSheet ? kit.menuSheet() : ''}</div>`;
   }
   const cap1 = (w) => { w = String(w || ''); return w.charAt(0).toUpperCase() + w.slice(1); };
+  // ---------- the pantry into your pack (the classic "Pantry: pack for the day") ----------
+  // Each thing Haven holds that you know, with how many fit; a press opens a
+  // how-many stepper that says what the take leaves Haven before Take
+  // (journeys pantryTakeRead / pantryTakeWords / pantryTakeDo).
+  function pantryPanel(r) {
+    const g = G();
+    if (!r.ok) return `<p class="pk-note">${esc(r.why)}</p>`;
+    const all = (r.water ? [Object.assign({ name: 'Clean water', kcalEach: 0, kg: 1, facts: 'from the cistern', water: true }, r.water)] : []).concat(r.rows);
+    const row = ui.take != null ? all.find(x => x.key === ui.take) : null;
+    if (row) {
+      const max = row.fit;
+      if (ui.n > max) ui.n = Math.max(1, max);
+      const tw = safe(() => g.pantryTakeWords(row.key, ui.n), null);
+      const unit = row.water ? ' L' : '';
+      const kcal = row.kcalEach != null && !row.water ? ` · ${ui.n * row.kcalEach} kcal` : row.water ? '' : ' · ? kcal';
+      const note = max ? `${ui.n}${unit} of ${row.units}${unit}: ${(ui.n * (row.kg || 0.1)).toFixed(1)} kg${kcal}. ${max < row.units ? `${max}${unit} fit your pack.` : ''}` : 'Your pack is full: lighten it first.';
+      const leaves = tw && tw.words ? `<p class="pk-note${tw.past ? ' hot' : ''}">${esc(tw.words + (tw.past ? ' ' + tw.mark + '.' : ''))}</p>` : '';
+      return `<div class="pf-sec">Take · ${esc(row.name)}</div><p class="pk-note">${esc(note)}</p>${leaves}
+        ${max ? `<div class="pk-step"><button type="button" data-pk="tminus" aria-label="One fewer">−</button><b>${ui.n}${unit}</b><button type="button" data-pk="tplus" aria-label="One more">+</button><span>of ${max}${unit}</span></div>
+        <div class="pl-choices">${btn('data-pk="tconfirm"', `Take ${ui.n}${unit}`, '')}${btn(`data-pk="tall" data-fit="${max}"`, 'What fits', '')}</div>` : ''}
+        <div class="pl-foot-row"><span></span><button type="button" class="pl-text" data-pk="back">Back</button></div>`;
+    }
+    const first = r.note && r.note.words ? String(r.note.words).split(';')[0].replace(/\.$/, '') + '.' : '';
+    const watch = r.watch ? (r.watch.length ? 'In the hall: ' + r.watch.map(e => e.name + ', ' + e.words).join('; ') + '.' : 'Nobody in the hall to see.') : '';
+    const rows = all.map(x => btn(`data-pk-take="${esc(x.key)}"${x.fit ? '' : ' disabled'}`, x.name, [x.water ? `${x.units} L` : '×' + x.units, x.water ? '' : (x.kcalEach != null ? x.kcalEach + ' kcal each' : '? kcal'), x.facts, x.fit ? '' : 'does not fit'].filter(Boolean).join(' · '), x.fit ? '' : 'dim'));
+    const unknown = r.unknownKg ? `<p class="pk-note">Unfamiliar provisions, about ${r.unknownKg} kg: you can feel the heft, not what is what. Learn them to pack them.</p>` : '';
+    return `${first ? `<p class="pk-note">${esc(first)}</p>` : ''}${watch ? `<p class="pk-note">${esc(watch)}</p>` : ''}${rows.length ? `<div class="pl-choices">${rows.join('')}</div>` : '<p class="pk-note">Nothing in the pantry you know.</p>'}${unknown}`;
+  }
   function screen(st, kit) {
     const g = G();
     ui.placed = false;
@@ -289,10 +333,21 @@
       }
     }
     if (!R.length) out.push('<p class="pk-note">Empty. The world provides.</p>');
+    // UNWELL: the classic affliction panel's care (Game.afflictionOffers,
+    // statusEffects.js), shown only while something is wrong.
+    const aff = safe(() => g.afflictionOffers().rows, []);
+    if (aff.length) {
+      out.push(line('unwell', 'Unwell', aff.map(r => r.label).slice(0, 2).join(', ') + (aff.length > 2 ? '…' : ''), aff.some(r => r.severe) ? 'Severe' : '', aff.some(r => r.severe)));
+      if (ui.open === 'unwell') out.push(panel('unwell', aff.map(r => `<p class="pk-note"><b>${esc(r.label)}</b>${r.severe ? ' · severe' : ''}${r.desc ? ' · ' + esc(r.desc) : ''}${r.note ? ' ' + esc(r.note) : ''}</p>${r.acts.length ? `<div class="pl-choices">${r.acts.map(a => btn(`data-pk-aff="${esc(a.key)}"`, a.label, a.sub || '')).join('')}</div>` : ''}`).join('')));
+    }
     const worn = wornRows();
     const wornNames = Object.values(g.state.scholar.equipped || {}).filter(Boolean).map(x => x.name);
     out.push(line('worn', 'Worn', wornNames.slice(0, 3).join(', ') + (wornNames.length > 3 ? '…' : '') || 'Nothing worn', ''));
-    if (ui.open === 'worn') out.push(panel('worn', `<div class="pl-choices">${worn.join('') || '<p class="pk-note">Nothing worn.</p>'}</div>`));
+    // The thread home (keepsakes.js keepsakeClues): a Taken relative's place
+    // or name, under what you wear as the classic pack's Equipped shows it.
+    const clues = safe(() => g.keepsakeClues(), []) || [];
+    const thread = clues.length ? `<div class="pf-sec">The thread home</div>${clues.map(c => `<p class="pk-note pk-thread">${esc(c.text)}</p>`).join('')}` : '';
+    if (ui.open === 'worn') out.push(panel('worn', `<div class="pl-choices">${worn.join('') || '<p class="pk-note">Nothing worn.</p>'}</div>${thread}`));
     const tools = g.state.scholar.tools || [];
     if (tools.length) {
       out.push(line('tools', 'Tools', tools.map(t => t.name).slice(0, 3).join(', '), ''));
@@ -320,9 +375,16 @@
     const atHaven = !!safe(() => g.state.scholar.insideHaven || (g.playerTile && (g.playerTile() || {}).type === 'haven'), false);
     const counter = atHaven && kit && kit.counterCard ? kit.counterCard() : '';
     out.push(line('counter', 'The counter', atHaven ? (counter ? 'Raw hauls to clean, cook, smoke' : 'Nothing on it') : 'Back at camp', ''));
-    // The classic pack's counter has batch work the play loop's counter card may not (stage, put away, all at once,
-    // pemmican, sorting, asking the System): it stays one tap away, so nothing the classic pack does is lost.
-    if (ui.open === 'counter') out.push(panel('counter', (counter || `<p class="pk-note">${atHaven ? 'Nothing on the counter.' : 'Your counter is back at camp.'}</p>`) + (atHaven ? `<div class="pl-foot-row"><button type="button" class="pl-text left" data-pk="classic">The whole counter (classic pack)</button><span></span></div>` : '')));
+    // The counter card is the whole classic counter: every haul on it can be
+    // chosen and worked (journeys counterOptions(pick)), with its batch work.
+    if (ui.open === 'counter') out.push(panel('counter', counter || `<p class="pk-note">${atHaven ? 'Nothing on the counter.' : 'Your counter is back at camp.'}</p>`));
+    // The pantry into your pack: at Haven, or wherever the System brings it.
+    const pr = safe(() => g.pantryTakeRead ? g.pantryTakeRead() : null, null);
+    if (pr) {
+      const prWords = pr.ok ? [pr.water ? pr.water.units + ' L water' : ''].concat(pr.rows.slice(0, 2).map(x => x.name)).filter(Boolean).join(', ') + (pr.rows.length > 2 ? '…' : '') : 'Not yours to take';
+      out.push(line('pantry', 'The pantry', prWords || 'Nothing you know', ''));
+      if (ui.open === 'pantry') out.push(panel('pantry', pantryPanel(pr)));
+    }
     const body = out.join('');
     const loose = ui.said && !ui.placed ? said : '';
     const s = g.status() || {};
@@ -339,11 +401,15 @@
     const rr = () => kit.rerender();
     const on = (sel, fn) => root.querySelectorAll(sel).forEach(el => { el.onclick = (ev) => { ev.preventDefault(); fn(el); }; });
     const PLui = () => (S.PlayLoop && S.PlayLoop.ui) || {};
-    on('[data-pk-line]', el => { const id = el.dataset.pkLine; ui.open = ui.open === id ? null : id; ui.item = null; ui.sub = null; ui.pick = null; if (ui.saidLine !== ui.open) ui.said = null; rr(); });
+    on('[data-pk-line]', el => { const id = el.dataset.pkLine; ui.open = ui.open === id ? null : id; ui.item = null; ui.sub = null; ui.pick = null; ui.take = null; if (ui.saidLine !== ui.open) ui.said = null; rr(); });
     on('[data-pk-item]', el => { ui.item = +el.dataset.pkItem; ui.sub = null; ui.said = null; rr(); });
-    on('[data-pk="back"]', () => { if (ui.sub) { ui.sub = null; ui.pick = null; } else ui.item = null; rr(); });
+    on('[data-pk="back"]', () => { if (ui.take != null) ui.take = null; else if (ui.sub) { ui.sub = null; ui.pick = null; } else ui.item = null; rr(); });
     on('[data-pk="close"]', () => { close(PLui()); rr(); });
-    on('[data-pk="classic"]', () => { close(PLui()); try { if (UI().invSheet) UI().invSheet(); } catch (e) { console.warn('[playloop-pack] classic pack', e); } rr(); });
+    on('[data-pk-take]', el => { ui.take = el.dataset.pkTake; ui.takeName = el.querySelector('span') ? el.querySelector('span').textContent : null; ui.n = 1; ui.said = null; rr(); });
+    on('[data-pk="tminus"]', () => { ui.n = Math.max(1, ui.n - 1); rr(); });
+    on('[data-pk="tplus"]', () => { ui.n = ui.n + 1; rr(); });
+    on('[data-pk="tall"]', el => { ui.n = Math.max(1, +el.dataset.fit || 1); rr(); });
+    on('[data-pk="tconfirm"]', () => { const k = ui.take, n = ui.n, nm = ui.takeName; ui.take = null; if (k == null) return rr(); run(() => G().pantryTakeDo(k, n, nm), null); rr(); });
     on('[data-pk="minus"]', () => { ui.n = Math.max(1, ui.n - 1); rr(); });
     on('[data-pk="plus"]', () => { ui.n = ui.n + 1; rr(); });
     on('[data-pk="all"]', () => {
@@ -380,6 +446,7 @@
     on('[data-pk-off]', el => { run(() => G().unequip(el.dataset.pkOff), 'Taken off.'); rr(); });
     on('[data-pk-chan]', el => { run(() => G().channelSentiment(el.dataset.pkChan), 'Channeled.'); rr(); });
     on('[data-pk-set]', el => { run(() => G().setTrap(el.dataset.pkSet), 'Trap set.'); rr(); });
+    on('[data-pk-aff]', el => { ui.saidLine = 'unwell'; run(() => G().afflictionDo(el.dataset.pkAff), 'Done.'); rr(); });
     on('[data-pk-craft]', el => { run(() => G().craft(el.dataset.pkCraft), 'Crafted.'); rr(); });
     // A body's things: each through bodyDo, with the pack's own feedback.
     const bodyRun = (verb, idx) => run(() => { const r = G().bodyDo(ui.body, verb, idx); if (r && r.ok === false && r.why) G().say(r.why); return r; }, null);

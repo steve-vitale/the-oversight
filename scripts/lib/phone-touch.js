@@ -95,7 +95,7 @@ async function open(opts) {
     };
     try {
       await page.goto(base + '/');
-      await page.waitForFunction(() => globalThis.Scattering && Scattering.Game && Scattering.Game.data && Scattering.Game.data.monsters, null, { timeout: 60000 });
+      await page.waitForFunction(() => globalThis.Scattering && Scattering.Game && Scattering.Game.data && Scattering.Game.data.monsters && Scattering.Game.dataReady, null, { timeout: 60000 });
       await body(H);
     } catch (e) {
       check(height, scene, 'scene ran to its end', false, e.message);

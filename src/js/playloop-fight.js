@@ -9,7 +9,7 @@
 //   fight is played as the choices fightChoices.js offers, each stating its
 //   promise before you press it. DOM only: in node it does nothing.
 // provides:
-//   - Scattering.PlayLoopFight.takes(g, ui) -> true when this screen draws the live fight (Game.fightInPlace: its family has passed strategy parity, not at Haven, unless it is a contest's arena; not the classic or developer grid view)
+//   - Scattering.PlayLoopFight.takes(g, ui) -> true when this screen draws the live fight (Game.fightInPlace: its family has passed strategy parity, at Haven too; not the classic or developer grid view)
 //   - Scattering.PlayLoopFight.render(root, st, PL): draws the fight into root
 //   - Scattering.PlayLoopFight.families: the monster families drawn here (Game.fightFamilies; scripts/fight-parity.js)
 //   - Scattering.PlayLoopFight.tellLine(foe, many) -> string: the sentence under its name, from a Game.fightScene foe
@@ -19,7 +19,7 @@
 //   - real_engine: every button runs Game.fightChoose, which runs the engine's own verbs (tbPlayerMove, tbPlayerStrike, signature verbs, useAbility)
 //   - earned_health: its health is a bar once its attack has been survived; before that, words only ("looks hurt"), from Game.fightScene's look
 //   - earned_tell: the tell names an attack only once it has been survived (encTelegraphKnown); an unknown one is a feeling and a movement fact (OPEN-QUESTIONS, decided 2026-12-16)
-//   - grid_reachable: the classic view and localStorage oversight.fightgrid=on show the grid fight, unchanged; Haven fights stay on the grid (raids are their own screen's work)
+//   - grid_reachable: the classic view and localStorage oversight.fightgrid=on show the grid fight, unchanged
 // consumes:
 //   - Game.fightChoices, fightChoose, fightScene, fightInPlace, fightFamilies (fightChoices.js), tbfight, tbIsPlayerTurn, fightLine (systemFeed.js), journeyPlaceName, tileAt, status, log
 //   - Scattering.PlayLoop.sceneSVG (playloop.js), Scattering.Sprites.monsterSprite (sprites.js), Scattering.ui.rerender (app.js)
@@ -39,7 +39,7 @@
     try { return localStorage.getItem('oversight.fightgrid') === 'on'; } catch (e) { return false; }
   }
   // The rule of which fights are played here lives with the choices
-  // (Game.fightInPlace): the families at strategy parity, not at Haven. The
+  // (Game.fightInPlace): the families at strategy parity, Haven's raids too. The
   // classic view and the developer grid show the grid instead.
   function takes(g, ui) {
     if (!g || !g.tbfight || g.tbfight.over) return false;
@@ -141,6 +141,9 @@
     const strike = acts.filter(c => /^act:strike:/.test(c.id));
     const hasStrike = main.some(c => /^act:strike:/.test(c.id));
     main.push(...sig.slice(0, 1), ...(hasStrike ? [] : strike.slice(0, 1)));
+    // What the Editor cut lies on its floor: the way there is up front.
+    const floor = moves.find(c => c.id === 'move:floor');
+    if (floor && main.length < max) main.push(floor);
     // Somebody hurt or about to be, and one of yours who could help.
     const ask = free.find(c => /^free:order:(carry|distract|hold):/.test(c.id));
     if (ask && main.length < max) main.push(ask);

@@ -8,6 +8,7 @@
 //   at Haven (the fire: one line per village, the stores one line) and night (what the day made of you).
 //   DOM only: in node it does nothing. The engine is journeys.js.
 // provides:
+//   - Scattering.PlayLoop.endScreen(root, title) -> draws the run's end (ledger.js runEndHTML) in the play loop's frame; true when drawn
 //   - Scattering.PlayLoop.takes(st, ctx) -> true when the play loop owns the screen (a fight only when playloop-fight.js draws it; not mid-conversation, not in a tent, not in classic view)
 //   - Scattering.PlayLoop.render(root, st): draws the current moment into root
 //   - Scattering.PlayLoop.sceneSVG(kind, part, x, y, opts): the place's painted scene (playloop-fight.js draws the fight in it)
@@ -52,6 +53,7 @@
     mark: null,              // the log entry before the last action (lastLine reads after it)
     fighting: false,         // the last frame drawn was the fight (for its way in)
     counterMore: false,      // the counter's full list of choices is open
+    counterPick: null,       // the haul chosen from the counter's list (the thing itself), or null: most urgent first
     garden: false,           // the player opened the garden (its place action)
     gardenSow: false,        // the garden's seed list is open
     gardenKeep: false,       // the garden's caretaker list is open
@@ -307,14 +309,17 @@
     const orb = night
       ? `<circle cx="${sunX}" cy="${Math.round(H * 0.2)}" r="15" fill="#EDE6D2"/><circle cx="${sunX + 7}" cy="${Math.round(H * 0.2) - 6}" r="13" fill="${sky[0]}"/>`
       : `<circle cx="${sunX}" cy="${Math.round(H * (part === 2 ? 0.5 : part === 0 ? 0.47 : 0.24))}" r="24" fill="${sky[2]}"/>`;
+    // The land climbs the presentation ladder (presentation.js presentationTint).
+    let tint = (t) => t;
+    try { const g = G(); if (g && g.presentationTint) tint = (t) => g.presentationTint(t); } catch (e) { console.warn('[playloop] ladder', e); }
     return `<svg class="pl-art-svg" viewBox="0 0 390 ${H}" preserveAspectRatio="xMidYMax slice" role="img" aria-label="${esc(opts.label || cap(kind))}">
       <defs><linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient>
       <linearGradient id="${id}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0D0E0C" stop-opacity="0"/><stop offset="1" stop-color="#0D0E0C"/></linearGradient></defs>
       <rect width="390" height="${H}" fill="url(#${id}s)"/>${stars}${orb}
-      <path d="${hills(x, y, Math.round(H * 0.58), 20, 26)}" fill="${land[0]}"/>
-      <path d="${hills(x, y, Math.round(H * 0.66), 8, 22)}" fill="${land[1]}"/>
-      <path d="${hills(x, y, Math.round(H * 0.73), 2, 14)}" fill="${land[2]}"/>
-      ${fg}
+      <path d="${hills(x, y, Math.round(H * 0.58), 20, 26)}" fill="${tint(land[0])}"/>
+      <path d="${hills(x, y, Math.round(H * 0.66), 8, 22)}" fill="${tint(land[1])}"/>
+      <path d="${hills(x, y, Math.round(H * 0.73), 2, 14)}" fill="${tint(land[2])}"/>
+      ${tint(fg)}
       ${opts.fire ? `<circle cx="${opts.fire}" cy="${Math.round(H * 0.68)}" r="18" fill="#F5A524" opacity="0.2"/><circle cx="${opts.fire}" cy="${Math.round(H * 0.68)}" r="3.5" fill="#FFC861"/>` : ''}
       ${creatureLayer(opts.creature, H, x, y, clear ? 1 : night ? 0.55 : part === 2 ? 0.82 : 1, opts.clear, opts.floor)}
       <rect y="${H - 70}" width="390" height="70" fill="url(#${id}f)"/>
@@ -397,6 +402,8 @@
   }
   function menuSheet() {
     if (!ui.menu) return '';
+    // People opened: the System's roster as a sheet (playloop-haven.js rosterSheet).
+    if (ui.menu === 'people' && PLH() && PLH().rosterSheet) return PLH().rosterSheet();
     let evolve = false;
     try { evolve = !!(UI().evolutionOffer && UI().evolutionOffer()); } catch (e) { console.warn('[playloop] evolve', e); }
     // People is the System's roster (villager-roster.js after_the_system):
@@ -404,7 +411,10 @@
     // opens an empty card. The classic view gates its roster button the same way.
     let roster = false;
     try { roster = !!(G().officeRoster && G().officeRoster().available); } catch (e) { console.warn('[playloop] roster', e); }
-    const items = [['pack', 'Pack']].concat(roster ? [['people', 'People']] : []).concat([['codex', G().journalName ? G().journalName() : 'Codex'], ['you', evolve ? 'You · choose an evolution' : 'You'], ['classic', 'Classic view'], ['settings', 'Settings']]);
+    // Records: every run remembered (metaProgression.js), as on the title screen.
+    let records = 'Records';
+    try { const m = G().metaSummary && G().metaSummary(); if (m && m.total) records = `Records · ${m.unlocked} of ${m.total}`; } catch (e) { console.warn('[playloop] records', e); }
+    const items = [['pack', 'Pack']].concat(roster ? [['people', 'People']] : []).concat([['codex', G().journalName ? G().journalName() : 'Codex'], ['you', evolve ? 'You · choose an evolution' : 'You'], ['records', records], ['classic', 'Classic view'], ['settings', 'Settings']]);
     return `<div class="pl-sheet-back" data-pl="menu-x"></div><div class="pl-sheet" role="dialog" aria-label="More">
       ${items.map(([k, l]) => `<button type="button" class="pl-row" data-pl-menu="${k}"><span>${esc(l)}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6E6E66" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`).join('')}
       <button type="button" class="pl-text" data-pl="menu-x">Close</button></div>`;
@@ -447,10 +457,13 @@
   }
   function troubleCard() {
     const g = G();
-    if (g.pendingEncounter) {
-      const pid = g.pendingMonsterId || 'bulldozer';
-      const nm = cap((g.monsterDisplayName && g.monsterDisplayName(pid)) || 'something big');
-      return `<div class="pl-card pl-trouble"><div class="pl-eyebrow">Trouble</div><h2>${esc(nm)}</h2><p>It is not going around.</p><div class="pl-choices"><button type="button" class="pl-choice danger" data-pl="face"><span>Face it</span></button></div></div>`;
+    // The classic panel's three (app.js renderPanel), read by journeys
+    // troubleRead: in the tent with you, drawn by the feast's smoke (which
+    // the watch may drive off), or out of the thicket.
+    const t = g.troubleRead ? g.troubleRead() : null;
+    if (t) {
+      const nm = cap(t.name || 'something big');
+      return `<div class="pl-card pl-trouble"><div class="pl-eyebrow">Trouble</div><h2>${esc(nm)}</h2><p>${esc(t.why)}</p><div class="pl-choices">${t.choices.map(c => `<button type="button" class="pl-choice${c.id === 'face' ? ' danger' : ''}" data-pl-trouble="${esc(c.id)}"><span>${esc(c.label)}</span>${c.sub ? `<small>${esc(c.sub)}</small>` : ''}</button>`).join('')}</div></div>`;
     }
     return '';
   }
@@ -474,7 +487,7 @@
   }
   function nightStrip(word, morning, open) {
     const gone = morning.gone || [], cast = morning.top.concat(morning.rest), miss = morning.miss || [];
-    const first = gone.length ? gone[0] : word.length ? word[0].text : cast.length ? castBody(cast[0]) : miss[0];
+    const first = gone.length ? gone[0] : word.length ? (word[0].short || word[0].text) : cast.length ? castBody(cast[0]) : miss[0];
     if (!first) return '';
     const more = dawnCount(word, morning) - 1;
     const tag = open ? (word.length ? 'Map' : 'Fewer') : more ? `+${more} more` : word.length ? 'Read' : '';
@@ -506,6 +519,10 @@
       try { meet = g.dawnMeetingPlan ? g.dawnMeetingPlan() : null; word = g.nightWord ? g.nightWord() : []; }
       catch (e) { console.warn('[playloop] night word', e); }
     }
+    // The stage's headliners last reported (stageBeats.js), as at Haven in the classic view.
+    try { const hl = g.stageHeadlinerLine ? g.stageHeadlinerLine() : ''; if (hl) word = word.concat([{ kind: 'headliner', text: hl, short: g.stageHeadlinerLine(true) }]); } catch (e) { console.warn('[playloop] headliners', e); }
+    // A grab announced (contests.js pendingContest): who, and when, leads first light (playloop-contest.js).
+    try { const cd = S.PlayLoopContest && S.PlayLoopContest.countdown(g); if (cd) word = [{ kind: 'contest', text: cd }].concat(word); } catch (e) { console.warn('[playloop] contest countdown', e); }
     if (meet && ui.meetDay !== st.day) { ui.meetDay = st.day; ui.pick = 'forage'; ui.plan = 0; }
     if (ui.meetNo && ui.meetNo.day === st.day) word = [{ kind: 'meet', text: ui.meetNo.line }].concat(word.filter(w => w.kind !== 'meet'), word.filter(w => w.kind === 'meet'));
     // A run in through Haven's gate (edgeRun): the gate's line, not the one
@@ -724,7 +741,21 @@
     // crossing the journey planner counts on, at the cost the engine charges.
     const crossing = ui.block ? blockCross(ui.block) : null;
     const blockCard = ui.block ? `<div class="pl-card pl-trouble"><div class="pl-eyebrow">The way is blocked</div><p>${esc(blockText(ui.block))}</p><div class="pl-choices">${crossing && crossing.can ? `<button type="button" class="pl-choice" data-pl="clear"><span>${esc(crossing.label)}</span><small>${esc(crossCostText(crossing))}</small></button>` : ''}<button type="button" class="pl-choice" data-pl="home"><span>Turn for home</span></button></div></div>` : '';
-    const pending = decisionCard() || troubleCard() || blockCard;
+    // Making camp is a commitment (Steve 2026-10-07: confirm before setting
+    // up camp); the classic confirm's words and its honest loss (game.js
+    // campAbandonLoss), asked on this screen, not in a browser dialog.
+    let campCard = '';
+    if (ui.campAsk && !ui.block) {
+      const old = g.state.camp, abandon = old && (old.px !== x || old.py !== y);
+      let loss = '';
+      if (abandon) {
+        let l = { tents: 1, fires: 1 };
+        try { l = g.campAbandonLoss ? g.campAbandonLoss(old.px, old.py) : l; } catch (e) { console.warn('[playloop] camp loss', e); }
+        loss = `Your old camp goes: ${l.tents > 1 ? `its ${l.tents} tents are wrecked` : l.tents === 1 ? 'its tent is wrecked' : 'it has no tent left to wreck'}, ${l.fires > 1 ? `its ${l.fires} fires die` : l.fires === 1 ? 'its fire dies' : 'its fire is already cold'}. `;
+      }
+      campCard = `<div class="pl-card pl-decision"><div class="pl-eyebrow">Make camp here?</div><div class="pl-body"><p>${esc(loss + 'Your tent and fire become a camp: a rough, breakable haven. One camp at a time.')}</p></div><div class="pl-choices"><button type="button" class="pl-choice" data-pl="camp-yes"><span>Make camp</span><small>${esc(cap(g.timeWords ? g.timeWords(30) : 'a while'))}</small></button><button type="button" class="pl-choice" data-pl="camp-no"><span>Not now</span></button></div></div>`;
+    }
+    const pending = decisionCard() || troubleCard() || blockCard || campCard;
     // The encounter's choices: strike, and the moves in this place's space,
     // each saying what it will do. Ordered by where its attention is.
     const encRows = [];
@@ -819,10 +850,26 @@
     // Bury and the words as if it were their equal.
     const bodyRows = [], bodyDark = [];
     for (const b of bodies) for (const r of b.rows) (r.dark ? bodyDark : bodyRows).push(`<button type="button" class="pl-choice${r.dark ? ' risky' : ''}${r.ok === false ? ' dim' : ''}" data-pl-body="${esc(b.id)}" data-bv="${esc(r.verb)}"${r.ok === false ? ' disabled' : ''}><span>${esc(r.label)}</span><small>${esc(r.sub || '')}</small></button>`);
+    // A beast's carcass here (journeys carcassesHere): its meat and hide wait
+    // on the body, searched as a body is, in the same sheet. Search leads
+    // with the place's first rows; Look closely waits under More here.
+    let carcs = [];
+    try { carcs = g.carcassesHere ? g.carcassesHere() : []; } catch (e) { console.warn('[playloop] carcasses', e); }
+    const carcRows = [], carcLater = [];
+    for (const b of carcs) for (const r of b.rows) (r.verb === 'search' ? carcRows : carcLater).push(`<button type="button" class="pl-choice" data-pl-body="${esc(b.id)}" data-bv="${esc(r.verb)}"><span>${esc(r.label)}</span><small>${esc(r.sub || '')}</small></button>`);
+    // A night out (C4, journeys nightOutRead): past dusk the bearer may sleep
+    // where they stand, in a tent standing here, by a fire, or on the ground,
+    // the bed said before the press (sleepPreview). Never forced: Head home
+    // stays. At night it leads; at dusk it follows the place's first choice.
+    let night = null;
+    try { night = (!enc && !pending0 && g.nightOutRead) ? g.nightOutRead() : null; } catch (e) { console.warn('[playloop] night out', e); }
+    const nightWarn = night && night.ok ? night.warnShort || '' : '';
+    const nightRow = night && night.ok ? [`<button type="button" class="pl-choice${nightWarn ? ' risky' : ''}" data-pl="sleep-out"><span>${night.bed ? 'Sleep in the tent' : night.quality === 'fireside' ? 'Sleep by the fire' : 'Sleep here'}</span><small>${esc(cap(night.name))}, heals about ${night.heal}${nightWarn ? ' · ' + esc(nightWarn) : ''}</small></button>`] : [];
+    const nightLead = (g.dayPart || 0) >= 3 ? nightRow : [], nightLate = (g.dayPart || 0) >= 3 ? [] : nightRow;
     const lead = Math.max(1, (fv && fv.kill) || 0); // a kill's own rows stay together
-    const rows = askIn.concat(held.first, encShown, duo, bodyRows.slice(0, 1), fsTop, fh, vRest, lmRows, fo.slice(0, lead), actRows.slice(0, 1), bodyRows.slice(1), held.later, sk.ready, fo.slice(lead), actRows.slice(1), fsRows, sk.later, bodyDark);
+    const rows = askIn.concat(held.first, encShown, nightLead, duo, bodyRows.slice(0, 1), carcRows.slice(0, 1), fsTop, fh, vRest, lmRows, fo.slice(0, lead), actRows.slice(0, 1), nightLate, bodyRows.slice(1), carcRows.slice(1), held.later, sk.ready, fo.slice(lead), actRows.slice(1), fsRows, sk.later, carcLater, bodyDark);
     // A body's line takes a row's room, as a news card does (one phone screen).
-    const nShow = bodies.length ? Math.min(nMain, 2) : nMain;
+    const nShow = (bodies.length || carcs.length) ? Math.min(nMain, 2) : nMain;
     const main = rows.slice(0, nShow), rest = rows.slice(nShow);
     // Opened, the place's stay and its first patch come straight after the
     // leading rows, so a phone shows them whole without a swipe however many
@@ -856,8 +903,29 @@
     // It stands beside a gift's sense line, never behind it: on a walk with
     // a gift the dead went unsaid (w6's pinned dice, 2026-12-26).
     const b0 = bodies[0];
-    const bodyLine = b0 ? `${b0.ash ? (b0.who ? cap(String(b0.who).split(' ')[0]) + "'s ashes lie" : 'Ashes lie') : (b0.who ? cap(b0.who) + ' lies' : b0.looks ? cap(b0.looks) + ', lies' : 'Someone you don\'t recognize lies')} here, ${b0.when}.${bodies.length > 1 ? ` ${bodies.length - 1} more dead with them.` : ''}` : '';
+    const c0 = !b0 && carcs[0];
+    const bodyLine = c0 ? `${cap(c0.who)} lies dead here, ${c0.when}.${carcs.length > 1 ? ` ${carcs.length - 1} more carcass${carcs.length > 2 ? 'es' : ''} with it.` : ''}` : b0 ? `${b0.ash ? (b0.who ? cap(String(b0.who).split(' ')[0]) + "'s ashes lie" : 'Ashes lie') : (b0.who ? cap(b0.who) + ' lies' : b0.looks ? cap(b0.looks) + ', lies' : 'Someone you don\'t recognize lies')} here, ${b0.when}.${bodies.length > 1 ? ` ${bodies.length - 1} more dead with them.` : ''}` : '';
     if (bodyLine) taught = [];
+    // A landmark here is named in the lesson's room, first (journeys
+    // landmarkHereLine): its choices alone left a guarded den, a worked
+    // place or a visited hut unnamed. Not while its guardian faces you: the
+    // standoff names it.
+    let lmLine = '';
+    try { lmLine = !bodyLine && !sense && !enc && g.landmarkHereLine ? g.landmarkHereLine() : ''; } catch (e) { console.warn('[playloop] landmark line', e); }
+    // What you notice here (C3: perceive.js perceptionHints, the classic
+    // line under the grid: a tree and what your tools make of it, the
+    // water's look, something of yours buried, ground worth a closer look,
+    // someone out here), less what this screen says itself: the threat, the
+    // animal its hunt row names, the patches its forage rows name, whoever
+    // walks with you. It shares the lesson's line: two notes at most.
+    let noticed = [];
+    try {
+      const said = ['withYou'].concat(enc ? ['danger'] : [], fh.length ? ['animal'] : [], fo.some(r => /data-pl-fc="patch:/.test(r)) ? ['forage'] : []);
+      noticed = (sense || bodyLine || !g.perceptionHints) ? [] : g.perceptionHints({ skip: said });
+    } catch (e) { console.warn('[playloop] noticed', e); }
+    // A landmark's name comes first (field lane); what you notice and the
+    // lesson share what is left of the two notes.
+    const quiet = [lmLine].concat(noticed.slice(0, (taught.length || lmLine) ? 1 : 2), taught.map(l => l.text)).filter(Boolean).slice(0, 2);
     // lately holds back older lines unless one is held open; those it
     // holds back, or that a message or the waking line stands in front of,
     // are never shown, so they stay unread (missed).
@@ -873,7 +941,7 @@
         <div class="pl-title"><h1>${esc(name)}</h1><span>${esc(known)}${gives ? ' · ' + esc(gives) : ''}${riskTxt ? ' · ' + riskTxt : ''}${S.PlayLoopHeld ? S.PlayLoopHeld.title(g, x, y) : ''}</span>${placeWhy}</div>
         ${line ? `<p class="pl-line" data-pl="line">${esc(line)}</p>` : ''}
         ${sense && !pending ? `<p class="pl-sense">${esc(sense)}</p>` : ''}
-        ${taught.length && !pending ? `<p class="pl-taught">${esc(taught.map(l => l.text).join(' · '))}</p>` : ''}
+        ${quiet.length && !pending ? `<p class="pl-taught">${esc(quiet.join(' · '))}</p>` : ''}
         ${bodyLine && !pending ? `<p class="pl-taught pl-dead">${esc(bodyLine)}</p>` : ''}
         ${news}
         ${pending || `<div class="pl-choices${ui.more ? ' scroll' : ''}">${(ui.more ? opened : main).join('')}
@@ -929,7 +997,7 @@
     try {
       const lf = g.state.lastFall;
       const lin = g.lineage ? g.lineage() : [];
-      if (!lf || lf.n !== lin.length || g.state.fallenSeen === lf.n) return '';
+      if (!lf || lf.n !== lin.length || g.state.fallenSeen === lf.n) return wakeCard();
       const who = lin[lin.length - 1] || {};
       const place = g.journeyPlaceName(lf.x, lf.y);
       const log = (g.log || []).map(e => String((e && e.text) || e));
@@ -955,6 +1023,23 @@
     } catch (e) { console.warn('[playloop] fallen', e); return ''; }
   }
 
+  // Who you are now (villager-roster.js: the classic wake card, its own
+  // markup and words): after the death is carried on, the new body's
+  // abilities, what it wears and speaks, and what went with the old one,
+  // until the player says "I am <name> now" (dismissWakeCard, as the classic
+  // card's button). A card from an older death stays unseen and unshown.
+  function wakeCard() {
+    const g = G();
+    try {
+      const wc = g.pendingWakeCard ? g.pendingWakeCard() : null;
+      if (!wc || !g.wakeCardHTML || (wc.day || 0) < (((g.state.scholar || {}).day || 0) - 1)) return '';
+      const first = String(wc.name || '').split(' ')[0] || 'someone else';
+      return `<div class="pl-card pl-fallen pl-wake"><div class="pl-eyebrow">Who you are now</div>
+        <div class="pl-body">${g.wakeCardHTML(wc)}</div>
+        <div class="pl-choices"><button type="button" class="pl-choice" data-pl="wake"><span>I am ${esc(first)} now</span></button></div></div>`;
+    } catch (e) { console.warn('[playloop] wake card', e); return ''; }
+  }
+
   // ---------- the counter ----------
   // Raw hauls become food at the counter (the classic prep stash). The most
   // urgent one shows with its real choices; the rest wait under "Everyone at
@@ -965,8 +1050,18 @@
   function counterCard() {
     const g = G();
     try {
-      const c = g.counterOptions ? g.counterOptions() : null;
+      // A haul the bearer chose from the counter's list (counterOptions(pick)):
+      // held by the thing itself, so the pick follows it as the counter shifts.
+      const st0 = g.prepStash ? g.prepStash() : [];
+      const pi = ui.counterPick ? st0.indexOf(ui.counterPick) : -1;
+      const c = g.counterOptions ? g.counterOptions(pi >= 0 ? pi : undefined) : null;
       if (!c) return '';
+      if (ui.counterPick && c.item !== ui.counterPick) ui.counterPick = null;
+      // Everything else on the counter, to work instead (the classic counter listed every haul).
+      const others = (c.items || []).filter(x => x.idx !== c.idx);
+      // The things themselves, as drawn: a pick holds the thing, not an index that can shift.
+      ui.counterSeen = others.map(x => st0[x.idx]);
+      const otherBtn = (x, i) => `<button type="button" class="pl-choice" data-pl-cpick="${i}"><span>${esc(x.name)}${x.units > 1 ? ' ×' + x.units : ''}</span><small>${esc(x.ready ? 'Ready: pack it' : (x.clock || 'Raw'))}</small></button>`;
       const btn = (o) => `<button type="button" class="pl-choice${o.blocked ? ' dim' : ''}" data-pl-stash="${o.verb}" data-i="${o.idx}"${o.vid ? ` data-vid="${esc(o.vid)}"` : ''}${o.blocked ? ' disabled' : ''}><span>${esc(o.label)}</span>${(o.blocked || o.detail) ? `<small>${esc(o.blocked ? cap(o.blocked) : o.detail)}</small>` : ''}</button>`;
       // Eating it raw stays a choice, but never the one up front when the counter can do better.
       const open = c.options.filter(o => !o.blocked);
@@ -981,7 +1076,7 @@
       if (!top.length) { const up = rest.filter(o => o.verb !== 'hands' && !o.blocked).slice(0, 2); top.push(...up); rest = rest.filter(o => !up.includes(o)); }
       // Haven's hands (journeys.js counterHandsTurn): their standing choice
       // sits under More; a counter that is all theirs needs no card.
-      if (!top.length && !rest.some(o => o.verb !== 'hands')) return '';
+      if (!top.length && !rest.some(o => o.verb !== 'hands') && !others.length) return '';
       const h = c.hands || {};
       const who = (h.names || []).length ? (h.names.length > 1 ? h.names.slice(0, -1).join(', ') + ' and ' + h.names[h.names.length - 1] : h.names[0]) : 'Someone at Haven';
       // (Not while the list is open: the list holds the standing choice, and the card stays on one screen.)
@@ -992,10 +1087,12 @@
       // Under the item, and only while the list is shut: open, the card would leave one screen.
       const fullLine = c.item && c.full && !ui.counterMore ? `<p class="pl-sub">${esc(c.full)}</p>` : '';
       const list = ui.counterMore ? top.concat(rest) : top;
-      const toggle = `<div class="pl-foot-row">${rest.length ? `<button type="button" class="pl-text left" data-pl="counter-more">${ui.counterMore ? 'Fewer' : `More at the counter (${rest.length})`}</button>` : '<span></span>'}<button type="button" class="pl-text" data-pl="classic">Everyone at Haven</button></div>`;
+      const otherRows = ui.counterMore && others.length ? `<div class="pf-sec">Something else on the counter</div>${others.map((x, i) => otherBtn(x, i)).join('')}` : '';
+      const nMore = rest.length + others.length;
+      const toggle = `<div class="pl-foot-row">${nMore ? `<button type="button" class="pl-text left" data-pl="counter-more">${ui.counterMore ? 'Fewer' : `More at the counter (${nMore})`}</button>` : '<span></span>'}<button type="button" class="pl-text" data-pl="classic">Everyone at Haven</button></div>`;
       return `<div class="pl-card pl-decision pl-counter"><div class="pl-eyebrow">On the counter${c.more > 0 ? ` · ${c.more} more` : ''}</div>
         <div class="pl-body">${head}${fullLine}${handsLine}</div>
-        <div class="pl-choices${ui.counterMore ? ' scroll' : ''}">${list.map(btn).join('')}</div>${toggle}</div>`;
+        <div class="pl-choices${ui.counterMore ? ' scroll' : ''}">${list.map(btn).join('')}${otherRows}</div>${toggle}</div>`;
     } catch (e) { console.warn('[playloop] counter', e); return ''; }
   }
 
@@ -1155,7 +1252,7 @@
         try { trend = g.pantryTrendText ? g.pantryTrendText() : ''; } catch (e) { console.warn('[playloop] pantry trend', e); }
         let water = '';
         try { water = g.havenWaterRead ? g.havenWaterRead().text : ''; } catch (e) { console.warn('[playloop] water read', e); }
-        return [`<p>${esc(storesSay)}</p>`, trend ? `<p class="pl-trend">${esc(trend)}</p>` : '', water ? `<p class="pl-trend">${esc(water)}</p>` : '', counterCard(), PF ? (PF.card() || PF.row()) : '', gardenCard(true), pantry ? `<div class="pf-sec">The pantry</div><div class="pl-choices">${pantry}</div>` : ''].filter(Boolean).join('');
+        return [`<p>${esc(storesSay)}</p>`, trend ? `<p class="pl-trend">${esc(trend)}</p>` : '', water ? `<p class="pl-trend">${esc(water)}</p>` : '', H && H.growthLines ? H.growthLines() : '', counterCard(), PF ? (PF.card() || PF.row()) : '', gardenCard(true), pantry ? `<div class="pf-sec">The pantry</div><div class="pl-choices">${pantry}</div>` : ''].filter(Boolean).join('');
       } });
     // Haven's people, right under the stores: who is at the fire; a word on
     // their own road is on their row. Sitting with someone is there every
@@ -1576,7 +1673,7 @@
   function walkOn(home) {
     const g = G();
     // Arriving with nothing new to say shows no line: never an older one from another place.
-    ui.block = null; ui.more = false; ui.newsOpen = false; ui.newsSqueeze = false; ui.msg = null; markLog(); ui.mark.quiet = true;
+    ui.block = null; ui.campAsk = null; ui.more = false; ui.newsOpen = false; ui.newsSqueeze = false; ui.msg = null; markLog(); ui.mark.quiet = true;
     // One leg at a time. Heading home keeps walking until home or trouble.
     const r = g.journeyWalk(home);
     if (r.stop === 'blocked') ui.block = r.blocked;
@@ -1742,9 +1839,10 @@
       if (over > 0) el.style.maxHeight = Math.max(46, Math.floor(el.getBoundingClientRect().height - over)) + 'px';
     });
     // Carry on: the death has been said; its unfinished line goes with it.
+    on('[data-pl="wake"]', () => { try { if (g.dismissWakeCard()) g.save(); } catch (e) { console.warn('[playloop] wake', e); } settled(); rerender(); });
     on('[data-pl="fallen"]', () => { const lf = g.state.lastFall; g.state.fallenSeen = lf ? lf.n : null; ui.msg = null; g.spentWord = null; markLog(); ui.mark.quiet = true; rerender(); });
     on('[data-pl="clear"]', () => { const b = ui.block; ui.block = null; act(() => g.clearBlockage(b.x ?? b.tx, b.y ?? b.ty)); });
-    on('[data-pl="face"]', () => { ui.msg = null; try { g.startCombat(); } catch (e) { console.warn('[playloop] face', e); } settled(); rerender(); });
+    on('[data-pl-trouble]', el => { ui.msg = null; markLog(); try { g.troubleDo(el.dataset.plTrouble); } catch (e) { console.warn('[playloop] trouble', e); } settled(); rerender(); });
     on('[data-pl="fight"]', el => { ui.msg = null; try { g.startCombat(el.dataset.mid); } catch (e) { console.warn('[playloop] fight', e); } settled(); rerender(); });
     // The encounter: every choice is the engine's own (standoff.js); a walk
     // stops when it notices you more, and you choose again from there.
@@ -1803,6 +1901,7 @@
       rerender();
     });
     on('[data-pl="counter-more"]', () => { ui.counterMore = !ui.counterMore; rerender(); });
+    on('[data-pl-cpick]', el => { ui.counterPick = (ui.counterSeen || [])[+el.dataset.plCpick] || null; ui.counterMore = false; rerender(); });
     on('[data-pl="garden-more"]', () => { ui.gardenMore = !ui.gardenMore; rerender(); });
     on('[data-pl-trader]', el => act(() => {
       const k = el.dataset.plTrader;
@@ -1830,8 +1929,12 @@
     on('[data-pl-act]', el => {
       const cx = +el.dataset.cx, cy = +el.dataset.cy, label = el.dataset.plAct;
       if (/^Garden/.test(label)) { ui.garden = true; ui.gardenX = false; fire.open = 'stores'; fire.expand = null; if (PLH()) { PLH().ui.open = null; } rerender(); return; }
+      if (label === 'Set up camp') { ui.campAsk = { cx, cy }; rerender(); return; }
       act(() => { if (g.areaPrepare(cx, cy)) UI().doContextAction(cx, cy, label); });
     });
+    on('[data-pl="camp-yes"]', () => { const c = ui.campAsk; ui.campAsk = null; if (!c) return rerender(); act(() => { if (g.areaPrepare(c.cx, c.cy)) g.setUpCamp(); }); });
+    on('[data-pl="camp-no"]', () => { ui.campAsk = null; rerender(); });
+    on('[data-pl="sleep-out"]', () => act(() => { const r = g.nightOutDo(); if (r && r.ok === false && r.why) g.say(r.why); return r; }));
     on('[data-pl="fire"]', () => {
       // A decision or trouble still waiting keeps the evening, where its card
       // is drawn (pinned open); the night draws none, and Sleep would only
@@ -1878,12 +1981,14 @@
         // The pack opens in the play loop's own look (playloop-pack.js); the classic one stays in Classic view.
         if (k === 'pack' && S.PlayLoopPack) { S.PlayLoopPack.open(ui); rerender(); }
         else if (k === 'pack' && u.invSheet) u.invSheet();
+        else if (k === 'people' && PLH() && PLH().rosterSheet) { ui.menu = 'people'; rerender(); }
         else if (k === 'people' && u.openRoster) { ui.classic = true; u.openRoster(); }
         else if (k === 'codex' && u.codexScreen) u.codexScreen();
         // A waiting evolution opens as its sheet, here, not the You page (w11 2026-12-24).
         else if (k === 'you' && u.evolutionOffer && u.evolutionOffer() && u.evolveSheet) u.evolveSheet();
         else if (k === 'you' && u.characterSheet) u.characterSheet();
         else if (k === 'settings' && u.openSettings) u.openSettings();
+        else if (k === 'records' && u.recordsScreen) u.recordsScreen(() => rerender());
       } catch (e) { console.warn('[playloop] menu', e); }
     });
   }
@@ -2100,6 +2205,27 @@
       pill().classList.add('hidden');
       try { window.scrollTo(0, 0); } catch (e) { /* no scroll in some shells */ }
       return m;
+    },
+    // The run's end in the play loop's frame (ledger.js runEndHTML: the same
+    // ending the classic screen draws). app.js ending() hands it here; the
+    // ending reads in its own scroll, Begin a new village stays in reach.
+    endScreen(root, title) {
+      let end = null;
+      try { end = G().runEndHTML(); } catch (e) { console.warn('[playloop] end', e); }
+      if (!root || !end || !end.html) return false;
+      document.body.classList.add('playloop');
+      document.body.classList.remove('in-combat', 'titan-fight', 'pl-fight', 'pl-enter');
+      const word = { survived: 'The run is over: survived', endured: 'The run is over: endured', fallen: 'The run is over' }[end.tone] || 'The run is over';
+      root.innerHTML = `<div class="pl pl-end"><div class="pl-pad">
+        <div class="pl-eyebrow">${esc(word)}</div>
+        <div class="pl-end-body">${end.html}</div>
+        <div class="pl-foot"><button type="button" class="pl-primary" data-pl="again">Begin a new village</button></div>
+      </div></div>`;
+      const b = root.querySelector('[data-pl="again"]');
+      if (b) b.onclick = (ev) => { ev.preventDefault(); document.body.classList.remove('playloop'); title(); };
+      try { pill().classList.add('hidden'); } catch (e) { console.warn('[playloop] end pill', e); }
+      try { window.scrollTo(0, 0); } catch (e) { /* no scroll in some shells */ }
+      return true;
     },
     afterClassic(ctx) {
       document.body.classList.remove('playloop');

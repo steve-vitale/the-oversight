@@ -26,12 +26,18 @@
 //   - placeTell(kind, id, x, y, extra): add a survivor account (one per kind, id and day)
 //   - areaActions() -> [{label, cx, cy, kind}]: everything this area offers, one spot per action, from cellActions
 //   - bodiesHere() -> [{id, who, looks, ash, days, when, rows:[{verb:'look'|'search'|'words'|'bury'|'butcher', label, sub, ok, why, dark}]}]: the people's bodies the bearer knows lie on this tile (found or told), with the classic body actions and their time before the press
+//   - landmarkHereLine() -> text | '': a landmark the bearer found, on the bearer's tile, in the classic cell's words (landmarkCardText)
+//   - carcassesHere() -> [{id, carcass:true, who, days, when, rows:[{verb:'search'|'look', label, sub, ok}]}]: a beast's or animal's carcass with something left on it, on the bearer's tile (the classic cell's "A carcass"); killCarry's own kills are left to the field card
+//   - nightOutRead() -> null | {ok:false, why} | {ok:true, bed:{cx,cy,mine}|null, quality, name, heal, warn, warnShort, camp}: out past dusk, the night where the bearer stands, read through sleepPreview at the bed (a standing tent here, else the ground or the fireside)
+//   - nightOutDo() -> {ok, ran:'sleep', slept} | {ok:false, why}: step to the tent if there is one (areaPrepare), then the engine's own sleep
+//   - troubleRead() -> null | {kind:'tent'|'feast'|'thicket', mid, name, why, choices:[{id:'face'|'driveoff', label, sub}]}: a pending encounter as the classic panel met it; troubleDo(id) -> {ok, ran}: faceTentIntruder, faceFeastDraw, driveOffFeastDraw or startCombat
 //   - bodyItems(cid) -> [{idx, item, verbs:['take','use','eat','leave']}]: a body's things, by the classic loot view's gates
 //   - bodyDo(cid, verb, idx) -> {ok, ran} | {ok:false, ui:'search'} | {ok:false, why}: run a body action through the classic function (examineCorpse, corpseLootAll/TakeItem/UseItem/EatItem, payRespects, buryCorpse, corpseButcher)
 //   - areaPrepare(cx, cy) -> bool: put the bearer within reach of (cx,cy) before the real action runs; with an animal or monster there it walks the shortest real way to any open side, and finding none records the bearer's place.noWay
 //   - areaNoWay() -> {x, y, cx, cy} | null: the last areaPrepare found no walkable way to that cell
 //   - areaDo(cx, cy, label, extra) -> {ok, ran} | {ok:false, ui}: run a place action by its label (the classic cell buttons and the play loop both use it); Talk, Garden, Set up camp and Leave the village need their own screen
-//   - counterOptions() -> {item, idx, more, clock, needs, head (no item: what the card says is there), options:[{verb,idx,label,detail,vid,blocked}], batch:[...], putAway, full, hands:{mode,waiting,names,modes}} | null: the counter at Haven, most urgent raw haul first, with every choice the classic counter offers; putAway only when the pantry has room for a finished batch, else full says so; what Haven's hands will do this part is left off (hands.waiting says how much, hands.modes the standing choice)
+//   - counterOptions(pick) -> {item, idx, ready, more, items:[{idx, name, units, clock, ready}], clock, needs, head (no item: what the card says is there), options:[{verb,idx,label,detail,vid,blocked}], batch:[...], putAway, full, hands:{mode,waiting,names,modes}} | null: the counter at Haven, most urgent raw haul first (or the counter row pick, from items: any raw haul, or finished food to pack), with every choice the classic counter offers; putAway only when the pantry has room for a finished batch, else full says so; what Haven's hands will do this part is left off (hands.waiting says how much, hands.modes the standing choice)
+//   - pantryTakeRead() -> null | {ok, why, rows:[{key, idx, name, units, fit, kcalEach, kg, facts}], water, unknownKg, carry, cap, watch, note}: the pantry into your pack, at Haven or by the System's requisition (the classic pantry: pack for the day); pantryTakeWords(key, n) -> what that take leaves Haven; pantryTakeDo(key, n, name): takeFromPantryBulk, through the hall's door first, refused when the row at that index is no longer the one named
 //   - counterDo(verb, i, vid): sort | sortask | test | rush | nibble | watch | system | meattest | clean | askclean | shell | cook | askcook | smoke | asksmoke | render | detox | raw | takemat | cleanall | cookall | smokeall | renderall | pemmican | packfood | stage | putaway | hands (i = season|cook|smoke|off, the standing choice): the counter's real engine calls
 //   - counterHandsTurn() -> {done:{butcher,cook,preserver,shell}, shelved, hands:[vid], held:[vid]}: at each part's turn (resolveAssignments), residents at Haven free this part do the counter's obvious work at their own skill; knife and fire work holds them their next part (a HAVEN_CHORE cook objective), shelling and shelving are done in passing
 //   - journeyWalk(home) -> {stop:'arrived'|'home'|'blocked'|'nohome'|'interrupted'|'monster'|'contest'|'encounter', ...}: one leg, or legs home until home or trouble; 'nohome' {why} when no way home is known
@@ -961,6 +967,10 @@
           if (raw === 'Talk') continue; // people are their own row
           const label = raw.replace(/\s*[←-⇿]\s*$/, '').trim();
           const d = Math.max(Math.abs(cx - cx0), Math.abs(cy - cy0));
+          // A tent is never pitched on the bearer's own square (pitchTent:
+          // "on top of yourself"): the nearest other clear ground is the spot,
+          // or the row would refuse every press (field lane, 2026-12-28).
+          if (label === 'Pitch tent' && d === 0) continue;
           const cur = seen.get(label);
           if (!cur || d < cur.d) seen.set(label, { label, raw, cx, cy, d, cell: (detail[cy] || [])[cx] });
         }
@@ -1068,12 +1078,44 @@
         verbs: ['take'].concat(G.isUsable && G.isUsable(it) ? ['use'] : [], (it.kcalEach || 0) > 0 && it.edible !== false ? ['eat'] : [], it._left ? [] : ['leave']),
       }));
     },
+    // A landmark here, said as the classic cell said it (landmarks.js
+    // landmarkCardText: "A den. Something big sleeps there.", "A den. The
+    // rockback guards it.", "A wreck: done.", "Ada Moss's hut."). The play
+    // loop offered only its choices: a den whose guardian is out, a worked
+    // place or a hut already visited stood unnamed. Only what the bearer has
+    // found standing there; one heard of says nothing here.
+    landmarkHereLine() {
+      if (!G.landmarkAt || !G.landmarkCardText || !G.map) return '';
+      const p = G.landmarkAt(G.map.px, G.map.py);
+      if (!p || !p.known || !p.discoveredDay) return '';
+      return G.landmarkCardText(G.map.px, G.map.py) || '';
+    },
+    // A beast's or an animal's carcass here (C14, the classic cell's "A
+    // carcass": Look closely and Search the body). A monster the bearer
+    // killed leaves its meat, hide, glands and any gift of the System on its
+    // body (tbKillRewards: "search the body if you want the meat"); the
+    // play loop had no way to it. Seen when you stand on its ground, as the
+    // classic grid always drew it. A kill killCarry deals with (c.kill:
+    // the field card's cut, tell or leave) is not offered twice.
+    carcassesHere() {
+      const out = [];
+      const x = G.map.px, y = G.map.py;
+      for (const c of (G.corpses ? G.corpses() : [])) {
+        if (!c || c.buried || c.kill || !c.node || c.node.x !== x || c.node.y !== y) continue;
+        if (G.corpseIsPerson && G.corpseIsPerson(c)) continue;
+        const left = (c.items || []).filter(i => i && (i.units == null ? 1 : i.units) > 0).length;
+        if (!left) continue;
+        const days = Math.max(0, ((G.state.scholar || {}).day || 0) - (c.dayDied || 0));
+        out.push({ id: c.id, carcass: true, who: carcassWho(c), days, when: days <= 0 ? 'today' : days === 1 ? 'since yesterday' : `${days} days`, rows: carcassRows(c) });
+      }
+      return out;
+    },
     // Run one: the bearer steps to the body first (areaPrepare), then the
     // classic function runs. 'search' is the pack sheet's to open; its rows
     // are take, use, eat, leave (one item) and takeall (the classic Take
     // all: never the human meat).
     bodyDo(cid, verb, idx) {
-      const b = this.bodiesHere().find(k => k.id === cid);
+      const b = this.bodiesHere().concat(this.carcassesHere()).find(k => k.id === cid);
       if (!b) return { ok: false, why: 'Nothing there.' };
       const item = ['take', 'use', 'eat', 'leave', 'takeall'].indexOf(verb) >= 0;
       const row = b.rows.find(r => r.verb === (item ? 'search' : verb));
@@ -1094,6 +1136,70 @@
       if (verb === 'eat') return run('corpseEatItem', () => G.corpseEatItem(cid, idx));
       if (verb === 'leave') { c.items[idx]._left = true; return { ok: true, ran: 'leave' }; }
       return { ok: false, why: 'Not now.' };
+    },
+
+    // ---------- a night out (C4) ----------
+    // Out past dusk the bearer can sleep where they are: the engine's own
+    // sleep (game.js sleep, rough when not at Haven), its bed read first
+    // (sleepPreview: where, how much it heals, the cold, the raw meat, the
+    // eyes). A tent standing on this ground is the bed (the bearer steps to
+    // it, areaPrepare); else the ground, by a fire if one burns. Camping is
+    // never forced (Steve: "Camping shouldn't be forced"): heading home,
+    // going on and sleeping rough all stay open; pitching a tent, a fire and
+    // making camp are the place's own actions. -> null when it is not the
+    // time (at Haven, a fight, before dusk); {ok:false, why} when too late.
+    nightOutRead() {
+      if (G.over || (G.inCombat && G.inCombat()) || G.journeyAtHome()) return null;
+      if ((G.dayPart || 0) < 2) return null;
+      const s = G.state.scholar, T = G.TIME || { TICKS_PER_DAY: 512, TICKS_PER_BATCH: 32 };
+      if (T.TICKS_PER_DAY - (s.dayTicks || 0) < T.TICKS_PER_BATCH * 2) return { ok: false, why: 'Dawn is an hour off: too late for real sleep' };
+      const bed = bedHere();
+      const p = previewAt(bed);
+      if (!p) return null;
+      // The warnings in a few words, for one row on the phone; the whole
+      // line is said by sleep itself ("Sleeping rough means ...").
+      const w = String(p.warn || ''), short = [];
+      if (/freezing night/i.test(w)) short.push('a freezing night');
+      if (p.meatWarn) short.push('raw meat, no fire to last');
+      if (/Running on empty/.test(w)) short.push('running on empty');
+      else if (/Tonight will cost you/.test(w)) short.push('eat and drink first');
+      if (p.eyesWarn) short.push('a long night');
+      return { ok: true, bed, quality: p.quality, name: p.name, heal: p.heal, warn: w, warnShort: short.join(', '), camp: !!(G.state.camp && G.state.camp.px === G.map.px && G.state.camp.py === G.map.py) };
+    },
+    // -> {ok, ran:'sleep', slept} | {ok:false, why}
+    nightOutDo() {
+      const r = G.nightOutRead();
+      if (!r || !r.ok) return { ok: false, why: (r && r.why) || 'Not now.' };
+      if (r.bed && !G.areaPrepare(r.bed.cx, r.bed.cy)) return { ok: false, why: 'No way to the tent from here.' };
+      const s = G.state.scholar, day = s.day;
+      G.sleep();
+      return { ok: true, ran: 'sleep', slept: s.day !== day };
+    },
+
+    // ---------- trouble that will not go around ----------
+    // A pending encounter, as the classic panel met it (app.js renderPanel
+    // and wirePanel): in the tent with you (faceTentIntruder: out through
+    // the flap with it right behind you), drawn by the feast's smoke
+    // (faceFeastDraw, or driveOffFeastDraw: the watch drives it off and the
+    // feast's devotion stays unspent), or out of the thicket (startCombat).
+    // -> null | {kind:'tent'|'feast'|'thicket', mid, name, why, choices:[{id, label, sub}]}
+    troubleRead() {
+      if (!G.pendingEncounter || (G.inCombat && G.inCombat())) return null;
+      const mid = G.pendingMonsterId || 'bulldozer';
+      const name = String((G.monsterDisplayName && G.monsterDisplayName(mid)) || 'something big');
+      if (G.pendingInTent) return { kind: 'tent', mid, name, why: 'It is inside the tent with you. Eyes in the dark, breath on your face.', choices: [{ id: 'face', label: 'Face it', sub: 'Out through the flap, it close behind' }] };
+      if (G.feastDrawPending && G.feastDrawPending()) return { kind: 'feast', mid, name, why: 'It circles the cookfire\'s edge, drawn in by the feast\'s smoke. The feast is in you. Meet it, or let the watch drive it off.', choices: [{ id: 'face', label: 'Face it', sub: 'While the feast is in you' }, { id: 'driveoff', label: 'Let the watch drive it off', sub: 'The feast\'s strength stays unspent' }] };
+      return { kind: 'thicket', mid, name, why: 'It is not going around.', choices: [{ id: 'face', label: 'Face it', sub: '' }] };
+    },
+    // -> {ok, ran} | {ok:false, why}
+    troubleDo(id) {
+      const t = G.troubleRead();
+      if (!t || !t.choices.some(c => c.id === id)) return { ok: false, why: 'Nothing there.' };
+      if (id === 'driveoff') { const r = G.driveOffFeastDraw(); return { ok: !!(r && r.ok !== false), ran: 'driveOffFeastDraw' }; }
+      if (t.kind === 'tent') { G.faceTentIntruder(); return { ok: true, ran: 'faceTentIntruder' }; }
+      if (t.kind === 'feast') { const r = G.faceFeastDraw(); return { ok: !!(r && r.ok), ran: 'faceFeastDraw' }; }
+      G.startCombat();
+      return { ok: true, ran: 'startCombat' };
     },
 
     // ---------- the play loop's choices, engine side ----------
@@ -1118,7 +1224,7 @@
     // (Steve 2026-12-15: "actual items that add weight and go in an
     // inventory, to be processed back at home"). The most urgent item first.
     // -> {item, idx, more, clock, needs, options:[{verb,idx,label,detail,vid,blocked}], batch:[...], putAway} | null
-    counterOptions() {
+    counterOptions(pick) {
       if (!G.prepStash || !G.atCamp || !G.atCamp()) return null;
       const stash = G.prepStash();
       // Time in words, never ticks (Game.timeWords).
@@ -1181,8 +1287,21 @@
       // empty counter (blind play 2026-12-23).
       const packName = packed.length === 1 ? (G.itemDisplayName ? G.itemDisplayName(packed[0]) : (packed[0].name || 'A haul')) : '';
       const head = full || (ready.length ? 'Food, ready to eat.' : packed.length ? `In your pack: ${packed.length === 1 ? packName : packed.length + ' hauls'}, not food yet.` : '');
-      if (!order.length) return (anything) ? { item: null, idx: -1, more: 0, clock: '', needs: '', head, options: [], batch, putAway, full, hands } : null;
-      const { it, idx } = order[0];
+      // Everything on the counter the bearer can choose to work instead
+      // (the classic counter listed every haul with its own choices): the
+      // raw hauls, most urgent first, then finished food to pack.
+      const readyRows = stash.map((it2, i2) => ({ it: it2, idx: i2 })).filter(o => o.it && G.isFinishedFood && G.isFinishedFood(o.it) && !spoiled(o.it) && !o.it.bonded && (o.it.units ?? 1) > 0 && !(G.isKeepsake && G.isKeepsake(o.it)) && !theirs.has(o.idx));
+      const items = order.map(o => ({ idx: o.idx, name: nameOf(o.it), units: o.it.units ?? 1, clock: G.stashClock ? G.stashClock(o.it) : '', ready: false }))
+        .concat(readyRows.map(o => ({ idx: o.idx, name: nameOf(o.it), units: o.it.units ?? 1, clock: '', ready: true })));
+      // A finished batch chosen from the list: pack it for the road.
+      const readyPick = pick != null ? readyRows.find(o => o.idx === pick) : null;
+      if (readyPick) {
+        const u = readyPick.it.units ?? 1;
+        return { item: readyPick.it, idx: readyPick.idx, ready: true, more: items.length - 1, items, clock: '', needs: '', head, batch, putAway, full, hands,
+          options: [{ verb: 'packfood', idx: readyPick.idx, label: 'Pack it for the road', detail: `${u > 1 ? u + ' portions, what fits' : 'Into your pack'} · ${tw(2)}`, vid: null, blocked: null }] };
+      }
+      if (!order.length) return (anything) ? { item: null, idx: -1, more: 0, items, clock: '', needs: '', head, options: [], batch, putAway, full, hands } : null;
+      const { it, idx } = (pick != null && order.find(o => o.idx === pick)) || order[0];
       const options = [];
       const opt = (verb, label, detail, vid, blocked) => options.push({ verb, idx, label, detail: detail || '', vid: vid || null, blocked: blocked || null });
       if (G.isPrepMaterial && G.isPrepMaterial(it)) opt('takemat', 'Take to pack', 'Crafting material · ' + tw(2));
@@ -1247,7 +1366,7 @@
           }
         }
       } catch (e) { console.warn('[journeys] detox', e); }
-      return { item: it, idx, more: order.length - 1, clock: G.stashClock ? G.stashClock(it) : '', needs: G.prepNeeds ? G.prepNeeds(it) : '', options, batch, putAway, full, hands };
+      return { item: it, idx, more: items.length - 1, items, clock: G.stashClock ? G.stashClock(it) : '', needs: G.prepNeeds ? G.prepNeeds(it) : '', options, batch, putAway, full, hands };
     },
     // Haven's hands work the counter at the turn of the part (called once
     // from resolveAssignments). Each hand spends their next part on it
@@ -1310,6 +1429,72 @@
       }
       v.counterHandsLast = { day: d, part: G.dayPart, done: res.done, shelved: res.shelved, hands: res.hands.length };
       return res;
+    },
+    // The pantry into your pack (the classic "Pantry: pack for the day",
+    // app.js renderPantryInline): what Haven holds that you know, each with
+    // how many fit your pack; the clean water; the heft of what you do not
+    // know; what a take leaves Haven (pantryTakeNote) and, with light
+    // fingers, who in the hall is watching (lightFingersWatch). At Haven, or
+    // anywhere once the System brings the pantry to you (havenStoresAccess
+    // 'remote').
+    pantryTakeRead() {
+      const s = G.state && G.state.scholar, v = G.state && G.state.village;
+      if (!s || !v) return null;
+      const acc = G.havenStoresAccess ? G.havenStoresAccess() : 'none';
+      if (!bearerAtHaven() && acc !== 'remote') return null;
+      if (s.exiled) return { ok: false, why: 'You left with what you carried. The pantry is not yours to take from.', rows: [] };
+      const carry = G.packWeight ? G.packWeight() : 0, cap = G.carryCapacity ? G.carryCapacity() : 0;
+      const mult = G.modTarget ? G.modTarget('carry.weight_mult', 1) : 1;
+      const room = Math.max(0, cap - carry);
+      const fitOf = (kg, have) => { const w = (kg || 0.1) * mult; return Math.max(0, Math.min(have, w > 0 ? Math.floor(room / w + 1e-9) : have)); };
+      const rows = [];
+      let unknownKg = 0;
+      (v.pantry || []).forEach((p, idx) => {
+        if (!p || !((p.units || 0) > 0)) return;
+        if (G.pantryItemKnown && !G.pantryItemKnown(p)) { unknownKg += (p.kg || 0.1) * (p.units || 1); return; }
+        // The classic pantry's gate: kcal only for food you know is food.
+        let kcalShown = true;
+        try { if (p.plantId && !String(p.plantId).startsWith('meat_') && (G.data.plants || []).some(x => x.id === p.plantId) && G.canShow && !G.canShow('plant', p.plantId, 'kcal')) kcalShown = false; } catch (e) { console.warn('[journeys] pantry kcal gate', e); }
+        const marks = [p.safe ? '' : 'unsafe', (G.isSpoiled && G.isSpoiled(p)) ? 'spoiled' : '', p.needsCooking ? 'needs cooking' : ''];
+        try { const fm = G.foodMarker ? String(G.foodMarker(p) || '').replace(/<[^>]+>/g, '').trim() : ''; if (fm) marks.push(fm); } catch (e) { console.warn('[journeys] pantry marker', e); }
+        rows.push({ key: String(idx), idx, name: G.itemDisplayName ? G.itemDisplayName(p) : (p.name || 'something'), units: p.units, fit: fitOf(p.kg, p.units),
+          kcalEach: kcalShown ? p.kcalEach : null, kg: p.kg || 0.1, facts: marks.filter(Boolean).join(' · ') });
+      });
+      const wc = (v.water && v.water.clean) || 0;
+      const water = wc > 0 ? { key: 'water', units: wc, fit: fitOf(1, wc) } : null;
+      let watch = null, note = null;
+      try { watch = G.lightFingersWatch ? G.lightFingersWatch() : null; } catch (e) { console.warn('[journeys] pantry watch', e); }
+      try { note = G.pantryTakeNote ? G.pantryTakeNote(0) : null; } catch (e) { console.warn('[journeys] pantry note', e); }
+      return { ok: true, why: '', rows, water, unknownKg: Math.round(unknownKg * 10) / 10, carry: Math.round(carry * 10) / 10, cap: Math.round(cap * 10) / 10, watch, note };
+    },
+    // What a take of n of one row leaves Haven, before the press (the
+    // classic pantry's own line under its sliders). -> {words, past, mark} | null
+    pantryTakeWords(key, n) {
+      const v = G.state && G.state.village;
+      if (!v || key === 'water') return null;
+      const p = (v.pantry || [])[+key];
+      if (!p) return null;
+      try { return G.pantryTakeNote ? G.pantryTakeNote((p.kcalEach || 0) * Math.max(0, n | 0)) : null; } catch (e) { console.warn('[journeys] pantry take words', e); return null; }
+    },
+    // Take n of one row into your pack: the classic pantry's own take
+    // (takeFromPantryBulk), through the hall's real door first when you are
+    // at Haven outside it.
+    pantryTakeDo(key, n, name) {
+      const r = this.pantryTakeRead();
+      if (!r) { G.say('The pantry is back at Haven.'); return { ok: false, why: 'away' }; }
+      if (!r.ok) { G.say(r.why); return { ok: false, why: r.why }; }
+      const row = key === 'water' ? r.water : r.rows.find(x => x.key === String(key));
+      // The row the stepper was opened on, not whatever now sits at its index.
+      if (!row || (name != null && key !== 'water' && row.name !== name)) { G.say('That is no longer in the pantry.'); return { ok: false, why: 'gone' }; }
+      const want = Math.max(0, Math.min(row.units, n | 0));
+      if (!want) return { ok: false, why: 'none' };
+      if (G.havenStoresAccess && G.havenStoresAccess() === 'none' && !G.state.scholar.insideHaven && G.enterBuilding) G.enterBuilding();
+      const v = G.state.village;
+      const left = () => key === 'water' ? ((v.water && v.water.clean) || 0) : (((v.pantry || [])[row.idx] || {}).units || 0) + ((v.pantry || []).length * 1e6);
+      const before = left();
+      G.takeFromPantryBulk({ [key === 'water' ? 'water' : String(row.idx)]: want });
+      // takeFromPantryBulk says what it packed and returns nothing: a take is what left the pantry.
+      return { ok: left() !== before };
     },
     counterDo(verb, i, vid) {
       // The counter's verbs take the stash they index into.
@@ -1512,6 +1697,51 @@
       rows.push({ verb: 'butcher', label: 'Butcher the body', sub: blade ? tw(BODY_TICKS.butcher) : 'Needs a blade', ok: blade, why: blade ? '' : 'You need a blade for this.', dark: true });
     }
     return rows;
+  }
+
+  // A standing tent on this ground (not shredded, the bed sleepQuality
+  // counts), the bearer's own first; null when there is none.
+  function bedHere() {
+    let detail = null, t = null;
+    try { detail = G.genDetail(G.map.px, G.map.py); t = G.playerTile(); } catch (e) { console.warn('[journeys] bed', e); return null; }
+    let best = null;
+    for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) {
+      if (!detail[y] || detail[y][x] !== 'tent') continue;
+      const sec = t && t.secrets && t.secrets[x + ',' + y];
+      if (sec && sec.condition === 'shredded') continue;
+      const mine = !!(sec && sec.yours);
+      if (!best || (mine && !best.mine)) best = { cx: x, cy: y, mine };
+    }
+    return best;
+  }
+  // The engine's bed read as if the bearer lay at the bed (a tent counts
+  // from beside it, and sleepQuality counts the cell itself the same).
+  function previewAt(bed) {
+    const s = G.state.scholar, mx = s.mx, my = s.my;
+    try {
+      if (bed) { s.mx = bed.cx; s.my = bed.cy; }
+      return G.sleepPreview();
+    } catch (e) { console.warn('[journeys] night preview', e); return null; }
+    finally { s.mx = mx; s.my = my; }
+  }
+  // A carcass is named as the bearer knew it when it fell (the monster's
+  // name of the day, kept on the body), an animal as the codex knows it.
+  function carcassWho(c) {
+    if (c.kind === 'monster') return String(c.descriptor || (G.monsterDisplayName && c.monsterId ? G.monsterDisplayName(c.monsterId) : '') || 'the beast');
+    try {
+      const def = c.animalId && (G.data.animals || []).find(a => a.id === c.animalId);
+      if (def && G.encDescribeAnimal) return String(G.encDescribeAnimal(def));
+    } catch (e) { console.warn('[journeys] carcass name', e); }
+    return 'an animal';
+  }
+  // The classic cell's two for a carcass: Look closely (no time) and Search
+  // the body (the first handling's time, then each take none).
+  function carcassRows(c) {
+    const tw = (t) => { const w = G.timeWords ? G.timeWords(t) : 'a while'; return w.charAt(0).toUpperCase() + w.slice(1); };
+    return [
+      { verb: 'search', label: 'Search the carcass', sub: c._touched ? 'Take what you choose. No time' : `${tw(BODY_TICKS.search)} the first time you handle it, then take what you choose`, ok: true },
+      { verb: 'look', label: 'Look closely at the carcass', sub: 'How long it has lain. No time', ok: true },
+    ];
   }
 
   // ---------- what survivors know of a place ----------

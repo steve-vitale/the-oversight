@@ -33,7 +33,7 @@ const ROOT = path.join(__dirname, '..');
 const JS = path.join(ROOT, 'src', 'js');
 const OUT_DIR = path.join(ROOT, 'docs', 'conversion');
 // The play loop's own files: the screens and the layers they drive.
-const PLAYLOOP_FILES = ['playloop.js', 'journeys.js', 'standoff.js', 'placeLore.js', 'intuitions.js', 'havenLife.js', 'fieldStores.js'];
+const PLAYLOOP_FILES = ['playloop.js', 'journeys.js', 'standoff.js', 'placeLore.js', 'intuitions.js', 'havenLife.js', 'fieldStores.js', 'fightChoices.js'];
 // Every playloop-*.js screen file is the play loop's too (merge hygiene: new
 // play-loop screens go in new files).
 const PLAYLOOP = { includes: f => PLAYLOOP_FILES.includes(f) || /^playloop-[\w-]+\.js$/.test(f) };
@@ -113,6 +113,14 @@ function census() {
     systems.push({ system: h.system, file: rel, reach, functions: fns.length,
       playLoop: fns.filter(f => reachOf[f] === 'play-loop').length,
       classicOnly: fns.filter(f => reachOf[f] === 'classic').length });
+  }
+  // A Table path module provides no functions of its own: it hands its
+  // definition to Game.tableRegisterPath at load, and table.js plays every
+  // registered path. It is reached wherever table.js is reached.
+  const table = systems.find(s => s.file === 'table.js');
+  for (const s of systems) {
+    if (!table || s.functions || s === table) continue;
+    if (/\bGame\.tableRegisterPath\s*\(/.test(code[s.file])) { s.reach = table.reach; s.via = 'table.js (tableRegisterPath)'; }
   }
   systems.sort((a, b) => a.system.localeCompare(b.system));
   return systems;

@@ -55,7 +55,10 @@ const T = K.reporter('finale-got-away');
   try {
     place(); start(); const whole = G.fightInPlace(); foe('finale_crew').alive = false; foe('finale_crew').hp = 0;
     T.ok('a step from Haven, the fight stays in the place screen when the Break falls', whole && G.fightInPlace());
-    G.state.titans._fight = null; T.ok('control: the same two on no march are not', !G.fightInPlace());
+    // Design change on purpose (C11 2026-12-27): a fight at Haven is on
+    // the place screen too once raids passed parity, so the same two on no
+    // march at Haven no longer leave it (was: 'control: ... are not').
+    G.state.titans._fight = null; T.ok('the same two on no march, at Haven, stay on it too', G.fightInPlace());
     G.state.titans._fight = { campaign: 'finale_crew', titan: null, day: 80 }; foe('spoiler').hp = 100; end({}, 'fled');
   } finally { G.playerAtHaven = home; }
 

@@ -148,11 +148,12 @@ async function arenaRun(mode, seed) {
   T.ok('a village choice beat is not taken over', !CX.takes(G, {}));
   G.state.activeContest = null;
 
-  // Haven: a raid is still the raid screen's, the arena is not Haven.
+  // Haven: a fight at Haven is played on the place scene too (C11
+  // 2026-12-27, raids passed parity; was off it: design change on purpose).
   ready(G);
   T.ok('setup: the bearer is at Haven', G.playerAtHaven());
   G.startCombat('gallowdeer');
-  T.ok('control: a fight at Haven that is not a contest stays off the place scene', G.fightInPlace() === false);
+  T.ok('a fight at Haven that is not a contest is on the place scene too', G.fightInPlace() === true);
   G.tbfight = null;
 
   // The beast that leaves has not beaten you (same rule as the villagers'
@@ -238,6 +239,31 @@ async function arenaRun(mode, seed) {
     const after = G.playLines({ at: before }, true).map(l => l.text).join(' | ');
     T.ok('and the meal, the other plant and the tally are told then', /Village meal/.test(after) && after.includes(other.name) && !/KNOWLEDGE DUMP/.test(after) && /WAVE LEDGER/.test(after), after.slice(0, 500));
     delete S.Drama;
+  }
+
+  // On air (broadcast.js): a watched show says LIVE and that you are
+  // watching; the booth's lines carry the crowd's reaction from the ticker,
+  // as the classic box's LIVE bug, ribbon and ticker did. The player's own
+  // contest is not on air (control).
+  {
+    ready(G);
+    const other = G.state.village.roster.map(r => r.id || r).find(v => v !== G.villagerId && v !== 'player');
+    G.contestInterruption(Object.assign({}, G.contestPool().find(c => c.id === 'lies')), [other]);
+    T.ok('setup: a watched contest is on air', !!(G.state.broadcast && G.state.broadcast.live) && G.state.broadcast.ticker.length > 0);
+    CX.takes(G, {}); CX.render(root, {}, PL);
+    let html = root.innerHTML;
+    const pill = strip((/<span role="status"[^>]*>(.*?)<\/span>/.exec(html) || [])[1] || '');
+    T.ok('a watched contest says LIVE and Watching in its pill', /data-pl="on-air"/.test(html) && /LIVE/.test(pill) && /Watching/.test(pill), pill);
+    const tick = G.state.broadcast.ticker[G.state.broadcast.ticker.length - 1];
+    const booth = (html.match(/<p class="pl-cx-booth">(.*?)<\/p>/g) || []).map(strip);
+    T.ok('the booth\'s line carries the crowd\'s reaction', booth.some(b => b.includes(tick.text) && b.endsWith(tick.crowd)), JSON.stringify({ booth, tick }));
+    G.state.activeContest = null; G.broadcastEnd();
+    ready(G);
+    G.contestInterruption(Object.assign({}, G.contestPool().find(c => c.id === 'lies'), { givesChoice: true }), ['player']);
+    CX.takes(G, {}); CX.render(root, {}, PL);
+    html = root.innerHTML;
+    T.ok('control: the player\'s own contest is not on air, and says You', !(G.state.broadcast && G.state.broadcast.live) && !/on-air|LIVE/.test(html) && /· You</.test(html), strip(html).slice(0, 200));
+    G.state.activeContest = null;
   }
 
   // A beast that leaves is got past, and gives nothing only a kill gives.

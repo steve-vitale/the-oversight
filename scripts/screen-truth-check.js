@@ -140,7 +140,7 @@ async function phone(browser, base) {
     close: () => ctx.close(),
   };
   await page.goto(base);
-  await page.waitForFunction(() => globalThis.Scattering && Scattering.Game && Scattering.Game.data && Scattering.Game.data.monsters, null, { timeout: 120000 });
+  await page.waitForFunction(() => globalThis.Scattering && Scattering.Game && Scattering.Game.data && Scattering.Game.data.monsters && Scattering.Game.dataReady, null, { timeout: 120000 });
   return P;
 }
 // A real new game from the title screen to day 1's plan, by touch.

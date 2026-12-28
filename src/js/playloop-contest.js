@@ -15,6 +15,7 @@
 //   - Scattering.PlayLoopContest.render(root, st, PL): draws the current phase, or the ending
 //   - Scattering.PlayLoopContest.arena(g) -> {name, gate, props}|null: the live arena fight's contest, for the fight screen's scene and title
 //   - Scattering.PlayLoopContest.fighting(g): the fight screen tells it an arena fight was drawn, so the ending follows the last blow
+//   - Scattering.PlayLoopContest.countdown(g) -> the pending grab's line (who, and when), '' when none: first light says it, as the classic status card's contest row did
 //   - Scattering.PlayLoopContest.propsOf(arenaText) -> [emoji]: what stands in the scene, from the contest's own authored arena
 // rules:
 //   - one_form: no form of its own; the fight screen's classes and layout
@@ -26,6 +27,7 @@
 //   - own_cards: the winner's card and a fallen name come up with the ending, on its picture; "Broadcast over" does not, the ending says it
 //   - offers_wait: the app opens a gift or a keepsake's choice (Scattering.PlayLoopContest.showing) after "Go on", not over the contest
 //   - lines_counted: a System line drawn here counts as shown (Game.playShow, systemFeed.js)
+//   - on_air: while broadcast.js has the show live the pill says LIVE and whether you are in it or watching (broadcastWatching); the booth's lines carry the crowd's reaction from its ticker (broadcastCrowd), as the classic box's LIVE bug, ribbon and ticker did
 // consumes:
 //   - Game.state.activeContest, state.arenaContest, contestChoose, contestPool, broadcastWatching (contests.js, broadcast.js), playLine, playShow (systemFeed.js), status, log
 //   - Scattering.PlayLoop.sceneSVG (playloop.js), Scattering.ui.runCellAction, rerender (app.js)
@@ -257,7 +259,12 @@
     const svg = PL && PL.sceneSVG ? PL.sceneSVG(kind, g.dayPart || 0, g.map.px, g.map.py, { label: s8.name, props: kind === 'arena' ? propsOf(c && c.arena) : [] }) : '';
     const sts = g.status ? g.status() : {};
     const what = from.kind === 'show' ? 'A show' : from.kind === 'summons' ? 'On camera' : 'A contest';
-    const role = ending ? 'Over' : me ? 'You' : from.participant === 'together' ? 'The village' : 'Watching';
+    // On air (broadcast.js): the classic box's LIVE bug and "you are watching"
+    // ribbon, said in the pill; the booth's lines carry the crowd's reaction.
+    const bc = !ending && g.state.broadcast && g.state.broadcast.live ? g.state.broadcast : null;
+    const watching = !ending && !!g.broadcastWatching && g.broadcastWatching(from);
+    const role = ending ? 'Over' : !watching ? 'You' : from.participant === 'together' ? 'The village' : 'Watching';
+    const crowd = (t) => { const hit = bc && (bc.ticker || []).filter(x => x && x.text && String(t).includes(x.text)).pop(); return hit ? (hit.crowd || (g.broadcastCrowd ? g.broadcastCrowd(hit.type) : '')) : ''; };
     const body = [];
     const para = (t, cls) => { const x = clean(t).trim(); return x ? `<p${cls ? ` class="${cls}"` : ''}>${esc(x)}</p>` : ''; };
     const items = s8.items;
@@ -268,14 +275,14 @@
       if (meter) text = text.replace(/\n+\u{1F4FA} [^\n]*: -?\d+ of \d+ needed\.\s*$/u, '');
       for (const l of text.split('\n')) if (l.trim()) body.push(para(l));
     }
-    for (const it of items.filter(x => booth(x.text)).slice(-2)) body.push(para(it.text, 'pl-cx-booth'));
+    for (const it of items.filter(x => booth(x.text)).slice(-2)) { const r = crowd(it.text); body.push(para(r ? `${clean(it.text)} ${r}` : it.text, 'pl-cx-booth')); }
     if (ending && !body.length) body.push('<p>The lights go down.</p>');
     const choices = phase ? (phase.choices || []) : [];
     const btn = (ch, i) => `<button type="button" class="pl-choice${ch.locked ? ' dim' : ''}" data-pl-contest="${i}"><span>${esc(ch.label)}</span>${ch.sub ? `<small>${esc(ch.sub)}</small>` : ''}</button>`;
     style();
     root.innerHTML = `<div class="pl pl-place pl-fc pl-cx">
       <div class="pl-art pl-fc-art">${svg}
-        <div class="pl-pills"><span role="status" class="pl-fc-turn${me && !ending ? ' on' : ''}">${esc(what)} · ${esc(role)}</span><span>Health ${pct(sts.health, 100)}% · Food ${pct(sts.kcal, sts.kcalCap || 2400)}%</span></div></div>
+        <div class="pl-pills"><span role="status" class="pl-fc-turn${me && !ending ? ' on' : ''}"${bc ? ' data-pl="on-air"' : ''}>${bc ? '<b class="pl-cx-live">\u25CF</b> LIVE' : esc(what)} · ${esc(role)}</span><span>Health ${pct(sts.health, 100)}% · Food ${pct(sts.kcal, sts.kcalCap || 2400)}%</span></div></div>
       <div class="pl-pad">
         <div class="pl-title"><h1>${esc(s8.name)}</h1></div>
         ${meter ? `<p class="pl-fc-sign" data-pl="signs">${esc(meter)}</p>` : ''}
@@ -302,6 +309,24 @@
   }
   function rerender() { const r = (S.ui || {}).rerender; if (r) r(); }
 
+  // The countdown (the classic status card's contest row, Steve 2026-10-05:
+  // "visible countdown so player knows what's coming"; 2026-10-06: show
+  // everyone taken, "the countdown is the dread"): who the grab takes, and
+  // when, from the engine's pendingContest. First light says it (playloop.js).
+  function countdown(g) {
+    try {
+      const pc = g && g.state && g.state.pendingContest;
+      if (!pc) return '';
+      const left = Math.max(0, (pc.firesDay || 1) - (((g.state.scholar || {}).day) || 1));
+      const ids = ((pc.participants && pc.participants.length) ? pc.participants : [pc.participant]).filter(Boolean);
+      const who = ids.map(id => id === 'player' ? 'you' : (g.displayName ? g.displayName(id) : id));
+      const list = who.length > 1 ? who.slice(0, -1).join(', ') + ' and ' + who[who.length - 1] : (who[0] || 'someone');
+      const name = (contestOf(g, pc) || {}).name || 'A contest';
+      const when = left === 0 ? 'today' : left === 1 ? 'at the next dawn' : `in ${left} days`;
+      return `\u{1F4FA} ${name} ${when}: the grab takes ${list}.`;
+    } catch (e) { console.warn('[pl-contest] countdown', e); return ''; }
+  }
+
   let styled = false;
   function style() {
     if (styled) return;
@@ -317,6 +342,7 @@
       .pl-cx .pl-cx-body p{flex:none}
       .pl-cx .pl-cx-body.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 34px),transparent);mask-image:linear-gradient(#000 calc(100% - 34px),transparent)}
       .pl-cx .pl-cx-did{color:var(--pl-text)}
+      .pl-cx .pl-cx-live{color:#D93A3A;font-weight:inherit}
       .pl-cx .pl-cx-booth{font-size:calc(13px * var(--plk, 1));line-height:calc(18px * var(--plk, 1));padding-left:10px;border-left:2px solid var(--pl-amber)}
       .pl-cx .pl-choice{flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding:6px 16px}
       .pl-cx .pl-choice small{text-align:left;max-width:none}
@@ -334,5 +360,5 @@
 
   watchArenas(G());
   watchAsides(G());
-  S.PlayLoopContest = { takes, render, arena, fighting, propsOf, showing };
+  S.PlayLoopContest = { takes, render, arena, fighting, propsOf, showing, countdown };
 })();
