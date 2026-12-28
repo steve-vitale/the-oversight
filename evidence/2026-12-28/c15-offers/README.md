@@ -62,11 +62,11 @@ miser 1.61, forager 1.60, caregiver 1.41, survivalist 1.13. Drifter is third; bl
 
 Holding green_thumb, green_whisper and cornucopia (the bot's usual forager start): forager mean 9.01, hunter 3.26, drifter 2.77,
 the rest 1.4-2.4. The jump comes from:
-- the build-around term, +1.5 per held ability sharing a path (villager-build.js:398-402);
-- the same-track term, up to +2 (villager-build.js:386-388);
-- synergy partners, +2 per held leg and +6 for completing one (villager-build.js:405-410);
-- pathLean (villager-build.js:426).
-For villagers, the calling also adds +3 on their own path and -2 for a rival path (villager-build.js:436-446).
+- the build-around term, +1.5 per held ability sharing a path (villager-build.js:397);
+- the same-track term, up to +2 (villager-build.js:383);
+- synergy partners, +2 per held leg and +6 for completing one (villager-build.js:404);
+- pathLean (villager-build.js:421).
+For villagers, the calling also adds +3 on their own path and -2 for a rival path (villager-build.js:438-441).
 
 No missing term and no sign error were found. Drifter loses once a forager start is held because every term rewards keeping to one path.
 In the runs, the brain passed over brawler when it was offered (9508 days 27 and 40; 9505 day 34; 9513 days 8 and 29).
@@ -108,7 +108,7 @@ The others (ember_harvest on a kill, mourners_chorus on an ally hit for 8 or mor
 
 In 9514 the day-35 field level-up was re-presented about 280 times; in 9516 a sheet about 130 times.
 The cause was reproduced in a harness (seed 9602):
-- buildDecide names a held ability by its base id (villager-build.js _buildHeld: `e.evolvedFrom || e.id`).
+- buildDecide names a held ability by its base id (villager-build.js:193 _buildHeld: `e.evolvedFrom || e.id`; buildDecide at villager-build.js:535).
 - An evolved ability keeps its new id in s.abilities (game.js:29588: `ab.evolvedFrom = ab.id; ab.id = evoId`).
 - chooseAbility looks the replacement up by `e.id` only (game.js:28859).
 
