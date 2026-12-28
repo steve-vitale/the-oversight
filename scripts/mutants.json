@@ -51986,6 +51986,19 @@
      "cmd": "scripts/godpath/test-playloop-build-replies.js"
     }
    ]
+  },
+  {
+   "id": "titan-self-actions-swallowed",
+   "area": "godpath",
+   "why": "titanSelfActions reports a broken read (console.warn) instead of an empty catch (AGENTS rule 6). test-titan-fire-verbs.js must see no warning.",
+   "file": "src/js/titans.js",
+   "find": "    } catch (e) { console.warn('[titans] self actions', e && e.message); }",
+   "replace": "    } catch (e) {}",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-titan-fire-verbs.js"
+    }
+   ]
   }
  ]
 }

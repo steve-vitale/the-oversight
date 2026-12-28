@@ -1395,7 +1395,7 @@
           });
         }
       });
-    } catch (e) {}
+    } catch (e) { console.warn('[titans] self actions', e && e.message); }
     return acts;
   }
 
