@@ -28,6 +28,7 @@
 //   - feed_is_a_choice: "Haven feeds everyone" is a real answer to fewer mouths; its cost is shown (code: havenLife.js 'mouths')
 //   - adults_only: the people weighed and the ones driven out are Haven's adults (code: residents)
 // consumes:
+//   - mustShowSaid (comms.js): a dark pull's lines must show at the night when no screen showed them
 //   - Game.data.darkPulls
 //   - npcTemper(), npcNeeds(), havenHungerLevel(), grievanceBetween(), bondGet(), bondAdd(), recordGrievance(), addNpcCorruption(), addCorruption(), corruptionOf(), addFear(), fearOf(), nightWakers(), cannibalNorm(), openCase(), moveBelief(), ownStoreKcal(), ownStoreTake(), ownStore(), ownStoreOnLeave(), removeVillager(), registerDeath(), lootCorpse(), corpseIsPerson(), villagerCompetence(), ageCapacity(), getPerson(), npcGoal(), pairAffinity(), bumpTrust(), playerAtHaven(), displayName(), say(), journalNote(), delegateTasks(), foodLately(), contribHist
 (function () {
@@ -65,7 +66,11 @@
 
   const methods = {
     darkCfg() { return cfg(); },
-    _darkSay(t) { return this.say(capSay(t)); },
+    // A dark pull is an act of their own the classic log reported (C6:
+    // taking a share, making someone pay, pushing someone out): must-show,
+    // so the play loop's night offers it when no screen showed it
+    // (comms.js mustShowSaid).
+    _darkSay(t) { return this.mustShowSaid ? this.mustShowSaid('a dark pull', () => this.say(capSay(t))) : this.say(capSay(t)); },
 
     // darkKills(vid): THE ONE SWAP POINT for w10's kill hook. Until
     // villagerKills lands, the count is the people this person was named
