@@ -93,6 +93,7 @@
     'animal_ken.calm_beast': () => { const a = (G.state.scholar || {}).animal; return !!(a && a.id && Number.isFinite(a.mx) && Number.isFinite(a.my)); },
   };
   const PLANT_TYPES = { grove: 1, wetland: 1, creek: 1, meadow: 1, thicket: 1, trail_edge: 1, forest_floor: 1 };
+  const SCAVENGE_TYPES = { ruin: 1, building: 1, cache: 1 };
   const GAME_TYPES = { thicket: 1.2, forest_floor: 1.1, grove: 1, wetland: 1, creek: 0.9, meadow: 0.8, trail_edge: 0.7 };
 
   function home() {
@@ -638,6 +639,27 @@
               if (p && p.length && p.length <= MAX_REACH) spots.push(plan('explore', { x: lm.x, y: lm.y, landmark: lm.kind, spot: (kd && kd.name) || 'something you found', spotHeard: !lm.discoveredDay, spotSay: rw ? rw.say : '', spotIdle: !!(rw && rw.idle) }, p));
             }
           } catch (e) { console.warn('[journeys] spots', e); }
+          // A ruin, building or cache you know of is somewhere to scavenge, as
+          // the classic map's Forage on its rubble (forage: loot, the first
+          // search's book): not yet worked, or worked with something left as
+          // far as you saw (tileInfo). Picked clean, it is not offered. Only
+          // ground you know (C10, 2026-12-28: no dawn way ever aimed at it).
+          try {
+            for (let y = 0; y < G.map.tiles.length; y++) for (let x = 0; x < G.map.tiles[y].length; x++) {
+              const t = G.tileAt(x, y);
+              if (!t || !SCAVENGE_TYPES[t.type] || !known(x, y) || (x === from.x && y === from.y)) continue;
+              if (t.visited && !(t.loot || []).length) continue;
+              if (G.landmarkAt && G.landmarkAt(x, y)) continue;
+              // Known held ground (the sealed cellar) has its own held way at the
+              // dawn; offered here too it would read as an old place to scavenge.
+              const hk = G.heldKnown ? G.heldKnown(x, y) : null;
+              if (hk && hk.state === 'held') continue;
+              const p = route(from, { x, y }, false) || route(from, { x, y }, true);
+              if (!p || !p.length || p.length > MAX_REACH) continue;
+              const info = G.tileInfo ? G.tileInfo(x, y) : null;
+              spots.push(plan('explore', { x, y, ruin: t.type, spot: (G.nodeEpithet && G.nodeEpithet(x, y)) || 'the old place', spotHeard: false, spotSay: t.visited && info ? info.text : '' }, p));
+            }
+          } catch (e) { console.warn('[journeys] ruin spots', e); }
           spots.sort((a, b) => a.legs - b.legs);
           for (const sp of spots) { plans.push(sp); seen.add(sp.target.x + ',' + sp.target.y); }
           for (let y = 0; y < G.map.tiles.length; y++) for (let x = 0; x < G.map.tiles[y].length; x++) {
@@ -652,7 +674,7 @@
           // spot the bearer last saw offering nothing (a den with something
           // else at its mouth): behind the rest, but kept within the three
           // shown, so it never leaves the list (the lead, 2026-12-25).
-          const rank = t => t.landmark ? (t.spotIdle ? 0 : 2) : 1;
+          const rank = t => (t.landmark || t.ruin) ? (t.spotIdle ? 0 : 2) : 1;
           plans.sort((a, b) => rank(b.target) - rank(a.target) || a.legs - b.legs);
           const idle = plans.filter(q => q.target.spotIdle);
           if (idle.length && plans.slice(3).some(q => q.target.spotIdle)) { const rest = plans.filter(q => !q.target.spotIdle); plans.length = 0; plans.push(...rest.slice(0, Math.max(1, 3 - idle.length)), ...idle); }

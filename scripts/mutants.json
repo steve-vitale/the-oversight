@@ -33438,8 +33438,8 @@
    "id": "den-row-idle-not-last",
    "why": "a den last seen taken by something else is ranked like any found spot, first",
    "file": "src/js/journeys.js",
-   "find": "t.landmark ? (t.spotIdle ? 0 : 2) : 1;",
-   "replace": "t.landmark ? (t.spotIdle ? 2 : 2) : 1;"
+   "find": "(t.landmark || t.ruin) ? (t.spotIdle ? 0 : 2) : 1;",
+   "replace": "(t.landmark || t.ruin) ? (t.spotIdle ? 2 : 2) : 1;"
   },
   {
    "area": "journeys",
@@ -52842,6 +52842,84 @@
    "checks": [
     {
      "cmd": "scripts/test-progression-moments-show.js"
+    }
+   ]
+  },
+  {
+   "id": "ruin-spot-unoffered",
+   "area": "journeys",
+   "why": "no dawn way aims at a ruin you know of: it is reached only by chance, as in 2 of 16 runs",
+   "file": "src/js/journeys.js",
+   "find": "if (!t || !SCAVENGE_TYPES[t.type] || !known(x, y)",
+   "replace": "if (true || !SCAVENGE_TYPES[t.type] || !known(x, y)",
+   "checks": [
+    {
+     "cmd": "scripts/test-ruin-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "ruin-spot-in-fog",
+   "area": "journeys",
+   "why": "a ruin nobody has seen is offered at dawn: if you don't know, it doesn't show",
+   "file": "src/js/journeys.js",
+   "find": "if (!t || !SCAVENGE_TYPES[t.type] || !known(x, y)",
+   "replace": "if (!t || !SCAVENGE_TYPES[t.type]",
+   "checks": [
+    {
+     "cmd": "scripts/test-ruin-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "ruin-spot-picked-clean",
+   "area": "journeys",
+   "why": "a ruin you picked clean is still offered as somewhere to scavenge",
+   "file": "src/js/journeys.js",
+   "find": "if (t.visited && !(t.loot || []).length) continue;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-ruin-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "ruin-spot-says-nothing",
+   "area": "journeys",
+   "why": "a worked ruin's row no longer says what you saw there",
+   "file": "src/js/journeys.js",
+   "find": "spotSay: t.visited && info ? info.text : ''",
+   "replace": "spotSay: ''",
+   "checks": [
+    {
+     "cmd": "scripts/test-ruin-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-bot-ignores-ruin",
+   "area": "instruments",
+   "why": "the play-loop bot never takes a ruin spot, so it measures a game nobody scavenges",
+   "file": "scripts/policies/playloop.js",
+   "find": "(ek.plans[0].target.landmark || ek.plans[0].target.ruin)",
+   "replace": "(ek.plans[0].target.landmark)",
+   "checks": [
+    {
+     "cmd": "scripts/test-ruin-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "ruin-spot-held-offered",
+   "area": "journeys",
+   "why": "a ruin known to be held (the sealed cellar) is offered as an old place to scavenge, beside its own held way",
+   "file": "src/js/journeys.js",
+   "find": "if (hk && hk.state === 'held') continue;",
+   "replace": "if (hk && hk.state === 'never') continue;",
+   "checks": [
+    {
+     "cmd": "scripts/test-ruin-playloop.js"
     }
    ]
   }

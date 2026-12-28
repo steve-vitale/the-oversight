@@ -10,7 +10,7 @@
 // finds and empty hands, placeLore.js) and state.placeAccounts (survivor
 // accounts of fights, monsters met, hurts and bodies, journeys.js). Each
 // place is classed by what the world already has there: its tile type, a
-// landmark on it, held ground. Nothing is read from the world's true stock.
+// landmark on it, held ground (with its tile: held:ruin). Nothing is read from the world's true stock.
 // Output: per region and kind of place, places with accounts, kcal per
 // non-empty forage/hunt/fish/search account, the empty share and risk
 // accounts per place; and the spread (max/min of the per-kind means) within
@@ -38,9 +38,11 @@ async function child() {
   const kindAt = (x, y) => {
     const lm = G.landmarkAt ? G.landmarkAt(x, y) : null;
     if (lm) return 'landmark:' + lm.kind;
-    if (G.heldPlaceAt && G.heldPlaceAt(x, y)) return 'held';
-    const t = G.tileAt(x, y);
-    return (t && t.type) || 'unknown';
+    const t = G.tileAt(x, y), type = (t && t.type) || 'unknown';
+    // Held ground keeps its tile: a held ruin is the sealed cellar, a held
+    // creek the deep pool (early-variety held kinds).
+    if (G.heldPlaceAt && G.heldPlaceAt(x, y)) return 'held:' + type;
+    return type;
   };
   const at = (k) => { if (!places[k]) { const [x, y] = k.split(',').map(Number); places[k] = { kind: kindAt(x, y), gains: {}, empty: {}, risk: 0 }; } return places[k]; };
   for (const [k, list] of Object.entries(G.state.placeGains || {})) {
