@@ -1516,3 +1516,22 @@ option labels are the lead's wording, not Steve's words; the choice is his.
 | Second Omen's two patches | Yes, two patches, so a party splits. |
 | 11 regions with no animals | Yes, fill them with real regional species. |
 | A moot over someone already gone | It can try them, honestly: the moot says they are gone and the ending fits. |
+
+## The stranger's beam and the wave-3 bar (2026-12-28, question UI)
+
+Asked whether a beam that leaves 10% at 90%+ health and kills outright below
+it is right:
+
+> "Why don't they just behave like strong weapons? Are we throwing all other
+> armor mechanics out the window? Why resolve this problem when we've
+> answered it generally already."
+
+The lead's reading (not Steve's words): a stranger's beam is a strong weapon
+like any other. Its damage goes through the general incoming-damage route
+(worn avoidance, armor, body guard, addHealth) with no special floor and no
+damage set as a share of whole health. Special cases are not to be invented
+where the game already has a general rule.
+
+Wave 3 at the Table's lesser seat: Steve picked "Yes, same as waves 1-2":
+wave 3 gets the same kind of stand-in as waves 1 and 2 (option wording the
+lead's).
