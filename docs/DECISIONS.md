@@ -1085,3 +1085,9 @@ the implementation trimmed outcomes instead of changing decisions.
 - Steve (question UI, 2026-12-28): "One rule for everyone: 60% base, more with skill and gifts."
 - food.js butcherYieldFrac(how, animalId, who, skill): an ordinary person keeps 0.60 (workFood.hunt.meatShare), +0.04 a rung of butchering skill, x their gifts, capped as before. It replaced the bearer's 0.30/0.40, the villager's 0.60 and 0.50 (hauling) and the butcher's 0.40 + 0.04 x skill. The bearer's own cleaning now teaches the bearer's hands as a kill teaches a villager's.
 - Register row: docs/SURVIVAL-LEVERS.md. Holdout: evidence/2026-12-28/field-r11-holdout.
+
+## 2026-12-28 — Unboiled water: one dose a litre for everyone (Steve's pick, field lane C21)
+
+- Steve (question UI, 2026-12-28): "One dose per litre for everyone, about 0.10, judged by a run."
+- game.js unboiledDose(who, litres), UNBOILED_LITRE_DOSE 0.10: the bottle (was 0.3 a drink), the bearer's cup at the cistern (was 0.10 a 2 L day) and a resident's own creek litres (was 0.10 a day for everyone once anyone drank dirty) all read it. This answers the w8 open question on why a bottle loaded six times a cup's litre.
+- Register row: docs/SURVIVAL-LEVERS.md. The judging run: evidence/2026-12-28/field-r11-holdout.

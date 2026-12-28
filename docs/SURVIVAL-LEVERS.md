@@ -1,5 +1,22 @@
 # Survival levers and investigation register
 
+## Unboiled water is one dose a litre for everyone (2026-12-28, field lane C21, agent/goal-field)
+
+Steve's pick (STEVE-ANSWERS, question UI 2026-12-28): "One dose per litre for
+everyone, about 0.10, judged by a run." game.js unboiledDose(who, litres) adds
+UNBOILED_LITRE_DOSE (0.10) a litre to the water body load (a full load
+sickens; no roll). Proved by scripts/test-water-litre-dose.js (its old-code
+control fails 7 of 10), mutants water-bottle-three-doses and
+water-resident-village-flag; the five cistern and sickness mutants were moved
+to the new call sites. The run that judges 0.10 is the 64-seed holdout in
+evidence/2026-12-28/field-r11-holdout.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| A risky bottle drunk (1 L) | game.js drinkWater -> riskyWaterDose | 0.3 a drink (the 2nd drink of a fresh load sickens) | 0.10 (the 5th litre of a fresh load) |
+| The bearer at the cistern's creek side | game.js drinkCisternCreek | 0.10 for each 2 L begun that day | 0.10 a litre |
+| A resident's day on the creek side | game.js villageDrinks -> villageSicknessTick | 0.10 a day for every candidate when anyone drank dirty (village flag) | 0.10 a litre of their own (villageDrinks records each resident's creek litres; 2 L when no count was kept) |
+
 ## Cleaning a kill is one rule for everyone (2026-12-28, field lane C20, agent/goal-field)
 
 Steve's pick (STEVE-ANSWERS, question UI 2026-12-28): "One rule for everyone:

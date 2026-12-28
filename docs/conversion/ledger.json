@@ -12,7 +12,7 @@
    "classic-only": 0,
    "partial": 1,
    "unwired": 0,
-   "openWork": 4
+   "openWork": 5
   },
   "done": {
    "classic-only": 0,
@@ -625,6 +625,24 @@
    ],
    "proof": [
     "scripts/test-clean-one-rule.js"
+   ]
+  },
+  {
+   "id": "C21",
+   "title": "Water: one dose a litre for everyone",
+   "status": "in-progress",
+   "steve": "One dose per litre for everyone, about 0.10, judged by a run.",
+   "today": "2026-12-28 (field lane, round 11): game.js unboiledDose(who, litres) adds 0.10 a litre of unboiled water to the water body load, for the bearer's bottle (was 0.3 a drink), the bearer's cup at the cistern (was 0.10 a 2 L day) and each resident's own creek litres (was 0.10 a day for every candidate once anyone drank dirty). scripts/test-water-litre-dose.js (old-code control fails 7 of 10), mutants water-bottle-three-doses and water-resident-village-flag; five older water mutants moved to the new call sites. The judging run is pending (evidence/2026-12-28/field-r11-holdout).",
+   "doneWhen": [
+    "A litre of unboiled water loads the same for the bearer and a resident, cup or bottle (a test proves it)",
+    "A 64-seed non-goal run judges 0.10 against the old doses and the register records it"
+   ],
+   "sim": "goals-probe playloop, 90 days, non-goal seeds 73001-73064, baseline vs candidate (evidence/2026-12-28/field-r11-holdout)",
+   "sources": [
+    "src/js/game.js"
+   ],
+   "proof": [
+    "scripts/test-water-litre-dose.js"
    ]
   }
  ],
