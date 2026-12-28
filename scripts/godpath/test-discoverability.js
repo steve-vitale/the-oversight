@@ -26,7 +26,7 @@ const K = require('./lib'), T = K.reporter('discoverability');
     G.state.pendingNational = { shape: 'chaos', day: 1 };
     const w = G.havenDecisionsWaiting().map(x => x.id);
     T.ok('a war party and the crown are listed', w.includes('raid') && w.includes('national'), w.join(','));
-    T.ok('the first time, the game says where to answer', G.havenPointerTick() === 2 && said.some(l => /answered at Haven: stand on the Haven tile and open Place/.test(l)));
+    T.ok('the first time, the game says where to answer', G.havenPointerTick() === 2 && said.some(l => /answered at Haven: at the evening fire, or in the classic view on the Haven tile under Place/.test(l)));
     const n = said.length;
     T.ok('CONTROL: only once per kind', G.havenPointerTick() === 0 && said.length === n);
     G.state.pendingRaid = null; G.state.pendingNational = null;

@@ -23,7 +23,7 @@ Systems: 193. Reached from the play loop: 128. Classic screens only: 8. Engine o
 | challenge | `challengeOptions.js` | play-loop | 2/19 | 0 |
 | codex-people | `codex-people.js` | play-loop | 1/12 | 0 |
 | combat-engine | `engine/combat.js` | play-loop | 2/13 | 0 |
-| comms | `comms.js` | play-loop | 10/36 | 0 |
+| comms | `comms.js` | play-loop | 10/37 | 0 |
 | companion-score | `companion-score.js` | engine | 0/2 | 0 |
 | contest-engine | `contestEngine.js` | engine | 0/4 | 0 |
 | contests | `contests.js` | play-loop | 2/65 | 1 |
@@ -79,7 +79,7 @@ Systems: 193. Reached from the play loop: 128. Classic screens only: 8. Engine o
 | held-places | `heldPlaces.js` | play-loop | 5/11 | 0 |
 | hierarchy | `hierarchy.js` | play-loop | 33/71 | 0 |
 | intuitions | `intuitions.js` | play-loop | 2/4 | 0 |
-| journal | `journal.js` | play-loop | 2/38 | 3 |
+| journal | `journal.js` | play-loop | 3/38 | 2 |
 | journeys | `journeys.js` | play-loop | 25/37 | 1 |
 | justice | `justice.js` | play-loop | 1/9 | 0 |
 | keepsakes | `keepsakes.js` | play-loop | 7/29 | 0 |
@@ -89,7 +89,7 @@ Systems: 193. Reached from the play loop: 128. Classic screens only: 8. Engine o
 | leadership | `ledger.js` | play-loop | 1/22 | 0 |
 | lifeseed | `lifeseed.js` | engine | 0/13 | 0 |
 | loot-claims | `lootClaims.js` | engine | 0/5 | 0 |
-| membership | `membership.js` | play-loop | 9/43 | 3 |
+| membership | `membership.js` | play-loop | 11/43 | 1 |
 | memdepth | `memdepth.js` | engine | 0/9 | 0 |
 | metaProgression | `metaProgression.js` | play-loop | 1/34 | 1 |
 | minds | `minds.js` | play-loop | 1/25 | 0 |
@@ -175,7 +175,7 @@ Systems: 193. Reached from the play loop: 128. Classic screens only: 8. Engine o
 | tile-scenes | `tile-scenes.js` | play-loop | 1/5 | 2 |
 | timeSettlement | `timeSettlement.js` | classic | 0/3 | 1 |
 | titans | `titans.js` | play-loop | 3/24 | 0 |
-| tools-stashes | `storage.js` | play-loop | 14/42 | 6 |
+| tools-stashes | `storage.js` | play-loop | 18/43 | 3 |
 | tracks | `tracks.js` | play-loop | 3/40 | 7 |
 | trial-deeds | `trial-deeds.js` | engine | 0/4 | 0 |
 | tributeWeek | `tributeWeek.js` | play-loop | 3/8 | 0 |
@@ -191,7 +191,7 @@ Systems: 193. Reached from the play loop: 128. Classic screens only: 8. Engine o
 | villager-learning | `villager-learning.js` | play-loop | 3/27 | 0 |
 | villager-magic | `villager-magic.js` | engine | 0/37 | 0 |
 | villager-mapmem | `villager-mapmem.js` | engine | 0/14 | 0 |
-| villager-objectives | `villager-objectives.js` | play-loop | 1/43 | 0 |
+| villager-objectives | `villager-objectives.js` | play-loop | 2/43 | 0 |
 | villager-roster | `villager-roster.js` | play-loop | 5/9 | 0 |
 | voice-piper | `voice-piper.js` | classic | 0/12 | 5 |
 | voice-system | `voice-system.js` | classic | 0/4 | 1 |
@@ -254,12 +254,12 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | MONSTER COUNTERS | 40754 | play-loop | 2 | 0 | 10 |
 | SWEEPING BEAM | 41095 | play-loop | 1 | 5 | 17 |
 | SCORCHED EARTH | 41698 | play-loop | 24 | 8 | 99 |
-| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 46543 | play-loop | 6 | 2 | 31 |
-| MONSTER BATCH 2: bespoke encounter behavior | 47055 | play-loop | 6 | 1 | 22 |
-| BATCH 3 | 47998 | classic | 0 | 2 | 13 |
-| MULTI-MOVE ENGINE | 48293 | play-loop | 1 | 1 | 15 |
-| BATCH 3 (2) | 49599 | play-loop | 8 | 2 | 37 |
-| PHOENIX REWORK | 53500 | play-loop | 12 | 9 | 74 |
+| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 46547 | play-loop | 6 | 2 | 31 |
+| MONSTER BATCH 2: bespoke encounter behavior | 47059 | play-loop | 6 | 1 | 22 |
+| BATCH 3 | 48002 | classic | 0 | 2 | 13 |
+| MULTI-MOVE ENGINE | 48297 | play-loop | 1 | 1 | 15 |
+| BATCH 3 (2) | 49603 | play-loop | 8 | 2 | 37 |
+| PHOENIX REWORK | 53504 | play-loop | 12 | 9 | 74 |
 
 ## Content (src/data)
 

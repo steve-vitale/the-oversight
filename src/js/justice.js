@@ -135,7 +135,8 @@
       // STAGE 0 -> 1: cold shoulder
       if (j.stage === 0 && heat >= 25) {
         j.stage = 1;
-        this.say('Something has shifted. Conversations stop when you approach the fire. Nobody meets your eyes for long.');
+        // The heat's felt cues are how suspicion is known: offered at night if unread (world lane 2026-12-28).
+        if (this.mustShowSaid) this.mustShowSaid('suspicion at the fire', () => this.say('Something has shifted. Conversations stop when you approach the fire. Nobody meets your eyes for long.')); else this.say('Something has shifted. Conversations stop when you approach the fire. Nobody meets your eyes for long.');
         try {
           if (this.journalNote) {
             // FICTIONGATE (sim-fictiongate-b 2026-10-16, #385/#391): the
@@ -221,7 +222,8 @@
       // Cooling: heat dropped back down via amends -> stage relaxes (not below 1 if crimes stand)
       if (j.stage === 1 && heat < 20) {
         j.stage = 0;
-        this.say('The air thins a little. Someone nods at you by the fire. Maybe it blows over.');
+        // The heat's felt cues are how suspicion is known: offered at night if unread (world lane 2026-12-28).
+        if (this.mustShowSaid) this.mustShowSaid('suspicion easing', () => this.say('The air thins a little. Someone nods at you by the fire. Maybe it blows over.')); else this.say('The air thins a little. Someone nods at you by the fire. Maybe it blows over.');
       }
     },
 

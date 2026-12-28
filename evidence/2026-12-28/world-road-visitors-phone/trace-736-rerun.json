@@ -1,0 +1,266 @@
+{
+ "seed": 4242,
+ "pass": 22,
+ "fail": 0,
+ "trace": [
+  {
+   "height": 736,
+   "scene": "wayfarer",
+   "prepared": "new run through newGame/depart, world monsters cleared, play loop on, saved and Continued by touch"
+  },
+  {
+   "height": 736,
+   "scene": "wayfarer",
+   "prepared": "scene set up"
+  },
+  {
+   "height": 736,
+   "scene": "wayfarer",
+   "prepared": "a hungry stranger came up the road"
+  },
+  {
+   "height": 736,
+   "scene": "wayfarer",
+   "check": "the fire with a stranger at the gate fits one phone screen",
+   "ok": true,
+   "info": {
+    "page": 736,
+    "inner": 736,
+    "off": []
+   }
+  },
+  {
+   "height": 736,
+   "scene": "wayfarer",
+   "check": "the stranger is a line at the fire",
+   "ok": true,
+   "info": null
+  },
+  {
+   "height": 736,
+   "scene": "wayfarer",
+   "check": "the stranger's choices fits one phone screen",
+   "ok": true,
+   "info": {
+    "page": 736,
+    "inner": 736,
+    "off": []
+   }
+  },
+  {
+   "height": 736,
+   "scene": "wayfarer",
+   "check": "their own choices are on the card, costs printed, and their name",
+   "ok": true,
+   "info": {
+    "cs": [
+     "Share a meal (~300 kcal)",
+     "Take them in (the pantry cannot carry more mouths)",
+     "Turn them away"
+    ],
+    "shown": [
+     "Share a meal (~300 kcal)",
+     "Turn them away",
+     "Take them in (the pantry cannot carry more mouths)"
+    ],
+    "name": "Pavel Dubinin",
+    "text": true
+   }
+  },
+  {
+   "height": 736,
+   "scene": "wayfarer",
+   "check": "a meal shared: the stores pay, the stranger is answered, the line is gone",
+   "ok": true,
+   "info": {
+    "before": 87250,
+    "after": {
+     "choice": "meal",
+     "pantry": 86950,
+     "still": false
+    }
+   }
+  },
+  {
+   "height": 736,
+   "scene": "wayfarer",
+   "check": "after the answer fits one phone screen",
+   "ok": true,
+   "info": {
+    "page": 736,
+    "inner": 736,
+    "off": []
+   }
+  },
+  {
+   "height": 736,
+   "scene": "wayfarer",
+   "check": "every press was a trusted touch",
+   "ok": true,
+   "info": null
+  },
+  {
+   "height": 736,
+   "scene": "wayfarer",
+   "check": "nobody's turn broke in a fight",
+   "ok": true,
+   "info": []
+  },
+  {
+   "height": 736,
+   "scene": "wayfarer",
+   "check": "no page errors",
+   "ok": true,
+   "info": []
+  },
+  {
+   "height": 736,
+   "scene": "trader",
+   "prepared": "new run through newGame/depart, world monsters cleared, play loop on, saved and Continued by touch"
+  },
+  {
+   "height": 736,
+   "scene": "trader",
+   "prepared": "scene set up"
+  },
+  {
+   "height": 736,
+   "scene": "trader",
+   "prepared": "a trader at Haven, food in the pack"
+  },
+  {
+   "height": 736,
+   "scene": "trader",
+   "check": "the trader is a line at the fire",
+   "ok": true,
+   "info": null
+  },
+  {
+   "height": 736,
+   "scene": "trader",
+   "check": "the cart fits one phone screen",
+   "ok": true,
+   "info": {
+    "page": 736,
+    "inner": 736,
+    "off": []
+   }
+  },
+  {
+   "height": 736,
+   "scene": "trader",
+   "check": "the cart's wares are choices with the trader's prices",
+   "ok": true,
+   "info": [
+    {
+     "c": "ware:0",
+     "t": "Wrong bandage, 2,000 kcal · 0.1 kg \"Came down in a care package. No idea what it does. That's the fun part.\""
+    },
+    {
+     "c": "ware:1",
+     "t": "Hand Saw, 900 kcal · 0.25 kg \"Good steel. Somebody's grandfather kept this sharp.\""
+    },
+    {
+     "c": "ware:2",
+     "t": "Road news, 300 kcal \"Two villages you've never heard named, and which road feeds you between them.\""
+    }
+   ]
+  },
+  {
+   "height": 736,
+   "scene": "trader",
+   "check": "a touch buys it: the ware is sold",
+   "ok": true,
+   "info": null
+  },
+  {
+   "height": 736,
+   "scene": "trader",
+   "check": "after buying fits one phone screen",
+   "ok": true,
+   "info": {
+    "page": 736,
+    "inner": 736,
+    "off": []
+   }
+  },
+  {
+   "height": 736,
+   "scene": "trader",
+   "check": "every press was a trusted touch",
+   "ok": true,
+   "info": null
+  },
+  {
+   "height": 736,
+   "scene": "trader",
+   "check": "nobody's turn broke in a fight",
+   "ok": true,
+   "info": []
+  },
+  {
+   "height": 736,
+   "scene": "trader",
+   "check": "no page errors",
+   "ok": true,
+   "info": []
+  },
+  {
+   "height": 736,
+   "scene": "network",
+   "prepared": "new run through newGame/depart, world monsters cleared, play loop on, saved and Continued by touch"
+  },
+  {
+   "height": 736,
+   "scene": "network",
+   "prepared": "scene set up"
+  },
+  {
+   "height": 736,
+   "scene": "network",
+   "prepared": "the Table set, the Network summoned"
+  },
+  {
+   "height": 736,
+   "scene": "network",
+   "check": "the Table's seat says where the Network's march stands",
+   "ok": true,
+   "info": {
+    "ns": "📡 THE NETWORK — node 1/9: THE NORTHWEST MAST.",
+    "text": "Take your seat at the Table A middling seat today; 1 door open; overtime ×1, standing −2. The Network: node 1/9: THE NORTHWEST MAST. Back A man, maybe 30s for the Table: teach The god needs someone to build the door Back A man, maybe 30s for the Table: shield Back A person, maybe 40s, with a broad frame for the Table: teach The god needs someone to build the door Back A person, maybe 40s, with a broad frame for the Table: shield Back A person, maybe 60s, with a crooked nose for the Table: teach The god needs someone to build the door Back A person, maybe 60s, with a crooked nose for the Table: shield"
+   }
+  },
+  {
+   "height": 736,
+   "scene": "network",
+   "check": "the Table line open fits one phone screen",
+   "ok": true,
+   "info": {
+    "page": 736,
+    "inner": 736,
+    "off": []
+   }
+  },
+  {
+   "height": 736,
+   "scene": "network",
+   "check": "every press was a trusted touch",
+   "ok": true,
+   "info": null
+  },
+  {
+   "height": 736,
+   "scene": "network",
+   "check": "nobody's turn broke in a fight",
+   "ok": true,
+   "info": []
+  },
+  {
+   "height": 736,
+   "scene": "network",
+   "check": "no page errors",
+   "ok": true,
+   "info": []
+  }
+ ]
+}

@@ -94,6 +94,9 @@ const SCENES = {
     await H.tap('[data-pl-line="people"]');
     await H.tap(`[data-plh-person="${vid}"]`);
     await H.fits('their card');
+    { const brow = await H.text('.pl-person .pl-eyebrow') || ''; const o = await H.page.evaluate(id => Scattering.Game.data.villagers.find(x => x.id === id).formerOccupation, vid);
+      H.check('their card names their work beside their name, once known', brow.toLowerCase().includes(String(o).toLowerCase()), brow); }
+    await H.shot('card');
     await H.tap('[data-plh="know"]');
     const t = await H.text('.pl-know') || '';
     const occ = await H.page.evaluate(id => Scattering.Game.data.villagers.find(x => x.id === id).formerOccupation, vid);
@@ -128,6 +131,7 @@ const SCENES = {
     const t = await H.page.evaluate(() => document.body.innerText);
     const occ = await H.page.evaluate(() => { const G = Scattering.Game, id = G.havenPeople()[0].vid; return G.data.villagers.find(x => x.id === id).formerOccupation; });
     H.check('the classic codex lists people with what you learned', /PEOPLE/.test(t) && t.includes(occ), t.slice(0, 200));
+    { const jo = await H.page.evaluate(() => { const j = Scattering.Game.journalOpening(); return j && j.line; }); H.check('the codex opens with the journal\'s line (journalOpening)', !jo || t.includes(jo), String(jo)); }
     await H.shot('codex');
   },
   // C12: the fallen, the village's memorial roll, at the evening fire.
@@ -300,6 +304,23 @@ const SCENES = {
     const after = await rows();
     H.check('after a close look: the patch says it is studied', /unfamiliar, studied/i.test(after), after);
     await H.fits('the place'); await H.shot('studied');
+  },
+  // C6: who is out, under the people at the fire, as heard at the door.
+  async out(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar, h = G.favorHomePoint();
+      G.map.px = h.x; G.map.py = h.y; s.insideHaven = true; G.dayPart = 0;
+    });
+    await H.prepare('the engine runs one part of the day with the bearer at Haven (advancePart): people set out on their own trips', () => { Scattering.Game.advancePart(); });
+    await H.redraw();
+    if (await H.has('[data-pl="stay"]')) { await H.tap('[data-pl="stay"]'); await H.sheets(); }
+    for (let i = 0; i < 8 && await H.has('[data-plh-later]'); i++) await H.tap('[data-plh-later]');
+    await H.tap('[data-pl-line="people"]');
+    const t = await H.page.evaluate(() => [...document.querySelectorAll('.pl-out')].map(p => p.innerText).join(' | '));
+    const n = await H.page.evaluate(() => Object.keys(Scattering.Game.state.village.away || {}).length);
+    H.check('who is out is said under the people at the fire', n > 0 && t.length > 0, n + ' out :: ' + t);
+    H.check('heard at the door: what for and when back', /own choice|asked/.test(t) && /back/.test(t), t);
+    await H.fits('the fire with who is out'); await H.shot('out');
   },
 };
 
