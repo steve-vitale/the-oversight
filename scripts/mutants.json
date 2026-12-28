@@ -51035,6 +51035,45 @@
      "cmd": "scripts/test-valued-subordinate-playloop.js"
     }
    ]
+  },
+  {
+   "id": "ground-topic-unoffered",
+   "area": "conversation",
+   "why": "the good ground is never offered as a topic of its own",
+   "file": "src/js/havenLife.js",
+   "find": ", ['ground', '\"Where is the good ground?\"']]",
+   "replace": "]",
+   "checks": [
+    {
+     "cmd": "scripts/test-ground-topic-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "ground-topic-no-trade",
+   "area": "conversation",
+   "why": "asking about the ground trades no place news",
+   "file": "src/js/game.js",
+   "find": "        const r = this.placeLoreTalk ? this.placeLoreTalk(vid) : null;\n        // Told is told",
+   "replace": "        const r = null;\n        // Told is told",
+   "checks": [
+    {
+     "cmd": "scripts/test-ground-topic-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "ground-topic-unsaid",
+   "area": "conversation",
+   "why": "what they told you of the ground is never said",
+   "file": "src/js/game.js",
+   "find": "if (r && r.heard) this.say(",
+   "replace": "if (false) this.say(",
+   "checks": [
+    {
+     "cmd": "scripts/test-ground-topic-playloop.js"
+    }
+   ]
   }
  ]
 }

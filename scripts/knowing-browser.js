@@ -222,6 +222,32 @@ const SCENES = {
     H.check('Begin a new village leaves the end', !(await H.has('.pl-end')));
     await H.shot('after');
   },
+  // C5: "Where is the good ground?" asked outright from a person's card.
+  async ground(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar, h = G.favorHomePoint();
+      G.map.px = h.x; G.map.py = h.y; s.insideHaven = true; G.dayPart = 0;
+    });
+    const vid = await H.prepare('someone you share words with worked a grove; you foraged elsewhere this week (vbrainNotePlace, placeTellYield)', () => {
+      const G = Scattering.Game, id = G.havenPeople().map(p => p.vid).find(v => (G.commLevel(v) || {}).level === 'full');
+      const free = skip => { for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) if (!G.isSafeTile(x, y) && !skip.some(p => p.x === x && p.y === y) && !(G.state.placeGains || {})[x + ',' + y]) return { x, y }; return null; };
+      const S = free([]); G.vbrainNotePlace(id, S.x, S.y, { forage: 520 });
+      const Y = free([S]); G.placeTellYield('forage', Y.x, Y.y, { who: 'you', kcal: 900, items: { 'Wild onion': 5 }, empty: false, ground: 'thinning' });
+      for (const a of G.state.placeGains[Y.x + ',' + Y.y]) a.toldFire = true;
+      return id;
+    });
+    await H.tap('[data-pl="stay"]'); await H.sheets();
+    for (let i = 0; i < 8 && await H.has('[data-plh-later]'); i++) await H.tap('[data-plh-later]');
+    await H.tap('[data-pl-line="people"]');
+    await H.tap(`[data-plh-person="${vid}"]`);
+    await H.tap('[data-plh-do="askabout"]');
+    H.check('Ask about offers the good ground', await H.has('[data-plh-do="askabout"][data-arg="ground"]'));
+    await H.fits('the topics'); await H.shot('topics');
+    await H.tap('[data-plh-do="askabout"][data-arg="ground"]');
+    const t = await H.page.evaluate(() => document.querySelector('.pl').innerText);
+    H.check('their ground and yours are said on the card', /520 kcal/.test(t) && /540 kcal/.test(t), t.slice(0, 500));
+    await H.fits('the answer'); await H.shot('answer');
+  },
 };
 
 (async () => {

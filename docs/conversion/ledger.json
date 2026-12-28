@@ -10,9 +10,9 @@
   },
   "now": {
    "classic-only": 7,
-   "partial": 53,
+   "partial": 47,
    "unwired": 4,
-   "openWork": 13
+   "openWork": 12
   },
   "done": {
    "classic-only": 0,
@@ -222,9 +222,9 @@
   {
    "id": "C5",
    "title": "Villagers and the player tell each other what they know",
-   "status": "in-progress",
+   "status": "done",
    "steve": "Yes villagers should be constant info source and vice versa.",
-   "today": "Villagers already keep place memory and trade it (villager-brain notePlace/vbrainTellPlace, mapmem, monsterSightings, gossip). The player hears only villagers' forage returns at the fire (placeLore). The player cannot tell villagers what they found. Still open: conversation topics as such (asking someone where the good ground is) are not yet a topic of their own; the trade rides on any held conversation.",
+   "today": "Done 2026-12-28. Villagers' place knowledge reaches the player at the fire (forage and hunt tellings, weighted as told) and in talk; what the player found reaches villagers' place memory at the fire and in talk, and changes where they go; and the good ground is a topic of its own (Ask about: Where is the good ground?), carrying place news both ways.",
    "doneWhen": [
     "Villagers' own place knowledge reaches the player through the same accounts (told, weighted as told)",
     "What the player learned reaches villagers' brains and changes where they go",
@@ -237,11 +237,13 @@
     "A held conversation (4+ lines, conversation.js endConvo) trades best ground both ways, as villagers already do with each other on a visit: their best place seen with their own feet becomes an account from them, heard at once; your best find of the last week goes to them as an honest story. A telling on record is not told again",
     "The night's Told at the fire names who heard it and how you left the ground (\"You told Kathleen and Petra it gave about 180 kcal, and you left it thinning\"); The map learned names each act (\"No kill\" beside a forage's kcal, never a bare Empty-handed). Browser proof by touch at 390x844 and 390x736: forage at Creekside grove, home, the fire, the night",
     "scripts/test-fire-both-ways.js, 22 checks (seeds 7, 42, 99, 3, 11, 5); controls: cutting the fire telling, the hunt hook or the conversation hook each fails it. Sweep (evidence/2026-12-15/fire-both-ways): about 110 tellings a run across 8 places reach 12 villagers. Outcome neutral: 16 screening seeds 2/16 vs 5/16 survived, 64 holdout seeds 21/64 vs 17/64 (discordant 9 vs 5, p 0.42), days +0.3 +- 0.65. Villagers' own forage hauls run about 7% lower with stories in both panels: a finding, not yet explained. The no-telling arm is outcome-identical to C4's dusk runs. The playloop bot holds no conversations, so the talk trade is proven by test only",
-    "A telling at the fire from someone you share no words with is in their own tongue, as every classic beat with them is (foreignLine + renderForeign: never auto-translated; what you catch shows as you learn), and hearing it is how the tongue is learned (langExposureGain); the food they carried needs no words (journeys fireVoice, playloop night screen). Before, the play loop's fire told everyone in plain English and no language was ever heard (evidence/2026-12-15/diversity). scripts/test-fire-tongue.js; 5 mutants killed. Browser check of a prepared scene at 390x736: evidence/2026-12-15/diversity/browser/night-390x736-fire-in-yoruba-prepared.jpg"
+    "A telling at the fire from someone you share no words with is in their own tongue, as every classic beat with them is (foreignLine + renderForeign: never auto-translated; what you catch shows as you learn), and hearing it is how the tongue is learned (langExposureGain); the food they carried needs no words (journeys fireVoice, playloop night screen). Before, the play loop's fire told everyone in plain English and no language was ever heard (evidence/2026-12-15/diversity). scripts/test-fire-tongue.js; 5 mutants killed. Browser check of a prepared scene at 390x736: evidence/2026-12-15/diversity/browser/night-390x736-fire-in-yoruba-prepared.jpg",
+    "Where is the good ground? (knowing lane 2026-12-28): a topic of its own under Ask about on a person's card at Haven's fire (askAbout 'ground'), the same trade a held conversation makes (placeLoreTalk): their best ground seen with their own feet becomes an account from them, your best recent find goes to them as an honest story, both said with the place named; 10 kcal as every ask; nothing told twice. Not offered to someone you share no words with. scripts/test-ground-topic-playloop.js (control: the trade cut); mutants ground-topic-unoffered, ground-topic-no-trade, ground-topic-unsaid killed; knowing-browser scene ground by touch at 390x736 and 390x844 (prepared: their worked ground and your week's forage)"
    ],
    "proof": [
     "scripts/test-fire-both-ways.js",
-    "scripts/test-fire-tongue.js"
+    "scripts/test-fire-tongue.js",
+    "scripts/test-ground-topic-playloop.js"
    ]
   },
   {
@@ -530,10 +532,10 @@
    "why": "The shared engine: the play loop runs on it unchanged."
   },
   "care-explore": {
-   "status": "partial",
+   "status": "native",
    "work": "C12",
    "disposition": "convert",
-   "why": "Examine now runs through the play loop's place actions (areaDo); giving food and comfort are still on the classic person sheet."
+   "why": "Giving food and comfort are on a person's card at Haven's fire (havenPersonDo give/comfort over giveFoodOptions, giveFood, comfortOptions, comfort; the old why that called them classic-only was stale) and Examine runs through the play loop's place actions (areaDo, examineCell); tileFeature is the engine's. The classic sheet draws the same verbs. Proof: scripts/test-haven-talk.js (every Haven-panel and person-card verb is called from havenLife.js). Census audit, knowing lane 2026-12-28: nothing in it is reached only from app.js."
   },
   "challenge": {
    "status": "partial",
@@ -586,7 +588,7 @@
    "status": "engine",
    "work": "C5",
    "disposition": "keep",
-   "why": "Engine depth behind conversation.js (convoChoices, convoTurn): it runs whatever the screen, and the player meets it in the play loop's Haven talk exactly as in the classic chat, through the same convoUI/convoTurn. Proven by touch on the talk card: scripts/test-convo-depth-playloop.js (a talk played on the card reaches topics, wants, mood, scene, beats and dialogue) and scripts/knowing-browser.js scene think (knowing lane 2026-12-28)."
+   "why": "Engine depth behind conversation.js (convoChoices, convoTurn): it runs whatever the screen, and the player meets it in the play loop's Haven talk exactly as in the classic chat, through the same convoUI/convoTurn. Proven by touch on the talk card: scripts/test-convo-depth-playloop.js (a talk played on the card reaches topics, wants, mood, scene, beats and dialogue) and scripts/knowing-browser.js scene think (knowing lane 2026-12-28). Place news is a topic of its own too: Ask about 'Where is the good ground?' (askAbout 'ground', placeLoreTalk), ledger C5."
   },
   "convo-beats": {
    "status": "engine",
@@ -922,10 +924,10 @@
    "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "minds": {
-   "status": "partial",
+   "status": "native",
    "work": "C5",
    "disposition": "keep",
-   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item. First met there: whether a neighbour empties your snare (vaCharacter, fieldStores.js lineWalker, w5 2026-12-27)."
+   "why": "How people and creatures choose (combat reads, targets, abilities, the alien players' kit turns, a villager's character) runs wherever they act: the play loop's fights and field run it as the classic did, and vaCharacter decides whether a neighbour empties your snare on the play loop's line walk (fieldStores.js). The classic game had no screen of its own for it. Census audit, knowing lane 2026-12-28: nothing in it is reached only from app.js."
   },
   "modifier-pipeline": {
    "status": "engine-core",
@@ -944,10 +946,10 @@
    "why": "Art, audio, text or tooling: carries over as it is."
   },
   "naming-rite": {
-   "status": "partial",
+   "status": "native",
    "work": "C12",
    "disposition": "convert",
-   "why": "Use-names for adults are given from a person's card in the play loop's evening (useNameAvailable, bestowUseName); there are no newborns. The classic sheet still draws it as well."
+   "why": "Use-names for adults are asked and given from a person's card at Haven's fire (useNameAvailable, askAbout usename, bestowUseName; the name taken check and sanitising are the engine's); there are no newborns. Proof: scripts/test-haven-talk.js (offered to an adult who trusts you, not a stranger; bestowed; the true name kept). Census audit, knowing lane 2026-12-28: nothing in it is reached only from app.js."
   },
   "network-campaign": {
    "status": "partial",
@@ -1189,10 +1191,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "shelter": {
-   "status": "partial",
+   "status": "native",
    "work": "C12",
    "disposition": "convert",
-   "why": "Its decisions are played in the play loop's evening through havenLife.js (asks, Haven's people, gatherings), with their authored words; the classic screen still draws them as well."
+   "why": "Shelter's decisions (the threat near Haven, muster, stand down, a sortie, calling for help, the yard) are Haven's asks and gatherings in the play loop through havenLife.js with their authored words; who shelters and the muster's plan are the engine's. Proof: scripts/test-haven-talk.js, scripts/test-haven-talk-asks.js. Census audit, knowing lane 2026-12-28: nothing in it is reached only from app.js."
   },
   "sig-w3b": {
    "status": "native",
@@ -1231,10 +1233,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "villager-learning": {
-   "status": "partial",
+   "status": "native",
    "work": "C5",
    "disposition": "keep",
-   "why": "What a villager knows changes the work they already do (the hunt, Haven's mending, the hearth's boiling, the bench, the healer's patch, the road with you), deepens by use and spreads by lessons from causes. It runs every day whatever the screen; the player meets it as people, one felt line when a skill made the difference. One part has a choice of its own on a person's card: who is right in a quarrel."
+   "why": "What a villager knows changes the work they already do and deepens by use; the player meets it as people, a felt line when a skill made the difference (skillFelt, through the play loop's own lines), and one choice on a person's card at Haven's fire: who is right in a quarrel (quarrelSides). A snare a villager knows works on the play loop's line walk (villagerKnowsSnare, trapCatchChance). The classic game had no screen of its own for the rest. Census audit, knowing lane 2026-12-28: nothing in it is reached only from app.js."
   },
   "villager-magic": {
    "status": "engine",
@@ -1441,10 +1443,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "villager-brain": {
-   "status": "partial",
+   "status": "native",
    "work": "C5",
    "disposition": "keep",
-   "why": "Its rules run every day whatever the screen; they carry over unchanged. The play loop now reaches it: what you find is told to villagers at the fire and in talk, into their own place memory (placeLore, C5)."
+   "why": "Villagers' own choices (where they go, what they gather, what they remember of places) run every day whatever the screen; the play loop reaches it where the player meets it: what you find is told to villagers at the fire and in talk, into their own place memory (vbrainNotePlace, placeLore), and their targets show as where they went (vbrainSpatialTarget). The classic game had no screen of its own for it. Census audit, knowing lane 2026-12-28: nothing in it is reached only from app.js."
   },
   "villager-build": {
    "status": "partial",

@@ -5302,6 +5302,29 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.socialTick(vid);
         return { ok: true };
       }
+      if (topic === 'ground') {
+        // WHERE THE GOOD GROUND IS (ledger C5, knowing lane 2026-12-28):
+        // asked outright, the same trade a held conversation makes
+        // (placeLore placeLoreTalk): their best ground, seen with their own
+        // feet, becomes an account from them; your best recent find goes to
+        // them as an honest story. Neither is told twice.
+        const r = this.placeLoreTalk ? this.placeLoreTalk(vid) : null;
+        // Told is told: a place you have not walked is named as they name it
+        // (its epithet), not as unknown ground.
+        // Mid-line, a plain epithet stays lower case ("of the forest floor").
+        const where = (x, y, mid) => {
+          const e = this.nodeEpithet ? this.nodeEpithet(x, y) : 'a place they know';
+          let n = this.journeyPlaceName ? this.journeyPlaceName(x, y) : '';
+          if (!n || n === 'Unknown ground' || n.toLowerCase() === String(e).toLowerCase()) n = mid ? (/^(the |Haven$)/.test(e) ? e : 'the ' + e) : e.charAt(0).toUpperCase() + e.slice(1);
+          return n;
+        };
+        const r10 = k => Math.round((k || 0) / 10) * 10;
+        if (r && r.heard) this.say(`${first} thinks. "${where(r.heard.x, r.heard.y)}. About ${r10(r.heard.kcal)} kcal of picking, last I worked it."`);
+        if (r && r.told) this.say(`You tell them of ${where(r.told.x, r.told.y, true)}: about ${r10(r.told.story)} kcal there for them, by how you left it.`);
+        if (!r || (!r.heard && !r.told)) this.say(`${first} has nothing new for you about the ground, and you have nothing new for them.`);
+        this.socialTick(vid);
+        return { ok: true, heard: (r && r.heard) || null, told: (r && r.told) || null };
+      }
       if (topic === 'tellbeast') {
         // You tell them what you saw out there. The news starts traveling —
         // tell enough people (or let gossip work) and the village starts

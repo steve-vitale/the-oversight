@@ -666,10 +666,10 @@
         out.push({ id: 'draw', label: 'Draw in the dirt', sub: 'Slower, and it stays. 10 kcal', ok: true, behind: true, opts: [['food', 'Food'], ['water', 'Water'], ['danger', 'Danger'], ['shelter', 'Shelter']].map(([id, label]) => ({ id, label })) });
       }
       if (comm.level !== 'none' && free) {
-        const topics = [['goal', '"What do you want?"'], ['gossip', '"Heard anything?"'], ['village', '"How\'s everyone?"']];
+        const topics = [['goal', '"What do you want?"'], ['gossip', '"Heard anything?"'], ['village', '"How\'s everyone?"'], ['ground', '"Where is the good ground?"']];
         try { if (G.monsterTellActive && G.monsterTellActive()) topics.push(['tellbeast', '"You saw something out there..."']); } catch (e) { console.warn('[havenLife] tell', e && e.message); }
         try { if (G.counterTeachable && G.counterTeachable()) topics.push(['beasttricks', '"Any tricks for the beasts?"']); } catch (e) { console.warn('[havenLife] tricks', e && e.message); }
-        out.push({ id: 'askabout', label: 'Ask about…', sub: 'What they want, what they have heard', ok: true, opts: topics.map(([id, label]) => ({ id, label })) });
+        out.push({ id: 'askabout', label: 'Ask about…', sub: 'What they want, what they have heard, the ground', ok: true, opts: topics.map(([id, label]) => ({ id, label })) });
       }
       // ASK ABOUT THE PODS (pods.js podAsk, the classic own-tile button and
       // its rules): on the card of someone you told you would ask (convo
