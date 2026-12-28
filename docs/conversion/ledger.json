@@ -10,7 +10,7 @@
   },
   "now": {
    "classic-only": 18,
-   "partial": 51,
+   "partial": 50,
    "unwired": 11,
    "openWork": 13
   },
@@ -768,10 +768,10 @@
    "why": "The shared engine: the play loop runs on it unchanged."
   },
   "gardenCultivation": {
-   "status": "partial",
+   "status": "native",
    "work": "C14",
    "disposition": "convert",
-   "why": "The play loop reaches only its keeper check: Haven's hands at the counter (journeys counterHandsTurn, 2026-12-17) ask gardenKeeperReady who is free this part. Its decisions (what to sow, beds, keeper) are still reached only through the classic view; port them into the play loop. Its content and rules stay."
+   "why": "Native (field lane, 2026-12-28; the old why was stale). Its decisions reach the play loop through game.js gardenChoices/gardenDo (the play loop's garden card, playloop.js gardenCard): make a bed, sow (quickest crop first), tend, harvest, clear a dead bed (reclaimGarden), cultivate with garden magic (cultivateGarden), and the caretaker (setGardenKeeper), each behind its classic gate; Haven's hands ask gardenKeeperReady. The census counts those four as classic-only because app.js calls them directly and the play loop reaches them through game.js. gardenHomeTile stays the classic view's own lookup (its Recover garden shortcut). Proof: scripts/test-counter-garden.js, scripts/test-garden-revamp.js."
   },
   "godhood": {
    "status": "partial",
