@@ -51973,6 +51973,19 @@
      "cmd": "scripts/godpath/test-alien-reveal-dawn.js"
     }
    ]
+  },
+  {
+   "id": "build-reply-label-echoed",
+   "area": "godpath",
+   "why": "A build reply taken in the talk records only the words said, not the menu label's \"(needs ...)\" (doneSaid; the original convoBuildTurn stripped it). test-playloop-build-replies.js must see the label echoed.",
+   "file": "src/js/conversation.js",
+   "find": "        doneSaid(r.line, r.you);\n      } else if (choiceId.indexOf('skill_learn:')",
+   "replace": "        done(r.line, r.you);\n      } else if (choiceId.indexOf('skill_learn:')",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-playloop-build-replies.js"
+    }
+   ]
   }
  ]
 }

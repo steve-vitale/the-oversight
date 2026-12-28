@@ -8843,8 +8843,11 @@
           : '"No hurry. It\'ll keep."', '"Not today."');
       } else if (choiceId.indexOf('build:') === 0 && this.convoBuildTurn) {
         // BUILD-READ REPLY (challengeOptions.js): consequences land inside.
+        // SAID, NOT LABELED: the menu's label ends with what opens the reply
+        // ("(needs Truth Lenses)"); you say only the words (the original
+        // convoBuildTurn stripped the "(needs ...)" from what you said).
         const r = this.convoBuildTurn(vid, choiceId);
-        done(r.line, r.you);
+        doneSaid(r.line, r.you);
       } else if (choiceId.indexOf('skill_learn:') === 0 || choiceId.indexOf('skill_teach:') === 0) {
         // SKILL LESSON (skill-teaching.js): one mechanic, either direction.
         const r = this.convoSkillLesson(vid, choiceId);
