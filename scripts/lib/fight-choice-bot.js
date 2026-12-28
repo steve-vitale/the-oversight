@@ -246,6 +246,23 @@ function turn(P, st) {
     const rtdLast = last > 0 ? z.hp / last : Infinity;
     if (counting) losing = Math.min(rtd, rtdLast) < need + 0.5;
   }
+  // STALLED (2026-12-28, seed 9404's first Haven fight): alone, and three
+  // turns of your own moves have not weakened anything. Every turn the
+  // Hushpuppy's Harass showed it would land next, so the bot stepped back out
+  // of reach (a Harass follows you: the step saves nothing), had nothing to
+  // strike, threw sand and held still, for 50 rounds, and died with the wolf
+  // unhurt. Then the stalling moves are not working: close and strike. Not
+  // while playing to a count (that waiting is the progress), and not with
+  // people beside you (their blows are progress the scene counts too, and
+  // holding still for them is a choice). FB_NOSTALL=1 is the old bot.
+  let stalled = false;
+  if (process.env.FB_NOSTALL !== '1' && n >= 4 && !counting && foes.length && !((v.scene.allies || []).length)) {
+    const a = h[n - 4], z = h[n - 1];
+    let done = 0;
+    for (const k of Object.keys(a.foes)) done += Math.max(0, a.foes[k] - (z.foes[k] != null ? z.foes[k] : 0));
+    stalled = done <= 0;
+  }
+  if (stalled) st.stalls = (st.stalls || 0) + 1;
   const low = st.committed ? hpf < 0.35 : (hpf < 0.3 && foeHp > 0.4);
   if (low || losing) {
     // One try at a verb that ends or stalls the fight before running (the
@@ -283,7 +300,7 @@ function turn(P, st) {
   // lane at you: a step to the side leaves it; anything else, a step back
   // (lead 2026-12-17, w7's death anatomy). Once a turn. FB_NOTELLSTEP=1 is
   // the A/B arm.
-  if (!st.dodged && v.moveLeft > 0 && process.env.FB_NOTELLSTEP !== '1' && foes.some(x => x.tell && x.tell.landsNext && !x.tell.firing)) {
+  if (!stalled && !st.dodged && v.moveLeft > 0 && process.env.FB_NOTELLSTEP !== '1' && foes.some(x => x.tell && x.tell.landsNext && !x.tell.firing)) {
     const beam = foes.some(x => x.tell && x.tell.landsNext && x.tell.beam);
     const mv = beam ? (pre('move:side:')[0] || by('move:back')) : (by('move:back') || pre('move:side:')[0]);
     if (mv) { st.dodged = true; return press(mv); }
@@ -311,6 +328,12 @@ function turn(P, st) {
     // A loaded blow (an aim, a haymaker) is spent on the next strike.
     const strikesNow = pre('act:strike:').filter(c => !c.risky);
     if (st.loaded && strikesNow.length) return press(targetOf(foes, strikesNow));
+    // Stalled (above): the blow before any ability, and closing in for it.
+    if (stalled) {
+      if (strikesNow.length) return press(targetOf(foes, strikesNow));
+      const close = pre('move:close:')[0];
+      if (close && v.moveLeft > 0 && !st.closed) { st.closed = true; return press(close); }
+    }
     // Food-priced abilities where the grid player would use them; a minor
     // one (a read, a stance) does not take the place of a blow in reach.
     const ab = abilityPick(v, st, false);
