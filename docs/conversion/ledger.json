@@ -10,7 +10,7 @@
   },
   "now": {
    "classic-only": 0,
-   "partial": 35,
+   "partial": 33,
    "unwired": 2,
    "openWork": 12
   },
@@ -921,10 +921,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "membership": {
-   "status": "partial",
+   "status": "native",
    "work": "C7",
    "disposition": "convert",
-   "why": "Applicants, links' arrears, aid requests, pools and breakaways are evening asks and gatherings in the play loop; the rest stays with C7."
+   "why": "Applicants, links' arrears, aid requests, pools and breakaways are evening asks and gatherings in the play loop. The classic Haven panel's membership line is at the fire: who is away tonight, by name, and what membership keeps for them (havenLife.js havenAwayRow: awayMembers, memberBenefits; world lane 2026-12-28). Place's \"Waiting at Haven\" (havenDecisionsWaiting) names decisions that are each an ask or row at the evening fire, and its one-time pointer now says so (havenPointerTick). test-haven-membership-play.js, evidence/2026-12-28/world-haven-stores-phone."
   },
   "memdepth": {
    "status": "engine",
@@ -1400,10 +1400,10 @@
    "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest."
   },
   "tools-stashes": {
-   "status": "partial",
+   "status": "native",
    "work": "C8",
    "disposition": "convert",
-   "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest."
+   "why": "Every Take the classic stash and caches offered is in the play loop (world lane 2026-12-28): the pack's Haven's stash line (stashRows; takeMaterial, takeTool, takeWeapon, takeArmor, takeMedicine, each behind its own gate and weight), donating from the pack (donateMaterial and the rest, w10), burying, digging up and drawing one thing from your own stash at the place (fieldStores.js: buryCache, digUpCache, takeFromCache). cutInfo is read by game.js's area actions, whose labels the place screen draws. stashHtml and cachesHtml are the classic renderers of the same rows. test-stash-takes-play.js, evidence/2026-12-28/world-haven-stores-phone."
   },
   "tracks": {
    "status": "native",

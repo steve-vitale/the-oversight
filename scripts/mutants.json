@@ -51708,6 +51708,84 @@
      "cmd": "scripts/test-line-meeting.js"
     }
    ]
+  },
+  {
+   "id": "membership-away-unshown",
+   "area": "godpath",
+   "why": "Haven's people away tonight are a line at the fire (havenAwayRow: awayMembers).",
+   "file": "src/js/havenLife.js",
+   "find": "      if (!ids.length) return null;\n      const nm = id =>",
+   "replace": "      return null;\n      const nm = id =>",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-membership-play.js"
+    }
+   ]
+  },
+  {
+   "id": "membership-away-pressable",
+   "area": "godpath",
+   "why": "Who is away is a line to read, never a press.",
+   "file": "src/js/havenLife.js",
+   "find": "return { id: 'away', label: `Away tonight: ${who}`, sub: why, ok: false, why };",
+   "replace": "return { id: 'away', label: `Away tonight: ${who}`, sub: why, ok: true, why };",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-membership-play.js"
+    }
+   ]
+  },
+  {
+   "id": "membership-pointer-classic",
+   "area": "godpath",
+   "why": "The one-time pointer names the evening fire, where the play loop answers each waiting decision.",
+   "file": "src/js/membership.js",
+   "find": "answered at Haven: at the evening fire, or in the classic view on the Haven tile under Place.",
+   "replace": "answered at Haven: stand on the Haven tile and open Place.",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-membership-play.js"
+    }
+   ]
+  },
+  {
+   "id": "stash-rows-unshown",
+   "area": "godpath",
+   "why": "Haven's stash lists its materials to take (stashRows).",
+   "file": "src/js/storage.js",
+   "find": "if (n > 0) out.push({ kind: 'mat', id: m,",
+   "replace": "if (n < 0) out.push({ kind: 'mat', id: m,",
+   "checks": [
+    {
+     "cmd": "scripts/test-stash-takes-play.js"
+    }
+   ]
+  },
+  {
+   "id": "stash-rows-empty-bottle",
+   "area": "godpath",
+   "why": "An empty medicine bottle is not offered to take.",
+   "file": "src/js/storage.js",
+   "find": "items('medicine', st.medicine, t => t.doses == null || t.doses > 0);",
+   "replace": "items('medicine', st.medicine);",
+   "checks": [
+    {
+     "cmd": "scripts/test-stash-takes-play.js"
+    }
+   ]
+  },
+  {
+   "id": "cache-draw-unoffered",
+   "area": "godpath",
+   "why": "At your buried stash the place offers drawing one thing (takeFromCache).",
+   "file": "src/js/fieldStores.js",
+   "find": "(c.items || []).forEach((it, i) => { if (it && (Number(it.units) || 0) > 0) out.push({ id: 'draw:'",
+   "replace": "[].forEach((it, i) => { if (it && (Number(it.units) || 0) > 0) out.push({ id: 'draw:'",
+   "checks": [
+    {
+     "cmd": "scripts/test-stash-takes-play.js"
+    }
+   ]
   }
  ]
 }

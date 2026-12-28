@@ -25,6 +25,7 @@
 //   - isStashableMaterial(mat): the stash keeps only the materials it has a home for, MAT_DEFS; the pack offers Stash for no other (w11 2026-12-18)
 //   - stashState()
 //   - stashHtml()
+//   - stashRows() -> [{kind: mat|tool|weapon|armor|medicine, id, name, n, doses}] what the stash holds to take (the play loop's pack, world lane 2026-12-28)
 //   - stashLog()
 //   - villagerBringsMaterials(vid, away): what a returning villager's trip handled goes by the stash (w5 2026-12-17)
 //   - stashLedgerText()
@@ -810,6 +811,20 @@
       }).join('\n');
     },
     // stashHtml: compact Haven-panel section. Buttons carry data attrs; app.js wires them.
+    // stashRows(): what Haven's stash holds that the bearer could take, as
+    // the classic stashHtml lists it (materials by MAT_DEFS name, spare tools,
+    // the armory, the armor pile, the pharmacy), for the play loop's pack
+    // (world lane 2026-12-28). [{kind, id, name, n, doses}]. Pure read.
+    stashRows() {
+      const st = this.stashState(), out = [];
+      for (const m of MAT_IDS) { const n = st.materials[m] || 0; if (n > 0) out.push({ kind: 'mat', id: m, name: n === 1 ? MAT_DEFS[m].name : MAT_DEFS[m].plural, n }); }
+      const items = (kind, list, live) => { for (const t of (list || [])) if ((t.units ?? 1) > 0 && (!live || live(t))) out.push({ kind, id: t.itemId, name: t.name, n: t.units || 1, doses: t.doses == null ? null : t.doses }); };
+      items('tool', st.tools);
+      items('weapon', st.weapons);
+      items('armor', st.armor);
+      items('medicine', st.medicine, t => t.doses == null || t.doses > 0);
+      return out;
+    },
     stashHtml() {
       const st = this.stashState();
       const lvl = this.villageTrustLevel();

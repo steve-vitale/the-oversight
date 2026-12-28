@@ -33,7 +33,7 @@
 //   - one_store_per_keeper: the bearer's food is the pack and the stashes; a villager's own store (foodStore.js) is for villagers, so a successor's comes into the pack whole (kind, keeping, spoil day) and the Haven store closes; nothing kept is counted twice or lost (code: ownStoreToPack, mantleBecome wrapper)
 //   - numbers_from_simulation: how far hunger pushes a hand to your catch, and how many fish fill a net, are agent numbers marked here until a calibration replaces them; the catch odds are the engine's own (code: RATES)
 // consumes:
-//   - mantleBecome (wrapped), ownStoreTake, stacksMatch, stockPantry, setTrap, craft, checkTraps, _trapCatchLine, tileAt (wrapped during checkTraps), travelTo (wrapped), foodCarcass, buryCache, digUpCache, playerCaches, hasItem, materialCount, stashState
+//   - mantleBecome (wrapped), ownStoreTake, stacksMatch, stockPantry, setTrap, craft, checkTraps, _trapCatchLine, tileAt (wrapped during checkTraps), travelTo (wrapped), foodCarcass, buryCache, digUpCache, takeFromCache, playerCaches, hasItem, materialCount, stashState
 //   - state.otherVillages (x, y, name, pantryKcal, trust, commons), map.tiles[].traps/.wildlife/.trapShy
 (function () {
   const S = globalThis.Scattering || {};
@@ -193,7 +193,12 @@
       }
       for (const c of (this.playerCaches ? this.playerCaches() : [])) {
         const cn = c.node || {};
-        if (cn.x === x && cn.y === y) out.push({ id: 'dig:' + c.id, label: 'Dig up your stash', sub: String(c.label || '').slice(0, 48) });
+        if (cn.x === x && cn.y === y) {
+          out.push({ id: 'dig:' + c.id, label: 'Dig up your stash', sub: String(c.label || '').slice(0, 48) });
+          // Draw one thing without digging it all up (storage.js takeFromCache,
+          // the classic caches panel's Take; world lane 2026-12-28).
+          (c.items || []).forEach((it, i) => { if (it && (Number(it.units) || 0) > 0) out.push({ id: 'draw:' + c.id + ':' + i, label: 'Take one ' + String(it.name || 'thing').toLowerCase() + ' from it', sub: Math.floor(it.units) + ' buried here' }); });
+        }
       }
       if (t.type !== 'haven' && this.fieldStoreBuryOptions().length) out.push({ id: 'bury', label: 'Bury a stash here', sub: 'Only you and your journal will know' });
       return out;
@@ -237,6 +242,7 @@
         if (!met) return { ok: false };
         return { ok: !!(parts[0] === 'meet' ? this.villageTalk(ov.id, { met }) : this.villageShareFood(ov.id, { giftKcal: MEET_GIFT, met })) };
       }
+      if (parts[0] === 'draw' && parts.length >= 3) return { ok: !!this.takeFromCache(parts.slice(1, -1).join(':'), +parts[parts.length - 1], 1) };
       if (parts[0] === 'dig') return { ok: !!this.digUpCache(parts.slice(1).join(':')) };
       if (parts[0] === 'bury' && parts.length >= 4) {
         const kind = parts[1], key = kind === 'food' ? +parts[2] : parts[2];

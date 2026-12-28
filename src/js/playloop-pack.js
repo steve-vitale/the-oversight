@@ -1,6 +1,6 @@
 // @ontology
 // system: playloop-pack
-// description: The pack in the play loop's own look (ledger C8 parity; Steve "I kinda hate changing views … One mobile screen."; blind study 1, 2026-12-23: the classic pack "felt like a different game"). One screen of lines like the evening fire: Water, Food, Not known yet, Gear, Things, Unwell (only while something is wrong: the classic affliction panel's care, Game.afflictionOffers), Worn, Tools, Make, The counter. A line opens its items, an item opens its verbs in place, Eat and Give to the pantry open a how-many stepper in place. Every verb is the classic pack's, behind the same gate, calling the same engine function through the classic pack's own feedback and save (Scattering.ui.packActionFeedback). Back to the day is always on screen.
+// description: The pack in the play loop's own look (ledger C8 parity; Steve "I kinda hate changing views … One mobile screen."; blind study 1, 2026-12-23: the classic pack "felt like a different game"). One screen of lines like the evening fire: Water, Food, Not known yet, Gear, Things, Unwell (only while something is wrong: the classic affliction panel's care, Game.afflictionOffers), Worn, Tools, Make, The counter, Haven's stash (when its gate is open: the classic stash's Take, world lane 2026-12-28). A line opens its items, an item opens its verbs in place, Eat and Give to the pantry open a how-many stepper in place. Every verb is the classic pack's, behind the same gate, calling the same engine function through the classic pack's own feedback and save (Scattering.ui.packActionFeedback). Back to the day is always on screen.
 // provides:
 //   - Scattering.PlayLoopPack.open(PLui) / close(PLui) / takes(PLui) -> the pack screen is up while PLui.pack is set (the ••• menu's Pack)
 //   - Scattering.PlayLoopPack.openBody(PLui, cid) -> the same sheet over a body's things (Search the body, or a beast's carcass: Search the carcass; journeys bodyItems/bodyDo)
@@ -16,7 +16,7 @@
 //   - one_screen: the page never scrolls; an opened line scrolls inside the list; Back to the day stays on screen (code: screen; css .pl-pack)
 // consumes:
 //   - Game.state.scholar.inventory/water/tools/equipped, Game.status, Game.carryCapacity, Game.itemDisplayName, foodMarker, spoilBonusDays, isKeepsake, keepsakeEffectText, keepsakeLevelText, keepsakeClues, Scattering.Examine.plantVisualDepth, isSpoiled, isUsable, isWeapon, isArmor, isMedicine, isStashableMaterial/Tool/Weapon/Armor, knowsTechnique, hasCuttingTool, specialistsHere, nearFire, sentimentTaught, channelLabel, pantryDonationOptions, inCombat
-//   - Game.readBook/useItem/openFanPackage/eatOne/eatPortions/shellNuts/testCautiously/experimentWith/watchFauna/testMonsterMeat/cleanCarcass/askSpecialist/preserveFood/renderFat/cookFood/equip/equipAccessory/unequip/channelSentiment/donateToPantry/dropItem/donateMaterial/donateTool/donateWeapon/donateArmor/donateMedicine/doAction('drink')/pourWater/filterWater/setTrap/craft/craftRead/kcalShown
+//   - Game.readBook/useItem/openFanPackage/eatOne/eatPortions/shellNuts/testCautiously/experimentWith/watchFauna/testMonsterMeat/cleanCarcass/askSpecialist/preserveFood/renderFat/cookFood/equip/equipAccessory/unequip/channelSentiment/donateToPantry/dropItem/donateMaterial/donateTool/donateWeapon/donateArmor/donateMedicine/stashRows/takeMaterial/takeTool/takeWeapon/takeArmor/takeMedicine/doAction('drink')/pourWater/filterWater/setTrap/craft/craftRead/kcalShown
 //   - Scattering.ui.packActionFeedback/ksPips (app.js), PlayLoop counterCard (playloop.js)
 (function () {
   'use strict';
@@ -378,6 +378,18 @@
     // The counter card is the whole classic counter: every haul on it can be
     // chosen and worked (journeys counterOptions(pick)), with its batch work.
     if (ui.open === 'counter') out.push(panel('counter', counter || `<p class="pk-note">${atHaven ? 'Nothing on the counter.' : 'Your counter is back at camp.'}</p>`));
+    // HAVEN'S STASH into your pack (world lane 2026-12-28, the classic
+    // stashHtml's Take buttons): materials five at a time, a spare tool, a
+    // weapon, armor or medicine whole, behind the stash's own gate
+    // (havenStoresAccess) and its own weight check in each take.
+    const stash = safe(() => (g.havenStoresAccess && g.havenStoresAccess() === 'none') ? [] : g.stashRows(), []) || [];
+    if (stash.length) {
+      out.push(line('stash', "Haven's stash", stash.slice(0, 3).map(r => r.name).join(', ') + (stash.length > 3 ? '…' : ''), ''));
+      const KIND = { tool: 'Spare tool', weapon: 'The armory', armor: 'The armor pile', medicine: 'The pharmacy' };
+      if (ui.open === 'stash') out.push(panel('stash', `<div class="pl-choices">${stash.map(r => r.kind === 'mat'
+        ? btn(`data-pk-stash="mat:${esc(r.id)}"`, `Take ${Math.min(5, r.n)} ${esc(r.name).toLowerCase()}`, `${r.n} in the stash`)
+        : btn(`data-pk-stash="${r.kind}:${esc(r.id)}"`, `Take the ${esc(r.name)}${r.n > 1 ? ' ×' + r.n : ''}`, KIND[r.kind] + (r.doses != null ? ` · ${r.doses} dose${r.doses === 1 ? '' : 's'}` : ''))).join('')}</div>`));
+    }
     // The pantry into your pack: at Haven, or wherever the System brings it.
     const pr = safe(() => g.pantryTakeRead ? g.pantryTakeRead() : null, null);
     if (pr) {
@@ -402,6 +414,12 @@
     const on = (sel, fn) => root.querySelectorAll(sel).forEach(el => { el.onclick = (ev) => { ev.preventDefault(); fn(el); }; });
     const PLui = () => (S.PlayLoop && S.PlayLoop.ui) || {};
     on('[data-pk-line]', el => { const id = el.dataset.pkLine; ui.open = ui.open === id ? null : id; ui.item = null; ui.sub = null; ui.pick = null; ui.take = null; if (ui.saidLine !== ui.open) ui.said = null; rr(); });
+    on('[data-pk-stash]', el => {
+      const [k, ...rest] = el.dataset.pkStash.split(':'), id = rest.join(':'), g = G();
+      const TAKE = { mat: () => g.takeMaterial(id, 5), tool: () => g.takeTool(id), weapon: () => g.takeWeapon(id), armor: () => g.takeArmor(id), medicine: () => g.takeMedicine(id) };
+      if (TAKE[k]) run(TAKE[k], 'Taken.');
+      rr();
+    });
     on('[data-pk-item]', el => { ui.item = +el.dataset.pkItem; ui.sub = null; ui.said = null; rr(); });
     on('[data-pk="back"]', () => { if (ui.take != null) ui.take = null; else if (ui.sub) { ui.sub = null; ui.pick = null; } else ui.item = null; rr(); });
     on('[data-pk="close"]', () => { close(PLui()); rr(); });

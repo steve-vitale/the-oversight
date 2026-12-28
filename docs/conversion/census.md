@@ -73,7 +73,7 @@ Systems: 192. Reached from the play loop: 127. Classic screens only: 8. Engine o
 | godpath | `godpath.js` | play-loop | 4/33 | 1 |
 | godverbs | `godverbs.js` | engine | 0/22 | 0 |
 | graves | `graves.js` | play-loop | 3/9 | 2 |
-| haven-life | `havenLife.js` | play-loop | 14/17 | 0 |
+| haven-life | `havenLife.js` | play-loop | 14/18 | 0 |
 | havenGrowth | `havenGrowth.js` | play-loop | 4/19 | 0 |
 | havenWork | `havenWork.js` | play-loop | 3/25 | 0 |
 | held-places | `heldPlaces.js` | play-loop | 5/11 | 0 |
@@ -89,7 +89,7 @@ Systems: 192. Reached from the play loop: 127. Classic screens only: 8. Engine o
 | leadership | `ledger.js` | play-loop | 1/22 | 0 |
 | lifeseed | `lifeseed.js` | engine | 0/13 | 0 |
 | loot-claims | `lootClaims.js` | engine | 0/5 | 0 |
-| membership | `membership.js` | play-loop | 9/43 | 3 |
+| membership | `membership.js` | play-loop | 11/43 | 1 |
 | memdepth | `memdepth.js` | engine | 0/9 | 0 |
 | metaProgression | `metaProgression.js` | play-loop | 1/34 | 1 |
 | minds | `minds.js` | play-loop | 1/25 | 0 |
@@ -174,7 +174,7 @@ Systems: 192. Reached from the play loop: 127. Classic screens only: 8. Engine o
 | tile-scenes | `tile-scenes.js` | play-loop | 1/5 | 2 |
 | timeSettlement | `timeSettlement.js` | classic | 0/3 | 1 |
 | titans | `titans.js` | play-loop | 3/24 | 0 |
-| tools-stashes | `storage.js` | play-loop | 14/42 | 6 |
+| tools-stashes | `storage.js` | play-loop | 18/43 | 3 |
 | tracks | `tracks.js` | play-loop | 3/40 | 7 |
 | trial-deeds | `trial-deeds.js` | engine | 0/4 | 0 |
 | tributeWeek | `tributeWeek.js` | play-loop | 3/8 | 0 |
