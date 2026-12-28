@@ -176,7 +176,7 @@ Systems: 193. Reached from the play loop: 131. Classic screens only: 8. Engine o
 | timeSettlement | `timeSettlement.js` | classic | 0/3 | 1 |
 | titans | `titans.js` | play-loop | 3/24 | 0 |
 | tools-stashes | `storage.js` | play-loop | 18/43 | 3 |
-| tracks | `tracks.js` | play-loop | 3/40 | 7 |
+| tracks | `tracks.js` | play-loop | 3/42 | 7 |
 | trial-deeds | `trial-deeds.js` | engine | 0/4 | 0 |
 | tributeWeek | `tributeWeek.js` | play-loop | 3/8 | 0 |
 | triggers | `engine/triggers.js` | play-loop | 1/6 | 1 |
@@ -294,7 +294,7 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | items.json | items | play-loop | abilityActions.js, alienPlayers.js, app.js, betrayal.js, companion-score.js, contestEngine.js, contests.js, corpses.js, debug-scenarios.js, equipment.js, fieldChoices.js, fieldFights.js, fightChoices.js, food.js, foodStore.js, game.js, godpath.js, godverbs.js, havenGrowth.js, havenLife.js, havenWork.js, intuitions.js, killCarry.js, ledger.js, lifeseed.js, ofUse.js, party.js, playloop-pack.js, progression.js, sigW3a.js, sigW3b.js, standing.js, storage.js, theirThings.js, titans.js, villager-agency.js, villager-brain.js, villager-build.js, villager-goals.js, villager-mapmem.js, villager-objectives.js, villager-roster.js, win-plan.js |
 | justiceVoice.json | justiceVoice | engine | game.js, justice.js |
 | keepsakes.json | keepsakes | play-loop | game.js, intuitions.js, keepsakes.js |
-| knowledge.json | knowledge | classic | app.js, carexplore.js, challengeOptions.js, game.js, progression.js, safetynets.js, skill-teaching.js, villager-build.js, villager-learning.js, villager-roster.js |
+| knowledge.json | knowledge | classic | app.js, carexplore.js, challengeOptions.js, game.js, progression.js, safetynets.js, skill-teaching.js, tracks.js, villager-build.js, villager-learning.js, villager-roster.js |
 | ladder-capstones.json | ladderCapstones | engine | game.js, ladder.js |
 | lifeseeds.json | lifeseeds | engine | game.js, lifeseed.js |
 | locations.json | locations | classic | app.js, game.js |

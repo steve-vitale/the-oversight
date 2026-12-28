@@ -623,9 +623,9 @@
   {
    "id": "C32",
    "title": "A villager's deeds are practice for every skill, on the bearer's thresholds",
-   "status": "todo",
+   "status": "in-progress",
    "steve": "Yes, count their deeds as practice, on the bearer's thresholds.",
-   "today": "Not started.",
+   "today": "In progress (2026-12-28): a villager's deed is a day's use of each skill it practises (tracks.json practice; tracks.js creditDeed -> deedPractice -> npcSkillUse, the bearer's 6/12 thresholds, one use a skill a day): fights for combat, scouting for navigation, a ruin searched (villager-agency.js expeditionCache, villager-objectives.js medSupplySearchAt) for old_world_cache, a talk for read_people, and foraging, hunting, fishing, trapping, preserving, cooking, trade and healing for theirs. test-deed-practice.js (quick, --control fails 6); mutants villager-deeds-not-practice, ruin-search-not-practice killed. Waits on the 64-seed holdout.",
    "doneWhen": [
     "Fighting counts for the combat skills; a scouting trip for pathfinder; a ruin search for old_world_cache; reading someone in a talk for read_people; the rest of fieldcraft, social and care by doing the thing, through npcSkillUse / personSkillUse",
     "A test with a failing control and a killed mutant; a 64-seed holdout reports the evolutions that reach villagers"

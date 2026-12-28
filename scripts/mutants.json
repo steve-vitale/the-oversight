@@ -53985,6 +53985,32 @@
      "cmd": "scripts/godpath/test-skills-free.js"
     }
    ]
+  },
+  {
+   "id": "villager-deeds-not-practice",
+   "area": "villages",
+   "why": "Steve 2026-12-28: a villager's deeds count as practice for their skills, on the bearer's thresholds",
+   "file": "src/js/tracks.js",
+   "find": "if (!isPlayer) this.deedPractice(who, deedId);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deed-practice.js"
+    }
+   ]
+  },
+  {
+   "id": "ruin-search-not-practice",
+   "area": "villages",
+   "why": "Steve 2026-12-28 (lead's brief): a ruin search counts for old_world_cache",
+   "file": "src/js/villager-agency.js",
+   "find": "try { if (this.deedPractice) this.deedPractice(vid, 'ruin_search'); } catch (eP) { console.warn('[agency] cache practice', eP); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deed-practice.js"
+    }
+   ]
   }
  ]
 }
