@@ -131,7 +131,7 @@ const SEED = parseInt(process.argv.slice(2).find(a => /^\d+$/.test(a)) || '7', 1
       for (const m of src.matchAll(/fail: '((?:[^'\\]|\\.)*)'/g)) reasons.push({ id, r: m[1].replace(/\\'/g, "'") });
     }
     const low = t => String(t).toLowerCase();
-    const twice = [], counted = [];
+    const twice = [], counted = [], dimmed = [];
     for (const { id, r } of reasons) {
       pg.table = { path: id, beat: 0, meters: {} };
       const c = K.captureSays(G);
@@ -142,7 +142,16 @@ const SEED = parseInt(process.argv.slice(2).find(a => /^\d+$/.test(a)) || '7', 1
       if (rest.indexOf(key) < 0 || rest.indexOf(key) !== rest.lastIndexOf(key)) twice.push(id + ': ' + line.slice(0, 220));
       const sents = line.replace(/^.*?FALTERS — /, '').split(/(?<=[.!?])\s+/).map(low).filter(x => x.length > 20);
       if (new Set(sents).size !== sents.length) twice.push(id + ' (a sentence twice): ' + line.slice(0, 220));
+      // The falter line and the smaller-door prompt after it are read
+      // together: "The ring dims." is said once between them, and the
+      // smaller doors' terms are in words (no standing number).
+      const tc = s.tableChoices || {}, prompt = String(tc.prompt || '').replace(/<[^>]+>/g, ' ');
+      const dims = (low(line + ' ' + prompt).match(/the ring dims/g) || []).length;
+      if (dims !== 1) dimmed.push(id + ' (ring dims x' + dims + '): ' + prompt.slice(0, 120));
+      for (const o of tc.options || []) if (/^downgrade:/.test(o.id) && /\d/.test(o.label)) dimmed.push(id + ' (a number): ' + o.label);
+      if (/\d/.test(prompt)) dimmed.push(id + ' (a number in the prompt): ' + (prompt.match(/[^.]*\d[^.]*/) || [''])[0].slice(0, 120));
     }
+    T.ok('the ring dims once across the falter line and the smaller-door prompt, its terms in words', !dimmed.length, JSON.stringify(dimmed.slice(0, 4)));
     T.ok('every door\'s falter line says its reason once (' + reasons.length + ' reasons, ' + Object.keys(beats).length + ' doors)', reasons.length >= 20 && !twice.length, JSON.stringify(twice.slice(0, 4)));
     // The bar's close, short by a little and by a lot: in words.
     for (const [have, bar] of [[1, 19], [18, 19]]) {

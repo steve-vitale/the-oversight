@@ -420,36 +420,25 @@ function nearFire(Game) {
 // the run does not meet. Deterministic: ties go to the first option.
 const SIT_POLICIES = new Set((process.env.COMPETENT_SIT_POLICIES != null ? process.env.COMPETENT_SIT_POLICIES
   : 'competent,risk-aware,kind,deed-seeking,larceny-leaning,socialite,winseek').split(',').filter(Boolean));
-// READ THE SCREEN (2026-11-14): the Table prints, per earned door, the price
-// this run opens it at and the run facts it will read ("veterans 2+ (you
-// have 1)"); each beat prints the bar ("THE BAR — terror 3 of 7 needed")
-// and the facts its options need. The bot parses that text, the same text
-// a player sees, and nothing else.
-const TABLE_NEEDS_RE = /\(needs (\w+) (?:(\d+)\+|≤(\d+))\)/;
+// READ THE SCREEN (2026-11-14), FROM THE STATE (2026-12-28): the Table
+// shows, per earned door, which way this run's price leans and whether the
+// run has each fact the door reads; each beat says how far the main meter is
+// from the bar, and a read option says whether the run has what it needs.
+// Those are words now, never counts, so the bot reads the values the words
+// come from (Game.tablePrice, tableDoorReads, tableBar, an option's met),
+// never the prose.
 const TABLE_BOLD_WORDS = /kill|lean|keep|name|real|freely|own|hunt|song|cold|public|truth|grain|no one|tear|twice|probe|deepen|refuse/i;
-function tableText(html) { return String(html || '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>'); }
-function tableDoorsOnScreen(prompt) {
-  const out = {};
-  for (const para of String(prompt || '').split(/<p>/)) {
-    const t = tableText(para);
-    const nm = /^\s*[◈◇]\s*(.+?)\s+—/.exec(t);
-    if (!nm) continue;
-    const pm = /price on this door: ([+−-])(\d+)/.exec(t);
-    const d = { price: pm ? (pm[1] === '+' ? 1 : -1) * +pm[2] : 0, met: 0, reads: 0 };
-    const re = /(\w+) (?:(\d+)\+|≤(\d+)) \(you have (\d+)\)/g;
-    let m;
-    while ((m = re.exec(t))) { d.reads++; if (m[2] != null ? +m[4] >= +m[2] : +m[4] <= +m[3]) d.met++; }
-    out[nm[1]] = d;
-  }
-  return out;
+function tableDoorState(Game, pid) {
+  const d = { price: 0, met: 0, reads: 0 };
+  if (typeof Game.tableDoorLine !== 'function' || !Game.tableDoorLine(pid)) return null;
+  d.price = (Game.tablePrice(pid) || {}).open | 0;
+  const br = (Game.tableBranch && Game.tableBranch(pid)) || {};
+  for (const r of (Game.tableDoorReads(pid, br.branch) || [])) { d.reads++; if (r.met) d.met++; }
+  return d;
 }
-function tableStakesOnScreen(prompt) {
-  const t = tableText(prompt), out = { bar: null, have: null, facts: {} };
-  const b = /THE BAR — (\w+) (-?\d+) of (-?\d+) needed/.exec(t);
-  if (b) { out.have = +b[2]; out.bar = +b[3]; }
-  const fr = /The table reads your run: ([^.]*)\./.exec(t);
-  if (fr) for (const part of fr[1].split('·')) { const m = /(\w+) (-?\d+)/.exec(part); if (m) out.facts[m[1]] = +m[2]; }
-  return out;
+function tableStakesState(Game, T) {
+  const b = (T && typeof Game.tableBar === 'function') ? Game.tableBar(T) : null;
+  return b ? { have: b.have, bar: b.bar } : { bar: null, have: null };
 }
 function tableOptionScore(Game, o, T, prompt) {
   const id = String(o.id || ''), label = String(o.label || '');
@@ -460,9 +449,7 @@ function tableOptionScore(Game, o, T, prompt) {
     const pid = id.slice(id.indexOf(':') + 1);
     let sc = 0;
     try {
-      const doors = tableDoorsOnScreen(prompt);
-      const nm = Object.keys(doors).find(n => label.indexOf(n) >= 0);
-      const d = nm ? doors[nm] : null;
+      const d = id.indexOf('path:') === 0 ? tableDoorState(Game, pid) : null;
       if (d) sc += d.price * 2 + d.met * 3;
       const ep = (Game.tableEarnedPaths() || []).find(p => p.id === pid);
       sc += ((ep && ep.strength) || 0) / 50;
@@ -471,14 +458,10 @@ function tableOptionScore(Game, o, T, prompt) {
     } catch (e) { console.warn('[competent] table path score', e && e.message); }
     return sc;
   }
-  const st = tableStakesOnScreen(prompt);
-  const m = TABLE_NEEDS_RE.exec(label);
-  if (m) {
-    const meters = (T && T.meters) || {};
-    const cur = (m[1] in st.facts) ? st.facts[m[1]] : (meters[m[1]] | 0);
-    const short = m[2] != null ? cur < +m[2] : cur > +m[3];
+  const st = tableStakesState(Game, T);
+  if (typeof o.met === 'boolean') {
     // 'ALSO' options are extra plays that do not spend the beat: first.
-    return short ? -50 : (/^ALSO:/.test(label) ? 12 : 6);
+    return !o.met ? -50 : (/^ALSO:/.test(label) ? 12 : 6);
   }
   // Under the bar, the bolder-sounding option; otherwise the first one.
   if (st.bar != null && st.have < st.bar && TABLE_BOLD_WORDS.test(label)) return 2;
@@ -7376,8 +7359,8 @@ module.exports.canBoilHere = canBoilHere;
 module.exports.drinkSafe = drinkSafe;
 module.exports.sitAtTable = sitAtTable;
 module.exports.tableOptionScore = tableOptionScore;
-module.exports.tableDoorsOnScreen = tableDoorsOnScreen;
-module.exports.tableStakesOnScreen = tableStakesOnScreen;
+module.exports.tableDoorState = tableDoorState;
+module.exports.tableStakesState = tableStakesState;
 
 module.exports.workGarden = workGarden;
 module.exports.staffDeadfallDuty = staffDeadfallDuty;

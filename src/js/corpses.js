@@ -303,6 +303,9 @@
         kind: opts.kind || 'person',
         name: opts.name || 'someone',
         villagerId: opts.villagerId || null,
+        // A stranger's body (alienPlayers.js): named 'Stranger' until they are
+        // known; apRevealAlien gives it their name (the place says it then).
+        alienPid: opts.alienPid || null,
         monsterId: opts.monsterId || null,
         descriptor: opts.descriptor || null,
         // NODE OVERRIDE (break-it 2026-10-09): deaths off the player's tile

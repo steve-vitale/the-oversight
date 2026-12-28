@@ -359,6 +359,9 @@
       if (ap.known[pid]) return;
       ap.known[pid] = how || 'revealed';
       var p = this.apPersona(pid);
+      // Their body, if it lies somewhere, is theirs now: named, not 'Stranger'
+      // (corpses.js keeps alienPid; the place's word on it reads the name).
+      try { if (p && this.corpses) this.corpses().forEach(function (c) { if (c && c.alienPid === pid) c.name = p.name; }); } catch (eC) { console.warn('[alien] reveal body', eC); }
       if (p && this.state.systemArrived) {
         this.say('◈ You understand now: that wasn\'t human. That was ' + p.name + ' — ' + p.title + ' — wearing a person like a suit. (' + how + ')');
         // FIRST LIGHT (C2, 2026-12-27): learning who a stranger is must show in

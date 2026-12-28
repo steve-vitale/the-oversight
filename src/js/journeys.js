@@ -1700,6 +1700,16 @@
     try { if (!c.ash && c.villagerId && G.nameKnown && !G.nameKnown(c.villagerId) && G.personDescriptor) return String(G.personDescriptor(c.villagerId) || ''); } catch (e) { console.warn('[journeys] body looks', e); }
     return '';
   }
+  // liveBody(a): a body's account with the name the body has now. The
+  // account was told when it was found ("Stranger"); a stranger known since
+  // (apRevealAlien names their body) is said by name.
+  function liveBody(a) {
+    try {
+      const c = !a.bearer && a.id && G.corpses ? G.corpses().find(x => x && x.id === a.id) : null;
+      const now = c ? bodyWho(c) : '';
+      return now && now !== a.who ? Object.assign({}, a, { who: now }) : a;
+    } catch (e) { console.warn('[journeys] live body', e); return a; }
+  }
   function bodyWho(c) {
     try { if (c.villagerId && G.nameKnown && !G.nameKnown(c.villagerId)) return ''; } catch (e) { console.warn('[journeys] body name', e); }
     try { return String((c.villagerId && G.displayName ? G.displayName(c.villagerId) : '') || c.name || ''); } catch (e) { console.warn('[journeys] body name', e); return String(c.name || ''); }
@@ -1804,6 +1814,7 @@
       }
     } catch (e) { console.warn('[journeys] teller', e); }
     if (a.kind === 'body') {
+      a = liveBody(a);
       const cause = String(a.cause || '').trim();
       if (a.bearer && cause && !BODY_WANTS.test(cause) && !/^combat$/i.test(cause)) return `the ${cause.replace(/^the\s+/i, '')} that killed ${first(a.who) || 'one of yours'}`;
       return a.bearer ? `where ${first(a.who) || 'one of yours'} fell` : `${first(a.who) || 'someone'} found dead here`;
@@ -1826,6 +1837,7 @@
   function whyOf(a) {
     const cap = (t) => { t = String(t || ''); return t.charAt(0).toUpperCase() + t.slice(1); };
     const mon = (id) => String((G.monsterDisplayName && G.monsterDisplayName(id)) || 'something').replace(/\.+$/, '');
+    if (a.kind === 'body') a = liveBody(a);
     if (a.kind === 'body') return a.bearer ? `${String(a.who || 'One of yours').split(' ')[0]} fell here.` : `${a.who || 'Someone'} was found dead here.`;
     if (a.kind === 'fought') return `${cap(mon(a.id))} fought you here. You lived.`;
     // Told by somebody who saw it (seenWord.js): theirs, not yours.

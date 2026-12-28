@@ -60,9 +60,22 @@ const T = K.reporter('test-table-door-reach');
   global.__policyRandom = () => 0; // no jitter: the scores are the rule
   G.tableEarnedPaths = () => []; // no standing term: price, reads and bar only
   G.tableBranch = () => ({ branch: 'light' });
-  const door = (name, price, reads) => `<p><b>◈ ${name}</b> — earned. The table's price on this door: +${price}. It will read: ${reads}.</p>`;
+  // The door list is words since 2026-12-28; the bot reads the state the
+  // words come from (capable.js doorState). door() lays out one door's state
+  // (reads given as "fact need+ (you have N)", met when N meets it) and
+  // installs it where the game reads it; updated on purpose from printed text.
+  const spec = {};
+  const door = (name, price, reads) => {
+    const rs = String(reads).split(';').map(x => /(\w+) (\d+)\+ \(you have (\d+)\)/.exec(x)).filter(Boolean).map((m, i) => ({ id: 'r' + i, fact: m[1], met: +m[3] >= +m[2] }));
+    spec[name.toLowerCase()] = { price, rs };
+    G.tableDoorLine = pid => (spec[pid] ? ' (priced)' : '');
+    G.tablePrice = pid => ({ open: ((spec[pid] || {}).price) | 0, terms: [], line: '' });
+    G.tableDoorReads = pid => ((spec[pid] || {}).rs || []).slice();
+    return '';
+  };
   const pick = (prompt, a, b) => { const sa = C.scoreTableOption(G, { id: 'path:' + a, label: 'Walk the path of ' + cap(a) }, {}, prompt, {}), sb = C.scoreTableOption(G, { id: 'path:' + b, label: 'Walk the path of ' + cap(b) }, {}, prompt, {}); return { pick: sa > sb ? a : b, sa, sb }; };
   const cap = w => w.charAt(0).toUpperCase() + w.slice(1);
+  for (const k of Object.keys(spec)) delete spec[k];
   const p75710 = '<p>Choose.</p>' + door('Feared', 4, 'veterans 2+ (you have 1); monsters 35+ (you have 40)') + door('Beloved', 4, 'people 9+ (you have 12); keepsake 2+ (you have 3)');
   delete process.env.CAPABLE_DOOR_REACH;
   const now = pick(p75710, 'feared', 'beloved');
@@ -71,10 +84,17 @@ const T = K.reporter('test-table-door-reach');
   const was = pick(p75710, 'feared', 'beloved');
   delete process.env.CAPABLE_DOOR_REACH;
   T.ok('control: the old per-door fit takes Feared', was.pick === 'feared', JSON.stringify(was));
+  for (const k of Object.keys(spec)) delete spec[k];
   const pShort = '<p>Choose.</p>' + door('Witness', 3, 'exposures 8+ (you have 9); promises 3+ (you have 4)') + door('Feared', 5, 'veterans 2+ (you have 0); monsters 35+ (you have 40)');
   const sh = pick(pShort, 'witness', 'feared');
   T.ok('none carries: the least short is taken (Witness 2 short, Feared 5 short)', sh.pick === 'witness' && C.doorMargin(G, 'witness', 3, 2) === -2, JSON.stringify(sh));
-  const hidden = C.doorsOnScreen('<p><b>◈ Beloved</b> — earned. The table\'s price on this door: +4. It will read: people 9+; keepsake 2+.</p>');
-  T.ok('a read with no number on the card counts for nothing', hidden.Beloved && hidden.Beloved.met === 0, JSON.stringify(hidden));
+  // 4 (updated 2026-12-28: the card has no numbers now): the door is read
+  // from the game's state, never the prose. The same state under any text
+  // scores the same; a read the run does not have counts for nothing.
+  for (const k of Object.keys(spec)) delete spec[k];
+  door('Beloved', 4, 'people 9+ (you have 3); keepsake 2+ (you have 0)');
+  const st = C.doorState(G, 'beloved');
+  const sa = C.scoreTableOption(G, { id: 'path:beloved', label: 'Walk the path of Beloved' }, {}, '<p>anything</p>', {}), sb = C.scoreTableOption(G, { id: 'path:beloved', label: 'Walk the path of Beloved' }, {}, '<p>◈ Beloved — price on this door: +9. people 9+ (you have 12)</p>', {});
+  T.ok('a read the run does not have counts for nothing, and the prose is not read', st.priced && st.price === 4 && st.met === 0 && st.reads === 2 && sa === sb, JSON.stringify({ st, sa, sb }));
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });

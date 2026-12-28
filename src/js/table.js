@@ -1488,11 +1488,12 @@
             stay: true,
             id: 'read-' + d.id,
             // 'ALSO' marks it on screen as an extra play, not the beat's answer.
-            label: `ALSO: ${label} (needs ${d.needText})`,
+            label: `ALSO: ${label} (${this.tableReadWords(d)})`,
+            met: !!d.met, // what the label says in words, for a reader of the state
             effects: (Tx) => {
               (Tx.readsUsed = Tx.readsUsed || []).push(d.id);
               const now = this.tableDoorReads(Tx.path, moral).find(x => x.id === d.id);
-              if (!now || !now.met) return { fail: r.short || `the table checked, and you did not have it (${d.needText})` };
+              if (!now || !now.met) return { fail: r.short || `the table checked, and you did not have enough ${d.fact}` };
               return eff;
             },
             say: say ? (Array.isArray(say) ? say : [say]) : null,
@@ -1509,8 +1510,10 @@
         if (!R0 || !R0.P || R0.P.bar == null) return '';
         const price = this.tablePrice(pathId);
         const reads = this.tableDoorReads(pathId, this.tableBranch(pathId).branch);
-        const rd = reads.map(d => `${d.needText} (you have ${d.have})`);
-        return ` The table's price on this door: ${price.open >= 0 ? '+' + price.open : '−' + (-price.open)}.` + (rd.length ? ` It will read: ${rd.join('; ')}.` : '');
+        // In words, never the count (lead 2026-12-28): which way the price
+        // leans, and for each read whether this run has it.
+        const rd = reads.map(d => this.tableReadWords(d));
+        return ` ${this.tableOpenWords(price.open)}.` + (rd.length ? ` It will read ${rd.join('; ')}.` : '');
       } catch (e) { console.warn('tableDoorLine', e); return ''; }
     },
     // tableStakesLine(T): the bar and the facts this beat reads, in words.
@@ -1519,16 +1522,34 @@
         const b = this.tableBar(T);
         if (!b) return '';
         const reads = this.tableDoorReads(T.path, T.branch || 'light').filter(d => d.beat === (T.beat | 0) && (T.readsUsed || []).indexOf(d.id) < 0);
-        const facts = reads.map(d => `${d.fact} ${d.have}`);
-        return `THE BAR — ${b.main} ${b.have} of ${b.bar} needed before the last choice.` + (facts.length ? ` The table reads your run: ${facts.join(' · ')}.` : '');
+        const facts = reads.map(d => this.tableReadWords(d));
+        return `THE BAR — ${b.have >= b.bar ? `the ${b.main} already holds what the table wants` : this.tableShortWords(b, true)} before the last choice.` + (facts.length ? ` The table reads your run: ${facts.join(' · ')}.` : '');
       } catch (e) { console.warn('tableStakesLine', e); return ''; }
     },
     // tableShortWords(b): how far a bar was missed, in words:
     // "the audience was far short of what the table wanted".
-    tableShortWords(b) {
+    tableShortWords(b, now) {
       const r = (b.bar > 0) ? Math.max(0, b.have) / b.bar : 0;
       const how = r < 0.34 ? 'far short of' : r < 0.67 ? 'well short of' : r < 0.9 ? 'short of' : 'just short of';
-      return `the ${b.main} was ${how} what the table wanted`;
+      return now ? `the ${b.main} is ${how} what the table wants` : `the ${b.main} was ${how} what the table wanted`;
+    },
+    // tableOpenWords(open): which way this run's price leans a door, in words.
+    tableOpenWords(open) {
+      const n = open | 0;
+      if (n >= 5) return 'The table leans well your way on this door';
+      if (n > 0) return 'The table leans a little your way on this door';
+      if (n === 0) return 'The table leans neither way on this door';
+      return n <= -5 ? 'The table leans well against you on this door' : 'The table leans a little against you on this door';
+    },
+    // tableReadWords(d): one read of the run (tableDoorReads), in words:
+    // "your veterans, and you have enough" / "and you are short".
+    tableReadWords(d) {
+      return `your ${d.fact}, and you ${d.met ? 'have enough' : 'are short'}`;
+    },
+    // tableStandingWords(s): how a claim stands, in words, never the number.
+    tableStandingWords(s) {
+      const n = s | 0;
+      return n >= 60 ? 'a strong claim' : n >= 35 ? 'a fair claim' : n >= 15 ? 'a thin claim' : 'a bare claim';
     },
     // tableClose: the beats are done. The door closes on its bar: short of
     // it the door fails (downgrade, never a wipe); at or over it, the last
@@ -2794,7 +2815,7 @@
       T.phase = 'paths';
       const paths = this.tableEarnedPaths();
       const earned = paths.filter(p => p.earned);
-      const lines = paths.map(p => `<p><b>${p.earned ? '◈' : '◇'} ${this.escHtml(p.name)}</b> — ${this.escHtml(p.why)}${p.earned && p.strength ? ` <i>(standing: ${p.strength})</i>` : ''}${p.earned ? this.escHtml(this.tableDoorLine(p.id)) : ''}</p>`).join('');
+      const lines = paths.map(p => `<p><b>${p.earned ? '◈' : '◇'} ${this.escHtml(p.name)}</b> — ${this.escHtml(p.why)}${p.earned && p.strength ? ` <i>(${this.tableStandingWords(p.strength)})</i>` : ''}${p.earned ? this.escHtml(this.tableDoorLine(p.id)) : ''}</p>`).join('');
       const prompt = `<p>The ring of pale light. The too-many-angled faces. The trillions of eyes.</p>` +
         `<p>${this.escHtml(promptLine || 'Choose your door.')}</p>` + lines;
       const options = earned.map(p => ({ id: 'path:' + p.id, label: `Walk the path of ${p.name}` }));
@@ -3000,7 +3021,7 @@
         (beat.meterLine ? `<p><i>${this.escHtml(typeof beat.meterLine === 'function' ? beat.meterLine.call(this, T) : beat.meterLine)}</i></p>` : '') +
         (stakes ? `<p><b>◈ ${this.escHtml(stakes)}</b></p>` : '');
       const chList = this.tableBeatChoices(beat, T);
-      const options = chList.map(c => ({ id: 'beat:' + c.id, label: c.label }));
+      const options = chList.map(c => (c.met == null ? { id: 'beat:' + c.id, label: c.label } : { id: 'beat:' + c.id, label: c.label, met: c.met }));
       this.tablePrompt(prompt, options, def.name);
     },
     // tableBeatChoices: the beat's own choices, plus the build-aware option
@@ -3114,7 +3135,7 @@
       if (T.path && failed.indexOf(T.path) < 0) failed.push(T.path);
       // What the table said, kept for the ending and for telemetry.
       (T.fails = T.fails || []).push({ path: T.path || null, beat: T.beat | 0, reason: String(reason || '') });
-      this.say(`◈ THE TABLE FALTERS — ${reason}. ${(failDef.beat) || 'The ring dims. The faces confer. The offer changes.'}`);
+      this.say(`◈ THE TABLE FALTERS — ${reason}. ${(failDef.beat) || 'The ring dims.'}`);
       const remaining = this.tableEarnedPaths().filter(p => p.earned && failed.indexOf(p.id) < 0);
       if (!remaining.length) {
         // No path left: the honest rock-bottom — Assimilated on the
@@ -3145,9 +3166,9 @@
         try { this.save(); } catch (e) {}
         return;
       }
-      const lines = remaining.map(p => `<p><b>◇ ${this.escHtml(p.name)}</b> — weakened terms (standing ${Math.max(5, (p.strength | 0) - 25 * T.weakened)})</p>`).join('');
+      const lines = remaining.map(p => `<p><b>◇ ${this.escHtml(p.name)}</b> — weakened terms (${this.tableStandingWords(Math.max(5, (p.strength | 0) - 25 * T.weakened))})</p>`).join('');
       this.tablePrompt(
-        `<p>The ring dims. The faces confer. The offer changes.</p><p>${this.escHtml(failDef.offerLine || 'The table does not punish failure with death. It punishes it with smaller doors.')}</p>` + lines,
+        `<p>The faces confer. The offer changes.</p><p>${this.escHtml(failDef.offerLine || 'The table does not punish failure with death. It punishes it with smaller doors.')}</p>` + lines,
         remaining.map(p => ({ id: 'downgrade:' + p.id, label: `Take the weakened path of ${p.name}` })),
         'the Table'
       );

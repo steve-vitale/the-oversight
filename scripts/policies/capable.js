@@ -1302,37 +1302,31 @@ function capableContest(Game, ctx) {
 // The Table: take the seat when it's ready, then answer the modal chain.
 const LIGHT_WORDS = /mercy|hold|refuse|spend|share|protect|honest|truth|feed|give|kind|pledge|carry|shield|gentle|tend|translate|sanctuary|advocate|thank|stay/i;
 const DARK_WORDS = /kill|keep|name the|lean|take|tribute|example|rewrite|skim|demand|own|crush|silence|rule/i;
-// READ THE SCREEN (2026-11-14): the Table now prints what it will ask. The
-// door list says, per earned door, the price this run opens it at and the
-// run facts it will read ("veterans 2+ (you have 1)"); each beat prints the
-// bar ("THE BAR — terror 3 of 7 needed") and the facts its options need.
-// These helpers parse that text and nothing else: no effects tables, no
-// trying a choice and undoing it.
-const NEEDS_RE = /\(needs (\w+) (?:(\d+)\+|≤(\d+))\)/;
-function plainText(html) { return String(html || '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>'); }
-// doorsOnScreen(prompt): { 'the Feared': { price, met, reads } } from the door list.
-function doorsOnScreen(prompt) {
-  const out = {};
-  for (const para of String(prompt || '').split(/<p>/)) {
-    const t = plainText(para);
-    const nm = /^\s*[◈◇]\s*(.+?)\s+—/.exec(t);
-    if (!nm) continue;
-    const pm = /price on this door: ([+−-])(\d+)/.exec(t);
-    const d = { price: pm ? (pm[1] === '+' ? 1 : -1) * +pm[2] : 0, priced: !!pm, met: 0, reads: 0 };
-    const re = /(\w+) (?:(\d+)\+|≤(\d+)) \(you have (\d+)\)/g;
-    let m;
-    while ((m = re.exec(t))) { d.reads++; if (m[2] != null ? +m[4] >= +m[2] : +m[4] <= +m[3]) d.met++; }
-    out[nm[1]] = d;
-  }
-  return out;
+// READ THE SCREEN (2026-11-14), FROM THE STATE (2026-12-28): the Table
+// shows what it will ask. The door list says, per earned door, which way
+// this run's price leans and whether the run has each fact the door reads;
+// each beat says how far the main meter is from the bar, and a read or build
+// option says whether the run has what it needs. Since 2026-12-28 those are
+// words, never counts (lead: "If you don't know, it doesn't show"), so the
+// bot reads the same values from the state the words come from
+// (Game.tablePrice, tableDoorReads, tableBar, an option's met), never the
+// prose: no effects tables, no trying a choice and undoing it.
+// doorState(Game, pid): { price, priced, met, reads } for an earned door, as
+// the door list draws it (priced: the door list prints a price for it).
+function doorState(Game, pid) {
+  const d = { price: 0, priced: false, met: 0, reads: 0 };
+  if (typeof Game.tableDoorLine !== 'function' || !Game.tableDoorLine(pid)) return d;
+  const pr = Game.tablePrice(pid) || {};
+  d.price = pr.open | 0; d.priced = true;
+  const br = (Game.tableBranch && Game.tableBranch(pid)) || {};
+  for (const r of (Game.tableDoorReads(pid, br.branch) || [])) { d.reads++; if (r.met) d.met++; }
+  return d;
 }
-// stakesOnScreen(prompt): the beat's bar and the run facts it printed.
-function stakesOnScreen(prompt) {
-  const t = plainText(prompt), out = { bar: null, have: null, facts: {} };
-  const b = /THE BAR — (\w+) (-?\d+) of (-?\d+) needed/.exec(t);
-  if (b) { out.main = b[1]; out.have = +b[2]; out.bar = +b[3]; }
-  const fr = /The table reads your run: ([^.]*)\./.exec(t);
-  if (fr) for (const part of fr[1].split('·')) { const m = /(\w+) (-?\d+)/.exec(part); if (m) out.facts[m[1]] = +m[2]; }
+// stakesState(Game, T): the beat's bar, as the stakes line words it.
+function stakesState(Game, T) {
+  const out = { bar: null, have: null };
+  const b = (T && typeof Game.tableBar === 'function') ? Game.tableBar(T) : null;
+  if (b) { out.main = b.main; out.have = b.have; out.bar = b.bar; }
   return out;
 }
 // READ THE BAR (Steve 2026-12-16, decided from canon: "the bots read the bar
@@ -1469,9 +1463,8 @@ function scoreTableOption(Game, o, T, prompt, ctx) {
     // many of the door's reads this run meets. Light a little over dark.
     const pid = id.slice(id.indexOf(':') + 1);
     try {
-      const doors = doorsOnScreen(prompt);
-      const nm = Object.keys(doors).find(n => label.indexOf(n) >= 0);
-      const d = nm ? doors[nm] : null;
+      // A smaller door (downgrade:) prints no price: priced false, as before.
+      const d = id.indexOf('path:') === 0 ? doorState(Game, pid) : { price: 0, priced: false, met: 0, reads: 0 };
       // ctx.capReadBar === false (doorseek.js): a risk-taker that does not read the bar.
       const reads = !(ctx && ctx.capReadBar === false) && process.env.CAPABLE_READ_BAR !== '0' && process.env.CAPABLE_DOOR_REACH !== '0' && d && d.priced && DOOR_CLIMB0[pid] != null && doorMargin(Game, pid, d.price, d.met) != null;
       // With the reach read, price and reads count only through it (a small
@@ -1493,14 +1486,10 @@ function scoreTableOption(Game, o, T, prompt, ctx) {
   // run has it and never when it does not (meters first, then the run
   // facts the beat printed). CAPABLE_READ_STAKES=0 restores the old blind
   // bot for comparison.
-  const st = stakesOnScreen(prompt);
+  const st = stakesState(Game, T);
   if (process.env.CAPABLE_READ_STAKES !== '0') {
-    const m = NEEDS_RE.exec(label);
-    if (m) {
-      const meters = (T && T.meters) || {};
-      const cur = (m[1] in st.facts) ? st.facts[m[1]] : (meters[m[1]] | 0);
-      const short = m[2] != null ? cur < +m[2] : cur > +m[3];
-      if (short) return sc - 50;
+    if (typeof o.met === 'boolean') {
+      if (!o.met) return sc - 50;
       sc += 6; // a stated stake the run meets: the strongest play on the screen
       if (/^ALSO:/.test(label)) sc += 6; // an extra play that does not spend the beat: take it first
     }
@@ -2278,4 +2267,4 @@ function capableSummary(ctx) {
   return out;
 }
 
-module.exports = { capable, capableSummary, onHavenTile, stepOnHaven, roomForWater, sendHomeWhenOffered, homeMeetsIt, heldKcalRead, kcalFiled, heedClearHome, fetchAndBoil, FETCH_BOTTLES, readBlows, forgetBlows, recordTurnEnd, heedWarnings, carryOut, HEED_KCAL, HEED_HYD, CARRY_KCAL, dodgeShownLine, havenFleeDir, realFlee, capableTalk, heldReadsWinning, tableRoad, waitVetsFell, doorMargin, DOOR_CLIMB0, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, watchBeatRules, answerEffect, RULE_PATHS, doorsOnScreen, stakesOnScreen, deliverCapstoneIfLast, holdsForFullSeat, capstoneTarget, workCapstone, buyBundle, CAPSTONE_KEEP_DAYS, greedyWaits, stepToward, sigButtons, walkAndFight, ACTION_PLAN, SIG_PREF, shouldFlee, fightState };
+module.exports = { capable, capableSummary, onHavenTile, stepOnHaven, roomForWater, sendHomeWhenOffered, homeMeetsIt, heldKcalRead, kcalFiled, heedClearHome, fetchAndBoil, FETCH_BOTTLES, readBlows, forgetBlows, recordTurnEnd, heedWarnings, carryOut, HEED_KCAL, HEED_HYD, CARRY_KCAL, dodgeShownLine, havenFleeDir, realFlee, capableTalk, heldReadsWinning, tableRoad, waitVetsFell, doorMargin, DOOR_CLIMB0, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, watchBeatRules, answerEffect, RULE_PATHS, doorState, stakesState, deliverCapstoneIfLast, holdsForFullSeat, capstoneTarget, workCapstone, buyBundle, CAPSTONE_KEEP_DAYS, greedyWaits, stepToward, sigButtons, walkAndFight, ACTION_PLAN, SIG_PREF, shouldFlee, fightState };
