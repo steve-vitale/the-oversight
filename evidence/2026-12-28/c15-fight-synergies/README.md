@@ -1,3 +1,7 @@
+> **Correction (2026-12-28, later the same day):** the fighter counts below missed party members, who join after the first turn
+> (startCombat calls tbBeginTurn at game.js:40475; party.js:2297 adds them afterwards). Counted over every turn, holders were in
+> about 150 fights, not 24. See evidence/2026-12-28/c15-offers, section 3. "Holders are rarely in a fight" is withdrawn.
+
 # Fight synergies: why they almost never fire (C15, lane fights, 2026-12-28)
 
 Read-only. No game or policy change. Non-goal seeds 9501-9516, playloop, varied landing, none arm.
