@@ -21,6 +21,11 @@
 //              the second kept a flat 2,000 kcal, less than one night's
 //              meal for 11-12 people, so fed Havens still scattered from
 //              famine (w9 2026-12-23, evidence/2026-12-23/fed-arm).
+//   synergies  every ability is held as in none, but no synergy is ever
+//              active or found: the player's active set is emptied each time
+//              it is computed (recomputeActiveSynergies), hasSynergy is false,
+//              villagers find none (npcSynergyTick off, npcSynergies emptied).
+//              The same abilities without what their combination adds (C15).
 //   nogarden   no garden can exist (capacity 0, beds cleared)
 //   ordinarygarden  nobody can cast on the beds (calibration: the garden
 //              without invested gardening magic)
@@ -67,7 +72,7 @@ function runOutcome(G) {
   return { over: !!G.over, won: !!G.won, runEnd: runEnd ? (runEnd.reason + (runEnd.why ? ':' + runEnd.why : '')) : null };
 }
 const POLICY_ARMS = ['fightaverse', 'nofood'];
-const ARMS = ['none', 'skills', 'abilities', 'fed', 'nogarden', 'ordinarygarden'].concat(POLICY_ARMS);
+const ARMS = ['none', 'skills', 'abilities', 'synergies', 'fed', 'nogarden', 'ordinarygarden'].concat(POLICY_ARMS);
 // Does this policy play this arm? The probe's own arms always; a policy arm
 // only when the policy object lists it in honorsArms.
 const honorsArm = (policy, arm) => !POLICY_ARMS.includes(arm) || ((policy && policy.honorsArms) || []).includes(arm);
@@ -323,6 +328,12 @@ async function probe({ seed, policyName, days, arm }) {
     G.gardenCapacity = () => 0;
   }
   if (arm === 'ordinarygarden') G.gardenMagicPlan = () => null;
+  if (arm === 'synergies') {
+    const rec = G.recomputeActiveSynergies;
+    G.recomputeActiveSynergies = function () { const r = rec.apply(this, arguments); this.state.scholar.activeSynergies = []; return r; };
+    G.hasSynergy = () => false;
+    G.npcSynergyTick = () => {};
+  }
   // fed: every villager's day covers their own need (their production never
   // falls short of it; any surplus is theirs as usual).
   if (arm === 'fed') {
@@ -349,6 +360,9 @@ async function probe({ seed, policyName, days, arm }) {
     if (arm === 'abilities') {
       G.state.scholar.abilities = [];
       for (const k of Object.keys(v.npcAbilities || {})) v.npcAbilities[k] = [];
+    } else if (arm === 'synergies') {
+      G.state.scholar.activeSynergies = [];
+      for (const k of Object.keys(v.npcSynergies || {})) v.npcSynergies[k] = [];
     } else if (arm === 'skills') {
       G.state.scholar.backgroundAbilities = [];
       G.skillLaneEntries = () => [];
@@ -374,6 +388,9 @@ async function probe({ seed, policyName, days, arm }) {
   const sample = () => {
     const v = v0();
     A.sampleDays++;
+    // Synergies in force on the day (the synergies arm must read 0): the
+    // bearer's active ones and every villager's found ones.
+    try { const n = (G.state.scholar.activeSynergies || []).length + Object.values(v.npcSynergies || {}).reduce((t, l) => t + (l || []).length, 0); if (n) A.synergyDays = (A.synergyDays || 0) + 1; A.synergyMax = Math.max(A.synergyMax || 0, n); } catch (e) { warn('synergy sample', e); }
     // What the day's meals drew from Haven's food.
     try { A.books.eaten += (v.eatHistory || []).slice(-1)[0] || 0; } catch (e) { warn('food books', e); }
     // The pantry against its cap, the days over the throttle's plenty line
@@ -454,7 +471,7 @@ async function probe({ seed, policyName, days, arm }) {
     putBy: (() => { const a = ((G.state.havenLifeLog || {}).answers) || {}; return { told: a['putby:putby'] || 0, later: a['putby:later'] || 0, called: !!((G.state.village || {}).putByCall) }; })(),
     foodAnswers: Object.values(food.answered).reduce((a, b) => a + b, 0), foodAnswered: food.answered, foodPromises: food.promises, foodFlow: food.flow, foodLapsed: food.lapsed, foodBooks: Object.assign({ redirects: v.throttleRedirects || 0 }, A.books),
     humanDeaths: human.length, deathCauses: count(e => e.type === 'death' && (e.player || e.kind === 'villager' || e.kind === 'person' || e.kind === 'player'), e => String(e.cause || '?')),
-    hungry: A.hungry, residentDays: A.residentDays, lowPantryDays: A.lowPantryDays, sampleDays: A.sampleDays, residentsByDay: A.residentsByDay,
+    hungry: A.hungry, residentDays: A.residentDays, lowPantryDays: A.lowPantryDays, sampleDays: A.sampleDays, synergyDays: A.synergyDays || 0, synergyMax: A.synergyMax || 0, residentsByDay: A.residentsByDay,
     start, leanDays: A.leanDays,
     pantryEnd: Math.round(G.pantryKcal ? G.pantryKcal() : 0), fedKcal: A.fedKcal,
     pantryShare: { mean: A.sampleDays ? +(A.pantryShareSum / A.sampleDays).toFixed(4) : 0, max: +A.pantryShareMax.toFixed(4) }, plentyDays: A.plentyDays, maxHungryDays: A.maxHungryDays,

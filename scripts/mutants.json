@@ -53169,6 +53169,46 @@
      "cmd": "scripts/test-fight-hit-names.js"
     }
    ]
+  },
+  {
+   "id": "goal-synergies-lifesaving",
+   "area": "goals",
+   "why": "positive control for synergies-make-or-break: where nobody at Haven or the bearer has found a synergy the land gives 30%, so removing synergies must lose Havens",
+   "edits": [
+    {
+     "file": "src/js/foodStore.js",
+     "find": "      let season = 1;\n      try { if (this.seasonFoodFactor)",
+     "replace": "      let season = ((this.state.scholar.activeSynergies || []).length || Object.values(this.state.village.npcSynergies || {}).some(l => (l || []).length) || (this.state.scholar.day || 0) < 20) ? 1 : 0.3;\n      try { if (this.seasonFoodFactor)"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/goals-eval.js --goal synergies-make-or-break --n 8 --par 8 --strict",
+     "expect": "pass"
+    }
+   ]
+  },
+  {
+   "id": "goals-synergies-arm-inert",
+   "area": "instruments",
+   "why": "C15: the probe's synergies arm strips nothing (synergies stay in force), so synergies-make-or-break would compare a run with itself",
+   "edits": [
+    {
+     "file": "scripts/goals-probe.js",
+     "find": "  if (arm === 'synergies') {\n    const rec",
+     "replace": "  if (arm === 'synergies-off') {\n    const rec"
+    },
+    {
+     "file": "scripts/goals-probe.js",
+     "find": "    } else if (arm === 'synergies') {",
+     "replace": "    } else if (arm === 'synergies-off') {"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-synergies-arm.js"
+    }
+   ]
   }
  ]
 }

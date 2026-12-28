@@ -47,7 +47,7 @@ for (const g of SPEC.goals) {
   const agentSaid = bandText.every(b => b.length > 20) && bandText.some(b => /^Agent decision \(.*not Steve's number\./.test(b));
   ok(g.thresholdBy === 'steve' || g.thresholdBy === 'proposed' || (g.thresholdBy === 'agent' && agentSaid) || (g.thresholdBy === 'pending' && /^[A-D]$/.test(g.part || '')), `${g.id}: says who set the threshold (pending: which part of PRESSURE-PROPOSAL; agent: the band says it is not Steve's)`);
   ok(!g.ledger || ledgerIds.has(g.ledger), `${g.id}: ledger item ${g.ledger} exists`);
-  ok(Array.isArray(g.arms) && g.arms.length && g.arms.every(a => ['none', 'skills', 'abilities', 'fed', 'nogarden', 'fightaverse', 'nofood'].includes(a)), `${g.id}: arms are real probe arms`);
+  ok(Array.isArray(g.arms) && g.arms.length && g.arms.every(a => ['none', 'skills', 'abilities', 'synergies', 'fed', 'nogarden', 'fightaverse', 'nofood'].includes(a)), `${g.id}: arms are real probe arms`);
 }
 
 // 3
