@@ -54106,6 +54106,32 @@
      "cmd": "scripts/godpath/test-paid-to-leave-talk.js"
     }
    ]
+  },
+  {
+   "id": "arrival-shove-any-day",
+   "area": "combat",
+   "why": "C39 (Steve 2026-12-28, \"The arrival shove: once a fight on an arrival day.\"): the shove fires on any day, arrived or not",
+   "file": "src/js/engine/triggers.js",
+   "find": "    if (c.arrived != null && !!(game.arrivedToday && game.arrivedToday(L.isPlayer ? 'p' : L.id)) !== !!c.arrived) return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-sand-and-knuckles-arrival.js"
+    }
+   ]
+  },
+  {
+   "id": "arrival-read-never",
+   "area": "journeys",
+   "why": "C39: coming in by a journey today is never read",
+   "file": "src/js/journeys.js",
+   "find": "        return !!st && st.lastDay === s.day;",
+   "replace": "        return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-sand-and-knuckles-arrival.js"
+    }
+   ]
   }
  ]
 }

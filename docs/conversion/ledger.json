@@ -670,6 +670,26 @@
    "done": [
     "2026-12-28: strangerPaidToLeave (alienPlayers.js); test 10/10, the game before fails 5; mutants paid-to-leave-talk-ignored, paid-to-leave-crowd-ignored, paid-to-leave-full-price killed."
    ]
+  },
+  {
+   "id": "C39",
+   "title": "Sand and Knuckles: the arrival shove",
+   "status": "done",
+   "steve": "The arrival shove: once a fight on an arrival day.",
+   "today": "2026-12-28 (lane fights): the Second Skin + Adrenaline Control pairing of Sand and Knuckles waited for a blind neither half causes, so it never fired (OPEN-QUESTIONS w13). Now, in a fight on the day the holder came to that place by a journey (journeys.js arrivedToday: the place record, or the leg walking in), the first foe whose blow comes at them is knocked back a tile and bound, once in that fight: the pair's own push 1 and bound, at the fight family's strength (C37). The holder is the bearer or a party member walking with them.",
+   "doneWhen": [
+    "On an arrival day the first foe to come at a holder is shoved a tile and bound, once a fight; on another day nothing."
+   ],
+   "calls": [
+    "The lead, 2026-12-28: in a fight starting on the holder's arrival day after a journey, the first foe to come at them is knocked back a tile and bound for one turn, once per fight."
+   ],
+   "sim": "Prepared fights through tbDamage (scripts/godpath/test-sand-and-knuckles-arrival.js).",
+   "proof": [
+    "scripts/godpath/test-sand-and-knuckles-arrival.js"
+   ],
+   "done": [
+    "2026-12-28: arrivedToday (journeys.js), the arrived trigger condition (engine/triggers.js), the onIncoming trigger (synergies.json). Test 9/9, the game before fails 6; mutants arrival-shove-any-day and arrival-read-never killed. Bound lasts 1 turn at strength 1; at the C37 starting strength 2 it is 2."
+   ]
   }
  ],
  "systems": {

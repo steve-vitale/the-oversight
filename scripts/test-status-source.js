@@ -92,7 +92,7 @@ const K = require('./godpath/lib.js');
       'sand_and_knuckles:blink+rage': 'paid by its own trigger: a raging strike after a blink (test-pair-feed)',
       'sand_and_knuckles:turncoat+unbreakable': 'paid by its own trigger: a blow taken on the brace (test-pair-feed)',
       'sand_and_knuckles:nowhere_man+cornered_rat': 'paid by its own trigger: a dodge (test-pair-feed; broken-builds list)',
-      'sand_and_knuckles:second_skin+adrenaline_control': 'dead: OPEN-QUESTIONS',
+      'sand_and_knuckles:second_skin+adrenaline_control': 'paid by its own trigger: the arrival shove, once a fight on an arrival day (C39, Steve 2026-12-28; test-sand-and-knuckles-arrival)',
     };
     const caused = [];
     const AS = G.applyStatus;

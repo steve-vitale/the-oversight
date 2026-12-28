@@ -403,6 +403,9 @@
     // The holder holds these gifts now (a pair that pays off by one of its
     // part sets names that set here).
     if (c.selfHolds != null && ![].concat(c.selfHolds).every(id => L.isPlayer ? !!(game.hasAbility && game.hasAbility(id)) : !!(game.npcHasAbility && game.npcHasAbility(L.id, id)))) return false;
+    // Came in off the road today (journeys.js arrivedToday): a fight on the
+    // day the holder arrived somewhere by a journey.
+    if (c.arrived != null && !!(game.arrivedToday && game.arrivedToday(L.isPlayer ? 'p' : L.id)) !== !!c.arrived) return false;
     // A blow taken on a brace (onBlocked raised by the brace, not by armor).
     if (c.brace != null && !!ctx.brace !== !!c.brace) return false;
     if (c.feasted != null && !!(game.feastedActive && game.feastedActive()) !== !!c.feasted) return false;

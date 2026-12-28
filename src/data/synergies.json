@@ -2695,6 +2695,34 @@
           }
         ],
         "say": "{name}: {target} swings at where you were, eats a shove and goes down on one knee for a turn."
+      },
+      {
+        "on": "onIncoming",
+        "_why": "Steve 2026-12-28 (his pick): \"The arrival shove: once a fight on an arrival day.\" Second Skin is the road and Adrenaline Control the blow: the first foe to come at you the day you arrive by a journey is knocked back a tile and bound (C39).",
+        "if": {
+          "targetKind": "foe",
+          "arrived": true,
+          "selfHolds": [
+            "second_skin",
+            "adrenaline_control"
+          ],
+          "oncePerFight": true
+        },
+        "do": [
+          {
+            "op": "push",
+            "to": "target",
+            "tiles": 1
+          },
+          {
+            "op": "status",
+            "id": "bound",
+            "to": "target",
+            "turns": 1,
+            "source": "you came in still moving"
+          }
+        ],
+        "say": "{name}: you came in off the road still moving, and {target} eats a shove and goes down on one knee for a turn."
       }
     ],
     "flags": [
