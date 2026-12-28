@@ -15,7 +15,7 @@
 //   - said_in_full: what a press says (the classic pack's own feedback: new lines, time spent, the save note) is shown in full in the line pressed (code: run, screen)
 //   - one_screen: the page never scrolls; an opened line scrolls inside the list; Back to the day stays on screen (code: screen; css .pl-pack)
 // consumes:
-//   - Game.state.scholar.inventory/water/tools/equipped, Game.status, Game.carryCapacity, Game.itemDisplayName, foodMarker, spoilBonusDays, isKeepsake, keepsakeEffectText, keepsakeLevelText, keepsakeClues, isSpoiled, isUsable, isWeapon, isArmor, isMedicine, isStashableMaterial/Tool/Weapon/Armor, knowsTechnique, hasCuttingTool, specialistsHere, nearFire, sentimentTaught, channelLabel, pantryDonationOptions, inCombat
+//   - Game.state.scholar.inventory/water/tools/equipped, Game.status, Game.carryCapacity, Game.itemDisplayName, foodMarker, spoilBonusDays, isKeepsake, keepsakeEffectText, keepsakeLevelText, keepsakeClues, Scattering.Examine.plantVisualDepth, isSpoiled, isUsable, isWeapon, isArmor, isMedicine, isStashableMaterial/Tool/Weapon/Armor, knowsTechnique, hasCuttingTool, specialistsHere, nearFire, sentimentTaught, channelLabel, pantryDonationOptions, inCombat
 //   - Game.readBook/useItem/openFanPackage/eatOne/eatPortions/shellNuts/testCautiously/experimentWith/watchFauna/testMonsterMeat/cleanCarcass/askSpecialist/preserveFood/renderFat/cookFood/equip/equipAccessory/unequip/channelSentiment/donateToPantry/dropItem/donateMaterial/donateTool/donateWeapon/donateArmor/donateMedicine/doAction('drink')/pourWater/filterWater/setTrap/craft/craftRead/kcalShown
 //   - Scattering.ui.packActionFeedback/ksPips (app.js), PlayLoop counterCard (playloop.js)
 (function () {
@@ -70,6 +70,14 @@
     if (!safe(() => G().kcalShown(i), false)) return '? kcal';
     return ((i.kcalEach || 0) * (i.units || 1)) + ' kcal';
   }
+  // A plant you have examined but not learned (examine.js plantVisualDepth
+  // 1; the classic pack drew its sprite a step clearer): studied, not named.
+  function studied(i) {
+    const pid = i && i.plantId;
+    if (!pid || String(pid).startsWith('meat_')) return false;
+    const Ex = S.Examine;
+    return !!(Ex && Ex.plantVisualDepth && safe(() => Ex.plantVisualDepth(pid), 0) === 1);
+  }
   function facts(i) {
     const g = G(), day = (g.status() || {}).day;
     const gb = safe(() => (g.spoilBonusDays ? g.spoilBonusDays() : 0), 0);
@@ -83,6 +91,7 @@
       safe(() => g.isSpoiled(i), false) ? 'spoiled' : '',
       i.bonded ? [keepsake(i) ? '' : safe(() => g.keepsakeFelt(i), '')].concat(i.enhancements || []).filter(Boolean).join(' · ') : '',
       keepsake(i) ? 'keepsake' + (pips ? ', ' + pips : '') : '',
+      studied(i) ? 'studied, not yet named' : '',
     ].filter(Boolean).join(' · ');
   }
   // One item's verbs: the classic pack's buttons, same gates, in the same order.

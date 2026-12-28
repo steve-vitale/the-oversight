@@ -276,6 +276,31 @@ const SCENES = {
     H.check('a keepsake\'s card carries its growth', card.length > 5, card);
     await H.fits('the keepsake card'); await H.shot('card');
   },
+  // Examine-recognition: a green you looked at closely reads as studied.
+  async studied(H) {
+    await H.newRun();
+    await H.tap('[data-pl="setout"]');
+    await H.sheets();
+    await H.prepare('one patch of an unknown green beside the bearer, nobody else near', () => {
+      const G = Scattering.Game, s = G.state.scholar, t = G.playerTile();
+      const grid = Array.from({ length: 9 }, () => Array(9).fill('grass'));
+      const pl = (G.data.plants || []).find(p => !G.plantKnown(p.id) && p.edibility !== 'avoid' && !(G.greenWarns && G.greenWarns(p.id)));
+      t.detailRegrow = {}; t.plantSpecies = {}; t.bushSpecies = {}; t.bushNotes = {};
+      for (const [x, y] of [[3, 3], [4, 3], [3, 4]]) { grid[y][x] = 'plant'; t.plantSpecies[x + ',' + y] = pl.id; }
+      G.genDetail = () => grid;
+      s.mx = 4; s.my = 4; s.animal = null; G.state.village.positions = {};
+    });
+    await H.redraw();
+    const rows = async () => H.page.evaluate(() => [...document.querySelectorAll('[data-pl-fc^="patch:"]')].map(b => b.innerText).join(' | '));
+    const before = await rows();
+    H.check('before: the patch is unfamiliar, nothing studied', /unfamiliar/i.test(before) && !/studied/i.test(before), before);
+    if (!(await H.has('[data-pl-fc^="look:"]'))) await H.tap('[data-pl="more"]');
+    await H.tap('[data-pl-fc^="look:"]');
+    await H.sheets();
+    const after = await rows();
+    H.check('after a close look: the patch says it is studied', /unfamiliar, studied/i.test(after), after);
+    await H.fits('the place'); await H.shot('studied');
+  },
 };
 
 (async () => {

@@ -51100,6 +51100,45 @@
      "cmd": "scripts/test-keepsake-pack-playloop.js"
     }
    ]
+  },
+  {
+   "id": "studied-patch-unsaid",
+   "area": "journeys",
+   "why": "a place's patch never says its unfamiliar green is studied",
+   "file": "src/js/fieldChoices.js",
+   "find": "if (k.unknown) { unknown++; if (k.studied) studied++; continue; }",
+   "replace": "if (k.unknown) { unknown++; continue; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-studied-plant-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "studied-pack-unsaid",
+   "area": "journeys",
+   "why": "the pack never says an item's plant is studied",
+   "file": "src/js/playloop-pack.js",
+   "find": "studied(i) ? 'studied, not yet named' : '',",
+   "replace": "'',",
+   "checks": [
+    {
+     "cmd": "scripts/test-studied-plant-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "studied-pack-known-too",
+   "area": "journeys",
+   "why": "a known plant's item is called studied, not yet named",
+   "file": "src/js/playloop-pack.js",
+   "find": "safe(() => Ex.plantVisualDepth(pid), 0) === 1",
+   "replace": "safe(() => Ex.plantVisualDepth(pid), 0) >= 1",
+   "checks": [
+    {
+     "cmd": "scripts/test-studied-plant-playloop.js"
+    }
+   ]
   }
  ]
 }

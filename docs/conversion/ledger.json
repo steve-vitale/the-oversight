@@ -9,7 +9,7 @@
    "openWork": 13
   },
   "now": {
-   "classic-only": 7,
+   "classic-only": 6,
    "partial": 45,
    "unwired": 4,
    "openWork": 12
@@ -183,7 +183,8 @@
     "Field depth (2026-12-16): the place scene's field choices say only what the bearer knows. An unknown animal is read by its descriptor; a forage patch names a plant only once it is known (a bush once its patch was recognized), else \"N unfamiliar\"; a known poison is said and the choice marked; the wind is named only to a bearer with hunting practice, the Tracker gift, ambush or stalk, or a hunter's past. Look closely (examineCell) reaches the place scene. scripts/test-hunt-fish-forage.js; mutants prey-wind-told-unknowing and food-forage-names-unknown (mustKill) killed",
     "What you notice (knowing lane 2026-12-28): perceive.js perceptionHints, the classic line under the grid, shares the place screen's quiet line with the lessons (two notes at most, one each when both): a tree and what your tools make of it, the water's look (murky, stagnant), something of yours buried there, ground worth a closer look, someone out there. What the screen says itself is skipped by kind (opts.skip: the threat, the hunt row's animal, the forage rows' patches, whoever walks with you); no opts is the classic line unchanged. scripts/test-place-noticed.js (24 checks; the real screen drawn by scripts/lib/playloop-html.js; the bot's real days on seeds 7 and 42 notice things the screen says nowhere else); mutants noticed-skip-ignored, noticed-withyou-said, noticed-not-asked killed; scripts/knowing-browser.js scene noticed by touch at 390x736 and 390x844 (prepared: a tree beside the bearer)",
     "What you know of a person (knowing lane 2026-12-28): the classic codex's People page for one person moved from app.js to journal.js (journalPersonHTML; the classic codex calls it too) and opens from Haven's person card (What you know), with codex-people's depth (personDepthHTML). If you don't know, it doesn't show: their work is asked until a talk teaches it. scripts/test-person-journal-playloop.js; mutants journal-page-unreachable, journal-page-no-depth, journal-page-tells-unknown-work killed; scripts/knowing-browser.js scene know by touch at 390x736 and 390x844 (prepared: their name and work learned by talk)",
-    "Keepsakes in the pack (knowing lane 2026-12-28): a keepsake's growth on its card and the thread home under Worn, as the classic pack. Hook edit in playloop-pack.js. keepsakes partial to native. scripts/test-keepsake-pack-playloop.js"
+    "Keepsakes in the pack (knowing lane 2026-12-28): a keepsake's growth on its card and the thread home under Worn, as the classic pack. Hook edit in playloop-pack.js. keepsakes partial to native. scripts/test-keepsake-pack-playloop.js",
+    "Examine-recognition (knowing lane 2026-12-28): a green you looked over closely reads as studied on its patch row and its pack card, as the classic examine depth did, never naming it early. Hook edits in fieldChoices.js and playloop-pack.js. examine-recognition classic-only to native. scripts/test-studied-plant-playloop.js"
    ],
    "proof": [
     "scripts/test-place-teaches.js",
@@ -191,7 +192,8 @@
     "scripts/test-place-noticed.js",
     "scripts/knowing-browser.js",
     "scripts/test-person-journal-playloop.js",
-    "scripts/test-keepsake-pack-playloop.js"
+    "scripts/test-keepsake-pack-playloop.js",
+    "scripts/test-studied-plant-playloop.js"
    ]
   },
   {
@@ -675,10 +677,10 @@
    "why": "Since 2026-12-23 (w10) the play-loop pack wears, equips and takes off gear and keepsakes through the same Game calls (playloop-pack.js); the rest still reaches the player only through the classic view. Its content and rules stay."
   },
   "examine-recognition": {
-   "status": "classic-only",
+   "status": "native",
    "work": "C3",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "A close look at an unfamiliar green is played at the place (fieldChoices 'Look closely at the unfamiliar green', S.Examine.examinePlant), and what it learned now shows where the player decides: the patch row reads 'N unfamiliar, studied' once the green has been looked over (S.Examine.observedPlant), and the pack card says 'studied, not yet named' (S.Examine.plantVisualDepth, the classic pack's visual-only depth). If you don't know, it doesn't show: no name is given until it is learned. Hook edits in the field lane's fieldChoices.js (cellKnowing/patchWords) and playloop-pack.js (studied) (knowing lane 2026-12-28). scripts/test-studied-plant-playloop.js; mutants studied-patch-unsaid, studied-pack-unsaid, studied-pack-known-too killed; knowing-browser scene studied at 390x736 and 390x844."
   },
   "exposure": {
    "status": "unwired",

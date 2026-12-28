@@ -523,7 +523,11 @@
     // The green tells some people which of it is wrong (spawn-knack.js
     // greenWarns): not its name, only to leave it. Such a patch is not worked.
     if (pid && G.greenWarns && G.greenWarns(pid)) return { pid, name: 'one that leans away from your hand', avoid: true, warned: true };
-    return { unknown: true, bush: c === 'bush' };
+    // Looked at but not learned (examine.js observedPlant; the classic grid
+    // marked it): still unnamed, but studied.
+    let studied = false;
+    try { studied = !!(pid && S.Examine && S.Examine.observedPlant && S.Examine.observedPlant(pid)); } catch (e) { warn('studied', e); }
+    return { unknown: true, bush: c === 'bush', studied };
   }
   // gone: cells to read as already picked (unfamiliarTaken looks ahead).
   function patches(gone) {
@@ -538,19 +542,19 @@
       const centre = cellKnowing(t, d, cx, cy);
       if (!centre || centre.regrow || (gone && gone[cx + ',' + cy])) continue;
       const names = {}, avoid = {};
-      let unknown = 0, wood = 0, cells = 0;
+      let unknown = 0, studied = 0, wood = 0, cells = 0;
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
         const k = cellKnowing(t, d, cx + dx, cy + dy);
         if (!k || k.regrow || (gone && gone[(cx + dx) + ',' + (cy + dy)])) continue;
         cells++;
         if (k.wood) { wood++; continue; }
-        if (k.unknown) { unknown++; continue; }
+        if (k.unknown) { unknown++; if (k.studied) studied++; continue; }
         (k.avoid ? avoid : names)[k.name] = ((k.avoid ? avoid : names)[k.name] || 0) + 1;
       }
       const nKnown = Object.values(names).reduce((a, b) => a + b, 0);
       const nAvoid = Object.values(avoid).reduce((a, b) => a + b, 0);
       const score = nKnown * 2 + unknown - nAvoid * 2 + wood * 0.2 - cheb(cx, cy, p.x, p.y) * 0.05;
-      all.push({ cx, cy, names, avoid, unknown, wood, cells, score });
+      all.push({ cx, cy, names, avoid, unknown, studied, wood, cells, score });
     }
     all.sort((u, v) => v.score - u.score);
     // Distinct patches: centres at least two apart (a sweep is 3x3).
@@ -592,7 +596,7 @@
   }
   function patchWords(q) {
     const bits = Object.keys(q.names).map(n => n);
-    if (q.unknown) bits.push(q.unknown + ' unfamiliar');
+    if (q.unknown) bits.push(q.unknown + ' unfamiliar' + (q.studied ? (q.studied === q.unknown ? ', studied' : `, ${q.studied} studied`) : ''));
     if (q.wood) bits.push(q.wood === 1 ? 'a tree' : q.wood + ' trees');
     let s = bits.join(', ');
     const av = Object.keys(q.avoid);
