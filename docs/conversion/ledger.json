@@ -12,7 +12,7 @@
    "classic-only": 0,
    "partial": 1,
    "unwired": 0,
-   "openWork": 7
+   "openWork": 6
   },
   "done": {
    "classic-only": 0,
@@ -656,16 +656,21 @@
   {
    "id": "C34",
    "title": "Residents learn Seed Saving",
-   "status": "todo",
+   "status": "done",
    "steve": "From the bearer or each other, working beside someone who knows it.",
-   "today": "Not started.",
+   "today": "Done (2026-12-28).",
    "doneWhen": [
     "A resident learns Seed Saving working beside the bearer or a resident who knows it, the way they learn other things",
     "A test with a failing control and a killed mutant"
    ],
    "sim": "None beyond the test.",
-   "proof": [],
-   "done": []
+   "proof": [
+    "scripts/godpath/test-seed-saving-learned.js",
+    "scripts/mutants.json"
+   ],
+   "done": [
+    "A resident learns Seed Saving working the garden beside someone who knows it, the bearer or a resident (gardenCultivation.js gardenSeedLesson, from the keeper's turn and the bearer's gardenDo bed work; knowsSeedSaving reads village.seedSavers): the lesson comes as other lessons do, by lessonPull through the cause tally, one a learner a day, no roll. They then hold seed back from a harvest like any knower. Mutants resident-seed-saving-forgotten, keeper-teaches-no-seed, bearer-teaches-no-seed killed."
+   ]
   },
   {
    "id": "C35",

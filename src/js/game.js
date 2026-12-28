@@ -25970,12 +25970,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const gate = id === 'seed' ? this.gardenGate('sow') : this.gardenGate(id);
       if (gate && !gate.ok) { this.say(gate.reason || 'Not now.'); return { ok: false, reason: gate.reason }; }
       if (id === 'outside') return this.exitBuilding();
-      if (id === 'make') return this.makePlot();
-      if (id === 'seed') return this.sowPlot(arg);
-      if (id === 'tend') return this.tendGarden();
-      if (id === 'harvest') return this.harvestGarden();
-      if (id === 'reclaim') return this.reclaimGarden();
-      if (id === 'cultivate') return this.cultivateGarden();
+      // the bearer's day on the beds: anyone there beside them may learn seed saving (gardenCultivation.js gardenSeedLesson)
+      const bedWork = r => { if (r && r.ok !== false && this.gardenSeedLesson) this.gardenSeedLesson(this.villagerId); return r; };
+      if (id === 'make') return bedWork(this.makePlot());
+      if (id === 'seed') return bedWork(this.sowPlot(arg));
+      if (id === 'tend') return bedWork(this.tendGarden());
+      if (id === 'harvest') return bedWork(this.harvestGarden());
+      if (id === 'reclaim') return bedWork(this.reclaimGarden());
+      if (id === 'cultivate') return bedWork(this.cultivateGarden());
       if (id === 'glaze') return this.gardenGlaze();
       return null;
     },

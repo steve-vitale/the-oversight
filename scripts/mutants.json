@@ -44300,7 +44300,7 @@
    "area": "gardens",
    "why": "a farming village's codex teaches seed saving and nothing reads it",
    "file": "src/js/gardenCultivation.js",
-   "find": "      return vid === this.villagerId && !!((this.state.codex || {}).techniques || {}).seed_saving;",
+   "find": "      return !!((this.state.codex || {}).techniques || {}).seed_saving;",
    "replace": "      return false;",
    "checks": [
     {
@@ -54048,6 +54048,45 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-crowd-favorite-villager.js"
+    }
+   ]
+  },
+  {
+   "id": "resident-seed-saving-forgotten",
+   "area": "gardens",
+   "why": "Steve 2026-12-28: residents learn Seed Saving, and a resident who learned it keeps seed",
+   "file": "src/js/gardenCultivation.js",
+   "find": "if (vid !== this.villagerId) return !!(((this.state.village || {}).seedSavers || {})[vid]);",
+   "replace": "if (vid !== this.villagerId) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving-learned.js"
+    }
+   ]
+  },
+  {
+   "id": "keeper-teaches-no-seed",
+   "area": "gardens",
+   "why": "Steve 2026-12-28: residents learn Seed Saving from each other, working the garden beside someone who knows it",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      this.gardenSeedLesson(vid);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving-learned.js"
+    }
+   ]
+  },
+  {
+   "id": "bearer-teaches-no-seed",
+   "area": "gardens",
+   "why": "Steve 2026-12-28: residents learn Seed Saving from the bearer working the beds beside them",
+   "file": "src/js/game.js",
+   "find": "if (r && r.ok !== false && this.gardenSeedLesson) this.gardenSeedLesson(this.villagerId); return r;",
+   "replace": "return r;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving-learned.js"
     }
    ]
   }
