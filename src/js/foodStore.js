@@ -807,18 +807,21 @@
         const T = this.trackData ? this.trackData() : { tracks: [] };
         const grown = id => { const x = this.npcXp ? this.npcXp(id) : {}; return (T.tracks || []).reduce((t, k) => t + (x[k] || 0), 0); };
         ids.sort((a, b) => (grown(a) - grown(b)) || (a < b ? -1 : 1));
-        // Haven's pantry feeds at most pantryPerNight residents a night (the
-        // least grown first); keepers' own stores feed their owners.
-        let fromPantry = 0;
-        const perNight = Math.max(0, Number(feedCfg().pantryPerNight == null ? 1 : feedCfg().pantryPerNight));
+        // EVERYONE WHOSE OWN GATE ALLOWS IT (the lead 2026-12-28, field lane):
+        // Haven's pantry feeds each resident who may be fed tonight (at Haven,
+        // not hungry, sharing the pot, once a night), the least grown first,
+        // while the plenty line holds: feedGate re-reads the headroom after
+        // every feeding, so the line, not a count, stops it. Keepers' own
+        // stores feed their owners. The flat one-a-night count
+        // (pantryPerNight) is gone: it let 7.1M kcal spoil in 16 runs while
+        // the pantry fed 244 residents (evidence/2026-12-28/field-surplus).
         for (const id of ids) {
           const g = this.feedGate(id);
           if (!g.ok) continue;
-          if (g.from === 'pantry' && fromPantry >= perNight) continue;
           const opt = this.feedOptions(id).find(o => o.kcal <= g.room);
           if (!opt) continue;
           const r = this.feedIt(id, opt.id);
-          if (r && r.ok) { n++; if (r.from === 'pantry') fromPantry++; }
+          if (r && r.ok) n++;
         }
         if (n > 0 && this.scholarAtHaven && this.scholarAtHaven()) {
           const lines = feedCfg().lines || [];

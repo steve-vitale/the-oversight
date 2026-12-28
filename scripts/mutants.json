@@ -3063,12 +3063,12 @@
    ]
   },
   {
-   "id": "food-feed-pantry-feeds-all",
+   "id": "food-feed-one-a-night",
    "area": "food",
-   "why": "at night the pantry feeds every resident, not pantryPerNight",
+   "why": "the flat one-a-night count is back: the pantry stops after one resident although the plenty line still holds (removed 2026-12-28)",
    "file": "src/js/foodStore.js",
-   "find": "if (g.from === 'pantry' && fromPantry >= perNight) continue;",
-   "replace": "",
+   "find": "if (r && r.ok) n++;",
+   "replace": "if (r && r.ok) { n++; if (r.from === 'pantry') break; }",
    "checks": [
     {
      "cmd": "scripts/test-feed-ability.js"

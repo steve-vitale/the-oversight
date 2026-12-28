@@ -13,7 +13,8 @@
 // 5. A keeper feeds their growth from their own store above a few days of
 //    their own meals (all of it held with a hard season ahead); Haven's
 //    pantry is not touched. A sharer feeds from the pantry's plenty.
-// 6. At night the pantry feeds at most pantryPerNight residents.
+// 6. At night the pantry feeds every resident whose own gate allows it while
+//    the plenty line holds; the line, not a count, stops it (2026-12-28).
 // 8. A villager's food can deepen a gift of theirs by the same rule and prices.
 // 7. The state survives a save's JSON round trip (fed today stays fed).
 // Each claim is broken by a mutant in scripts/mutants.json (feed-*).
@@ -128,14 +129,25 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   const gs = G.feedGate(sid);
   ok('a sharer feeds from the pantry\'s plenty', gs.ok && gs.from === 'pantry', JSON.stringify(gs));
 
-  // 6. At night the pantry feeds at most pantryPerNight residents.
+  // 6. At night the pantry feeds every resident whose own gate allows it,
+  // while the plenty line holds (the lead 2026-12-28: no flat one-a-night count).
   v.fedDay = {}; v.ownStores = {};
   for (const id of ids) { const p = G.getPerson(id); p.personality.sharing = G.data.characterGen.sharingPot.pot[0]; v.trust[id] = 80; needs(id); }
+  ok('Feed it has no flat per-night count in its data', !('pantryPerNight' in F));
   plenty(60000);
   const pkN = G.pantryKcal();
   const nFed = await quietLog(() => G.villageFeedTick());
-  const per = F.pantryPerNight == null ? 1 : F.pantryPerNight;
-  ok('the pantry feeds at most pantryPerNight residents a night', ids.length > per && nFed === per && pkN - G.pantryKcal() <= per * F.trackStepKcal + 200, JSON.stringify({ nFed, per, residents: ids.length, drawn: pkN - G.pantryKcal() }));
+  ok('with plenty for all, more than one resident is fed in one night: every one whose gate allows it', ids.length > 1 && nFed === ids.length && ids.every(id => v.fedDay[id] === day()), JSON.stringify({ nFed, residents: ids.length, drawn: pkN - G.pantryKcal() }));
+  ok('each of them paid once, from the stores', pkN - G.pantryKcal() >= nFed * F.trackStepKcal * 0.9 && pkN - G.pantryKcal() <= nFed * F.abilityStepKcal['2'] + 200, JSON.stringify({ nFed, drawn: pkN - G.pantryKcal() }));
+  // The plenty line still stops it: room above the line for two steps only.
+  v.fedDay = {};
+  const line = F.plentyDays * 1500;
+  plenty(line + 2 * F.trackStepKcal + 600);
+  for (const id of ids) { v.npcAbilities = v.npcAbilities || {}; v.npcAbilities[id] = []; }
+  const nTwo = await quietLog(() => G.villageFeedTick());
+  ok('room above the plenty line for two steps feeds two, and the line stops the rest', ids.length > 2 && nTwo === 2 && ids.filter(id => v.fedDay[id] === day()).length === 2, JSON.stringify({ nTwo, residents: ids.length }));
+  ok('and the fresh food left stays on the plenty line', G.pantryFreshKcal() >= line, JSON.stringify({ fresh: G.pantryFreshKcal(), line }));
+  ok('control: under the plenty line nobody is fed at night', (v.fedDay = {}, plenty(line - 500), (await quietLog(() => G.villageFeedTick())) === 0));
 
   // 8. A villager's food deepens a gift, at the bearer's own prices.
   {
