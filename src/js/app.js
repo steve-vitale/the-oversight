@@ -20160,7 +20160,10 @@
     try { if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false; } catch (e) { return false; }
     if (!force && !(Game.glitchDue && Game.glitchDue(Date.now()))) return false;
     const cands = Array.from(document.querySelectorAll('.sheet, .sys-ui, #log .sys, .sundial.post, .pl-cast .pl-cast-lines, .pl-cast-strip, .pl-commentary, .pl-cx-booth'))
-      .filter(el => { const r = el.getBoundingClientRect(); return r.width > 40 && r.height > 12 && r.bottom > 0 && r.top < window.innerHeight; });
+      .filter(el => { const r = el.getBoundingClientRect(); return r.width > 40 && r.height > 12 && r.bottom > 0 && r.top < window.innerHeight; })
+      // Only a line the player can see: one scrolled out of its box (the
+      // play loop's contest text) would put the script over the choices.
+      .filter(el => { const r = el.getBoundingClientRect(), at = document.elementFromPoint(r.left + Math.min(r.width, 40) / 2, r.top + Math.min(r.height, 20) / 2); return !!at && (at === el || el.contains(at)); });
     if (!cands.length) return false;
     const el = cands[Math.floor(Math.random() * cands.length)];
     const r = el.getBoundingClientRect();

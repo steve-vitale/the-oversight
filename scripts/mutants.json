@@ -21777,8 +21777,8 @@
    "area": "conversation",
    "why": "First light leads with who died or left, then the night word (the merge of B3 with the contests' night word). screen-truth-check b3-gone-and-word must see the word first.",
    "file": "src/js/playloop.js",
-   "find": "    const first = gone.length ? gone[0] : word.length ? word[0].text :",
-   "replace": "    const first = word.length ? word[0].text : gone.length ? gone[0] :",
+   "find": "    const first = gone.length ? gone[0] : word.length ? (word[0].short || word[0].text) :",
+   "replace": "    const first = word.length ? (word[0].short || word[0].text) : gone.length ? gone[0] :",
    "checks": [
     {
      "cmd": "scripts/screen-truth-check.js --only b3-gone-and-word"
@@ -50443,7 +50443,7 @@
    "area": "journeys",
    "why": "First light says the stage's headliners last reported, as the classic Haven panel did. A dawn that never reads them must be seen by test-dawn-headliners.js.",
    "file": "src/js/playloop.js",
-   "find": "if (hl) word = word.concat([{ kind: 'headliner', text: hl }]);",
+   "find": "if (hl) word = word.concat([{ kind: 'headliner', text: hl, short: g.stageHeadlinerLine(true) }]);",
    "replace": "if (false) word = word;",
    "checks": [
     {
@@ -50458,6 +50458,19 @@
    "file": "src/js/stageBeats.js",
    "find": " : h.claimed ? ' \\u2014 it has claimed ground there' : ",
    "replace": " : ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dawn-headliners.js"
+    }
+   ]
+  },
+  {
+   "id": "dawn-strip-long-headliner",
+   "area": "journeys",
+   "why": "First light's one-line strip reads the headliner's short form (name and how long first); the whole line is cut mid-name there. test-dawn-headliners.js must see a strip that shows the long line.",
+   "file": "src/js/playloop.js",
+   "find": "(word[0].short || word[0].text)",
+   "replace": "word[0].text",
    "checks": [
     {
      "cmd": "scripts/godpath/test-dawn-headliners.js"

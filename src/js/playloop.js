@@ -480,7 +480,7 @@
   }
   function nightStrip(word, morning, open) {
     const gone = morning.gone || [], cast = morning.top.concat(morning.rest), miss = morning.miss || [];
-    const first = gone.length ? gone[0] : word.length ? word[0].text : cast.length ? castBody(cast[0]) : miss[0];
+    const first = gone.length ? gone[0] : word.length ? (word[0].short || word[0].text) : cast.length ? castBody(cast[0]) : miss[0];
     if (!first) return '';
     const more = dawnCount(word, morning) - 1;
     const tag = open ? (word.length ? 'Map' : 'Fewer') : more ? `+${more} more` : word.length ? 'Read' : '';
@@ -513,7 +513,7 @@
       catch (e) { console.warn('[playloop] night word', e); }
     }
     // The stage's headliners last reported (stageBeats.js), as at Haven in the classic view.
-    try { const hl = g.stageHeadlinerLine ? g.stageHeadlinerLine() : ''; if (hl) word = word.concat([{ kind: 'headliner', text: hl }]); } catch (e) { console.warn('[playloop] headliners', e); }
+    try { const hl = g.stageHeadlinerLine ? g.stageHeadlinerLine() : ''; if (hl) word = word.concat([{ kind: 'headliner', text: hl, short: g.stageHeadlinerLine(true) }]); } catch (e) { console.warn('[playloop] headliners', e); }
     // A grab announced (contests.js pendingContest): who, and when, leads first light (playloop-contest.js).
     try { const cd = S.PlayLoopContest && S.PlayLoopContest.countdown(g); if (cd) word = [{ kind: 'contest', text: cd }].concat(word); } catch (e) { console.warn('[playloop] contest countdown', e); }
     if (meet && ui.meetDay !== st.day) { ui.meetDay = st.day; ui.pick = 'forage'; ui.plan = 0; }

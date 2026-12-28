@@ -7,7 +7,8 @@
 // first light reads it (playloop.js dawnScreen):
 // - after the dawn that fires the wake stage, the line names the headliner,
 //   where it is from Haven and its days left, from the engine's own record;
-// - first light carries the same line in its opened list;
+// - first light carries the same line in its opened list, and its one-line
+//   strip a short form: the name and how long first, then which way;
 // - a headliner that has claimed ground says so, never "0 days left";
 // - no headliner, no line (control).
 const K = require('./lib'), T = K.reporter('dawn-headliners');
@@ -35,7 +36,14 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
     const PL = globalThis.Scattering.PlayLoop;
     const dawn = () => { const r = el(); r.innerHTML = ''; PL.ui.night = false; PL.ui.menu = false; PL.ui.dawnCastOpen = true; PL.render(r, G.status()); return r.innerHTML.replace(/&amp;/g, '&').replace(/&quot;/g, '"'); };
     const html = dawn();
-    T.ok('first light carries the line', html.includes(line), html.slice(0, 400));
+    T.ok('first light\'s list carries the whole line', html.includes(line), html.slice(0, 400));
+    const short = G.stageHeadlinerLine(true);
+    T.ok('the strip\'s short line leads with the name and how long, then which way', short.indexOf(h.name) >= 0 && short.indexOf(h.name) < short.search(/days? left/) && short.search(/days? left/) < short.indexOf(G._stageDirection(h.tx, h.ty)) && short.length < line.length, short);
+    PL.ui.dawnCastOpen = false;
+    const r = el(); r.innerHTML = ''; PL.render(r, G.status());
+    const strip = (/class="pl-cast-strip[^"]*"[^>]*><span class="pl-cast-line">([^<]*)<\/span>/.exec(r.innerHTML) || [])[1] || '';
+    const word = G.nightWord ? G.nightWord() : [];
+    T.ok('the closed strip reads the short line (when it leads)', word.length ? true : strip.replace(/&amp;/g, '&') === short, JSON.stringify({ strip, short, word: word.length }));
 
     const rec = G.stageBeatsState().headliners.find(r => r.hlId === h.hlId);
     const was = rec.status; rec.status = 'claimed';
