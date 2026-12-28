@@ -991,13 +991,12 @@
       const nameNote = (!self && e.name)
         ? (sys ? `<span class="small" style="opacity:.8"> · id: ${esc(e.name.how || 'filed')}</span>` : `<span class="small" style="opacity:.8"> · ${esc(e.name.how === 'overheard by the fire' ? 'heard someone say it' : e.name.how || '')}</span>`)
         : '';
-      const q = sys ? '—' : '?';
       const occ = e.occupation
         ? (e.occupation.sure ? esc(e.occupation.value) : `<i>I think: ${esc(e.occupation.value)}?</i>`)
-        : (sys ? '—' : `<span style="opacity:.5">What did they do before? ${q}</span>`);
+        : (sys ? '—' : `<span style="opacity:.5">What did they do before?</span>`);
       const goal = e.goal
         ? `Wants ${esc(e.goal.want || e.goal.id)}.`
-        : (sys ? 'Motive: —' : `<span style="opacity:.5">What do they want? ${q}</span>`);
+        : (sys ? 'Motive: —' : `<span style="opacity:.5">What do they want?</span>`);
       const langs = e.languages.length
         ? e.languages.map(l => esc(l.label)).join(' · ')
         : (sys ? '—' : `<span style="opacity:.5">Haven't really talked yet.</span>`);

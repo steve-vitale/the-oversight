@@ -50879,6 +50879,45 @@
      "cmd": "scripts/test-sleep-settles-playloop.js"
     }
    ]
+  },
+  {
+   "id": "growth-food-kcal",
+   "area": "conversation",
+   "why": "the growth line puts raw calories beside the Stores line's nights",
+   "file": "src/js/playloop-haven.js",
+   "find": "if (b.key !== 'food' && b.key !== 'preserved') return",
+   "replace": "if (true) return",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-growth-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "growth-food-rate",
+   "area": "conversation",
+   "why": "the growth line's nights use a different rate from the Stores line",
+   "file": "src/js/playloop-haven.js",
+   "find": "perNight = food / st.pantryDays;",
+   "replace": "perNight = food;",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-growth-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "journal-page-double-ask",
+   "area": "journeys",
+   "why": "a person's page asks an unknown with a doubled question mark",
+   "file": "src/js/journal.js",
+   "find": "What do they want?</span>",
+   "replace": "What do they want? ?</span>",
+   "checks": [
+    {
+     "cmd": "scripts/test-person-journal-playloop.js"
+    }
+   ]
   }
  ]
 }

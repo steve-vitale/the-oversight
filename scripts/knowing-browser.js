@@ -98,6 +98,7 @@ const SCENES = {
     const t = await H.text('.pl-know') || '';
     const occ = await H.page.evaluate(id => Scattering.Game.data.villagers.find(x => x.id === id).formerOccupation, vid);
     H.check('their page says what you learned', t.includes(occ) && /Chapter/.test(t), t);
+    { const pg = await H.text('.pl-know') || ''; H.check('the page asks an unknown once', !/\?\s*\?/.test(pg), pg.slice(0, 200)); }
     await H.fits('their page'); await H.shot('page');
     await H.tap('[data-plh="back"]');
     H.check('Back returns to their card', await H.has('[data-plh="know"]'));
@@ -168,6 +169,7 @@ const SCENES = {
     const t = await H.text('.pl-growth') || '';
     const want = await H.page.evaluate(() => { const m = Scattering.Game.havenGrowthMeter(); return { now: m.tierName + ': room for ' + m.cap, next: m.next && m.next.name }; });
     H.check('Stores says what Haven grows into', t.includes(want.now) && t.includes('To grow into ' + want.next), t);
+    H.check('food is said in words or nights, never raw calories', !/food stored [0-9]/.test(t), t);
     // The opened Stores line was already longer than a phone screen before
     // this (it scrolls, like the other opened lines): check the meter itself
     // reads in view, and the pantry's choices stay reachable by a touch swipe.

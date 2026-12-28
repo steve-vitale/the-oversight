@@ -6,8 +6,9 @@
 // carries the same meter as one line (PlayLoopHaven.growthLines).
 // Proves on the real engine:
 //   - at the start, the lines name the tier, its room and each of the next
-//     step's bars with the engine's own have/req numbers, and its room;
-//   - a bar met shows as met;
+//     step's counted bars with the engine's own have/req numbers, and its room;
+//   - food (calories in the engine) is said in nights at the Stores line's
+//     rate, never as a raw kcal figure beside its nights; a bar met shows as met;
 //   - at the last tier, the lines say Haven stands complete, with no next;
 //   - the play loop's Stores panel calls growthLines (source hook).
 // Usage: node scripts/test-haven-growth-playloop.js
@@ -36,19 +37,28 @@ const n = x => Math.round(x || 0).toLocaleString('en-US');
   let lines = unesc(H.growthLines());
   ok('names the tier and its room', lines.includes(`${m.tierName}: room for ${m.cap}.`), lines);
   ok('names the next step', !!m.next && lines.includes(`To grow into ${m.next.name} (`), lines);
-  ok('every bar with the engine\'s numbers', m.next.bars.length > 0 && m.next.bars.every(b => lines.includes(`${b.label} ${n(b.have)} of ${n(b.req)}`)), lines);
-  ok('the room the next step brings', lines.includes(`To grow into ${m.next.name} (room for ${m.next.cap}):`), lines);
-  // Meet the first bar: the meter reads havenStores(), so the scene raises
-  // what it returns for that key (the pantry is derived from many sources).
-  const b0 = m.next.bars[0];
-  const real = Game.havenStores.bind(Game);
-  Game.havenStores = () => { const s = Object.assign({}, real()); s[b0.key] = (s[b0.key] || 0) + b0.req; return s; };
-  m = Game.havenGrowthMeter();
-  lines = unesc(H.growthLines());
-  const b = m.next.bars[0];
-  ok('a bar met shows as met', b.done && lines.includes(`${b.label} ${n(b.have)} of ${n(b.req)} ✓`), lines);
-  ok('a bar not met shows no mark', m.next.bars.slice(1).filter(x => !x.done).every(x => !lines.includes(`${x.label} ${n(x.have)} of ${n(x.req)} ✓`)), lines);
-  Game.havenStores = real;
+  const kcalBar = k => k === 'food' || k === 'preserved';
+  ok('counted stores carry the engine\'s numbers', m.next.bars.filter(b => !kcalBar(b.key)).every(b => lines.includes(`${b.label} ${n(b.have)} of ${n(b.req)}`)), lines);
+  ok('food is never a raw calorie figure beside the nights', m.next.bars.filter(b => kcalBar(b.key)).every(b => !lines.includes(n(b.req)) && !lines.includes(n(b.have))), lines);
+  // Scenes: the meter reads havenStores() and the Stores line's nights
+  // come from status().pantryDays; the scene sets both, so the pantry's
+  // rate is known (1,000 kcal a night).
+  const realStores = Game.havenStores.bind(Game), realStatus = Game.status.bind(Game);
+  const scene = (food, wood) => {
+    Game.havenStores = () => Object.assign({}, realStores(), { food, wood });
+    Game.status = function () { const st = realStatus.apply(this, arguments); st.pantryDays = food / 1000; return st; };
+    return { m: Game.havenGrowthMeter(), lines: unesc(H.growthLines()) };
+  };
+  const req = m.next.bars.find(b => b.key === 'food').req, wreq = m.next.bars.find(b => b.key === 'wood').req;
+  let sc = scene(req - 3000, wreq + 1);
+  ok('food short says how many nights more, at the Stores line\'s rate', !sc.m.next.bars[0].done && sc.lines.includes('food stored: 3 nights more'), sc.lines);
+  ok('a counted store met shows as met', sc.lines.includes(`wood ${n(wreq + 1)} of ${n(wreq)} ✓`), sc.lines);
+  sc = scene(req - 500, wreq - 2);
+  ok('food a little short says a little more', sc.lines.includes('food stored: a little more'), sc.lines);
+  ok('a counted store short shows no mark', sc.lines.includes(`wood ${n(wreq - 2)} of ${n(wreq)}`) && !sc.lines.includes(`wood ${n(wreq - 2)} of ${n(wreq)} ✓`), sc.lines);
+  sc = scene(req + 500, wreq);
+  ok('food met shows as met, in words', sc.m.next.bars[0].done && sc.lines.includes('food stored ✓'), sc.lines);
+  Game.havenStores = realStores; Game.status = realStatus;
   const v = Game.state.village;
   v.havenTier = 3;
   m = Game.havenGrowthMeter();

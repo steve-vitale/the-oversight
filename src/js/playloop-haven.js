@@ -146,7 +146,20 @@
     const n = x => Math.round(x || 0).toLocaleString('en-US');
     const now = `${m.tierName}: room for ${m.cap}.`;
     if (!m.next) return `<p class="pl-trend">${esc(now + ' The full muster. Haven stands complete.')}</p>`;
-    const need = m.next.bars.map(b => `${b.label} ${n(b.have)} of ${n(b.req)}${b.done ? ' ✓' : ''}`).join(', ');
+    // Food bars are calories in the engine; the Stores line above counts
+    // food in nights, so say them in nights at the same rate (the pantry
+    // over the nights it lasts) and never put a raw kcal figure beside it
+    // (lead 2026-12-28). The threshold is the engine's own (b.done).
+    let perNight = 0;
+    try { const st = G().status(), food = (G().havenStores() || {}).food || 0; if (st && st.pantryDays > 0 && food > 0) perNight = food / st.pantryDays; } catch (e) { console.warn('[playloop-haven] growth rate', e); }
+    const nights = d => Math.floor(d) <= 1 ? 'a night' : Math.floor(d) + ' nights';
+    const bar = b => {
+      if (b.key !== 'food' && b.key !== 'preserved') return `${b.label} ${n(b.have)} of ${n(b.req)}${b.done ? ' ✓' : ''}`;
+      if (b.done) return `${b.label} ✓`;
+      const more = perNight > 0 ? (b.req - b.have) / perNight : 0;
+      return more >= 1 ? `${b.label}: ${nights(more)} more` : `${b.label}: a little more`;
+    };
+    const need = m.next.bars.map(bar).join(', ');
     // One line: the pantry's choices sit under it and must stay in reach.
     return `<p class="pl-trend pl-growth">${esc(`${now} To grow into ${m.next.name} (room for ${m.next.cap}): ${need}.`)}</p>`;
   }
