@@ -20,7 +20,7 @@
 //   - real_engine: every button runs Game.fightChoose, which runs the engine's own verbs (tbPlayerMove, tbPlayerStrike, signature verbs, useAbility)
 //   - earned_health: its health is a bar once its attack has been survived; before that, words only ("looks hurt"), from Game.fightScene's look
 //   - earned_tell: the tell names an attack only once it has been survived (encTelegraphKnown); an unknown one is a feeling and a movement fact (OPEN-QUESTIONS, decided 2026-12-16)
-//   - party_truth: who is with you, in a fight (the 'N with you' label opens it; the fallen stay listed, as the classic ally strip) and out of one, from Game.partyRows (party.js party_panel_truth)
+//   - party_truth: who is with you, in a fight (the 'N with you' label opens it; the fallen stay listed, as the classic ally strip) and out of one, from Game.partyRows (party.js party_panel_truth), with the muster's blades a titan fight brings (titans.js titanInjectAllies) (code: whoList)
 //   - statuses_shown: every status a fighter carries is on the card: the nearest foe's on its label, yours on the message line, everyone's in the list (statusEffects seShown); bleeding keeps its own line
 //   - system_read: from integrationStage 2 a known foe's exact health is beside its bar and the System's odds for its next move lead the message line; from stage 3 also what the blow it winds up would do and the codex's trick (Game.fightScene foes[].system, intel); below stage 2, or of a foe you do not know, none of it shows
 //   - grid_reachable: the classic view and localStorage oversight.fightgrid=on show the grid fight, unchanged
@@ -262,6 +262,17 @@
   function whoList(g, sc, you, food) {
     let rows = [];
     try { rows = g.partyRows ? g.partyRows() : []; } catch (e) { console.warn('[pl-fight] party rows', e); }
+    // Who came to a muster (titans.js titanInjectAllies: the coalition's and
+    // Haven's committed blades) is on your side too, the fallen listed:
+    // 'N with you' counted them while this list named nobody.
+    try {
+      const have = new Set(rows.map(r => r.key));
+      for (const a of ((g.tbfight || {}).fighters || [])) {
+        if (a.kind !== 'ally' || have.has(a.key)) continue;
+        const down = !a.alive || (a.hp || 0) <= 0, fr = (a.hp || 0) / (a.maxHp || 1);
+        rows.push({ key: a.key, name: a.name || 'an ally', hp: Math.max(0, a.hp || 0), maxHp: a.maxHp || 1, cond: down ? 'down' : fr <= 0.25 ? 'critical' : fr < 0.5 ? 'hurt' : 'ok', fled: !!a.fled, statuses: g.seShown ? g.seShown(a).slice() : [] });
+      }
+    } catch (e) { console.warn('[pl-fight] muster rows', e); }
     const yours = [`Health ${pct(you.hp, you.maxHp)}%`, `Food ${food}%`].concat((you.statuses || []).length ? [said(you.statuses)] : []).join(' · ');
     const foes = sc.foes.map(f2 => whoRow(cap(f2.name), [`${f2.dist} pace${f2.dist === 1 ? '' : 's'}`, 'looks ' + (f2.look || 'unhurt') + (f2.system ? ` (${f2.system.hp}/${f2.system.maxHp})` : '')].concat((f2.statuses || []).length ? [said(f2.statuses)] : []).join(' · '), 'foe')).join('');
     return `<div class="pl-fc-wholist" data-pl="who">${whoRow('You', yours)}${rows.length ? `<p class="pl-fc-head">With you</p>${rows.map(r => whoRow(named(r), personWords(r), r.cond === 'down' ? 'down' : r.cond === 'critical' ? 'crit' : '')).join('')}` : ''}${foes ? `<p class="pl-fc-head">Against you</p>${foes}` : ''}</div>`;

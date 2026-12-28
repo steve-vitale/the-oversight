@@ -53182,6 +53182,45 @@
      "cmd": "scripts/test-table-said.js"
     }
    ]
+  },
+  {
+   "id": "titan-coalition-not-on-card",
+   "area": "godpath",
+   "why": "The mustered coalition never reaches the titan's fight on the play loop's card: you face it alone though the muster was met.",
+   "file": "src/js/titans.js",
+   "find": "try { titanInjectAllies(titanId); } catch (e) { console.warn('[titans] allies', e && e.message); }",
+   "replace": "try { void titanInjectAllies; } catch (e) { console.warn('[titans] allies', e && e.message); }",
+   "checks": [
+    {
+     "cmd": "scripts/test-titan-coalition-card.js"
+    }
+   ]
+  },
+  {
+   "id": "titan-coalition-injection-swallowed",
+   "area": "godpath",
+   "why": "A broken injection of the coalition is swallowed: the titan is fought with the muster missing and nothing says why.",
+   "file": "src/js/titans.js",
+   "find": "try { titanInjectAllies(titanId); } catch (e) { console.warn('[titans] allies', e && e.message); }",
+   "replace": "try { titanInjectAllies(titanId); } catch (e) { void e; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-titan-coalition-card.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-who-list-drops-muster",
+   "area": "combat",
+   "why": "The fight card's 'N with you' counts the mustered coalition, but the list it opens names nobody who came to the muster.",
+   "file": "src/js/playloop-fight.js",
+   "find": "if (a.kind !== 'ally' || have.has(a.key)) continue;",
+   "replace": "continue;",
+   "checks": [
+    {
+     "cmd": "scripts/test-titan-coalition-card.js"
+    }
+   ]
   }
  ]
 }

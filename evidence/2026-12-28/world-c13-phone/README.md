@@ -87,3 +87,21 @@ doorseek) is drawn once three chaos deeds are on the record.
 - `scripts/test-table-said.js` (quick) 11/11; `--control` (the old screen) fails 2.
 - Mutants killed: table-said-dropped, table-said-latest-only, table-beloved-falter-says-curdled.
 - `scripts/table-said-browser.js`, trusted touch at 390x844 and 390x736: 42/42. PREPARED: day 100, the Table set, the seat read pinned full. Screens: `table-said-audit-844.png` (the audit after who sits), `736-table-said-falter.png` (a faltered door's reason above the smaller doors).
+
+## Round 5: the titan with the coalition
+
+The ledger's last titans gap was the coalition fight. It is reached through
+the same path as the titan alone (the place screen's Fight -> standoffStrike
+-> the startCombat wrap -> titanInjectAllies): every mustered blade stands on
+the card and takes turns, Rally and War cry are drawn, the fall is slain on
+the record. Two defects closed: the card's "10 with you" opened a list that
+named none of them (playloop-fight.js whoList read only the party; it now
+lists the muster's blades, the fallen too), and the wrap's catch around the
+injection was empty (now warned: a broken injection no longer leaves you
+fighting alone without a word).
+
+- `scripts/test-titan-coalition-card.js` (quick) 18/18.
+- Mutants killed: titan-coalition-not-on-card, titan-coalition-injection-swallowed, fight-who-list-drops-muster.
+- `scripts/titan-coalition-browser.js`, trusted touch at 390x844 and 390x736: 22/22. PREPARED: day 60, the Herald's muster met by real people of the region (rosters by genVillageRoster). Screens: `titan-coalition-card-844.png`, `736-titan-coalition-with-you.png`.
+- finale-campaign and progression waited only on C11; the fights lane's tests re-run green (test-fight-table-finale.js 19/19, test-fight-system-stage.js 11/11). All three: partial -> native; C13 done.
+- Left as presentation: the classic titan bar's epithet and ACT I/II/III (HP thirds). The card says how a foe you do not know looks in words.
