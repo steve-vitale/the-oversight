@@ -1467,3 +1467,52 @@ choices) must still be there and reachable through it. Where the new screens
 dropped or flattened something the original had, that is a defect, and the
 fix is to carry the original's version through, not to invent a new one. The
 sketches and the 2026-12-27 form answers they produced are withdrawn.
+
+## Open questions answered in the question UI (2026-12-28)
+
+The lead sent every open question in docs/OPEN-QUESTIONS.md to Steve in the
+question UI. Two answers were typed in Steve's own words:
+
+On the feast buff and its countdown line (feastSurge):
+
+> "Honestly the feasted buff is some of the weakest gameplay we could use.
+> Needlessly complex. Kinda dumb mechanic. Should be a minor part of a social
+> or combat play if anything"
+
+On the original body being new to Haven for 14 days or for life:
+
+> "When the game starts, everyone is supposed to be new. This is a widespread
+> error. The start of the game is an instant change for everyone in the
+> world, it happens all at once."
+
+For everything else Steve picked one of the options the lead wrote. The
+option labels are the lead's wording, not Steve's words; the choice is his.
+
+| Question (OPEN-QUESTIONS row) | Steve's pick |
+|---|---|
+| C15: judge "abilities make or break" by people kept only? | Count the outcome too (the Table won or lost). The pass mark and seeds stay; old and new scores are shown. |
+| C15: should ability combinations be where builds break open? | Yes, all at once: every combination family pays off strongly and has a food price like abilities. |
+| What does a human skill cost? | Free for everyone. Only abilities eat. |
+| Villagers can't deepen most skills (combat, tracking, pathfinder, old-world cache, read people...) | Yes, count their deeds as practice, on the bearer's thresholds. |
+| Crowd Favorite only works for the bearer | A villager's audience is the people who know and watch them. |
+| Residents can't learn Seed Saving | From the bearer or each other, working beside someone who knows it. |
+| Should a lead make the people beside them better? | Yes: they learn faster side by side; no flat output bonus. |
+| Cleaning a kill | One rule for everyone: 60% base, more with skill and gifts. |
+| First stocking of a water (pirarucu windfall) | Keep it a one-time windfall. |
+| Bottle vs cistern water load | One dose per litre for everyone, about 0.10, judged by a run. |
+| Should villages raid a healthy Haven more often? | Keep as is. |
+| Rivals racing up the rungs | Yes: rivals' knowledge grows daily on its own. |
+| Courting never fires | Find the blocking condition and loosen it so courting happens in real play. |
+| Two masters at once | The proposed form: no paying both; refuse, change masters, or set the first against the second. |
+| A rival's envoy and a starving Haven | Read Haven's hunger and the rival leader's temper. |
+| The System's extra quarter on a vassal's tribute | Remove it: tribute arrives as sent. |
+| Path surcharge where a card states a price | The stated price is the price. |
+| May a begun march on the Network turn back? | Let people go home, mend and answer again; pieces already down stay down. |
+| Paid to Leave (Crowd Favorite + Haggle) | Settle a hostile talk with goods at Haggle's price, the crowd counted. |
+| Sand and Knuckles (Second Skin + Adrenaline Control) | The arrival shove: once a fight on an arrival day. |
+| Should hesitate stop a wound-up blow? | No; stun and bind stop blows. |
+| The Reunion's repetition rule | On, reset by switching to a different act. |
+| Two traitors striking together | Yes, with a tell beforehand. |
+| Second Omen's two patches | Yes, two patches, so a party splits. |
+| 11 regions with no animals | Yes, fill them with real regional species. |
+| A moot over someone already gone | It can try them, honestly: the moot says they are gone and the ending fits. |
