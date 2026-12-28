@@ -53898,6 +53898,32 @@
      "cmd": "scripts/test-goals-win-holds.js"
     }
    ]
+  },
+  {
+   "id": "villager-dodge-no-trigger",
+   "area": "abilities",
+   "why": "C15: a villager who slips a blow raises no onDodge again, so slipstream never fires for a villager (godpath.js absorbVillagerHit)",
+   "file": "src/js/godpath.js",
+   "find": "if (game.trig) game.trig('onDodge',",
+   "replace": "if (false) game.trig('onDodge',",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-dodge-trigger.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-dodge-trigger-twice",
+   "area": "abilities",
+   "why": "C15: a villager's dodge raises onDodge twice, so an onDodge piece fires twice for one slip",
+   "file": "src/js/godpath.js",
+   "find": "          return dodged(final);\n        }\n        if (nw) BA.nowhereHit(game, me);",
+   "replace": "          dodged(final); return dodged(final);\n        }\n        if (nw) BA.nowhereHit(game, me);",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-dodge-trigger.js"
+    }
+   ]
   }
  ]
 }

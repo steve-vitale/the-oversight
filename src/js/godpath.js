@@ -2085,12 +2085,20 @@
   // absorbVillagerHit(game, t, final): Coin Guard / Last Rites absorbs on a
   // villager fighter, and Prophecy's dodge while their Foresight runs.
   function absorbVillagerHit(game, t, final, sourceKey) {
+    // A villager who slips the blow raises onDodge, once, as the bearer's
+    // dodge does (game.js tbDamage footwork): slipstream and any onDodge
+    // piece held by a villager answers it (2026-12-28, C15).
+    const dodged = (amount) => {
+      try { if (game.trig) game.trig('onDodge', { actor: t, target: sourceKey || null, amount, label: 'dodge' }); }
+      catch (e) { warn('villager onDodge', e); }
+      return 0;
+    };
     try {
       if (!(final > 0) || !t) return final;
       if (t.villagerId && game.magicTarget) final = Math.round(game.magicTarget(t.villagerId, 'combat.damage_taken', final));
       const f = game.tbfight;
       if (f && t.villagerId && (t._foresightUntil || f._foresightUntil || 0) >= (f.round || 1) && game.npcHasAbility && game.npcHasAbility(t.villagerId, 'prophecy')) {
-        if (Math.random() < (vLvl(t.villagerId, 'prophecy') >= 2 ? 0.45 : 0.35)) { game.say(`${t.name} saw it coming a breath ago and simply isn't there. (Prophecy)`); if (S.buildarounds) S.buildarounds.slipped(game, { id: t.villagerId, isPlayer: false, fighter: t }, 'prophecy', t._absorb, final); if (game.missCounter) game.missCounter(t, sourceKey); return 0; }
+        if (Math.random() < (vLvl(t.villagerId, 'prophecy') >= 2 ? 0.45 : 0.35)) { game.say(`${t.name} saw it coming a breath ago and simply isn't there. (Prophecy)`); if (S.buildarounds) S.buildarounds.slipped(game, { id: t.villagerId, isPlayer: false, fighter: t }, 'prophecy', t._absorb, final); if (game.missCounter) game.missCounter(t, sourceKey); return dodged(final); }
       }
       // combat.dodge_chance held (adrenaline_surge +15%)
       if (t.villagerId) {
@@ -2105,7 +2113,7 @@
           const surge = bareMod(t.villagerId, 'adrenaline_surge', 'combat.dodge_chance', dg || 0);
           if (surge > 0 && roll >= Math.min(0.85, Math.min(0.5, (dg || 0) - surge) + nw)) BA.slipped(game, me, 'adrenaline_surge', t._absorb, final);
           if (game.missCounter) game.missCounter(t, sourceKey);
-          return 0;
+          return dodged(final);
         }
         if (nw) BA.nowhereHit(game, me);
       }
