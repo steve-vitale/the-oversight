@@ -663,6 +663,24 @@
    "done": [
     "_envoyHavenHungry and the read refusal. Proof: test-rival-envoy-reads.js, four mutants killed, k-envoy-reads at 390x844 and 390x736."
    ]
+  },
+  {
+   "id": "C25",
+   "title": "Courting happens in real play",
+   "status": "done",
+   "steve": "They can demand tribute, yoke neighbours, court your allies, and take a Table seat first.",
+   "today": "Done 2026-12-28 (world lane round 6; Steve's pick in the question UI, 2026-12-28, of the lead's option to find the blocking condition and loosen it). Counted on 64 play-loop runs (62101-62164, 120 days, C24): of the three conditions (an ally of Haven; its regard under courtOpinion; a tie to a cooperative fire), the regard line blocked it: allies' regard was under 20 on 4 of 1,042 ally-days (one court in 64 runs), while 16 of the 22 runs with an ally had the tie. courtOpinion is now 29, the lowest quarter of allies' regard of Haven (evidence/2026-12-28/courting).",
+   "doneWhen": [
+    "The blocking condition is counted on 64 runs",
+    "Only that condition is loosened, and courting then happens in real play (64-seed holdout)"
+   ],
+   "sim": "D:/owtmp/goal/world-out/rivals/measure-courts.js on 62101-62164; holdout C27 vs C25 (evidence/2026-12-28/courting)",
+   "proof": [
+    "scripts/godpath/test-rivals-ground.js"
+   ],
+   "done": [
+    "courtOpinion 20 to 29. Proof: test-rivals-ground.js (an ally at 25 courted; under the old line it stays), mutant courting-line-back-to-20 killed, the diagnostic and holdout."
+   ]
   }
  ],
  "systems": {

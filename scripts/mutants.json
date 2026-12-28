@@ -54171,6 +54171,19 @@
      "cmd": "scripts/godpath/test-rival-envoy-reads.js"
     }
    ]
+  },
+  {
+   "id": "courting-line-back-to-20",
+   "area": "brain",
+   "why": "the courting line goes back to a regard allies almost never fall to, so no ally is courted in real play (C25)",
+   "file": "src/data/migration.json",
+   "find": "\"courtOpinion\":29",
+   "replace": "\"courtOpinion\":20",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
   }
  ]
 }
