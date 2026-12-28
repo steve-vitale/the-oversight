@@ -27,7 +27,7 @@ Each is raised by the shared tactical engine (game.js trig(), statusEffects.js),
   3 runs while its holder was counted in only one fight start. This count misses something, probably a holder
   who joins after the first turn or a fight that does not start through tbBeginTurn; not isolated.
 - How often a condition holds once a holder is fighting (a foe stunned or burning, hit below half health, a kill,
-  an ally hit for 8 or more) was not measured: with 21 holder fight-starts there is too little to read.
+  an ally hit for 8 or more) was not measured: with 24 holder fight-starts (20 villager, 4 bearer) there is too little to read.
 
 ## Why the bearer never builds them: what is offered and what the brain picks
 
