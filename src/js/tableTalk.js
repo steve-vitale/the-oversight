@@ -48,8 +48,8 @@
     // among the new; the line says so, and that having met them matters if
     // anyone ever asks what Haven is (w10 2026-12-26: the old line said they
     // were gone, and pointed at kinds already met).
-    early: { short: d => G.lesserWaveGaps(d).early, text: '"The first ones are still out there," {n} says, "the ones from when we got here, thinner on the ground now. Some of them we only ever heard. If anyone ever asks what Haven has stood in front of, I want to say all of them."', waves: d => [(d.w1 | 0) < 4 ? 1 : 0, (d.w2 | 0) < 4 ? 2 : 0] },
-    late: { short: d => (d.w3 | 0) < 3 || (d.w4 | 0) < 2 || (d.w5 | 0) < 1, text: '"There are things out there by now," {n} says, "that we\'ve only got other people\'s word for."', waves: d => [(d.w3 | 0) < 3 ? 3 : 0, (d.w4 | 0) < 2 ? 4 : 0, (d.w5 | 0) < 1 ? 5 : 0] },
+    early: { short: d => G.lesserWaveGaps(d).early && ((d.w1 | 0) < 4 || (d.w2 | 0) < 4), text: '"The first ones are still out there," {n} says, "the ones from when we got here, thinner on the ground now. Some of them we only ever heard. If anyone ever asks what Haven has stood in front of, I want to say all of them."', waves: d => [(d.w1 | 0) < 4 ? 1 : 0, (d.w2 | 0) < 4 ? 2 : 0] },
+    late: { short: d => (G.lesserWaveGaps(d).early && (d.w3 | 0) < 3) || (d.w4 | 0) < 2 || (d.w5 | 0) < 1, text: '"There are things out there by now," {n} says, "that we\'ve only got other people\'s word for."', waves: d => [(G.lesserWaveGaps(d).early && (d.w3 | 0) < 3) ? 3 : 0, (d.w4 | 0) < 2 ? 4 : 0, (d.w5 | 0) < 1 ? 5 : 0] },
     contests: { short: d => (d.contestsN | 0) < 3, text: '"They\'ve not had us up in front of everybody much," {n} says. "I sleep in my shoes."' },
     crises: { short: d => (d.crisesN | 0) < 2, text: '"It\'s been a lucky sort of run," {n} says, and touches wood. "One more real scare and I\'d know what we are."' },
     name: { short: d => !/^(regional|national|global)$/.test(d.rank || ''), text: '"Past the ridge nobody could tell you where Haven is," {n} says. "I don\'t know if that\'s safe or just quiet."' },

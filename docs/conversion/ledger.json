@@ -740,6 +740,26 @@
    "done": [
     "57 species and 11 fauna blocks. Proof: test-region-fauna.js (control: the same region with no fauna), mutant c30-andes-fish-on-land killed, validate-regions 0 errors, test-water-prey 459 checks at seeds 20261017, 7 and 42 (its fish census updated on purpose from 17 to 28), the animal, hunt and region checks green, and the 71 full-list tests that read animal data. Three content rules caught new text and it was rewritten: no animal claims to look at you before it has seen you, no child in a simile, each close defense named in its own text."
    ]
+  },
+  {
+   "id": "C46",
+   "title": "Wave 3 at the Table's lesser seat gets the same stand-in as waves 1 and 2",
+   "status": "done",
+   "steve": "Early sitting should probably be harder.",
+   "today": "Done 2026-12-28 (world lane; Steve's pick in the question UI, 2026-12-28, of the lead's option that wave 3 gets the same kind of stand-in as waves 1 and 2; STEVE-ANSWERS on lead/original-game dc5f3199cb). table.js lesserWaveGaps: wave 3's bar (3 kinds) joins the first waves, so each kind of wave 3 or higher faced beyond its own bar stands in for one missing kind of wave 1, 2 or 3, never the other way; the wave-4 and wave-5 bars still never ease, so the quote above still holds for the late war. lesserShort no longer names wave 3 on its own; tableMissingBars, the night's talk (tableTalk.js) and the reactor and seat-waiting lines (progression.js) read the same rule. The case: seed 27105 (knowing lane, evidence/2026-12-28/knowing-table-losses) met every lesser bar from day 106 except wave 3, 2 of 3, with 5 spare wave-4 kinds and 3 spare wave-5 kinds, and never sat in 240 days.",
+   "doneWhen": [
+    "27105's kinds faced give the lesser seat, and wave 3 short with nothing spare does not (test with the rule of 2026-12-26 as control)",
+    "The Table's seat row shows at the fire for that state and not for the control (phone screenshots at 390x736 and 390x844)",
+    "A 64-seed holdout shows no slip"
+   ],
+   "sim": "evidence/2026-12-28/wave3-standin",
+   "proof": [
+    "scripts/godpath/test-lesser-standin.js",
+    "scripts/screen-truth/w-table-wave3.js"
+   ],
+   "done": [
+    "lesserWaveGaps with wave 3 among the first waves, and every reader. Proof: test-lesser-standin.js (29 pass; on the tree before, 6 fail), mutants c46-wave3-own-bar and c46-talk-wave3-old-rule killed, four existing lesser-standin mutants' finds moved and killed, w-table-wave3 7/7 at 390x844 and 390x736."
+   ]
   }
  ],
  "systems": {

@@ -888,8 +888,8 @@
    "area": "table",
    "why": "the lesser seat no longer asks for the late war",
    "file": "src/js/table.js",
-   "find": "const late = w(3) < 3 || w(4) < 2 || w(5) < 1;",
-   "replace": "const late = w(3) < 3;",
+   "find": "const late = w(4) < 2 || w(5) < 1;",
+   "replace": "const late = false;",
    "checks": [
     {
      "cmd": "scripts/test-table-seat-rules.js"
@@ -41514,9 +41514,9 @@
   {
    "id": "lesser-standin-eases-late",
    "area": "table",
-   "why": "The lesser seat's wave-3 and wave-4 bars never ease (Steve 2026-11-16: \"Early sitting should probably be harder\"); only the first waves may be met by later kinds.",
+   "why": "The lesser seat's wave-4 bar never eases (Steve 2026-11-16: \"Early sitting should probably be harder\"); only the first three waves may be met by later kinds.",
    "file": "src/js/table.js",
-   "find": "const late = w(3) < 3 || w(4) < 2 || w(5) < 1;",
+   "find": "const late = w(4) < 2 || w(5) < 1;",
    "replace": "const late = w(5) < 1;",
    "checks": [
     {
@@ -41542,7 +41542,7 @@
    "area": "table",
    "why": "The night's talk misses the first ones only when they still stand short under the seat's own rule.",
    "file": "src/js/tableTalk.js",
-   "find": "early: { short: d => G.lesserWaveGaps(d).early,",
+   "find": "early: { short: d => G.lesserWaveGaps(d).early && ((d.w1 | 0) < 4 || (d.w2 | 0) < 4),",
    "replace": "early: { short: d => (d.w1 | 0) < 4 || (d.w2 | 0) < 4,",
    "checks": [
     {
@@ -41555,8 +41555,8 @@
    "area": "table",
    "why": "The withdrawal and holding lines name wave-blood unpaid only when the seat's own rule says so.",
    "file": "src/js/table.js",
-   "find": "if (wg.early || w3 < 3)",
-   "replace": "if (w1 < 4 || w2 < 4 || w3 < 3)",
+   "find": "if (wg.early) {",
+   "replace": "if (w1 < 4 || w2 < 4 || w3 < 3) {",
    "checks": [
     {
      "cmd": "scripts/godpath/test-lesser-standin.js"
@@ -54302,6 +54302,32 @@
     }
    ],
    "mustKill": "AGENTS.md: \"Fish need explicit water habitat\""
+  },
+  {
+   "id": "c46-wave3-own-bar",
+   "area": "table",
+   "why": "Wave 3 at the lesser seat may be met by later kinds beyond their own bars, as waves 1 and 2 are (C46, Steve's pick in the question UI, 2026-12-28); without it 27105 sits 2 of 3 wave-3 kinds from day 106 with eight later kinds spare.",
+   "file": "src/js/table.js",
+   "find": "const lack = Math.max(0, 4 - w(1)) + Math.max(0, 4 - w(2)) + Math.max(0, 3 - w(3));",
+   "replace": "const lack = Math.max(0, 4 - w(1)) + Math.max(0, 4 - w(2)) + (w(3) < 3 ? 99 : 0);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lesser-standin.js"
+    }
+   ]
+  },
+  {
+   "id": "c46-talk-wave3-old-rule",
+   "area": "table",
+   "why": "The night's talk misses the wave-3 kinds only when they still stand short under the seat's own rule (C46).",
+   "file": "src/js/tableTalk.js",
+   "find": "    late: { short: d => (G.lesserWaveGaps(d).early && (d.w3 | 0) < 3) ||",
+   "replace": "    late: { short: d => (d.w3 | 0) < 3 ||",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lesser-standin.js"
+    }
+   ]
   }
  ]
 }
