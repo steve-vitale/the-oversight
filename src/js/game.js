@@ -6,7 +6,7 @@
 //   - state (scholar, village, world)
 //   - cisternOffer() -> {home, clean, creek, litres, thirsty, open, canDrink, canFill, why}: what the bearer at Haven could drink from the cistern now; open when clean is out and creek water is in
 //   - drinkCisternCreek() -> the bearer's choice to drink the cistern's unboiled creek water, the same dose a litre as anyone (unboiledDose); cisternWhy() -> why it is not boiled, in words; riskyWaterDose(source) -> a risky bottle's litre, the same dose; unboiledDose(who, litres) -> UNBOILED_LITRE_DOSE a litre of unboiled water, for everyone, cup or bottle (one reader); waterSickens(source)
-//   - bearerNewToHaven() -> whether the bearer's body is one Haven does not know yet (14 days from arrivedDay, as isNewcomer)
+//   - bearerNewToHaven() -> whether the bearer's body is one Haven does not know yet: only a body that arrived after the start (14 days from arrivedDay, as isNewcomer); a founder never is (everyone starts new, all at once)
 //   - tableNeed(vid, o) -> what one body (resident or bearer) needs from Haven's table today: the one need both hall meals draw
 //   - bearerMealBurn(v) -> what the bearer's hall meal took from the stores last night (body's part plus the abilities' price), for the pantry clocks
 //   - tickAction(n)
@@ -2181,7 +2181,7 @@
           kind = 'old_wound';
           const g = grievances[Math.floor(Math.random() * grievances.length)];
           history = [
-            `{a} and {b} don't speak. It's not new.`,
+            `{a} and {b} won't speak. Their peoples never did.`,
             `Their peoples have history — ${ha} and ${hb}. The kind measured in generations, not arguments.`,
             `Something about ${g}. Ask directly and the conversation ends.`,
           ];
@@ -2417,7 +2417,7 @@
             c.known = true;
             const va = (this.data.villagers || []).find(x => x.id === c.a) || {};
             const vb = (this.data.villagers || []).find(x => x.id === c.b) || {};
-            this.say(`You've started noticing: ${this.displayName(c.a)} and ${this.displayName(c.b)} never speak. It's not new. (Something old lives in Haven.)`);
+            this.say(`You've started noticing: ${this.displayName(c.a)} and ${this.displayName(c.b)} never speak. Their peoples never did. (Something old came to Haven with them.)`);
           }
         }
         if (c.known && c.tension > 40 && Math.random() < 0.10) this.conflictIncident(c);
@@ -2541,10 +2541,10 @@
       // A non-fluent protagonist is an informed choice — the card shows it.
       const villager = playerChar;
       this.state.village.name = 'Haven';
-      // KNOWN WITH TIME (w8 2026-12-24): the original body joins Haven today,
-      // as an arrival does (membership arrivalTick), so the village's
-      // half-ration gate runs on the same 14-day clock (bearerNewToHaven).
-      if (villager && villager.id) { this.state.village.arrivedDay = this.state.village.arrivedDay || {}; this.state.village.arrivedDay[villager.id] = (this.state.scholar && this.state.scholar.day) || 1; }
+      // EVERYONE STARTS NEW (Steve 2026-12-28, C18: "When the game starts,
+      // everyone is supposed to be new."): the original body is a founder like
+      // the other eleven, with no arrival day of its own; only someone who
+      // comes after the start arrives (membership arrivalTick sets arrivedDay).
       // Starting pantry: REAL FOOD, not a number. 3-4 days for the group.
       // Breathing room to learn before the pressure hits. The scarcity comes later.
       const nPpl = 12;
@@ -2792,8 +2792,14 @@
       // Self-guarding: it never throws, and a null return just means the
       // village already had a durable seed or had no grantee.
       if (this.seedArmorWearer) this.seedArmorWearer();
-      // SOCIAL GROUPS: informal circles. Your actions ripple through them.
+      // SOCIAL GROUPS: who fell in together around the fires when they woke.
+      // EVERYONE STARTS NEW (C18, Steve 2026-12-28: "The start of the game
+      // is an instant change for everyone in the world, it happens all at
+      // once."): a circle drawn at the start is strangers who sat together,
+      // not friends, so it carries no liking of its own (pairAffinity skips
+      // a start circle); what they come to feel is made in the run (bonds).
       this.genGroups();
+      for (const gr of (this.state.village.groups || [])) gr.start = true;
       // OLD WOUNDS: deep conflicts between peoples, hidden at first. They simmer.
       const npcIds = this.state.village.roster.filter(id => id !== this.villagerId);
       this.state.village.conflicts = this.genConflicts(npcIds);
@@ -33966,10 +33972,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // was taken over; isNewcomer covers mid-game arrivals via arrivedDay.)
       const pantry = v.pantry || [];
       const trust = v.trust && v.trust[scholar.villagerId] !== undefined ? v.trust[scholar.villagerId] : 10;
-      // KNOWN WITH TIME (w8 2026-12-24, an agent decision applying the
-      // 2026-10-23 entry above): the original body is new for the same 14
-      // days as any arrival, counted from the day it joined Haven
-      // (arrivedDay, isNewcomer), not for the whole run. bearerNewToHaven.
+      // EVERYONE STARTS NEW (Steve 2026-12-28, C18): the original body is a
+      // founder, never new to Haven; a body that arrived after the start is
+      // new for the same 14 days as any arrival (arrivedDay, isNewcomer).
+      // bearerNewToHaven.
       let bodyIsNew = true;
       try { bodyIsNew = this.bearerNewToHaven(); } catch (e) { console.warn('[meal] bearerNewToHaven', e); bodyIsNew = true; }
       // BY NEED (w8 2026-12-24, agent decision on the lead's call): the bearer
@@ -34880,9 +34886,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     bearerNewToHaven() {
       const v = this.state.village || {}, id = this.villagerId;
       if ((v.arrivedDay || {})[id] != null && typeof this.isNewcomer === 'function') return !!this.isNewcomer(id);
-      const lin = (typeof this.lineage === 'function') ? (this.lineage() || []) : [];
-      if (lin.length) return false;
-      return (((this.state.scholar || {}).day) || 0) <= 14;
+      // A founder (there when the game started, all at once) or a taken-over
+      // resident who never arrived is not new to Haven (Steve 2026-12-28, C18).
+      return false;
     },
     villagerDaysHere(v) {
       // days since the village was founded (arrival proxy for the stranger curve)

@@ -27617,23 +27617,10 @@
   {
    "id": "bearer-meal-new-forever",
    "area": "food",
-   "why": "The original body stays new to Haven for the whole run (the old lineage-only gate): a known bearer at trust under 30 is back on 1,000 kcal. Must be seen by test-bearer-meal.js.",
+   "why": "A founder (no arrival day) is new to Haven for the whole run and back on the half ration (C18 moved the gate: everyone starts new). Must be seen by test-bearer-meal.js.",
    "file": "src/js/game.js",
-   "find": "      if (lin.length) return false;\n      return (((this.state.scholar || {}).day) || 0) <= 14;\n",
-   "replace": "      if (lin.length) return false;\n      return true;\n",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-bearer-meal.js"
-    }
-   ]
-  },
-  {
-   "id": "bearer-meal-no-arrival-day",
-   "area": "food",
-   "why": "newGame never records the original body's arrival day, so the clock does not run from the day it joined Haven. Must be seen by test-bearer-meal.js.",
-   "file": "src/js/game.js",
-   "find": "      if (villager && villager.id) { this.state.village.arrivedDay",
-   "replace": "      if (false && villager && villager.id) { this.state.village.arrivedDay",
+   "find": "      // resident who never arrived is not new to Haven (Steve 2026-12-28, C18).\n      return false;",
+   "replace": "      // resident who never arrived is not new to Haven (Steve 2026-12-28, C18).\n      return true;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-bearer-meal.js"
@@ -54013,6 +54000,32 @@
    "checks": [
     {
      "cmd": "scripts/test-water-litre-dose.js"
+    }
+   ]
+  },
+  {
+   "id": "start-founder-circles",
+   "area": "food",
+   "why": "circles drawn at a new game carry a friendship's +25 affinity again (C18: everyone starts new, all at once)",
+   "file": "src/js/game.js",
+   "find": "      for (const gr of (this.state.village.groups || [])) gr.start = true;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-everyone-starts-new.js"
+    }
+   ]
+  },
+  {
+   "id": "start-bearer-new-14-days",
+   "area": "food",
+   "why": "the original body is new to Haven for its first 14 days beside founders who are not (C18)",
+   "file": "src/js/game.js",
+   "find": "      // resident who never arrived is not new to Haven (Steve 2026-12-28, C18).\n      return false;",
+   "replace": "      // resident who never arrived is not new to Haven (Steve 2026-12-28, C18).\n      return (((this.state.scholar || {}).day) || 0) <= 14;",
+   "checks": [
+    {
+     "cmd": "scripts/test-everyone-starts-new.js"
     }
    ]
   }

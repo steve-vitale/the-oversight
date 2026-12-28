@@ -12,7 +12,7 @@
    "classic-only": 0,
    "partial": 1,
    "unwired": 0,
-   "openWork": 6
+   "openWork": 7
   },
   "done": {
    "classic-only": 0,
@@ -661,6 +661,26 @@
    ],
    "proof": [
     "scripts/godpath/test-tribute-week.js"
+   ]
+  },
+  {
+   "id": "C18",
+   "title": "Everyone starts new, all at once",
+   "status": "in-progress",
+   "steve": "When the game starts, everyone is supposed to be new. This is a widespread error. The start of the game is an instant change for everyone in the world, it happens all at once.",
+   "today": "2026-12-28 (field lane, round 11). Census of day-0 rules (file:line in evidence/2026-12-28/field-r11-holdout/README.md). Applied: the original body is a founder (newGame sets no arrivedDay; bearerNewToHaven false for a body that never arrived), so it is not half-rationed at the start; circles drawn at the start carry no +25 affinity (gr.start, betrayal.js pairAffinity); an old wound no longer says the two knew each other. Left, in docs/OPEN-QUESTIONS.md: founders knowing the nearest water on day 0 (the lead's w12 decision), starting trust and the leave bar, a later villager arrival's meal. scripts/test-everyone-starts-new.js (old-code control fails 6 of 10), test-bearer-meal section 5, mutants start-founder-circles and start-bearer-new-14-days. The 64-seed holdout is pending.",
+   "doneWhen": [
+    "No rule treats one person as already known on day 0 while the others are new (a test proves the meal, the circles and newcomer status), or the exception is asked in OPEN-QUESTIONS",
+    "A 64-seed non-goal holdout is read and recorded in the survival lever register"
+   ],
+   "sim": "goals-probe playloop, 90 days, non-goal seeds 73001-73064, baseline vs candidate (evidence/2026-12-28/field-r11-holdout)",
+   "sources": [
+    "src/js/game.js",
+    "src/js/betrayal.js"
+   ],
+   "proof": [
+    "scripts/test-everyone-starts-new.js",
+    "scripts/godpath/test-bearer-meal.js"
    ]
   }
  ],

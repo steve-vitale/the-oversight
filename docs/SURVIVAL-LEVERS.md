@@ -1,5 +1,25 @@
 # Survival levers and investigation register
 
+## Everyone starts new, all at once (2026-12-28, field lane C18, agent/goal-field)
+
+Steve (STEVE-ANSWERS, question UI 2026-12-28): "When the game starts, everyone
+is supposed to be new. This is a widespread error. The start of the game is an
+instant change for everyone in the world, it happens all at once." Proved by
+scripts/test-everyone-starts-new.js (its old-code control fails 6 of 10),
+scripts/godpath/test-bearer-meal.js section 5 and its w8-gate control, mutants
+start-founder-circles and start-bearer-new-14-days. The 64-seed holdout is in
+evidence/2026-12-28/field-r11-holdout.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| The original body's hall meal, days 1-14 | game.js villageMeal (bearerNewToHaven) | half the need at trust under 30 (newGame set its arrivedDay; the founders beside it ate in full) | a founder: the whole need. A body that arrives after the start (arrivedDay) is still new for 14 days, as before |
+| Circles drawn at the start | game.js newGame genGroups, betrayal.js pairAffinity | friends, confidants and factions: +25 affinity for each pair in one (it shielded founders in a moot's exile vote, aff < 10, and justice's loyalty, aff >= 25) | strangers who sat together: no affinity of their own (gr.start); ripples and fire-group perception unchanged; an adopted village's circles keep their +25 |
+| An old wound's words | game.js genConflicts, the noticing line | "It's not new." | "Their peoples never did." (the tension between peoples is unchanged) |
+
+Left as they were, with the reason in docs/OPEN-QUESTIONS.md: founders knowing
+Haven's nearest water on day 0 (a w12 lead decision), the founders' 5-20
+starting trust against the leave bar of 12, and later arrivals' higher trust.
+
 ## A vassal's tribute arrives as sent (2026-12-28, field lane C22, agent/goal-field)
 
 Steve's pick (STEVE-ANSWERS, question UI 2026-12-28): "Remove it: tribute

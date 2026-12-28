@@ -1097,3 +1097,11 @@ the implementation trimmed outcomes instead of changing decisions.
 - Steve (question UI, 2026-12-28): "Remove it: tribute arrives as sent."
 - hierarchy.js linkTick: the national x1.25 (_mult) on weekly tribute and called-in arrears is gone; the note no longer names a gain, and refusing the scale no longer costs "polity logistics".
 - Register row: docs/SURVIVAL-LEVERS.md. Holdout: evidence/2026-12-28/field-r11-holdout.
+
+## 2026-12-28 — Everyone starts new, all at once (Steve, field lane C18)
+
+- Steve (question UI, 2026-12-28): "When the game starts, everyone is supposed to be new. This is a widespread error. The start of the game is an instant change for everyone in the world, it happens all at once."
+- The original body is a founder like the other eleven: newGame no longer gives it an arrival day and bearerNewToHaven is false for a body that never arrived, so the 14-day half ration (Steve 2026-10-23, "half ration for new villagers") applies only to someone who comes after the start. Founders were never half-rationed; now nobody is at the start.
+- Circles drawn at newGame are strangers who sat together, not friends: they keep their draws, ripples and fire-group perception but carry no +25 affinity (pairAffinity skips gr.start). An adopted village's circles keep theirs.
+- An old wound between peoples no longer says the two people knew each other ("It's not new." became "Their peoples never did.").
+- Census and what was left: evidence/2026-12-28/field-r11-holdout/README.md; open points in docs/OPEN-QUESTIONS.md.
