@@ -407,7 +407,10 @@
     // opens an empty card. The classic view gates its roster button the same way.
     let roster = false;
     try { roster = !!(G().officeRoster && G().officeRoster().available); } catch (e) { console.warn('[playloop] roster', e); }
-    const items = [['pack', 'Pack']].concat(roster ? [['people', 'People']] : []).concat([['codex', G().journalName ? G().journalName() : 'Codex'], ['you', evolve ? 'You · choose an evolution' : 'You'], ['classic', 'Classic view'], ['settings', 'Settings']]);
+    // Records: every run remembered (metaProgression.js), as on the title screen.
+    let records = 'Records';
+    try { const m = G().metaSummary && G().metaSummary(); if (m && m.total) records = `Records · ${m.unlocked} of ${m.total}`; } catch (e) { console.warn('[playloop] records', e); }
+    const items = [['pack', 'Pack']].concat(roster ? [['people', 'People']] : []).concat([['codex', G().journalName ? G().journalName() : 'Codex'], ['you', evolve ? 'You · choose an evolution' : 'You'], ['records', records], ['classic', 'Classic view'], ['settings', 'Settings']]);
     return `<div class="pl-sheet-back" data-pl="menu-x"></div><div class="pl-sheet" role="dialog" aria-label="More">
       ${items.map(([k, l]) => `<button type="button" class="pl-row" data-pl-menu="${k}"><span>${esc(l)}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6E6E66" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`).join('')}
       <button type="button" class="pl-text" data-pl="menu-x">Close</button></div>`;
@@ -1887,6 +1890,7 @@
         else if (k === 'you' && u.evolutionOffer && u.evolutionOffer() && u.evolveSheet) u.evolveSheet();
         else if (k === 'you' && u.characterSheet) u.characterSheet();
         else if (k === 'settings' && u.openSettings) u.openSettings();
+        else if (k === 'records' && u.recordsScreen) u.recordsScreen(() => rerender());
       } catch (e) { console.warn('[playloop] menu', e); }
     });
   }

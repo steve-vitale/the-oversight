@@ -858,7 +858,7 @@
     document.getElementById('b-codex0').onclick = () => { toast('The Codex is empty. For now.'); };
     // META PROGRESSION (prog-meta 2026-10-10): cross-run achievement codex.
     const br = document.getElementById('b-records');
-    if (br) br.onclick = recordsScreen;
+    if (br) br.onclick = () => recordsScreen();
     const bt = document.getElementById('b-tel');
     if (bt) bt.onclick = () => telemetryScreen();
     document.getElementById('b-about').onclick = about;
@@ -963,7 +963,9 @@
   // Cross-run achievement codex. Unmet achievements show as ??? with a vague
   // hint — "if you don't know, it doesn't show". Long-term planning surface:
   // the list itself is allowed to scroll; the summary stays on one screen.
-  function recordsScreen() {
+  // back: where Back goes (the title by default; the play loop's ••• menu
+  // opens it mid-run and comes back to the day).
+  function recordsScreen(back) {
     const list = (Game.metaList ? Game.metaList() : []);
     const sum = (Game.metaSummary ? Game.metaSummary() : { total: list.length, unlocked: 0, byCat: {} });
     const CAT_LABEL = { flora: '🌿 Flora', fauna: '🐾 Fauna', monsters: '👹 Monsters', escalation: '📈 The Escalation', show: '📺 The Show', arcs: '◈ The Long Haul', table: '🌌 The Table', sickness: '🤒 Sickness', milestones: '⭐ Milestones' };
@@ -983,7 +985,7 @@
       <p class="small">Across every expedition: <b>${sum.unlocked} of ${sum.total}</b> remembered.<br>New expeditions start with nothing — the records are the only thing you keep.</p>
       <div style="max-height:52vh;overflow-y:auto;text-align:left;max-width:360px;margin:0 auto">${rows}</div>
       <button class="btn ghost" id="b-records-back" style="margin-top:12px">Back</button>`;
-    document.getElementById('b-records-back').onclick = title;
+    document.getElementById('b-records-back').onclick = typeof back === 'function' ? back : title;
   }
 
   // ---------- onboarding ----------
@@ -21196,7 +21198,7 @@
   // actions through these, so a place's buttons and the classic buttons are
   // the same code.
   globalThis.Scattering.ui = Object.assign(globalThis.Scattering.ui || {}, {
-    rerender, doContextAction, runCellAction, invSheet, codexScreen, characterSheet, openRoster, openSettings,
+    rerender, doContextAction, runCellAction, invSheet, codexScreen, recordsScreen, characterSheet, openRoster, openSettings,
     // The play loop's "Back to the day": an open card or talk closes as its ✕ would (VERDICTS C1).
     // The play loop's pack (playloop-pack.js) runs each press through the classic pack's own feedback and save.
     packActionFeedback, ksPips,

@@ -50385,6 +50385,32 @@
      "cmd": "scripts/godpath/test-playloop-ladder.js"
     }
    ]
+  },
+  {
+   "id": "playloop-menu-drops-records",
+   "area": "journeys",
+   "why": "The play loop's ••• menu reaches every run's records (metaProgression.js), as the title screen does. A menu without the row leaves them classic-only; test-playloop-records.js must see it.",
+   "file": "src/js/playloop.js",
+   "find": "['records', records], ",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-playloop-records.js"
+    }
+   ]
+  },
+  {
+   "id": "records-row-not-counted",
+   "area": "journeys",
+   "why": "The Records row says how much is remembered from the engine's own metaSummary. A row that never counts must be seen by test-playloop-records.js.",
+   "file": "src/js/playloop.js",
+   "find": "if (m && m.total) records = `Records · ${m.unlocked} of ${m.total}`;",
+   "replace": "if (m && m.total) records = 'Records';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-playloop-records.js"
+    }
+   ]
   }
  ]
 }

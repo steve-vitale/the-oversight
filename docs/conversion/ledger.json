@@ -9,7 +9,7 @@
    "openWork": 13
   },
   "now": {
-   "classic-only": 17,
+   "classic-only": 16,
    "partial": 52,
    "unwired": 11,
    "openWork": 13
@@ -393,7 +393,8 @@
     "Villager System refusal (tracks.json systemRefusal, villager-build.js villagerRefusesSystem; gates in spawn-knack.js, villagerResolveLevelUps, npcGrantAbility, party-bond, the pellet pass): test-system-refusal.js, mutants refusal-grant-gate-gone, refusal-knack-gate-gone, refusal-sheet-taken, refusal-ignores-curiosity, refusal-pellet-to-refuser killed; paths-win records heirsFree per bearer",
     "doorseek policy (scripts/policies/doorseek.js; capable.js ctx.capReadBar/capDoorPref), registered in sweep-compare and paths-win (door:relay, door:storm, door:defiant, door:assimilated): test-table-door-bar.js check 5, mutants doorseek-reads-bar, doorseek-no-door-pref, capable-ignores-read-bar-flag killed",
     "Physical bot courts the magic-free (ambition.js courtFree/courtGift, capable.js ctx.capCourt; COURT_FREE=0 the counterfactual); paths-win records heirTrust/heirFreeTrust: test-court-free.js, mutants court-physical-unset, court-holder-courted, capable-ignores-court, court-gift-never-run, court-gift-past-the-top, court-gift-ignores-off killed",
-    "The road to the Network is said and its heart is played in the place screen (w14, evidence/2026-12-23/network-road): the System says which of the three climaxes fell and what waiting brings (overtime.js networkKeyLine), a fed camp night mends allied blades 3 a day (titans.json _camp.restHp), titan pieces near Haven are fought in the place screen with the title card's count on the card and the feeding up front. Trying bot, 16 seeds x 180 days before the change: all three climaxes down 3/16, march started 3/16, heart met 0/16. The heart from a prepared scene: fell in 8 of 12 tries with 28 fresh blades, the bearer living through it in 2. Proof: scripts/godpath/test-network-road.js, scripts/network-heart-browser.js."
+    "The road to the Network is said and its heart is played in the place screen (w14, evidence/2026-12-23/network-road): the System says which of the three climaxes fell and what waiting brings (overtime.js networkKeyLine), a fed camp night mends allied blades 3 a day (titans.json _camp.restHp), titan pieces near Haven are fought in the place screen with the title card's count on the card and the feeding up front. Trying bot, 16 seeds x 180 days before the change: all three climaxes down 3/16, march started 3/16, heart met 0/16. The heart from a prepared scene: fell in 8 of 12 tries with 28 fresh blades, the bearer living through it in 2. Proof: scripts/godpath/test-network-road.js, scripts/network-heart-browser.js.",
+    "Records from the play loop (2026-12-28): the ••• menu reaches every run's records (metaProgression.js) mid-run, its row counting what is remembered from Game.metaSummary, Back returning to the day; before, only the title screen opened them. test-playloop-records.js (quick); browser check by trusted touch at both heights."
    ],
    "proof": [
     "scripts/test-table-evening.js",
@@ -884,10 +885,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "metaProgression": {
-   "status": "classic-only",
+   "status": "native",
    "work": "C13",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Every run's records are reached from the play loop (2026-12-28): the ••• menu has a Records row that says how much is remembered (Game.metaSummary) and opens the same records list the title screen opens (app.js recordsScreen, Back returning to the day). The records grant nothing and hold no decision; unlocks run in the engine whatever the screen. test-playloop-records.js (mutants playloop-menu-drops-records, records-row-not-counted); trusted-touch browser check at 390x736 and 390x844 (D:/owtmp/goal/long-out/records-browser)."
   },
   "minds": {
    "status": "partial",
