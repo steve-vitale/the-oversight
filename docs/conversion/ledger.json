@@ -10,7 +10,7 @@
   },
   "now": {
    "classic-only": 13,
-   "partial": 57,
+   "partial": 54,
    "unwired": 4,
    "openWork": 13
   },
@@ -87,13 +87,15 @@
     "Garden revamp (docs/GARDENS.md, 2026-12-15): weeds cost a tenth of the harvest a day down to 40% and only 21 untended days kill a crop; every resident at Haven holding green magic casts on the beds once a day, strongest first, paid from their own belly; with no caretaker named a resident volunteers, selfish styles only for their own magic; the sow choice says the ripening day and, for a known plant, what a harvest gives and how often, ordered by food per bed-day; a ripe bed is picked even when the pantry reads full. Proof scripts/test-garden-revamp.js; mutants garden-* in scripts/mutants.json, all killed",
     "Measured (evidence/2026-12-15/revamp-audit): no yield x1-x8 makes an ordinary garden pay while neighbours raid every 4-6 days (2-4 harvests in 16 runs); with neighbours settled the play-loop garden gives 22 harvests and 0.89x a forage day at x1. Villagers eat 94-98% of their food from villagerDayProduction, not the pantry (Q26), so the pantry reads 40-50 days full. yieldScale stays 1 until C7 makes the commons deal playable (Q27)",
     "Field depth (2026-12-16, evidence/2026-12-16/field-depth): hunting, fishing and foraging in the place scene keep the grid's decisions as choices that say their promise before the press: creep, walk, hold, back off, cut off its way out, circle downwind (known wind only), run it down, wait for a fish to surface, ready a bow or spear, take a blade in hand for big game, strike (worded by the animal's state), snare, net, cast (running or still water), up to three forage patches named as known, look closely, gut it here. Each runs the engine's verb (stalkAnimal, microMove, animalTurn, huntAnimal, setTrap, setNet, fish, cellInteract, examineCell, cleanCarcass). The carry read gives pack weight, capacity and what spoils. scripts/test-hunt-fish-forage.js (51 checks, seeds 7/42/99); 11 mutants in prey and food, all killed. Browser proof by touch at 390x844 and 390x736",
-    "A beast's carcass in the play loop (field lane, 2026-12-28): a monster killed on a day out left its meat, hide and glands on its body (tbKillRewards: \"search the body if you want the meat\") and the play loop had no way to it, so the meat rotted. journeys carcassesHere offers Search the carcass (its first handling's time said before the press) with the place's first rows and Look closely under More here; the pack's body sheet takes from it with the classic loot functions; killCarry's own kills stay on the field card. scripts/test-carcass-playloop.js (20 checks, seed 777); mutants carcass-not-offered, carcass-search-unreachable, carcass-offers-killcarry-twice killed; browser by touch at 390x736 and 390x844 (evidence/2026-12-28/field-carcass)"
+    "A beast's carcass in the play loop (field lane, 2026-12-28): a monster killed on a day out left its meat, hide and glands on its body (tbKillRewards: \"search the body if you want the meat\") and the play loop had no way to it, so the meat rotted. journeys carcassesHere offers Search the carcass (its first handling's time said before the press) with the place's first rows and Look closely under More here; the pack's body sheet takes from it with the classic loot functions; killCarry's own kills stay on the field card. scripts/test-carcass-playloop.js (20 checks, seed 777); mutants carcass-not-offered, carcass-search-unreachable, carcass-offers-killcarry-twice killed; browser by touch at 390x736 and 390x844 (evidence/2026-12-28/field-carcass)",
+    "The pantry and the whole counter in the play loop (field lane, 2026-12-28): the classic pantry's \"pack for the day\" had no play-loop way: the Pack now has The pantry at Haven (or by the System's requisition): what you know with how many fit, clean water, the heft of what you do not know, and a how-many stepper that says what the take leaves Haven and marks a take past the day's share before Take (journeys pantryTakeRead/pantryTakeWords/pantryTakeDo over takeFromPantryBulk, through the hall's door). The counter card showed only its most urgent haul and sent the rest to the classic pack; More at the counter now lists everything on it, a chosen haul is worked with its own choices and a chosen finished batch is packed (counterOptions(pick)); the classic-pack link is gone. scripts/test-pantry-counter-playloop.js (21 checks); mutants pantry-* (5) and counter-* (3) killed; browser by trusted touch at 390x736 and 390x844, 38 passed (evidence/2026-12-28/field-pantry)"
    ],
    "proof": [
     "scripts/test-counter-garden.js",
     "scripts/test-playloop-policy.js",
     "scripts/test-hunt-fish-forage.js",
-    "scripts/test-carcass-playloop.js"
+    "scripts/test-carcass-playloop.js",
+    "scripts/test-pantry-counter-playloop.js"
    ]
   },
   {
@@ -728,10 +730,10 @@
    "why": "Art, audio, text or tooling: carries over as it is."
   },
   "food": {
-   "status": "partial",
+   "status": "native",
    "work": "C14",
    "disposition": "convert",
-   "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest."
+   "why": "Native (field lane, 2026-12-28). Every food decision the classic pack, counter and pantry offered is in the play loop: eat, test, clean, cook, smoke, render, sort, shell, detox and give to the pantry from the pack (playloop-pack.js, the classic verbs); the whole counter, any haul on it chosen and worked or a finished batch packed (journeys counterOptions(pick)), with its batch work and Haven's hands; the pantry into your pack, food and clean water, with what the take leaves Haven before the press (journeys pantryTakeRead/pantryTakeDo over takeFromPantryBulk); bigger bins (havenLife storage). The classic status chip's bank and feasting words are said as you eat past full (feastLine). Proof: scripts/test-pantry-counter-playloop.js, scripts/godpath/test-counter-pack-hauls.js, scripts/test-counter-garden.js."
   },
   "foodPower": {
    "status": "engine",
@@ -740,16 +742,16 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "killCarry": {
-   "status": "partial",
+   "status": "native",
    "work": "C14",
    "disposition": "keep",
-   "why": "Its rules run every day whatever the screen: a carcass too big for a pack lies where it fell, one weight rule for the bearer and villagers, and people who know of the meat judge whether to fetch it. The bearer cuts and takes, tells Haven or leaves it on the play loop's field card (fieldChoices.js; test-kill-carry.js)."
+   "why": "Native (field lane, 2026-12-28). Its rules run every day whatever the screen: a carcass too big for a pack lies where it fell, one weight rule for the bearer and villagers, and people who know of the meat judge whether to fetch it. The bearer cuts and takes, tells Haven or leaves it on the play loop's field card (fieldChoices.js), and a carcass left on the ground is searched from the place screen (journeys carcassesHere, the body sheet). The classic view had no other kill-carry choice. Proof: scripts/godpath/test-kill-carry.js, scripts/test-carcass-playloop.js."
   },
   "foodStore": {
-   "status": "partial",
+   "status": "native",
    "work": "C14",
    "disposition": "keep",
-   "why": "Its rules run every day whatever the screen: kept food in villagers' own stores, the kinds of food in the pot, the pulling-weight ledger and Feed it. The bearer's Feed it decision is reached in the play loop (playloop-feed). With fieldStores.js (2026-12-17, one store per keeper): a villager who becomes the bearer carries their kept food in the pack (ownStoreToPack), and loot one of ours finds first is their haul, split by keepHaul."
+   "why": "Native (field lane, 2026-12-28). Its rules run every day whatever the screen: kept food in villagers' own stores, the kinds of food in the pot, the pulling-weight ledger and Feed it (playloop-feed). The pantry take's own words are in the play loop: what a take leaves Haven and when it is past the day's share (pantryTakeNote), and with light fingers who in the hall is watching (lightFingersWatch), on the Pack's pantry line before Take. With fieldStores.js: a villager who becomes the bearer carries their kept food in the pack (ownStoreToPack); loot one of ours finds first is their haul (keepHaul). Proof: scripts/test-pantry-counter-playloop.js."
   },
   "forage-engine": {
    "status": "engine-core",

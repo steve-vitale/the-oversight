@@ -37,8 +37,9 @@
     said: null,   // what the last press said, in full
     saidLine: null,
     body: null,   // a body's id: the sheet shows what they carried (openBody)
+    take: null,   // the pantry row whose how-many stepper is open (its key: an index or 'water')
   };
-  function open(PLui) { PLui.pack = true; Object.assign(ui, { open: null, item: null, sub: null, pick: null, said: null, saidLine: null, body: null }); }
+  function open(PLui) { PLui.pack = true; Object.assign(ui, { open: null, item: null, sub: null, pick: null, said: null, saidLine: null, body: null, take: null }); }
   // Search the body (w9 2026-12-24): the same sheet, over what they carried.
   function openBody(PLui, cid) { open(PLui); ui.body = cid; }
   function close(PLui) { PLui.pack = false; ui.sub = null; ui.pick = null; ui.body = null; }
@@ -263,6 +264,34 @@
       </div>${kit && kit.menuSheet ? kit.menuSheet() : ''}</div>`;
   }
   const cap1 = (w) => { w = String(w || ''); return w.charAt(0).toUpperCase() + w.slice(1); };
+  // ---------- the pantry into your pack (the classic "Pantry: pack for the day") ----------
+  // Each thing Haven holds that you know, with how many fit; a press opens a
+  // how-many stepper that says what the take leaves Haven before Take
+  // (journeys pantryTakeRead / pantryTakeWords / pantryTakeDo).
+  function pantryPanel(r) {
+    const g = G();
+    if (!r.ok) return `<p class="pk-note">${esc(r.why)}</p>`;
+    const all = (r.water ? [Object.assign({ name: 'Clean water', kcalEach: 0, kg: 1, facts: 'from the cistern', water: true }, r.water)] : []).concat(r.rows);
+    const row = ui.take != null ? all.find(x => x.key === ui.take) : null;
+    if (row) {
+      const max = row.fit;
+      if (ui.n > max) ui.n = Math.max(1, max);
+      const tw = safe(() => g.pantryTakeWords(row.key, ui.n), null);
+      const unit = row.water ? ' L' : '';
+      const kcal = row.kcalEach != null && !row.water ? ` · ${ui.n * row.kcalEach} kcal` : row.water ? '' : ' · ? kcal';
+      const note = max ? `${ui.n}${unit} of ${row.units}${unit}: ${(ui.n * (row.kg || 0.1)).toFixed(1)} kg${kcal}. ${max < row.units ? `${max}${unit} fit your pack.` : ''}` : 'Your pack is full: lighten it first.';
+      const leaves = tw && tw.words ? `<p class="pk-note${tw.past ? ' hot' : ''}">${esc(tw.words + (tw.past ? ' ' + tw.mark + '.' : ''))}</p>` : '';
+      return `<div class="pf-sec">Take · ${esc(row.name)}</div><p class="pk-note">${esc(note)}</p>${leaves}
+        ${max ? `<div class="pk-step"><button type="button" data-pk="tminus" aria-label="One fewer">−</button><b>${ui.n}${unit}</b><button type="button" data-pk="tplus" aria-label="One more">+</button><span>of ${max}${unit}</span></div>
+        <div class="pl-choices">${btn('data-pk="tconfirm"', `Take ${ui.n}${unit}`, '')}${btn('data-pk="tall"', 'What fits', '')}</div>` : ''}
+        <div class="pl-foot-row"><span></span><button type="button" class="pl-text" data-pk="back">Back</button></div>`;
+    }
+    const first = r.note && r.note.words ? String(r.note.words).split(';')[0].replace(/\.$/, '') + '.' : '';
+    const watch = r.watch ? (r.watch.length ? 'In the hall: ' + r.watch.map(e => e.name + ', ' + e.words).join('; ') + '.' : 'Nobody in the hall to see.') : '';
+    const rows = all.map(x => btn(`data-pk-take="${esc(x.key)}"${x.fit ? '' : ' disabled'}`, x.name, [x.water ? `${x.units} L` : '×' + x.units, x.water ? '' : (x.kcalEach != null ? x.kcalEach + ' kcal each' : '? kcal'), x.facts, x.fit ? '' : 'does not fit'].filter(Boolean).join(' · '), x.fit ? '' : 'dim'));
+    const unknown = r.unknownKg ? `<p class="pk-note">Unfamiliar provisions, about ${r.unknownKg} kg: you can feel the heft, not what is what. Learn them to pack them.</p>` : '';
+    return `${first ? `<p class="pk-note">${esc(first)}</p>` : ''}${watch ? `<p class="pk-note">${esc(watch)}</p>` : ''}${rows.length ? `<div class="pl-choices">${rows.join('')}</div>` : '<p class="pk-note">Nothing in the pantry you know.</p>'}${unknown}`;
+  }
   function screen(st, kit) {
     const g = G();
     ui.placed = false;
@@ -321,9 +350,16 @@
     const atHaven = !!safe(() => g.state.scholar.insideHaven || (g.playerTile && (g.playerTile() || {}).type === 'haven'), false);
     const counter = atHaven && kit && kit.counterCard ? kit.counterCard() : '';
     out.push(line('counter', 'The counter', atHaven ? (counter ? 'Raw hauls to clean, cook, smoke' : 'Nothing on it') : 'Back at camp', ''));
-    // The classic pack's counter has batch work the play loop's counter card may not (stage, put away, all at once,
-    // pemmican, sorting, asking the System): it stays one tap away, so nothing the classic pack does is lost.
-    if (ui.open === 'counter') out.push(panel('counter', (counter || `<p class="pk-note">${atHaven ? 'Nothing on the counter.' : 'Your counter is back at camp.'}</p>`) + (atHaven ? `<div class="pl-foot-row"><button type="button" class="pl-text left" data-pk="classic">The whole counter (classic pack)</button><span></span></div>` : '')));
+    // The counter card is the whole classic counter: every haul on it can be
+    // chosen and worked (journeys counterOptions(pick)), with its batch work.
+    if (ui.open === 'counter') out.push(panel('counter', counter || `<p class="pk-note">${atHaven ? 'Nothing on the counter.' : 'Your counter is back at camp.'}</p>`));
+    // The pantry into your pack: at Haven, or wherever the System brings it.
+    const pr = safe(() => g.pantryTakeRead ? g.pantryTakeRead() : null, null);
+    if (pr) {
+      const prWords = pr.ok ? [pr.water ? pr.water.units + ' L water' : ''].concat(pr.rows.slice(0, 2).map(x => x.name)).filter(Boolean).join(', ') + (pr.rows.length > 2 ? '…' : '') : 'Not yours to take';
+      out.push(line('pantry', 'The pantry', prWords || 'Nothing you know', ''));
+      if (ui.open === 'pantry') out.push(panel('pantry', pantryPanel(pr)));
+    }
     const body = out.join('');
     const loose = ui.said && !ui.placed ? said : '';
     const s = g.status() || {};
@@ -340,11 +376,15 @@
     const rr = () => kit.rerender();
     const on = (sel, fn) => root.querySelectorAll(sel).forEach(el => { el.onclick = (ev) => { ev.preventDefault(); fn(el); }; });
     const PLui = () => (S.PlayLoop && S.PlayLoop.ui) || {};
-    on('[data-pk-line]', el => { const id = el.dataset.pkLine; ui.open = ui.open === id ? null : id; ui.item = null; ui.sub = null; ui.pick = null; if (ui.saidLine !== ui.open) ui.said = null; rr(); });
+    on('[data-pk-line]', el => { const id = el.dataset.pkLine; ui.open = ui.open === id ? null : id; ui.item = null; ui.sub = null; ui.pick = null; ui.take = null; if (ui.saidLine !== ui.open) ui.said = null; rr(); });
     on('[data-pk-item]', el => { ui.item = +el.dataset.pkItem; ui.sub = null; ui.said = null; rr(); });
-    on('[data-pk="back"]', () => { if (ui.sub) { ui.sub = null; ui.pick = null; } else ui.item = null; rr(); });
+    on('[data-pk="back"]', () => { if (ui.take != null) ui.take = null; else if (ui.sub) { ui.sub = null; ui.pick = null; } else ui.item = null; rr(); });
     on('[data-pk="close"]', () => { close(PLui()); rr(); });
-    on('[data-pk="classic"]', () => { close(PLui()); try { if (UI().invSheet) UI().invSheet(); } catch (e) { console.warn('[playloop-pack] classic pack', e); } rr(); });
+    on('[data-pk-take]', el => { ui.take = el.dataset.pkTake; ui.takeName = el.querySelector('span') ? el.querySelector('span').textContent : null; ui.n = 1; ui.said = null; rr(); });
+    on('[data-pk="tminus"]', () => { ui.n = Math.max(1, ui.n - 1); rr(); });
+    on('[data-pk="tplus"]', () => { ui.n = ui.n + 1; rr(); });
+    on('[data-pk="tall"]', () => { const r = safe(() => G().pantryTakeRead(), null), k = ui.take; const row = r && r.ok ? (k === 'water' ? r.water : r.rows.find(x => x.key === k)) : null; if (row) ui.n = Math.max(1, row.fit); rr(); });
+    on('[data-pk="tconfirm"]', () => { const k = ui.take, n = ui.n, nm = ui.takeName; ui.take = null; if (k == null) return rr(); run(() => G().pantryTakeDo(k, n, nm), null); rr(); });
     on('[data-pk="minus"]', () => { ui.n = Math.max(1, ui.n - 1); rr(); });
     on('[data-pk="plus"]', () => { ui.n = ui.n + 1; rr(); });
     on('[data-pk="all"]', () => {

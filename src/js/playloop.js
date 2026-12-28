@@ -52,6 +52,7 @@
     mark: null,              // the log entry before the last action (lastLine reads after it)
     fighting: false,         // the last frame drawn was the fight (for its way in)
     counterMore: false,      // the counter's full list of choices is open
+    counterPick: null,       // the haul chosen from the counter's list (the thing itself), or null: most urgent first
     garden: false,           // the player opened the garden (its place action)
     gardenSow: false,        // the garden's seed list is open
     gardenKeep: false,       // the garden's caretaker list is open
@@ -1005,8 +1006,16 @@
   function counterCard() {
     const g = G();
     try {
-      const c = g.counterOptions ? g.counterOptions() : null;
+      // A haul the bearer chose from the counter's list (counterOptions(pick)):
+      // held by the thing itself, so the pick follows it as the counter shifts.
+      const st0 = g.prepStash ? g.prepStash() : [];
+      const pi = ui.counterPick ? st0.indexOf(ui.counterPick) : -1;
+      const c = g.counterOptions ? g.counterOptions(pi >= 0 ? pi : undefined) : null;
       if (!c) return '';
+      if (ui.counterPick && c.item !== ui.counterPick) ui.counterPick = null;
+      // Everything else on the counter, to work instead (the classic counter listed every haul).
+      const others = (c.items || []).filter(x => x.idx !== c.idx);
+      const otherBtn = (x) => `<button type="button" class="pl-choice" data-pl-cpick="${x.idx}"><span>${esc(x.name)}${x.units > 1 ? ' ×' + x.units : ''}</span><small>${esc(x.ready ? 'Ready: pack it' : (x.clock || 'Raw'))}</small></button>`;
       const btn = (o) => `<button type="button" class="pl-choice${o.blocked ? ' dim' : ''}" data-pl-stash="${o.verb}" data-i="${o.idx}"${o.vid ? ` data-vid="${esc(o.vid)}"` : ''}${o.blocked ? ' disabled' : ''}><span>${esc(o.label)}</span>${(o.blocked || o.detail) ? `<small>${esc(o.blocked ? cap(o.blocked) : o.detail)}</small>` : ''}</button>`;
       // Eating it raw stays a choice, but never the one up front when the counter can do better.
       const open = c.options.filter(o => !o.blocked);
@@ -1021,7 +1030,7 @@
       if (!top.length) { const up = rest.filter(o => o.verb !== 'hands' && !o.blocked).slice(0, 2); top.push(...up); rest = rest.filter(o => !up.includes(o)); }
       // Haven's hands (journeys.js counterHandsTurn): their standing choice
       // sits under More; a counter that is all theirs needs no card.
-      if (!top.length && !rest.some(o => o.verb !== 'hands')) return '';
+      if (!top.length && !rest.some(o => o.verb !== 'hands') && !others.length) return '';
       const h = c.hands || {};
       const who = (h.names || []).length ? (h.names.length > 1 ? h.names.slice(0, -1).join(', ') + ' and ' + h.names[h.names.length - 1] : h.names[0]) : 'Someone at Haven';
       // (Not while the list is open: the list holds the standing choice, and the card stays on one screen.)
@@ -1032,10 +1041,12 @@
       // Under the item, and only while the list is shut: open, the card would leave one screen.
       const fullLine = c.item && c.full && !ui.counterMore ? `<p class="pl-sub">${esc(c.full)}</p>` : '';
       const list = ui.counterMore ? top.concat(rest) : top;
-      const toggle = `<div class="pl-foot-row">${rest.length ? `<button type="button" class="pl-text left" data-pl="counter-more">${ui.counterMore ? 'Fewer' : `More at the counter (${rest.length})`}</button>` : '<span></span>'}<button type="button" class="pl-text" data-pl="classic">Everyone at Haven</button></div>`;
+      const otherRows = ui.counterMore && others.length ? `<div class="pf-sec">Something else on the counter</div>${others.map(otherBtn).join('')}` : '';
+      const nMore = rest.length + others.length;
+      const toggle = `<div class="pl-foot-row">${nMore ? `<button type="button" class="pl-text left" data-pl="counter-more">${ui.counterMore ? 'Fewer' : `More at the counter (${nMore})`}</button>` : '<span></span>'}<button type="button" class="pl-text" data-pl="classic">Everyone at Haven</button></div>`;
       return `<div class="pl-card pl-decision pl-counter"><div class="pl-eyebrow">On the counter${c.more > 0 ? ` · ${c.more} more` : ''}</div>
         <div class="pl-body">${head}${fullLine}${handsLine}</div>
-        <div class="pl-choices${ui.counterMore ? ' scroll' : ''}">${list.map(btn).join('')}</div>${toggle}</div>`;
+        <div class="pl-choices${ui.counterMore ? ' scroll' : ''}">${list.map(btn).join('')}${otherRows}</div>${toggle}</div>`;
     } catch (e) { console.warn('[playloop] counter', e); return ''; }
   }
 
@@ -1843,6 +1854,7 @@
       rerender();
     });
     on('[data-pl="counter-more"]', () => { ui.counterMore = !ui.counterMore; rerender(); });
+    on('[data-pl-cpick]', el => { const st = g.prepStash ? g.prepStash() : []; ui.counterPick = st[+el.dataset.plCpick] || null; ui.counterMore = false; rerender(); });
     on('[data-pl="garden-more"]', () => { ui.gardenMore = !ui.gardenMore; rerender(); });
     on('[data-pl-trader]', el => act(() => {
       const k = el.dataset.plTrader;

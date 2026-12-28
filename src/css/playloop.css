@@ -443,6 +443,7 @@ body.pl-enter .field-layout .detail { animation: pl-enter 0.55s ease-out; }
 /* The pack in the play loop's look (playloop-pack.js): the fire's lines, a how-many stepper in place. */
 .pl-pack .pl-pad { padding-top: 14px; }
 .pk-note { margin: 0; font-size: calc(13px * var(--plk, 1)); line-height: calc(18px * var(--plk, 1)); color: var(--pl-body); }
+.pk-note.hot { color: #e05c5c; }
 .pk-step { display: flex; align-items: center; gap: 12px; }
 .pk-step button { width: 48px; height: 48px; border-radius: 14px; border: 1.5px solid var(--pl-line); background: transparent; color: var(--pl-text); font-size: calc(22px * var(--plk, 1)); }
 .pk-step b { min-width: 2ch; text-align: center; font-size: calc(19px * var(--plk, 1)); color: var(--pl-text); }
