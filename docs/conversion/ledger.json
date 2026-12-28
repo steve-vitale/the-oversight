@@ -10,7 +10,7 @@
   },
   "now": {
    "classic-only": 3,
-   "partial": 37,
+   "partial": 36,
    "unwired": 4,
    "openWork": 12
   },
@@ -191,7 +191,8 @@
     "What you notice (knowing lane 2026-12-28): perceive.js perceptionHints, the classic line under the grid, shares the place screen's quiet line with the lessons (two notes at most, one each when both): a tree and what your tools make of it, the water's look (murky, stagnant), something of yours buried there, ground worth a closer look, someone out there. What the screen says itself is skipped by kind (opts.skip: the threat, the hunt row's animal, the forage rows' patches, whoever walks with you); no opts is the classic line unchanged. scripts/test-place-noticed.js (24 checks; the real screen drawn by scripts/lib/playloop-html.js; the bot's real days on seeds 7 and 42 notice things the screen says nowhere else); mutants noticed-skip-ignored, noticed-withyou-said, noticed-not-asked killed; scripts/knowing-browser.js scene noticed by touch at 390x736 and 390x844 (prepared: a tree beside the bearer)",
     "What you know of a person (knowing lane 2026-12-28): the classic codex's People page for one person moved from app.js to journal.js (journalPersonHTML; the classic codex calls it too) and opens from Haven's person card (What you know), with codex-people's depth (personDepthHTML). If you don't know, it doesn't show: their work is asked until a talk teaches it. scripts/test-person-journal-playloop.js; mutants journal-page-unreachable, journal-page-no-depth, journal-page-tells-unknown-work killed; scripts/knowing-browser.js scene know by touch at 390x736 and 390x844 (prepared: their name and work learned by talk)",
     "Keepsakes in the pack (knowing lane 2026-12-28): a keepsake's growth on its card and the thread home under Worn, as the classic pack. Hook edit in playloop-pack.js. keepsakes partial to native. scripts/test-keepsake-pack-playloop.js",
-    "Examine-recognition (knowing lane 2026-12-28): a green you looked over closely reads as studied on its patch row and its pack card, as the classic examine depth did, never naming it early. Hook edits in fieldChoices.js and playloop-pack.js. examine-recognition classic-only to native. scripts/test-studied-plant-playloop.js"
+    "Examine-recognition (knowing lane 2026-12-28): a green you looked over closely reads as studied on its patch row and its pack card, as the classic examine depth did, never naming it early. Hook edits in fieldChoices.js and playloop-pack.js. examine-recognition classic-only to native. scripts/test-studied-plant-playloop.js",
+    "Journal (knowing lane 2026-12-28): the play loop's Codex row opens the original codex (peopleJournal, journalOpening), and a person's card names their work once known (occupationLabel). journal partial to native. scripts/test-codex-journal-playloop.js"
    ],
    "proof": [
     "scripts/test-place-teaches.js",
@@ -200,7 +201,8 @@
     "scripts/knowing-browser.js",
     "scripts/test-person-journal-playloop.js",
     "scripts/test-keepsake-pack-playloop.js",
-    "scripts/test-studied-plant-playloop.js"
+    "scripts/test-studied-plant-playloop.js",
+    "scripts/test-codex-journal-playloop.js"
    ]
   },
   {
@@ -873,10 +875,10 @@
    "why": "Built for the play loop."
   },
   "journal": {
-   "status": "partial",
+   "status": "native",
    "work": "C3",
    "disposition": "convert",
-   "why": "One person's page (journalPersonHTML, moved from app.js peopleSection so both views draw the same page: what they did before as far as you know, what they want, their tongues, promises, traits, their words, notes) opens from Haven's person card in the play loop, What you know (knowing lane 2026-12-28). Still classic: the codex's list of everyone (peopleJournal), the journal's opening line (journalOpening) and the roster line's work label (occupationLabel). BUILT BUT UNUSED (w5 2026-12-25): the plant's one-line progress (codexPlantLine) is drawn on no screen."
+   "why": "Reached whole from the play loop. One person's page (journalPersonHTML) opens from Haven's person card, What you know. The ••• menu's Codex row (under journalName) opens the original codex screen itself (app.js codexScreen, handed off from playloop.js; no second codex): everyone you have met (peopleSection -> peopleJournal) and its opening line (journalOpening). A person's card at the fire names their work beside their name once known, with an unsure claim's '?' (occupationLabel, the classic Haven roster's gate). Knowing lane 2026-12-28; scripts/test-codex-journal-playloop.js, scripts/test-person-journal-playloop.js; mutants codex-occupation-unsaid, codex-occupation-ungated, codex-row-dead killed; knowing-browser scenes know and classiccodex at 390x736 and 390x844. BUILT BUT UNUSED (w5 2026-12-25): the plant's one-line progress (codexPlantLine) is drawn on no screen."
   },
   "journeys": {
    "status": "native",

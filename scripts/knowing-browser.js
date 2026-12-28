@@ -94,6 +94,9 @@ const SCENES = {
     await H.tap('[data-pl-line="people"]');
     await H.tap(`[data-plh-person="${vid}"]`);
     await H.fits('their card');
+    { const brow = await H.text('.pl-person .pl-eyebrow') || ''; const o = await H.page.evaluate(id => Scattering.Game.data.villagers.find(x => x.id === id).formerOccupation, vid);
+      H.check('their card names their work beside their name, once known', brow.toLowerCase().includes(String(o).toLowerCase()), brow); }
+    await H.shot('card');
     await H.tap('[data-plh="know"]');
     const t = await H.text('.pl-know') || '';
     const occ = await H.page.evaluate(id => Scattering.Game.data.villagers.find(x => x.id === id).formerOccupation, vid);
@@ -128,6 +131,7 @@ const SCENES = {
     const t = await H.page.evaluate(() => document.body.innerText);
     const occ = await H.page.evaluate(() => { const G = Scattering.Game, id = G.havenPeople()[0].vid; return G.data.villagers.find(x => x.id === id).formerOccupation; });
     H.check('the classic codex lists people with what you learned', /PEOPLE/.test(t) && t.includes(occ), t.slice(0, 200));
+    { const jo = await H.page.evaluate(() => { const j = Scattering.Game.journalOpening(); return j && j.line; }); H.check('the codex opens with the journal\'s line (journalOpening)', !jo || t.includes(jo), String(jo)); }
     await H.shot('codex');
   },
   // C12: the fallen, the village's memorial roll, at the evening fire.

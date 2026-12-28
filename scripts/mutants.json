@@ -51542,6 +51542,45 @@
      "cmd": "scripts/test-studied-plant-playloop.js"
     }
    ]
+  },
+  {
+   "id": "codex-occupation-unsaid",
+   "area": "conversation",
+   "why": "a person's card never names their work, even once known",
+   "file": "src/js/playloop-haven.js",
+   "find": "${occ ? ' — ' + esc(occ) : ''}",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-codex-journal-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "codex-occupation-ungated",
+   "area": "conversation",
+   "why": "a person's card names their work before you know it",
+   "file": "src/js/playloop-haven.js",
+   "find": "occ = g.occupationLabel ? g.occupationLabel(p.vid) : null;",
+   "replace": "occ = (g.data.villagers.find(v => v.id === p.vid) || {}).formerOccupation;",
+   "checks": [
+    {
+     "cmd": "scripts/test-codex-journal-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "codex-row-dead",
+   "area": "journeys",
+   "why": "the play loop's Codex row opens nothing",
+   "file": "src/js/playloop.js",
+   "find": "else if (k === 'codex' && u.codexScreen) u.codexScreen();",
+   "replace": "else if (k === 'codex' && u.codexScreen) {}",
+   "checks": [
+    {
+     "cmd": "scripts/test-codex-journal-playloop.js"
+    }
+   ]
   }
  ]
 }

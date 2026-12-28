@@ -121,7 +121,12 @@
     }
     const shown = p.acts.filter(a => !a.behind);
     const acts = shown.filter(a => a.ok !== false).concat(shown.filter(a => a.ok === false));
-    return `<div class="pl-card pl-decision pl-person"><div class="pl-eyebrow">${esc(p.name)}${p.tone ? ' · ' + esc(p.tone) : ''}</div>
+    // Their work beside their name once you know it (journal.js
+    // occupationLabel, the classic Haven roster's gate: unknown is omitted,
+    // an unsure claim keeps its "?").
+    let occ = null;
+    try { occ = g.occupationLabel ? g.occupationLabel(p.vid) : null; } catch (e) { console.warn('[playloop-haven] occupation', e); }
+    return `<div class="pl-card pl-decision pl-person"><div class="pl-eyebrow">${esc(p.name)}${occ ? ' — ' + esc(occ) : ''}${p.tone ? ' · ' + esc(p.tone) : ''}</div>
       <div class="pl-body"><p>${esc(ui.result || (ui.said[p.vid] && ui.said[p.vid].day === day() ? ui.said[p.vid].text : '') || p.line)}</p></div>
       <div class="pl-choices scroll">${acts.map(a => choiceBtn(`data-plh-do="${esc(a.id)}"`, a)).join('')}</div>
       ${foot(talking(p.vid) ? '<button type="button" class="pl-text left" data-plh="talk-back">Back to talking</button>' : '<button type="button" class="pl-text left" data-plh="list">Everyone here</button>', '<button type="button" class="pl-text" data-plh="know">What you know</button><button type="button" class="pl-text" data-plh="close">Close</button>')}</div>`;
