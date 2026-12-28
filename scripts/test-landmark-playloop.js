@@ -58,13 +58,23 @@ const J = (o) => JSON.stringify(o);
   ok('control: other ground says nothing of the den', Game.landmarkHereLine() === '', J([off, Game.landmarkHereLine()]));
   stand(lair);
 
+  const heard = []; const say0 = Game.say;
+  Game.say = function (t) { heard.push(String(t)); return say0.apply(this, arguments); };
   const r = Game.landmarkAct(lair.id, 'rouse');
+  Game.say = say0;
   ok('scene: rousing it wakes its guardian', r && r.ok && !r.empty, J(r));
   const def = (Game.data.monsters || []).find(m => m.id === lair.guardian);
-  const seen = Game.monsterDisplayName(lair.guardian);
+  // As the bearer knows it, as a noun in the sentence (monsterNoun +
+  // articlePhrase): "A den. The toad like a war drum guards it.", never the
+  // raw descriptor's clause or a sentence of its own.
+  const n0 = Game.monsterNoun(lair.guardian);
+  const seen = /^something\b/i.test(n0) ? n0 : Game.articlePhrase(n0);
   const line1 = Game.landmarkHereLine();
-  ok('roused: its guardian is named as the bearer knows it', line1 === `A den. ${seen} guards it.`, J([line1, seen]));
-  ok('roused: never its true name unlearned', !!def && seen !== def.name && !line1.includes(def.name), J([line1, def && def.name]));
+  ok('roused: its guardian is named as the bearer knows it', line1 === `A den. ${seen.charAt(0).toUpperCase() + seen.slice(1)} guards it.`, J([line1, seen]));
+  ok('roused: never its true name unlearned', !!def && !line1.includes(def.name), J([line1, def && def.name]));
+  ok('roused: the descriptor\'s clause is not in the line', !line1.includes(Game.monsterDisplayName(lair.guardian)), J([line1, Game.monsterDisplayName(lair.guardian)]));
+  const said = heard.join(' ');
+  ok('the rouse line composes: it comes out as a noun, never a sentence of its own', new RegExp('Then ' + seen.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' comes out of the den').test(said), said.slice(-300));
 
   // The guardian gone from the world (killed, or gone for good).
   Game.state.worldMonsters = (Game.state.worldMonsters || []).filter(m => m.lairOf !== lair.id);

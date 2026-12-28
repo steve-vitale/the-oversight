@@ -50607,5 +50607,45 @@
     }
    ]
   }
+,
+  {
+   "id": "den-rouse-raw-descriptor",
+   "area": "journeys",
+   "why": "the rouse line puts the guardian's raw descriptor mid-sentence: 'Then a single eye in the dark. it has been watching for a while. comes out of the den'",
+   "file": "src/js/landmarks.js",
+   "find": "const nm = this._lmGuardName(def.id);",
+   "replace": "const nm = this.monsterDisplayName(def.id);",
+   "checks": [
+    {
+     "cmd": "scripts/test-landmark-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "den-card-raw-descriptor",
+   "area": "journeys",
+   "why": "a guarded den's line names its guardian by the raw descriptor, clause and all",
+   "file": "src/js/landmarks.js",
+   "find": "return alive ? `A den. ${this._lmGuardName(p.guardian, true)} guards it.`",
+   "replace": "return alive ? `A den. ${this.monsterDisplayName(p.guardian)} guards it.`",
+   "checks": [
+    {
+     "cmd": "scripts/test-landmark-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "den-row-raw-descriptor",
+   "area": "journeys",
+   "why": "the den's dawn row names what was at its mouth by the raw descriptor, clause and all",
+   "file": "src/js/landmarks.js",
+   "find": "const who = this._lmGuardName(p.blockSeen.mon);",
+   "replace": "const who = this.monsterDisplayName(p.blockSeen.mon);",
+   "checks": [
+    {
+     "cmd": "scripts/test-den-row.js"
+    }
+   ]
+  }
  ]
 }

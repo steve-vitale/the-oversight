@@ -64,8 +64,12 @@ const K = require('./godpath/lib');
   Game._lmSeeDen(den.x, den.y);
   Game.map.px = 4; Game.map.py = 4;
   const seen = Game.landmarkRowWords(den.x, den.y);
-  const nm = Game.monsterDisplayName(def.id);
-  T.ok('the row names what was at its mouth as the bearer knows it, and the day', seen && seen.idle && seen.say.indexOf(nm + ' was at its mouth, day 12') >= 0, JSON.stringify(seen));
+  // As the bearer knows it, as a noun in the sentence (monsterNoun +
+  // articlePhrase; field lane 2026-12-28: the raw descriptor's clause made
+  // "something huge, rooting in the underbrush was at its mouth").
+  const n0 = Game.monsterNoun(def.id);
+  const nm = /^something\b/i.test(n0) ? n0 : Game.articlePhrase(n0);
+  T.ok('the row names what was at its mouth as the bearer knows it, and the day', seen && seen.idle && seen.say.indexOf(nm + ' was at its mouth, day 12') >= 0 && !/,[^:]* was at its mouth/.test(seen.say), JSON.stringify(seen));
   pl = explore();
   T.ok('the den goes behind places that offer something', pl.length >= 2 && denAt(pl) === pl.length - 1, JSON.stringify(pl.map(q => [q.target.x, q.target.y, !!q.target.spotIdle])));
   T.ok('and never leaves the list', denAt(pl) >= 0 && pl.length <= 3);
