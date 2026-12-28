@@ -50,36 +50,35 @@ const CONTROL = process.argv.includes('--control');
       T.ok('a thing gone from the pack is not used', !r2.ok, r2);
     }
   }
-  // The play-loop sim player uses it too (fight-choice-bot st.pack, set by
-  // scripts/policies/playloop.js): hurt, with sutures, its turn presses them.
+  // The play-loop sim player uses it too, through the policy's one pack path
+  // in a fight (scripts/policies/playloop.js packInFight; PL_NOPACKFIGHT=1 is
+  // its A/B arm): hurt, with sutures, its turn presses them.
   {
-    const B = require('./lib/fight-choice-bot');
-    const bot = (pack) => {
+    const PL = require('./policies/playloop');
+    const setup = () => {
       F.meet(Game, 'gallowdeer', { i: 0, known: true });
       const d = items.find(x => x.id === 'field_sutures');
       Game.state.scholar.inventory.push({ itemId: 'field_sutures', name: d.name, units: 2, kg: d.kg || 0.2 }); // (a new run: its own pack)
       const me = Game.tbFighter('p');
       me.hp = Math.max(1, Math.round(me.maxHp * 0.35)); Game.state.scholar.health = me.hp;
       while (!Game.tbIsPlayerTurn() && Game.tbfight && !Game.tbfight.over) Game.tbAdvance();
-      const st = B.state({ pack });
-      for (let i = 0; i < 4 && Game.tbfight && !Game.tbfight.over && Game.tbIsPlayerTurn() && !Game.tbFighter('p').acted; i++) B.turn(Game, st);
-      return st.log;
     };
-    const withPack = bot(true), without = bot(false);
-    T.ok('the play-loop player, hurt, uses the sutures from the pack', withPack.some(id => /^act:use:\d+:field_sutures$/.test(id)), withPack);
-    T.ok('the parity arm (no pack) does not', !without.some(id => /^act:use:/.test(id)), without);
-    // Through the play loop's own fight (choiceFight builds the bot with the
-    // pack on and counts plPackUsed when it is used).
-    const PL = require('./policies/playloop');
-    F.meet(Game, 'gallowdeer', { i: 0, known: true });
-    const d = items.find(x => x.id === 'field_sutures');
-    Game.state.scholar.inventory.push({ itemId: 'field_sutures', name: d.name, units: 2, kg: d.kg || 0.2 });
-    const me = Game.tbFighter('p');
-    me.hp = Math.max(1, Math.round(me.maxHp * 0.35)); Game.state.scholar.health = me.hp;
-    while (!Game.tbIsPlayerTurn() && Game.tbfight && !Game.tbfight.over) Game.tbAdvance();
+    const bot = (off) => {
+      setup();
+      const was = process.env.PL_NOPACKFIGHT; if (off) process.env.PL_NOPACKFIGHT = '1'; else delete process.env.PL_NOPACKFIGHT;
+      const pressed = [], P = { fightChoose: (id) => { pressed.push(id); return Game.fightChoose(id); } };
+      try { PL.night.packInFight(P, {}, Game.fightChoices()); } finally { if (was == null) delete process.env.PL_NOPACKFIGHT; else process.env.PL_NOPACKFIGHT = was; }
+      return pressed;
+    };
+    const withPack = bot(false), without = bot(true);
+    T.ok('the play-loop player, hurt, uses the sutures from the pack', withPack.some(id => /^act:use:\d+:field_sutures$/.test(id)), JSON.stringify(withPack));
+    T.ok('the A/B arm (PL_NOPACKFIGHT=1) does not', !without.some(id => /^act:use:/.test(id)), JSON.stringify(without));
+    // Through the play loop's own fight (choiceFight runs packInFight before
+    // the fight bot's turn and counts plPackUsed when it heals from the pack).
+    setup();
     const P = PL.field.surface(Game), ctx = { _quiet: true };
     for (let i = 0; i < 4 && Game.tbfight && !Game.tbfight.over && Game.tbIsPlayerTurn() && !Game.tbFighter('p').acted; i++) PL.averse.choiceFight(P, ctx);
-    T.ok('the play loop\'s own fight uses the pack and counts it (plPackUsed)', (ctx.plPackUsed || 0) >= 1 && ((ctx.plFight || {}).st || { log: [] }).log.some(id => /^act:use:/.test(id)), { used: ctx.plPackUsed, log: ((ctx.plFight || {}).st || {}).log });
+    T.ok('the play loop\'s own fight uses the pack and counts it (plPackUsed)', (ctx.plPackUsed || 0) >= 1 && ((ctx.plFight || {}).st || { log: [] }).log.some(id => /^act:use:/.test(id)), JSON.stringify({ used: ctx.plPackUsed, packFight: ctx.plPackFight, log: ((ctx.plFight || {}).st || {}).log }));
   }
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });

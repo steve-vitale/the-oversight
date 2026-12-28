@@ -52614,10 +52614,10 @@
   {
    "id": "fight-bot-pack-unused",
    "area": "instruments",
-   "why": "C15: the play-loop fight player never uses healing from the pack when hurt, as the classic bearer could mid-fight (useItem); test-fight-pack-use.js must see sutures used by the bot with pack on",
-   "file": "scripts/lib/fight-choice-bot.js",
-   "find": "if (fit && (hpf < 0.5 || lost >= fit.n))",
-   "replace": "if (false && fit)",
+   "why": "C15: the play-loop sim policy's pack path in a fight never runs (packInFight off), so its bearer never uses healing from the pack mid-fight as a classic bearer could (useItem)",
+   "file": "scripts/policies/playloop.js",
+   "find": "if (process.env.PL_NOPACKFIGHT || !v || !v.mine || v.acted) return false;",
+   "replace": "return false;",
    "checks": [
     {
      "cmd": "scripts/test-fight-pack-use.js"
@@ -52627,10 +52627,10 @@
   {
    "id": "playloop-bot-pack-off",
    "area": "instruments",
-   "why": "C15: the play-loop sim policy fights without the pack (its fight player is never told to use it)",
+   "why": "C15: the play-loop sim policy fights without healing from the pack (packInFight's heal never pressed)",
    "file": "scripts/policies/playloop.js",
-   "find": "ctx.plFight.st.pack = true;",
-   "replace": "ctx.plFight.st.pack = false;",
+   "find": "if (heals.length && press(heals[0].c, 'heal')) return true;",
+   "replace": "",
    "checks": [
     {
      "cmd": "scripts/test-fight-pack-use.js"
