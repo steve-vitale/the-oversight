@@ -307,14 +307,17 @@
     const orb = night
       ? `<circle cx="${sunX}" cy="${Math.round(H * 0.2)}" r="15" fill="#EDE6D2"/><circle cx="${sunX + 7}" cy="${Math.round(H * 0.2) - 6}" r="13" fill="${sky[0]}"/>`
       : `<circle cx="${sunX}" cy="${Math.round(H * (part === 2 ? 0.5 : part === 0 ? 0.47 : 0.24))}" r="24" fill="${sky[2]}"/>`;
+    // The land climbs the presentation ladder (presentation.js presentationTint).
+    let tint = (t) => t;
+    try { const g = G(); if (g && g.presentationTint) tint = (t) => g.presentationTint(t); } catch (e) { console.warn('[playloop] ladder', e); }
     return `<svg class="pl-art-svg" viewBox="0 0 390 ${H}" preserveAspectRatio="xMidYMax slice" role="img" aria-label="${esc(opts.label || cap(kind))}">
       <defs><linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient>
       <linearGradient id="${id}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0D0E0C" stop-opacity="0"/><stop offset="1" stop-color="#0D0E0C"/></linearGradient></defs>
       <rect width="390" height="${H}" fill="url(#${id}s)"/>${stars}${orb}
-      <path d="${hills(x, y, Math.round(H * 0.58), 20, 26)}" fill="${land[0]}"/>
-      <path d="${hills(x, y, Math.round(H * 0.66), 8, 22)}" fill="${land[1]}"/>
-      <path d="${hills(x, y, Math.round(H * 0.73), 2, 14)}" fill="${land[2]}"/>
-      ${fg}
+      <path d="${hills(x, y, Math.round(H * 0.58), 20, 26)}" fill="${tint(land[0])}"/>
+      <path d="${hills(x, y, Math.round(H * 0.66), 8, 22)}" fill="${tint(land[1])}"/>
+      <path d="${hills(x, y, Math.round(H * 0.73), 2, 14)}" fill="${tint(land[2])}"/>
+      ${tint(fg)}
       ${opts.fire ? `<circle cx="${opts.fire}" cy="${Math.round(H * 0.68)}" r="18" fill="#F5A524" opacity="0.2"/><circle cx="${opts.fire}" cy="${Math.round(H * 0.68)}" r="3.5" fill="#FFC861"/>` : ''}
       ${creatureLayer(opts.creature, H, x, y, clear ? 1 : night ? 0.55 : part === 2 ? 0.82 : 1, opts.clear, opts.floor)}
       <rect y="${H - 70}" width="390" height="70" fill="url(#${id}f)"/>

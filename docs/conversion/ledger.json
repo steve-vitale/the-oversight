@@ -9,7 +9,7 @@
    "openWork": 13
   },
   "now": {
-   "classic-only": 18,
+   "classic-only": 17,
    "partial": 52,
    "unwired": 11,
    "openWork": 13
@@ -150,7 +150,8 @@
     "scripts/test-system-feed.js counts produced against shown, listed and filtered on real runs with narration on (seeds 7, 42, 99; 20 and 40 days): nothing unaccounted. Seed 7, 20 days: 173 lines; fight 72, dawn 13, night 6 shown; 72 listed; 7 filtered as decoration",
     "Browser proof at 390x736 and 390x844 with the System's real lines: night shows two and More (1); dawn shows the best line with +1 more, which opens the list while Set out stays",
     "Contests in the place screen (2026-12-23): src/js/playloop-contest.js draws each phase, its choices, the result of the last choice, the meter as a sign and the ending in the fight's form; an arena opened at Haven is fought there too (fightChoices.js inPlace). A beast that runs or is calmed in the arena no longer ends the contest as your own flight. Browser proof with real touch at 390x736 and 390x844, one of each kind, with Continue in the middle and the same numbers as the classic screen for the same choices (scripts/contest-place-browser.js, evidence/2026-12-23/contests-place/)",
-    "Broadcast mode in the place screen (2026-12-28): a show or watched contest on air says LIVE and whether you are in it or watching in its pill (broadcastWatching), and each booth line carries the crowd's reaction from the broadcast ticker, as the classic box's LIVE bug, ribbon and ticker did; the player's own contest is not on air (control). test-contest-place.js; mutants contest-off-air, contest-crowd-silent, contest-always-yours killed."
+    "Broadcast mode in the place screen (2026-12-28): a show or watched contest on air says LIVE and whether you are in it or watching in its pill (broadcastWatching), and each booth line carries the crowd's reaction from the broadcast ticker, as the classic box's LIVE bug, ribbon and ticker did; the player's own contest is not on air (control). test-contest-place.js; mutants contest-off-air, contest-crowd-silent, contest-always-yours killed.",
+    "The presentation ladder in the play loop (2026-12-28): the painted land climbs from the same colours at stage 0 to richer by stage 4 (presentationTint, presentation.json sceneTint.satLift, a visual v1 for Steve's eyes), earned on Codex depth and days, never days alone; the alien script glitch shows through the play loop's System lines once the System has arrived. scripts/godpath/test-playloop-ladder.js (quick); mutants killed; trusted-touch browser checks at 390x844 and 390x736."
    ],
    "proof": [
     "scripts/test-system-feed.js",
@@ -1073,10 +1074,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "presentation": {
-   "status": "classic-only",
+   "status": "native",
    "work": "C2",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "The ladder climbs in the play loop (2026-12-28): its painted land (playloop.js sceneSVG) is the same at stage 0 and richer, hue and lightness kept, as the stage is earned on Codex depth and days (presentation.js presentationTint, presentation.json sceneTint; the classic map palette in tile-scenes.js does the same), and the System's script shows through its lines on the play-loop screens (the cast lines, the commentary, the booth) as it did on the classic overlay (app.js maybeAlienGlitch, glitchDue, alienScript). test-playloop-ladder.js (mutants playloop-land-never-climbs, ladder-tint-ignores-stage); browser receipts at 390x844/736 in D:/owtmp/goal/long-out/ladder-browser and glitch-browser."
   },
   "progression": {
    "status": "partial",

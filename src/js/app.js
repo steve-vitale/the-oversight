@@ -17291,6 +17291,8 @@
       const PL = globalThis.Scattering && globalThis.Scattering.PlayLoop;
       if (PL && PL.takes(st, { chat: !!chatView, inline: !!inlineView })) {
         PL.render(screen, st);
+        // The System's script shows through its lines here too (presentation.js glitchDue).
+        try { if (Game.state && Game.state.systemArrived) maybeAlienGlitch(); } catch (e) { console.warn('[presentation] glitch', e && e.message); }
         processPendingSheets();
         return;
       }
@@ -20157,7 +20159,7 @@
   function maybeAlienGlitch(force) {
     try { if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false; } catch (e) { return false; }
     if (!force && !(Game.glitchDue && Game.glitchDue(Date.now()))) return false;
-    const cands = Array.from(document.querySelectorAll('.sheet, .sys-ui, #log .sys, .sundial.post'))
+    const cands = Array.from(document.querySelectorAll('.sheet, .sys-ui, #log .sys, .sundial.post, .pl-cast .pl-cast-lines, .pl-cast-strip, .pl-commentary, .pl-cx-booth'))
       .filter(el => { const r = el.getBoundingClientRect(); return r.width > 40 && r.height > 12 && r.bottom > 0 && r.top < window.innerHeight; });
     if (!cands.length) return false;
     const el = cands[Math.floor(Math.random() * cands.length)];

@@ -7,6 +7,10 @@
     { "stage": 3, "id": "vignettes", "label": "Arrival vignettes", "codexDepth": 25, "days": 14 },
     { "stage": 4, "id": "tileset", "label": "Full tileset", "codexDepth": 45, "days": 28 }
   ],
+  "sceneTint": {
+    "_comment": "The play loop's painted land (playloop.js sceneSVG) climbs the ladder as tile-scenes' map palette does: unchanged at stage 0, every land colour's saturation multiplied by 1 + satLift x stage/4 (presentation.js presentationTint). A visual v1, provisional: judge by eye, tune here.",
+    "satLift": 0.5
+  },
   "glitch": {
     "_comment": "Untranslated alien script under the System overlay (DECISIONS.md: \"Occasional glitches reveal untranslated alien script underneath.\"). Occasional: at most one glitch per minGapMs, rolled on each System UI render. Off under prefers-reduced-motion.",
     "minGapMs": 40000,

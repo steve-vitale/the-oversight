@@ -50359,6 +50359,32 @@
      "cmd": "scripts/godpath/test-contest-place.js"
     }
    ]
+  },
+  {
+   "id": "playloop-land-never-climbs",
+   "area": "journeys",
+   "why": "The play loop's painted land climbs the presentation ladder as the classic map did. A scene that never asks presentationTint stays at stage 0 forever; test-playloop-ladder.js must see it.",
+   "file": "src/js/playloop.js",
+   "find": "if (g && g.presentationTint) tint = (t) => g.presentationTint(t);",
+   "replace": "if (false) tint = (t) => g.presentationTint(t);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-playloop-ladder.js"
+    }
+   ]
+  },
+  {
+   "id": "ladder-tint-ignores-stage",
+   "area": "journeys",
+   "why": "Stage 0 is the scene as it was; only an earned stage makes it richer. A tint at full strength from the first day must be seen by test-playloop-ladder.js.",
+   "file": "src/js/presentation.js",
+   "find": "* Math.max(0, Math.min(4, stage | 0)) / 4;",
+   "replace": "* 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-playloop-ladder.js"
+    }
+   ]
   }
  ]
 }
