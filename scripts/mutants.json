@@ -53530,6 +53530,32 @@
    ]
   },
   {
+   "id": "stranger-body-reveal-unnamed",
+   "area": "godpath",
+   "why": "The reveal leaves the stranger's body named 'Stranger'.",
+   "file": "src/js/alienPlayers.js",
+   "find": "if (c && c.alienPid === pid) c.name = p.name;",
+   "replace": "if (c && c.alienPid === pid) void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-body-name.js"
+    }
+   ]
+  },
+  {
+   "id": "stranger-body-account-snapshot",
+   "area": "godpath",
+   "why": "The place says the body as it was told when found ('Stranger'), not by the name it has now.",
+   "file": "src/js/journeys.js",
+   "find": "return now && now !== a.who ? Object.assign({}, a, { who: now }) : a;",
+   "replace": "return a;",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-body-name.js"
+    }
+   ]
+  },
+  {
    "id": "competent-door-reads-blind",
    "area": "instruments",
    "why": "The competent bot no longer reads whether the run meets a door's reads from the state.",

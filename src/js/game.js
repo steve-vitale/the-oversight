@@ -44204,7 +44204,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       } catch (e) {}
       // harvestBy: the hand that struck (an ally's blow is the ally's harvest);
       // justified: they came at you first (the self-defense price).
-      try { this.registerDeath({ kind: 'person', villagerId: t.villagerId, name: t.name, node: { x: this.map.px, y: this.map.py }, mx: t.mx, my: t.my, cause: 'combat', killerId: this.villagerId, harvestBy: _byPerson || this.villagerId, justified: selfDefK, witnesses: this.fightWitnesses(t.villagerId) }); } catch (e) { console.warn('[game] registerDeath', e); }
+      try { this.registerDeath({ kind: 'person', villagerId: t.villagerId, alienPid: t.alienPid || null, name: t.name, node: { x: this.map.px, y: this.map.py }, mx: t.mx, my: t.my, cause: 'combat', killerId: this.villagerId, harvestBy: _byPerson || this.villagerId, justified: selfDefK, witnesses: this.fightWitnesses(t.villagerId) }); } catch (e) { console.warn('[game] registerDeath', e); }
     },
 
     // missCounter(t, sourceKey): a blow missed a villager whose gift turned to

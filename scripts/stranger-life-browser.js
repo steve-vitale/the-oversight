@@ -92,6 +92,12 @@ function low() {
       await H.shot('after');
       H.check('the place screen says how it ended', /goes still|lies still|is dead|strip alien|understand now|won the fight/i.test(end.text), end.text.slice(0, 400));
       await H.fits('the place after the fight');
+      // Their body is named once they are known (corpses alienPid,
+      // apRevealAlien, journeys liveBody): the place's word on it.
+      if (end.known) {
+        const why = await H.text('.pl-why');
+        H.check('known now, the place names the body, not "Stranger found dead here"', !!why && /Pip found dead here/.test(why) && !/Stranger/.test(why), why);
+      }
       if (await H.has('[data-pl="lines"], [data-pl="read"]')) { await H.tap('[data-pl="lines"], [data-pl="read"]'); await H.shot('lines'); }
     });
   }
