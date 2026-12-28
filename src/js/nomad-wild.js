@@ -8,18 +8,18 @@
 //   itself (state.road, Game.nomad) belongs to the sibling's nomad.js —
 //   every access here is guarded so this module loads and tests alone.
 // provides:
-//   - Game.nomadWild.strangerForageMult() -> 0.75 on a leg, else 1.0
-//   - Game.nomadWild.partyForage() -> {kcal, notes[]} : the party's daily forage
-//   - Game.nomadWild.genLegVillage(regionId) -> village : one foreign village on the leg map
-//   - Game.nomadWild.villageMood(village) -> -2..2
-//   - Game.nomadWild.tradeWith(village, offerKcal) -> {kcal, note}
-//   - Game.nomadWild.fightVillage(village) -> {won, note, kcal, duels[]}
-//   - Game.nomadWild.villageEncounter(village) -> {village, mood, actions[]}
+//   - strangerForageMult() (Game.nomadWild) -> 0.75 on a leg, else 1.0
+//   - partyForage() (Game.nomadWild) -> {kcal, notes[]} : the party's daily forage
+//   - genLegVillage(regionId) (Game.nomadWild) -> village : one foreign village on the leg map
+//   - villageMood(village) (Game.nomadWild) -> -2..2
+//   - tradeWith(village, offerKcal) (Game.nomadWild) -> {kcal, note}
+//   - fightVillage(village) (Game.nomadWild) -> {won, note, kcal, duels[]}
+//   - villageEncounter(village) (Game.nomadWild) -> {village, mood, actions[]}
 //     : stage the meeting; actions gated by mood (hostile -> fight/leave)
-//   - Game.nomadWild.joinVillage(village, days) -> {note}
-//   - Game.nomadWild.travelEvent() -> {kind, note} : 1 beat on departure
-//   - Game.nomadWild.legWaveLevel() -> current unlocked wave (waves run everywhere)
-//   - Game.nomadWild.partyForage() / .legTick() : called from nomad.daily()
+//   - joinVillage(village, days) (Game.nomadWild) -> {note}
+//   - travelEvent() (Game.nomadWild) -> {kind, note} : 1 beat on departure
+//   - legWaveLevel() (Game.nomadWild) -> current unlocked wave (waves run everywhere)
+//   - partyForage() (Game.nomadWild) / .legTick() : called from nomad.daily()
 //     (the canonical daily, hooked into endDay); .daily() is the standalone
 //     composition for tests (sibling present: delegates to nomad.daily())
 // rules:

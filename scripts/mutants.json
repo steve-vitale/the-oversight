@@ -31346,8 +31346,8 @@
    "why": "One lying in ambush is not seen by those it did not hear.",
    "file": "src/js/seenWord.js",
    "area": "journeys",
-   "find": "if (st !== 'ambush') for (const id of (ids || [])) note(id, m.id, m.tx, m.ty, 'saw');",
-   "replace": "for (const id of (ids || [])) note(id, m.id, m.tx, m.ty, 'saw');",
+   "find": "if (st !== 'ambush') for (const id of (ids || [])) G.seenWordNote(id, m.id, m.tx, m.ty, 'saw');",
+   "replace": "for (const id of (ids || [])) G.seenWordNote(id, m.id, m.tx, m.ty, 'saw');",
    "checks": [
     {
      "cmd": "scripts/test-seen-word.js"
@@ -51540,6 +51540,188 @@
    "checks": [
     {
      "cmd": "scripts/test-studied-plant-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-wayfarer-unasked",
+   "area": "godpath",
+   "why": "Wayfarers reach the play loop only as an evening ask (goal C7, world lane); without it the classic panel is again the only way to answer who came up the road.",
+   "file": "src/js/havenLife.js",
+   "find": ".filter(w => !w.choice); } catch (e) { console.warn('[havenLife] wayfarers'",
+   "replace": ".filter(w => false); } catch (e) { console.warn('[havenLife] wayfarers'",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-road-visitors.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-visitor-unasked",
+   "area": "godpath",
+   "why": "Visitors (welcome, invite, the trader cart) reach the play loop only as an evening ask (goal C7/C8, world lane).",
+   "file": "src/js/havenLife.js",
+   "find": "return ((G.state.village || {}).visitors || []).slice();",
+   "replace": "return [];",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-road-visitors.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-wayfarer-tell-leak",
+   "area": "godpath",
+   "why": "If you don't know, it doesn't show: a smooth talker's tell shows only to a bearer who reads lies (wayfarers.js _wfTell); the card must not print it from wf.thief alone.",
+   "file": "src/js/havenLife.js",
+   "find": "try { tell = G._wfTell ? G._wfTell(w) : ''; }",
+   "replace": "try { tell = w.thief ? 'Their eyes are on the stores.' : ''; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-road-visitors.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-visitor-ware-misrouted",
+   "area": "godpath",
+   "why": "A ware pressed on the trader card must buy through visitorBuyWare, as the classic Buy button does.",
+   "file": "src/js/havenLife.js",
+   "find": "if (how === 'ware') return G.visitorBuyWare(vis.id, +arg);",
+   "replace": "if (how === 'ware') return G.visitorInteract(vis.id, 'shelve');",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-road-visitors.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-network-line-dropped",
+   "area": "godpath",
+   "why": "The Network's march is told at the Table's seat in the play loop as in the classic (networkStatus, world lane goal C7).",
+   "file": "src/js/havenLife.js",
+   "find": "const ns = this.networkStatus ? this.networkStatus() : null; if (ns) sub +=",
+   "replace": "const ns = null; if (ns) sub +=",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-network-line.js"
+    }
+   ]
+  },
+  {
+   "id": "nomad-road-classic",
+   "area": "godpath",
+   "why": "The Long Way Home is played in the play loop (goal C7, world lane); bowing out to the classic map on the road is the gap this closed.",
+   "file": "src/js/playloop.js",
+   "find": "return !!(S.PlayLoopNomad && S.PlayLoopNomad.screen); }",
+   "replace": "return false; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-nomad.js"
+    }
+   ]
+  },
+  {
+   "id": "nomad-road-found-still-sought",
+   "area": "godpath",
+   "why": "The road screen names whom each one still seeks on this leg; kin already found are found, not sought.",
+   "file": "src/js/playloop-nomad.js",
+   "find": "if ((r.foundKin || []).some(f => f.name === k)) continue;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-nomad.js"
+    }
+   ]
+  },
+  {
+   "id": "nomad-move-shut",
+   "area": "godpath",
+   "why": "Move on (nomadDrive.moveOnTap) must be open while a leg or a planned leg remains.",
+   "file": "src/js/playloop-nomad.js",
+   "find": "canMove: !!(leg || ahead.length)",
+   "replace": "canMove: false",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-nomad.js"
+    }
+   ]
+  },
+  {
+   "id": "nomad-leave-fails-table",
+   "area": "godpath",
+   "why": "Leaving Haven gives the Table up; only a sitting in progress falters. Failing a Table never sat at opened its rock-bottom offer on the road.",
+   "file": "src/js/nomad.js",
+   "find": "if (T && T.phase && T.phase !== 'done' && typeof Game.tableFail === 'function') Game.tableFail('left');",
+   "replace": "if (typeof Game.tableFail === 'function') Game.tableFail('left');",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-nomad.js"
+    }
+   ]
+  },
+  {
+   "id": "seen-word-wrap-sighting-dropped",
+   "area": "godpath",
+   "why": "advancePart's wrap must keep a sighting (through G.seenWordNote) for each person who saw a beast off Haven.",
+   "file": "src/js/seenWord.js",
+   "find": "G.seenWordNote(id, m.id, m.tx, m.ty, 'saw');",
+   "replace": "void id;",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "line-meeting-unoffered",
+   "area": "godpath",
+   "why": "Another haven's line walker, on the bearer's ground now, is met: the place offers speaking with them.",
+   "file": "src/js/fieldStores.js",
+   "find": "if (!w || (this.knowsVillage && !this.knowsVillage(ov))) continue;",
+   "replace": "continue;",
+   "checks": [
+    {
+     "cmd": "scripts/test-line-meeting.js"
+    }
+   ]
+  },
+  {
+   "id": "line-meeting-unknown-shown",
+   "area": "godpath",
+   "why": "If you don't know, it doesn't show: a haven you do not know is not named at its line.",
+   "file": "src/js/fieldStores.js",
+   "find": "if (!w || (this.knowsVillage && !this.knowsVillage(ov))) continue;",
+   "replace": "if (!w) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/test-line-meeting.js"
+    }
+   ]
+  },
+  {
+   "id": "line-meeting-met-trusted",
+   "area": "godpath",
+   "why": "villageTalk checks the walker is really there (metOnLine), never a passed-in walker.",
+   "file": "src/js/betrayal.js",
+   "find": "const met = (opts && opts.met && this.metOnLine) ? this.metOnLine(ov) : null;",
+   "replace": "const met = opts && opts.met;",
+   "checks": [
+    {
+     "cmd": "scripts/test-line-meeting.js"
+    }
+   ]
+  },
+  {
+   "id": "line-meeting-fire-prose",
+   "area": "godpath",
+   "why": "A meeting on the line is told as one, not as sitting at their fire.",
+   "file": "src/js/betrayal.js",
+   "find": "const at = met ? `You stop with ${met.name} of ${ov.name} on their snare line.` : `You sit with ${ov.name}.`;",
+   "replace": "const at = `You sit with ${ov.name}.`;",
+   "checks": [
+    {
+     "cmd": "scripts/test-line-meeting.js"
     }
    ]
   }

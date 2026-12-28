@@ -2153,7 +2153,8 @@
       if (ctx && (ctx.chat || ctx.inline)) return false;
       if (g.state.scholar && g.state.scholar.insideTent) return false;
       // THE LONG WAY HOME: the nomad road keeps its own itinerary screen.
-      try { if (g.nomad && g.nomad.onRoad && g.nomad.onRoad()) return false; } catch (e) { console.warn('[playloop] road', e); }
+      // Its screen is the play loop's own when playloop-nomad.js is loaded (world lane 2026-12-28).
+      try { if (g.nomad && g.nomad.onRoad && g.nomad.onRoad()) return !!(S.PlayLoopNomad && S.PlayLoopNomad.screen); } catch (e) { console.warn('[playloop] road', e); }
       const ac = g.state.activeContest;
       if (ac && ac.arenaSuspended) return false;
       return true;
@@ -2191,13 +2192,16 @@
       const sc = S.PlayLoopScatter, kit = sc && sc.takes(st, m) ? { ui, esc, meters, menuBtn, menuSheet, lastLine, walkOn, ensureSnap, rerender, decisionCard, troubleCard, sceneSVG } : null;
       // The pack, opened from the ••• menu, is its own play-loop screen (playloop-pack.js).
       const PK = S.PlayLoopPack, pack = !table && PK && PK.takes(ui) ? { counterCard, menuSheet, rerender } : null;
-      const html = table ? table : pack ? PK.screen(st, pack) : kit ? sc.screen(st, m, kit) : m === 'night' ? nightScreen(st) : m === 'place' ? placeScreen(st) : m === 'evening' ? eveningScreen(st) : dawnScreen(st);
+      // The Long Way Home's road (playloop-nomad.js).
+      const NM = S.PlayLoopNomad, road = !table && !pack && NM && NM.screen && NM.takes(G()) ? { ui, esc, meters, menuBtn, menuSheet, lastLine, rerender, decisionCard, troubleCard, sceneSVG } : null;
+      const html = table ? table : pack ? PK.screen(st, pack) : road ? NM.screen(st, road) : kit ? sc.screen(st, m, kit) : m === 'night' ? nightScreen(st) : m === 'place' ? placeScreen(st) : m === 'evening' ? eveningScreen(st) : dawnScreen(st);
       root.innerHTML = html;
       wire(root);
       if (pack) PK.wire(root, pack);
       if (m === 'evening' && !table && !kit && !pack) { try { fitFire(root); } catch (e) { console.warn('[playloop] fit', e); } }
       if (m === 'night' && !table && !kit && !pack) { try { fitNight(root); } catch (e) { console.warn('[playloop] night fit', e); } }
-      if (kit && !pack) sc.wire(root, kit);
+      if (kit && !pack && !road) sc.wire(root, kit);
+      if (road) NM.wire(root, road);
       pill().classList.add('hidden');
       try { window.scrollTo(0, 0); } catch (e) { /* no scroll in some shells */ }
       return m;

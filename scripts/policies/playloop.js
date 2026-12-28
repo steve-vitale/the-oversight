@@ -2316,6 +2316,24 @@ function askChoice(P, a, ctx) {
     // one running the work. The better hand runs it; passing them over
     // feeds their urge to push the holder out.
     case 'merit': return NEWCARDS_OLD() ? open[0] : (by('give') || by('keep'));
+    // Who came up the road and a visitor at Haven (havenLife.js 'wayfarer',
+    // 'visitor', world lane goal C7): the reference bot's own judgments
+    // (reference.js R46 meetTheRoad, R67), read off the card. Taken in when
+    // the button says the pantry can carry them; a smooth talker whose tell
+    // shows is sent away; fed, tended or traded with when the stores stay
+    // deep; welcomed when the welcome's food is spare; otherwise turned away.
+    case 'wayfarer': {
+      const tin = by('takein');
+      if (tin && !/cannot carry/.test(tin.label)) return tin;
+      if (/smooth talker/i.test(a.eyebrow)) return (a.tell && by('away')) || by('feed') || by('away');
+      if (NOFOODCALLS('asked')) return by('away') || open[0];
+      return (spare(cardKcal({ text: (by('tend') || {}).label })) && by('tend')) || (spare(cardKcal({ text: (by('meal') || {}).label })) && by('meal'))
+        || (H.days >= AFFORD_DAYS * 2 && by('trade')) || by('away') || open[0];
+    }
+    case 'visitor':
+      if (by('confront')) return by('confront');
+      if (by('shelve')) return by('shelve');
+      return (!NOFOODCALLS('asked') && spare(500) && by('welcome')) || by('away') || open[0];
     default: return open[0]; // kin, relayscene, stage: authored choices with no stake on the card
   }
 }

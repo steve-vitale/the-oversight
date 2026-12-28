@@ -1,0 +1,357 @@
+{
+ "seed": 4242,
+ "pass": 28,
+ "fail": 0,
+ "trace": [
+  {
+   "height": 844,
+   "scene": "road",
+   "prepared": "new run through newGame/depart, world monsters cleared, play loop on, saved and Continued by touch"
+  },
+  {
+   "height": 844,
+   "scene": "road",
+   "prepared": "scene set up"
+  },
+  {
+   "height": 844,
+   "scene": "road",
+   "prepared": "the leave gate opened (nomad.canLeave stubbed ok)"
+  },
+  {
+   "height": 844,
+   "scene": "road",
+   "check": "Leave the village is in Around Haven, on the grounds",
+   "ok": true,
+   "info": null
+  },
+  {
+   "height": 844,
+   "scene": "road",
+   "check": "the first tap only says what leaving costs",
+   "ok": true,
+   "info": {
+    "on": false,
+    "leg": null,
+    "legs": 0,
+    "end": null,
+    "screen": false,
+    "days": null
+   }
+  },
+  {
+   "height": 844,
+   "scene": "road",
+   "check": "the second tap leaves: the road is the play loop's own screen",
+   "ok": true,
+   "info": {
+    "on": true,
+    "leg": -1,
+    "legs": 2,
+    "end": null,
+    "screen": true,
+    "days": 0
+   }
+  },
+  {
+   "height": 844,
+   "scene": "road",
+   "check": "the road between legs fits one phone screen",
+   "ok": true,
+   "info": {
+    "page": 844,
+    "inner": 844,
+    "off": []
+   }
+  },
+  {
+   "height": 844,
+   "scene": "road",
+   "check": "the road's decision fits one phone screen",
+   "ok": true,
+   "info": {
+    "page": 844,
+    "inner": 844,
+    "off": []
+   }
+  },
+  {
+   "height": 844,
+   "scene": "road",
+   "check": "Move on enters the first leg: its region and who is sought there are on the screen",
+   "ok": true,
+   "info": {
+    "v": {
+     "region": "East Asia",
+     "seeking": [
+      {
+       "kin": "Tiana Mayer",
+       "seeker": "The person in their 50s, with grey-streaked hair"
+      }
+     ]
+    },
+    "text": "East Asia Day 30 A palisade, smoke, voices — Plumgrove, 9 souls who know this land the way you know yours. Cinder the elder comes out to meet you, reading your packs the way you'd read theirs. Plumgrove is wary. You could trade pack food for theirs, ask to rest at their fire a few days — or take what you want, if you're willing to be the people who did that. You lift a hand to Plumgrove and walk on. Some doors stay closed; the road doesn't mind. The long way home · day 0 The person in their 50s, with grey-streaked hair looks for Tiana Mayer. You and 3 others on the road. Food for about 5 days. The ground is strange to all of you, and gives less than ground you know. Ahead: the Sahel and the Savanna. Wait a while Settle here, for good Move on Make camp Move on goes to the Sahel and the Savanna"
+   }
+  },
+  {
+   "height": 844,
+   "scene": "road",
+   "check": "the first leg fits one phone screen",
+   "ok": true,
+   "info": {
+    "page": 844,
+    "inner": 844,
+    "off": []
+   }
+  },
+  {
+   "height": 844,
+   "scene": "road",
+   "check": "a night on the road passes (the party eats, the day counts)",
+   "ok": true,
+   "info": {
+    "on": true,
+    "leg": 0,
+    "legs": 2,
+    "end": null,
+    "screen": true,
+    "days": 1
+   }
+  },
+  {
+   "height": 844,
+   "scene": "road",
+   "check": "after the night fits one phone screen",
+   "ok": true,
+   "info": {
+    "page": 844,
+    "inner": 844,
+    "off": []
+   }
+  },
+  {
+   "height": 844,
+   "scene": "road",
+   "check": "the first Settle only says what it costs",
+   "ok": true,
+   "info": {
+    "on": true,
+    "leg": 0,
+    "legs": 2,
+    "end": null,
+    "screen": true,
+    "days": 1
+   }
+  },
+  {
+   "height": 844,
+   "scene": "road",
+   "check": "the second Settle ends the road",
+   "ok": true,
+   "info": {
+    "on": false,
+    "leg": 0,
+    "legs": 2,
+    "end": "settled",
+    "screen": false,
+    "days": 1
+   }
+  },
+  {
+   "height": 844,
+   "scene": "road",
+   "check": "every press was a trusted touch",
+   "ok": true,
+   "info": null
+  },
+  {
+   "height": 844,
+   "scene": "road",
+   "check": "nobody's turn broke in a fight",
+   "ok": true,
+   "info": []
+  },
+  {
+   "height": 844,
+   "scene": "road",
+   "check": "no page errors",
+   "ok": true,
+   "info": []
+  },
+  {
+   "height": 736,
+   "scene": "road",
+   "prepared": "new run through newGame/depart, world monsters cleared, play loop on, saved and Continued by touch"
+  },
+  {
+   "height": 736,
+   "scene": "road",
+   "prepared": "scene set up"
+  },
+  {
+   "height": 736,
+   "scene": "road",
+   "prepared": "the leave gate opened (nomad.canLeave stubbed ok)"
+  },
+  {
+   "height": 736,
+   "scene": "road",
+   "check": "Leave the village is in Around Haven, on the grounds",
+   "ok": true,
+   "info": null
+  },
+  {
+   "height": 736,
+   "scene": "road",
+   "check": "the first tap only says what leaving costs",
+   "ok": true,
+   "info": {
+    "on": false,
+    "leg": null,
+    "legs": 0,
+    "end": null,
+    "screen": false,
+    "days": null
+   }
+  },
+  {
+   "height": 736,
+   "scene": "road",
+   "check": "the second tap leaves: the road is the play loop's own screen",
+   "ok": true,
+   "info": {
+    "on": true,
+    "leg": -1,
+    "legs": 2,
+    "end": null,
+    "screen": true,
+    "days": 0
+   }
+  },
+  {
+   "height": 736,
+   "scene": "road",
+   "check": "the road between legs fits one phone screen",
+   "ok": true,
+   "info": {
+    "page": 736,
+    "inner": 736,
+    "off": []
+   }
+  },
+  {
+   "height": 736,
+   "scene": "road",
+   "check": "the road's decision fits one phone screen",
+   "ok": true,
+   "info": {
+    "page": 736,
+    "inner": 736,
+    "off": []
+   }
+  },
+  {
+   "height": 736,
+   "scene": "road",
+   "check": "Move on enters the first leg: its region and who is sought there are on the screen",
+   "ok": true,
+   "info": {
+    "v": {
+     "region": "East Asia",
+     "seeking": [
+      {
+       "kin": "Tiana Mayer",
+       "seeker": "The person in their 50s, with grey-streaked hair"
+      }
+     ]
+    },
+    "text": "East Asia Day 30 A palisade, smoke, voices — Plumgrove, 9 souls who know this land the way you know yours. Cinder the elder comes out to meet you, reading your packs the way you'd read theirs. Plumgrove is wary. You could trade pack food for theirs, ask to rest at their fire a few days — or take what you want, if you're willing to be the people who did that. You lift a hand to Plumgrove and walk on. Some doors stay closed; the road doesn't mind. The long way home · day 0 The person in their 50s, with grey-streaked hair looks for Tiana Mayer. You and 3 others on the road. Food for about 5 days. The ground is strange to all of you, and gives less than ground you know. Ahead: the Sahel and the Savanna. Wait a while Settle here, for good Move on Make camp Move on goes to the Sahel and the Savanna"
+   }
+  },
+  {
+   "height": 736,
+   "scene": "road",
+   "check": "the first leg fits one phone screen",
+   "ok": true,
+   "info": {
+    "page": 736,
+    "inner": 736,
+    "off": []
+   }
+  },
+  {
+   "height": 736,
+   "scene": "road",
+   "check": "a night on the road passes (the party eats, the day counts)",
+   "ok": true,
+   "info": {
+    "on": true,
+    "leg": 0,
+    "legs": 2,
+    "end": null,
+    "screen": true,
+    "days": 1
+   }
+  },
+  {
+   "height": 736,
+   "scene": "road",
+   "check": "after the night fits one phone screen",
+   "ok": true,
+   "info": {
+    "page": 736,
+    "inner": 736,
+    "off": []
+   }
+  },
+  {
+   "height": 736,
+   "scene": "road",
+   "check": "the first Settle only says what it costs",
+   "ok": true,
+   "info": {
+    "on": true,
+    "leg": 0,
+    "legs": 2,
+    "end": null,
+    "screen": true,
+    "days": 1
+   }
+  },
+  {
+   "height": 736,
+   "scene": "road",
+   "check": "the second Settle ends the road",
+   "ok": true,
+   "info": {
+    "on": false,
+    "leg": 0,
+    "legs": 2,
+    "end": "settled",
+    "screen": false,
+    "days": 1
+   }
+  },
+  {
+   "height": 736,
+   "scene": "road",
+   "check": "every press was a trusted touch",
+   "ok": true,
+   "info": null
+  },
+  {
+   "height": 736,
+   "scene": "road",
+   "check": "nobody's turn broke in a fight",
+   "ok": true,
+   "info": []
+  },
+  {
+   "height": 736,
+   "scene": "road",
+   "check": "no page errors",
+   "ok": true,
+   "info": []
+  }
+ ]
+}

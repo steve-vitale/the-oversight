@@ -38,10 +38,10 @@
   {
    "system": "betrayal",
    "file": "betrayal.js",
-   "reach": "classic",
+   "reach": "play-loop",
    "functions": 76,
-   "playLoop": 0,
-   "classicOnly": 4
+   "playLoop": 7,
+   "classicOnly": 1
   },
   {
    "system": "bond-initiation",
@@ -399,7 +399,7 @@
    "system": "field-stores",
    "file": "fieldStores.js",
    "reach": "play-loop",
-   "functions": 19,
+   "functions": 20,
    "playLoop": 4,
    "classicOnly": 0
   },
@@ -728,8 +728,8 @@
    "file": "network-campaign.js",
    "reach": "play-loop",
    "functions": 12,
-   "playLoop": 1,
-   "classicOnly": 1
+   "playLoop": 2,
+   "classicOnly": 0
   },
   {
    "system": "night-word",
@@ -742,9 +742,9 @@
   {
    "system": "nomad",
    "file": "nomad.js",
-   "reach": "classic",
-   "functions": 7,
-   "playLoop": 0,
+   "reach": "play-loop",
+   "functions": 8,
+   "playLoop": 1,
    "classicOnly": 1
   },
   {
@@ -752,8 +752,8 @@
    "file": "nomad-drive.js",
    "reach": "play-loop",
    "functions": 24,
-   "playLoop": 4,
-   "classicOnly": 3
+   "playLoop": 6,
+   "classicOnly": 1
   },
   {
    "system": "nomad-scenes",
@@ -766,10 +766,10 @@
   {
    "system": "nomad-wild",
    "file": "nomad-wild.js",
-   "reach": "unwired",
-   "functions": 1,
-   "playLoop": 0,
-   "classicOnly": 0
+   "reach": "play-loop",
+   "functions": 10,
+   "playLoop": 1,
+   "classicOnly": 1
   },
   {
    "system": "npc-triggers",
@@ -910,6 +910,14 @@
   {
    "system": "playloop-held",
    "file": "playloop-held.js",
+   "reach": "play-loop",
+   "functions": 1,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "playloop-nomad",
+   "file": "playloop-nomad.js",
    "reach": "play-loop",
    "functions": 1,
    "playLoop": 0,
@@ -1070,7 +1078,7 @@
   {
    "system": "seen-word",
    "file": "seenWord.js",
-   "reach": "unwired",
+   "reach": "engine",
    "functions": 5,
    "playLoop": 0,
    "classicOnly": 0
@@ -1509,10 +1517,10 @@
   {
    "system": "wayfarers",
    "file": "wayfarers.js",
-   "reach": "classic",
+   "reach": "play-loop",
    "functions": 10,
-   "playLoop": 0,
-   "classicOnly": 2
+   "playLoop": 3,
+   "classicOnly": 1
   },
   {
    "system": "where-are-we",
@@ -1561,7 +1569,7 @@
    "line": 413,
    "reach": "play-loop",
    "methods": 23,
-   "playLoop": 2,
+   "playLoop": 3,
    "classicOnly": 0
   },
   {

@@ -513,7 +513,8 @@
       if (r && !r.heard && m && m.id && m.tx != null && m.ty != null && !m.titan && !m.networkNode) {
         let st = m.stance || '';
         try { if (!st && G.stanceFor) st = G.stanceFor(mdef || {}); } catch (e) { warn('stance', e); }
-        if (st !== 'ambush') for (const id of (ids || [])) note(id, m.id, m.tx, m.ty, 'saw');
+        // through the Game method, so the census sees the wrap call it (world lane 2026-12-28)
+        if (st !== 'ambush') for (const id of (ids || [])) G.seenWordNote(id, m.id, m.tx, m.ty, 'saw');
       }
     } catch (e) { warn('unheard', e); }
     return r;

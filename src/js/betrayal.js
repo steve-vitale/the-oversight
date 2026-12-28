@@ -4041,13 +4041,17 @@
   // (trust 0 → news only); once they know your face (10+) they teach.
   // Deep/uncommon lore needs real trust (30+); mastery-level sharing (60+).
   // Generosity is remembered: showing them something new warms them faster.
-  villageTalk(villageId) {
+  villageTalk(villageId, opts) {
     const ov = (this.state.otherVillages || []).find(x => x.id === villageId);
     if (!ov) return null;
     const s = this.state.scholar;
     const dist = Math.abs((ov.x || 0) - ((this.map && this.map.px) || 0)) +
                  Math.abs((ov.y || 0) - ((this.map && this.map.py) || 0));
-    if (dist > 1) { this.say(`You're not at ${ov.name}. Walk there first — talk happens face to face.`); return null; }
+    // Face to face is also one of theirs met walking their line (fieldStores.js
+    // metOnLine, C7 world lane 2026-12-28), checked again here, never taken on trust.
+    const met = (opts && opts.met && this.metOnLine) ? this.metOnLine(ov) : null;
+    const at = met ? `You stop with ${met.name} of ${ov.name} on their snare line.` : `You sit with ${ov.name}.`;
+    if (dist > 1 && !met) { this.say(`You're not at ${ov.name}. Walk there first — talk happens face to face.`); return null; }
     // they've lived since you last looked
     try { this.catchUpSim(ov); } catch (e) {}
     if (ov.lastTalkDay === s.day) {
@@ -4090,7 +4094,7 @@
           // reads. Copy now matches the engine.)
           sharedHeadStart: true };
         const pname = p ? p.name : pid;
-        this.say(`You sit with ${ov.name}. ${focusWord.charAt(0).toUpperCase() + focusWord.slice(1)} shows you ${pname} — where it grows, what it looks like, the part that won't kill you. (${pname}, learned from ${ov.name}.)`);
+        this.say(`${at} ${focusWord.charAt(0).toUpperCase() + focusWord.slice(1)} shows you ${pname} — where it grows, what it looks like, the part that won't kill you. (${pname}, learned from ${ov.name}.)`);
       } else {
         // nothing new: deepen something shared, or just trade news
         const shared = Object.keys(theirCodex).filter(pid => mine[pid] && (theirCodex[pid].level || 0) > (mine[pid].level || 0));
@@ -4104,7 +4108,7 @@
     } else {
       // first sit: stories, not secrets. They're sizing you up.
       // Each camp in its own words, by what it is and how it is doing (campVoices.js).
-      this.say(this.campFirstSit ? this.campFirstSit(ov) : `You sit with ${ov.name}. Wary eyes, polite nods. They'll trade news — who's sick, who's feuding, what the sky did last week — but nobody's showing a stranger where the good patches are. Come back. Let them learn your face.`);
+      this.say(met ? `${at} ${met.name} is polite and in a hurry: news, who's sick, what the sky did, but nothing about where the good patches are. Let them learn your face.` : this.campFirstSit ? this.campFirstSit(ov) : `You sit with ${ov.name}. Wary eyes, polite nods. They'll trade news — who's sick, who's feuding, what the sky did last week — but nobody's showing a stranger where the good patches are. Come back. Let them learn your face.`);
       try { this.seedGossip('visit_' + ov.id + '_' + s.day, { trustworthy: 2 }, (this.npcIds ? this.npcIds() : []).slice(0, 3)); } catch (e) {}
     }
     // Somebody boasts of a chair (tableTalk.js), once a run.
@@ -4148,7 +4152,8 @@
     if (s.exiled) { this.say('Petition them instead — a gift from an exile reads as a bribe, and they know it.'); return null; }
     const dist = Math.abs((ov.x || 0) - ((this.map && this.map.px) || 0)) +
                  Math.abs((ov.y || 0) - ((this.map && this.map.py) || 0));
-    if (dist > 1) { this.say(`You're not at ${ov.name}. Walk there first — a gift travels in your hands, not your thoughts.`); return null; }
+    const met = (opts.met && this.metOnLine) ? this.metOnLine(ov) : null; // one of theirs on their line (villageTalk)
+    if (dist > 1 && !met) { this.say(`You're not at ${ov.name}. Walk there first — a gift travels in your hands, not your thoughts.`); return null; }
     // they've lived since you last looked
     try { this.catchUpSim(ov); } catch (e) {}
     let pack = 0;
@@ -4177,7 +4182,8 @@
     const leanLine = wasLean
       ? ` Their pot was empty — you could see it in how fast the bowls came out. Nobody forgets who fed them when the fire was cold.`
       : ` Their pantry breathes a little easier.`;
-    this.say(`You open your pack and lay out ${gift} kcal of food${feast ? ' — a feast, spread on their ground cloth, more than a day\'s eating' : ', a day\'s food, no ceremony'}. ${ov.name} takes it the way hungry people take everything: fast, and then embarrassed about the fast.${leanLine} (${ov.name} trust +${gain}.)`);
+    if (met) this.say(`You hand ${met.name} ${gift} kcal of food to carry back to ${ov.name}'s fire.${wasLean ? ` Their pot is empty, ${met.name} says, and says it twice.` : ` ${met.name} will not forget whose food it was.`}`);
+    else this.say(`You open your pack and lay out ${gift} kcal of food${feast ? ' — a feast, spread on their ground cloth, more than a day\'s eating' : ', a day\'s food, no ceremony'}. ${ov.name} takes it the way hungry people take everything: fast, and then embarrassed about the fast.${leanLine} (${ov.name} trust +${gain}.)`);
     // home hears. Generosity travels too — and gets judged by personality.
     try { this.seedGossip('gift_' + ov.id + '_' + s.day, { trustworthy: 3 }, (this.npcIds ? this.npcIds() : []).slice(0, 3)); } catch (e) {}
     // a shared meal takes a while: named cost, no silent drain.

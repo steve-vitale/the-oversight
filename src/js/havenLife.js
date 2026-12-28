@@ -2,7 +2,7 @@
 // system: haven-life
 // description: Haven's social life as the play loop's evening decisions (ledger C12, Steve 2026-12-15: "So many social mechanics."; and C13, the Table seat and titans' musters). The classic screens reach these through "Everyone at Haven" (the beats row, the Haven panel, the person card, the chat box, the feast sheet, the grave markers). This layer gathers the same decisions, with the classic's own authored words, as data the play loop draws one at a time and the play-loop bot answers: what Haven is waiting on you for (asks), the people at Haven and what you can do with each (people), and what you can call the whole fire to (gatherings). Every choice runs the game's own function, the one the classic button runs. Nothing here decides an outcome.
 // provides:
-//   - havenAsks() -> [{id, kind, eyebrow, text, choices:[{id, label, sub, ok, why}]}] every decision Haven is waiting on: the long way home (a changed reunion, a village on the road), beats (fold-in, a beg, raiders, a contested fire, petitioners, a crisis, the muster, lingerers, aid quests, relief, aid offered or begged, the System's favor, the season's put-by), a rival's tribute (rivals.js), applications, the realm's links (demands, calls, crises, renegotiations, the first accord, a counter-offer, a war party), the national court and the Broken Crown, the relay (who holds it, a System scene on the wires), stage choices, a leadership challenge, fewer mouths in a famine and a merit claim on a place (darkPulls.js), a justice confrontation
+//   - havenAsks() -> [{id, kind, eyebrow, text, choices:[{id, label, sub, ok, why}]}] every decision Haven is waiting on: the long way home (a changed reunion, a village on the road), beats (fold-in, a beg, raiders, a contested fire, petitioners, a crisis, the muster, lingerers, aid quests, relief, aid offered or begged, the System's favor, the season's put-by), a rival's tribute (rivals.js), applications, who came up the road (wayfarers.js: wayfarerChoices, answered by wayfarerChoose) and a visitor (betrayal.js: welcome, invite to stay, turn away, a trader's cart and sale, a scammer faced), the realm's links (demands, calls, crises, renegotiations, the first accord, a counter-offer, a war party), the national court and the Broken Crown, the relay (who holds it, a System scene on the wires), stage choices, a leadership challenge, fewer mouths in a famine and a merit claim on a place (darkPulls.js), a justice confrontation
 //   - havenAnswer(askId, choiceId) -> {ok, why}: runs the classic answer for that choice
 //   - havenUntended() -> [{vid, name, why: 'sick'|'hurt'}]: while the player is at Haven, who lies sick or hurt (under 70) there with nobody at Haven to tend them (nobody at Haven tends: campHealerId); a standing fact, not a line in the log
 //   - havenPeople() -> [{vid, name, line, acts}] Haven's people here tonight and what you can do with each (a hold Haven knows of is the line: darkPersonLine)
@@ -37,6 +37,7 @@
 //   - startConvo, convoUI, convoTurn, endConvo, inParty, sendHomeNeed, sendHome, dismissFromParty, giveFoodOptions, giveFood, delegateTasks, assignmentFor, assignTask, askAbout, comfortOptions, comfort, canMakeAmends, makeAmends, mediateConflict, askSupport, rallyVillage, confrontGossip, villageQuestStatus, completeVillageQuest, useNameAvailable, bestowUseName, podAskReady, podPromiseOpen, podAsk (pods.js), npcMood, npcNeeds, trustTone, personActivityLine
 //   - darkPendingMouths, darkAnswerMouths, darkPendingMerit, darkAnswerMerit, darkPersonLine, darkPersonKnown, darkStandUp
 //   - putByAskDue, answerPutBy (foodStore.js: the season's put-by)
+//   - wayfarerState, wayfarerChoices, wayfarerChoose, _wfTell (wayfarers.js); visitorInteract, tradeSpirit, visitorWares, goodsTradePrice, visitorBuyWare, traderSellStock, traderSell (betrayal.js: the classic Haven panel's visitor rows)
 //   - memorialRoll (fallen-memorial.js), hostFeast, graves, payGraveRespects, examineGrave, bodiesHere, bodyDo, buildShelter, payTribute, tendLink
 //   - callInArrears, forgiveArrears, repayAidDebt, kingdomEndingEligible, aidRequestable, requestAid, renegotiateLink, bidForPrimacy, breakLink, leaguePool, drawLeaguePool, villageLinks, knowsVillage, proposeLink, proposeCovenant, proposeTrade, raidVillage, proposeAlliance, isAllied, feudPairs, foreignPolities, linkWith, sowFeud, aidVillage
 //   - villageLadder, feastBundleBuyOut, ladderCapstones, ladderCapstoneReady, ladderCapstoneDelivered, ladderDeliverCapstone, answerNationalChoice, _leaguePoolRate, nomadDrive.pendingChoice/changedTap/pendingVillageEncounter/villageTap
@@ -298,6 +299,61 @@
         return o;
       },
       answer: (G, a, c) => (c === 'accept' ? G.acceptApplication(a.id) : G.refuseApplication(a.id)) },
+    // WHO CAME UP THE ROAD (world lane, goal C7): the classic Haven panel's
+    // wayfarer rows (wayfarers.js wayfarerHtml): who they are, the tell a
+    // lie-reader sees, and wayfarerChoices' own buttons, costs and refusals
+    // printed on them; each runs wayfarerChoose. Unanswered they move on.
+    { kind: 'wayfarer', many: G => { try { return ((G.wayfarerState ? G.wayfarerState() : {}).active || []).filter(w => !w.choice); } catch (e) { console.warn('[havenLife] wayfarers', e && e.message); return []; } },
+      key: w => w.id,
+      ask: (G, w) => {
+        const who = (w.people || []).map(p => `${p.name} (${p.occ})`).join(' and ');
+        let tell = '';
+        try { tell = G._wfTell ? G._wfTell(w) : ''; } catch (e) { console.warn('[havenLife] wayfarer tell', e && e.message); }
+        return { eyebrow: cap(w.label || 'someone on the road'), text: `${who}.${tell ? ' ' + tell : ''}`, tell: !!tell,
+          choices: (G.wayfarerChoices(w.id) || []).map(c => ch(c.id, c.label, '', c.ok !== false, c.why)) };
+      },
+      answer: (G, w, c) => G.wayfarerChoose(w.id, c) },
+    // A VISITOR AT HAVEN (betrayal.js visitorHtml, the classic Haven panel):
+    // welcome, invite to stay, turn away; a trader's cart to buy from and his
+    // open appraisal to sell into, a scammer faced. Each runs visitorInteract,
+    // visitorBuyWare or traderSell, as the classic buttons do.
+    { kind: 'visitor', many: G => { try { return ((G.state.village || {}).visitors || []).slice(); } catch (e) { console.warn('[havenLife] visitors', e && e.message); return []; } },
+      key: v => v.id,
+      ask: (G, vis) => {
+        const d = day(), trader = G.tradeSpirit && G.tradeSpirit(vis) > 0;
+        const leaving = vis.leavesDay != null && vis.leavesDay <= d ? ' Leaving tonight.' : '';
+        const tab = (vis.credit || 0) > 0 ? ` Your tab: ${num(vis.credit)} kcal.` : '';
+        let text = `${cap(vis.name || 'someone')} (${vis.type}).${leaving}`;
+        const cs = [];
+        if (trader && vis.pendingConfront) {
+          cs.push(ch('confront', '"You scammed me."'), ch('letslide', 'Let it slide'));
+        } else if (trader && vis.trading) {
+          text += ` The cart is open. Finished food only: the perishable stuff goes first, preserved counts extra.${tab}`;
+          (G.visitorWares(vis) || []).forEach((w, i) => { if (!w.sold) cs.push(ch('ware:' + i, `${strip(w.name)}, ${num(G.goodsTradePrice(w.price, vis))} kcal${w.kg ? ` · ${w.kg} kg` : ''}`, strip(w.blurb))); });
+          cs.push(ch('shelve', 'Step back'));
+        } else if (trader && vis.selling) {
+          text += ` Selling: they appraise everything in the open. Your tab: ${num(vis.credit || 0)} kcal.`;
+          for (const e of (G.traderSellStock(vis) || [])) {
+            const per = (e.ap && e.ap.pricePerUnit) || 0;
+            cs.push(ch('stack:' + e.idx, `${strip(e.it.name)} ×${e.it.units}${per > 0 ? `, ${num(per)} kcal each` : ''}`, strip(e.ap && e.ap.line), per > 0, per > 0 ? '' : `No sale. ${strip(e.ap && e.ap.line)}`.trim()));
+          }
+          cs.push(ch('shelve', 'Done selling'));
+        } else if (trader) {
+          cs.push(ch('trade', 'Look at the cart', 'Buy food they carry'), ch('sell', 'Sell to them', 'They appraise your pack'));
+        }
+        if (!(trader && (vis.pendingConfront || vis.trading || vis.selling))) {
+          cs.push(ch('welcome', 'Welcome them', 'About 500 kcal from the stores'));
+          if (!trader && (vis.type === 'fleeing' || vis.type === 'curious')) cs.push(ch('invite', 'Invite them to stay'));
+          cs.push(ch('away', 'Turn them away'));
+        }
+        return { eyebrow: 'A visitor', text, choices: cs };
+      },
+      answer: (G, vis, c) => {
+        const [how, arg] = String(c).split(':');
+        if (how === 'ware') return G.visitorBuyWare(vis.id, +arg);
+        if (how === 'stack') return G.traderSell(vis.id, +arg);
+        return G.visitorInteract(vis.id, how);
+      } },
     // The realm's links: what each link is waiting on (the Haven panel's link rows).
     { kind: 'link', many: G => {
         const out = [];
@@ -502,7 +558,7 @@
             const a = A.ask(this, it);
             if (!a || !a.choices || !a.choices.length) continue;
             const id = A.kind + (A.many ? ':' + A.key(it) : '');
-            out.push(Object.assign({ id, kind: A.kind, eyebrow: a.eyebrow, text: a.text, choices: a.choices, later: !!a.later }, a.fed != null ? { fed: a.fed } : {}));
+            out.push(Object.assign({ id, kind: A.kind, eyebrow: a.eyebrow, text: a.text, choices: a.choices, later: !!a.later }, a.fed != null ? { fed: a.fed } : {}, a.tell ? { tell: true } : {}));
           }
         } catch (e) { console.warn('[havenLife] ask ' + A.kind, e && e.message); }
       }
@@ -859,6 +915,8 @@
           let sub = `A ${tp.seat} seat today; ${nd ? nd + (nd === 1 ? ' door' : ' doors') + ' open' : 'no door open yet'}`;
           if (tp.overtime) sub += `; overtime ×${tp.overtime}, standing −${tp.standingCost}`;
           if (tp.key) sub += '; the key is yours';
+          // THE NETWORK's march, where the seat is (app.js otLine, network-campaign.js networkStatus).
+          try { const ns = this.networkStatus ? this.networkStatus() : null; if (ns) sub += '. ' + strip(ns).replace(/^\S*\s*THE NETWORK — /, 'The Network: ').replace(/^\u{1F4E1}\s*/u, ''); } catch (e) { console.warn('[havenLife] network status', e && e.message); }
           // THE SEAT READ (2026-12-26): what sitting today and waiting would do, in words (table.js tableSeatRead).
           if (tp.read) sub += '. ' + tp.read;
           out.push({ id: 'table:seat', group: 'table', label: 'Take your seat at the Table', sub, ok: !!tp.ready, why: tp.why || '' });

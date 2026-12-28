@@ -10,6 +10,7 @@
 //   - trapNight(tr, chance, shy) -> true when this night closes the trap; trapTaker(recipe, wildlife) -> the animal id it takes, the most plentiful it can hold
 //   - netNight(net, wildlife, ids, rare) -> [fish ids] a gill net holds this dawn, taken off that water: none until its nights come to one, then 1 to 3 by how thick the water is
 //   - lineWalker(ov, day) -> {id, name, bold, giving}: whose turn it is to walk that haven's line; lineRoute(ov) -> [{x, y, part}] the ground they cross and when
+//   - metOnLine(ov) -> {id, name, bold, giving} | null: that haven's line walker, met on the bearer's ground now (away from their fire); fieldStoreActions offers speaking with them and a gift for their fire (villageTalk, villageShareFood)
 //   - lineSeenBy(ov, x, y, part) -> 'walker' | 'fire' | null: who of theirs has this ground in sight; lineThief(x, y, walks) -> {ov, who} | null: whose hand is on a catch of yours there
 //   - trapMeet(recipe, animal) -> {dmg, causes, known, ...} | null: taking a catch that is still alive in your trap: its close defense against your guard, told and paid; null when the trap kills or the animal has no answer
 //   - trapTakes(recipe) -> animal ids this trap can hold: its own list, and what else fits it by recipes.json `takes` (one rule for your traps, the neighbours' and Haven's)
@@ -52,6 +53,7 @@
   // panel can vary them without touching code.
   const R = () => Object.assign({}, RATES, ((Game.data || {}).earlyVariety || {}).snares || {});
   const HOME = 'home'; // the owner of a wire Haven's own trappers set
+  const MEET_GIFT = 700; // the smallest gift villageShareFood takes (betrayal.js: "700 is the smallest gift that feeds a fire")
   const NOT_WILD = /^(haven|village|ruin|building|street|plaza)$/;
   const day = () => ((Game.state && Game.state.scholar) || {}).day || 1;
   const dist = (a, b) => Math.abs((a.x || 0) - (b.x || 0)) + Math.abs((a.y || 0) - (b.y || 0));
@@ -175,6 +177,20 @@
         const an = (this.data.animals || []).find(a => a.id === tr.held.id);
         out.push({ id: 'rob:' + i, label: 'Take the ' + ((an && an.name) || 'catch').toLowerCase() + ' from their snare', sub: (ov && (!this.knowsVillage || this.knowsVillage(ov)) ? ov.name + "'s line" : "Someone else's line") + ({ walker: '. Somebody is walking it now', fire: '. Their fire is in sight' }[this.lineSeenBy(ov, this.map.px, this.map.py, this.dayPart || 0)] || '. Nobody in sight'), risky: true });
       });
+      // Another haven's person walking their line, met here (C7, world lane
+      // 2026-12-28; Steve: "Right now, you can't talk to people"): the one
+      // lineWalker says it is today, on the ground lineSeenBy says they cross
+      // at this part. Face to face, so the village card's own talk and gift
+      // (betrayal.js villageTalk, villageShareFood) run here. Only a haven
+      // you know: a stranger's people are not named.
+      for (const ov of this._villages()) {
+        const w = this.metOnLine(ov);
+        if (!w || (this.knowsVillage && !this.knowsVillage(ov))) continue;
+        if (ov.lastTalkDay !== day()) out.push({ id: 'meet:' + ov.id, label: 'Speak with ' + w.name + ' of ' + ov.name, now: true, sub: 'Walking their snare line' });
+        let pack = 0;
+        try { pack = this.playerPackKcal ? this.playerPackKcal() : 0; } catch (e) { console.warn('[snares] pack', e && e.message); }
+        if (!s.exiled && pack >= MEET_GIFT) out.push({ id: 'meetgift:' + ov.id, label: 'Give ' + w.name + ' food for ' + ov.name + "'s fire", sub: MEET_GIFT + ' kcal from your pack' });
+      }
       for (const c of (this.playerCaches ? this.playerCaches() : [])) {
         const cn = c.node || {};
         if (cn.x === x && cn.y === y) out.push({ id: 'dig:' + c.id, label: 'Dig up your stash', sub: String(c.label || '').slice(0, 48) });
@@ -214,6 +230,12 @@
         const r = this.setTrap(parts[1]);
         if (r) { L.set++; L.made = (L.made || 0) + 1; }
         return { ok: !!r };
+      }
+      if (parts[0] === 'meet' || parts[0] === 'meetgift') {
+        const ov = this._villages().find(v => v.id === parts.slice(1).join(':'));
+        const met = this.metOnLine(ov);
+        if (!met) return { ok: false };
+        return { ok: !!(parts[0] === 'meet' ? this.villageTalk(ov.id, { met }) : this.villageShareFood(ov.id, { giftKcal: MEET_GIFT, met })) };
       }
       if (parts[0] === 'dig') return { ok: !!this.digUpCache(parts.slice(1).join(':')) };
       if (parts[0] === 'bury' && parts.length >= 4) {
@@ -297,6 +319,17 @@
       const p = who.length ? who[(d == null ? day() : d) % who.length] : null;
       const ch = this.vaCharacter ? this.vaCharacter(p ? { id: ov.id + '|' + p.id, roster: [p] } : ov) : { bold: 0.5, giving: 0.5 };
       return { id: p ? p.id : null, name: p ? p.name : null, bold: ch.bold, giving: ch.giving };
+    },
+    // metOnLine(ov) -> {id, name, bold, giving} | null: the person of that
+    // haven walking their line who has the bearer's ground in sight now, away
+    // from their own fire (at the fire the village card speaks for them).
+    metOnLine(ov) {
+      if (!ov || !this.map) return null;
+      const x = this.map.px, y = this.map.py;
+      if (Math.abs((ov.x || 0) - x) + Math.abs((ov.y || 0) - y) <= 1) return null;
+      if (this.lineSeenBy(ov, x, y, this.dayPart || 0) !== 'walker') return null;
+      const w = this.lineWalker(ov);
+      return w && w.name ? w : null;
     },
     // Their walk: from the fire round their own snares, nearest next, and
     // back; the first half at first light, the rest by midday.
