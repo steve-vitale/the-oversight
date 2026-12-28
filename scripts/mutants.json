@@ -51266,6 +51266,84 @@
      "cmd": "scripts/test-fight-choice-rules.js"
     }
    ]
+  },
+  {
+   "id": "fight-status-controls-unseen",
+   "area": "combat",
+   "why": "C11 statuses: a control state set on its legacy field (stunned, rooted, bound, blinded, hesitating) outside applyControl is not shown on the card while it holds",
+   "file": "src/js/statusEffects.js",
+   "find": "for (var k in ctl) if ((target[k] || 0) > 0) add(ctl[k]);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-party-status.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-scene-foe-statuses-dropped",
+   "area": "combat",
+   "why": "C11 statuses: the fight card does not show what a foe carries (slowed, blinded...)",
+   "file": "src/js/fightChoices.js",
+   "find": "statuses: shownOn(m, !(m.kind === 'hostile' && m.villagerId && !m.alienPid)),",
+   "replace": "statuses: [],",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-party-status.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-scene-your-afflictions-dropped",
+   "area": "combat",
+   "why": "C11 statuses: what the bearer brought into the fight (a fever, a meat quirk: the classic afflictionRow chips) is not on the card",
+   "file": "src/js/fightChoices.js",
+   "find": "for (const st of shownOn('scholar')) if (!yours.some(o => o.id === st.id)) yours.push(st);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-party-status.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-party-drops-fallen",
+   "area": "combat",
+   "why": "C11 party: a fallen ally is dropped from the list (the classic ally strip greyed them, never dropped them)",
+   "file": "src/js/party.js",
+   "find": "if (fighting) ids = tf.fighters.filter(f => f.kind === 'villager' && f.villagerId).map(f => f.villagerId);",
+   "replace": "if (fighting) ids = tf.fighters.filter(f => f.kind === 'villager' && f.villagerId && f.alive).map(f => f.villagerId);",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-party-status.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-party-names-undiagnosed",
+   "area": "combat",
+   "why": "C11 party: a companion's sickness is named before anyone diagnosed it (\"If you don't know, it doesn't show.\")",
+   "file": "src/js/party.js",
+   "find": "const sick = m.sick ? (m.sick.diagnosed || 'sick') : null;",
+   "replace": "const sick = m.sick ? (m.sick.name || 'sick') : null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-party-status.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-status-look-writes",
+   "area": "combat",
+   "why": "C11 statuses: reading what a fighter carries gives it a status list (seList makes one): a look on the card changes the fight (fightChoices read_only)",
+   "file": "src/js/statusEffects.js",
+   "find": "var list = (holder && typeof holder === 'object' && Array.isArray(holder.statuses)) ? holder.statuses : [];",
+   "replace": "var list = g.seList(target);",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-party-status.js"
+    }
+   ]
   }
  ]
 }

@@ -14,14 +14,17 @@
 //   - Scattering.PlayLoopFight.families: the monster families drawn here (Game.fightFamilies; scripts/fight-parity.js)
 //   - Scattering.PlayLoopFight.tellLine(foe, many) -> string: the sentence under its name, from a Game.fightScene foe
 //   - Scattering.PlayLoopFight.choiceBtn(choice) -> html: one fight choice's row (ok false: drawn disabled)
+//   - Scattering.PlayLoopFight.partyPill(g) -> html: out of a fight, 'N with you' once the party is the System's and has anyone (classic partyHud); tapped, partySheet(g) lists each member's health, sickness and statuses (classic partyPanelHTML)
 // rules:
 //   - one_screen: the scene, the tell, the last line and the choices stay on one phone screen; "More choices" swaps the list, it never scrolls the screen (PHONE-FRAME)
 //   - real_engine: every button runs Game.fightChoose, which runs the engine's own verbs (tbPlayerMove, tbPlayerStrike, signature verbs, useAbility)
 //   - earned_health: its health is a bar once its attack has been survived; before that, words only ("looks hurt"), from Game.fightScene's look
 //   - earned_tell: the tell names an attack only once it has been survived (encTelegraphKnown); an unknown one is a feeling and a movement fact (OPEN-QUESTIONS, decided 2026-12-16)
+//   - party_truth: who is with you, in a fight (the 'N with you' label opens it; the fallen stay listed, as the classic ally strip) and out of one, from Game.partyRows (party.js party_panel_truth)
+//   - statuses_shown: every status a fighter carries is on the card: the nearest foe's on its label, yours on the message line, everyone's in the list (statusEffects seShown); bleeding keeps its own line
 //   - grid_reachable: the classic view and localStorage oversight.fightgrid=on show the grid fight, unchanged
 // consumes:
-//   - Game.fightChoices, fightChoose, fightScene, fightInPlace, fightFamilies (fightChoices.js), tbfight, tbIsPlayerTurn, fightLine (systemFeed.js), journeyPlaceName, tileAt, status, log
+//   - Game.fightChoices, fightChoose, fightScene, fightInPlace, fightFamilies (fightChoices.js), tbfight, tbIsPlayerTurn, fightLine (systemFeed.js), journeyPlaceName, tileAt, status, log, partyRows (party.js)
 //   - Scattering.PlayLoop.sceneSVG (playloop.js), Scattering.Sprites.monsterSprite (sprites.js), Scattering.ui.rerender (app.js)
 (function () {
   'use strict';
@@ -230,10 +233,33 @@
     return part('It would be satisfied with this', list.filter(o => o.matters)) + part('It would chew a while, and count again', list.filter(o => !o.matters));
   }
 
+  // What somebody carries, in words: "stunned, poisoned x2".
+  function said(list) { return (list || []).map(o => `${o.icon ? o.icon + ' ' : ''}${String(o.label || o.id).toLowerCase()}${o.stacks > 1 ? ' x' + o.stacks : ''}`).join(', '); }
+  // How one of yours is, the classic party panel's and ally strip's truth
+  // (party.js partyRows): health, down or hurt, sickness, what they carry.
+  function personWords(r) {
+    const w = [r.cond === 'down' ? 'down' : r.fled ? 'gone' : `Health ${pct(r.hp, r.maxHp)}%`];
+    if (r.cond === 'critical') w.push('badly hurt');
+    else if (r.cond === 'hurt') w.push('hurt');
+    if (r.sick) w.push(r.sick);
+    if ((r.statuses || []).length) w.push(said(r.statuses));
+    return w.join(' · ');
+  }
+  function whoRow(name, words, cls) { return `<div class="pl-fc-who${cls ? ' ' + cls : ''}"><b>${esc(name)}</b><span>${esc(words)}</span></div>`; }
+  // Who is in it: you, everyone on your side (the fallen too), and what you
+  // can see of those against you. A list you opened; it costs no turn.
+  function whoList(g, sc, you, food) {
+    let rows = [];
+    try { rows = g.partyRows ? g.partyRows() : []; } catch (e) { console.warn('[pl-fight] party rows', e); }
+    const yours = [`Health ${pct(you.hp, you.maxHp)}%`, `Food ${food}%`].concat((you.statuses || []).length ? [said(you.statuses)] : []).join(' · ');
+    const foes = sc.foes.map(f2 => whoRow(cap(f2.name), [`${f2.dist} pace${f2.dist === 1 ? '' : 's'}`, 'looks ' + (f2.look || 'unhurt')].concat((f2.statuses || []).length ? [said(f2.statuses)] : []).join(' · '), 'foe')).join('');
+    return `<div class="pl-fc-wholist" data-pl="who">${whoRow('You', yours)}${rows.length ? `<p class="pl-fc-head">With you</p>${rows.map(r => whoRow(r.name, personWords(r), r.cond === 'down' ? 'down' : r.cond === 'critical' ? 'crit' : '')).join('')}` : ''}${foes ? `<p class="pl-fc-head">Against you</p>${foes}` : ''}</div>`;
+  }
+
   function render(root, st, PL) {
     const g = G();
     const f = g.tbfight;
-    if (st8.fight !== f) { st8.fight = f; st8.more = false; st8.pick = null; st8.mark = Math.max(0, (g.log || []).length - 2); }
+    if (st8.fight !== f) { st8.fight = f; st8.more = false; st8.pick = null; st8.who = false; st8.mark = Math.max(0, (g.log || []).length - 2); }
     const v = g.fightChoices();
     const sc = v.scene || { foes: [], allies: [], you: {} };
     const x = g.map.px, y = g.map.py;
@@ -251,12 +277,13 @@
     const sts = g.status ? g.status() : {};
     const food = pct(sts.kcal, sts.kcalCap || 2400);
     const turn = v.mine ? ('Your turn' + (v.moveLeft ? ` · ${v.moveLeft} move${v.moveLeft === 1 ? '' : 's'}` : '') + (v.acted ? ' · acted' : '')) : 'Their turn';
-    const threat = foe ? `<div class="pl-threat hot" role="status"><b>${esc(cap(foe.name))}</b><span>${foe.dist} pace${foe.dist === 1 ? '' : 's'}${sc.foes.length > 1 ? ` · +${sc.foes.length - 1} more` : ''} · ${healthOf(foe)}</span></div>` : '';
+    const threat = foe ? `<div class="pl-threat hot" role="status"${sc.foes.length > 1 ? ' data-pl-fcwho="1"' : ''}><b>${esc(cap(foe.name))}</b><span>${foe.dist} pace${foe.dist === 1 ? '' : 's'}${sc.foes.length > 1 ? ` · +${sc.foes.length - 1} more` : ''} · ${healthOf(foe)}${(foe.statuses || []).length ? ` · <i class="pl-fc-st" data-pl="foe-st">${esc(said(foe.statuses))}</i>` : ''}</span></div>` : '';
     const tells = sc.foes.slice(0, 2).map(f2 => tellLine(f2, sc.foes.length > 1));
     const lines = newLines(g, sc.foes.filter(f2 => f2.name));
     // The signature's pinned signs (its ratings, a trial's charge) lead the
     // message line.
-    const signs = (ar && ar.gate ? [ar.gate] : []).concat((sc.bleeding || []).slice(0, 2).map(b => b.text), sc.knelt || [], sc.signs || []);
+    const yourSt = (you.statuses || []).length ? [`You: ${said(you.statuses)}.`] : [];
+    const signs = (ar && ar.gate ? [ar.gate] : []).concat((sc.bleeding || []).slice(0, 2).map(b => b.text), yourSt, sc.knelt || [], sc.signs || []);
     const blocked = Object.values(v.blocked || {});
     // A short phone (736) keeps three up front, a tall one four; when long
     // promises would push the list past one screen, one fewer up front (the
@@ -271,23 +298,25 @@
       const pk = pickMain(rows, max);
       pk.rest = under(pk.rest);
       const list = open ? open.options : st8.more ? pk.rest : pk.main;
-      const body = v.mine
+      const body = st8.who
+        ? `${whoList(g, sc, you, food)}<div class="pl-fc-row pl-fc-one"><button type="button" class="pl-choice" data-pl-fcwho="0"><span>Back to the fight</span><small>Costs no turn.</small></button></div>`
+        : v.mine
         ? `${open ? `<p class="pl-line" data-pl="pick">${esc(open.ask.title)} <b class="pl-fc-below" data-pl="below"></b></p>` : ''}<div class="pl-choices pl-fc-list${open ? ' pl-fc-pick' : st8.more ? ' pl-fc-more' : ''}">${open ? (open.aims ? aims(list) : given(list)) : list.map(choiceBtn).join('')}</div>
           <div class="pl-fc-row">${open ? `<button type="button" class="pl-choice" data-pl-fcback="1"><span>${open.aims ? 'Never mind' : 'Keep it all'}</span><small>Go back. Costs no turn.</small></button>` : `${pk.end ? choiceBtn(pk.end) : ''}${pk.run ? choiceBtn(pk.run) : ''}`}</div>`
         : `<div class="pl-choices pl-fc-list"><button type="button" class="pl-choice dim" disabled><span>Their turn</span><small>Watch what it does.</small></button></div>`;
       root.innerHTML = `<div class="pl pl-place pl-fc">
         <div class="pl-art pl-fc-art">${svg}${threat}
-          <div class="pl-pills"><span role="status" class="pl-fc-turn${v.mine ? ' on' : ''}">${esc(turn)}</span><span>Health ${hp}% · Food ${food}%</span>${sc.allies.length ? `<span class="pl-fc-with">${sc.allies.length} with you</span>` : ''}</div></div>
+          <div class="pl-pills"><span role="status" class="pl-fc-turn${v.mine ? ' on' : ''}">${esc(turn)}</span><span>Health ${hp}% · Food ${food}%</span>${sc.allies.length ? `<button type="button" class="pl-fc-with" data-pl-fcwho="1" aria-pressed="${st8.who ? 'true' : 'false'}">${sc.allies.length} with you</button>` : ''}</div></div>
         <div class="pl-pad">
-          ${open || (v.mine && st8.more) ? '' : `<div class="pl-title"><h1>${esc(name)}</h1></div>`}
+          ${open || st8.who || (v.mine && st8.more) ? '' : `<div class="pl-title"><h1>${esc(name)}</h1></div>`}
           <p class="pl-line pl-fc-tell${tells.length > 1 || tells.join('').length > 88 ? ' two' : ''}${sc.foes.some(f2 => f2.tell && f2.tell.warning) ? ' pl-fc-warned' : ''}" data-pl="tell">${esc(tells.join(' '))}</p>
           ${signs.length || lines.length ? `<p class="pl-taught pl-fc-log">${signs.length ? `<b class="pl-fc-sign" data-pl="signs">${esc(signs.join(' · '))}</b> ` : ''}${esc(lines.join(' '))}</p>` : ''}
           ${blocked.length ? `<p class="pl-taught">${esc(blocked.join(' '))}</p>` : ''}
           ${body}
-          ${open ? '' : `<div class="pl-foot-row">${v.mine && pk.rest.length ? `<button type="button" class="pl-text left" data-pl-fcmore="1">${st8.more ? 'Fewer' : `More choices (${pk.rest.length})`}</button>${st8.more ? '<b class="pl-line pl-fc-below" data-pl="below"></b>' : ''}` : '<span></span>'}</div>`}
+          ${open || st8.who ? '' : `<div class="pl-foot-row">${v.mine && pk.rest.length ? `<button type="button" class="pl-text left" data-pl-fcmore="1">${st8.more ? 'Fewer' : `More choices (${pk.rest.length})`}</button>${st8.more ? '<b class="pl-line pl-fc-below" data-pl="below"></b>' : ''}` : '<span></span>'}</div>`}
         </div></div>`;
       const se = document.scrollingElement || document.documentElement;
-      if (open || st8.more || !v.mine || max <= 2 || se.scrollHeight <= window.innerHeight) break;
+      if (open || st8.who || st8.more || !v.mine || max <= 2 || se.scrollHeight <= window.innerHeight) break;
     }
     // More choices is a list you opened: it takes the room the screen has left
     // and moves inside it. The page never does, so what is coming, the way to
@@ -325,6 +354,7 @@
       // The list moves under a finger: which answer the finger came down on.
       box.onpointerdown = (ev) => { const b = ev.target.closest('[data-pl-fc]'); st8.down = b ? b.dataset.plFc : ''; };
     }
+    root.querySelectorAll('[data-pl-fcwho]').forEach(b => { b.onclick = (ev) => { ev.preventDefault(); st8.who = b.dataset.plFcwho === '1' && !st8.who; st8.more = false; st8.pick = null; rerender(); }; });
     const back = root.querySelector('[data-pl-fcback]');
     if (back) back.onclick = (ev) => { ev.preventDefault(); st8.pick = null; rerender(); };
     const more = root.querySelector('[data-pl-fcmore]');
@@ -376,9 +406,77 @@
       .pl-fc .pl-choice.pl-fc-leaves small{-webkit-line-clamp:unset;display:block}
       .pl-fc .pl-fc-known{display:block;font-style:normal;font-size:calc(13px * var(--plk, 1));font-weight:400;color:#F5A524;line-height:1.3;margin-top:3px}
       .pl-fc .pl-fc-run{border-color:#7A5B3A}
+      /* each label on one line at 390 wide (the Haven raid card wrapped all three) */
+      .pl-fc .pl-pills{gap:6px;align-items:center}
+      .pl-fc .pl-pills>*{white-space:nowrap;font-size:calc(12px * var(--plk, 1));padding:6px 9px}
+      .pl-fc .pl-fc-with{font-weight:600;color:#1C1E18;background:rgba(246,238,220,.8);border:0;border-radius:999px;font-family:inherit;cursor:pointer;text-decoration:underline dotted}
+      .pl-fc .pl-fc-with[aria-pressed="true"]{background:#F5A524}
+      .pl-fc .pl-threat[data-pl-fcwho]{cursor:pointer}
+      .pl-fc .pl-fc-st{font-style:normal}
+      .pl-fc .pl-fc-wholist{max-height:38vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin-top:6px}
+      .pl-fc .pl-fc-who{display:flex;flex-direction:column;gap:1px;padding:8px 12px;border-radius:14px;background:rgba(255,255,255,.06)}
+      .pl-fc .pl-fc-who span{font-size:calc(14px * var(--plk, 1));opacity:.9}
+      .pl-fc .pl-fc-who.down{opacity:.6}
+      .pl-fc .pl-fc-who.crit b{color:#E2574C}
+      .pl-fc .pl-fc-wholist .pl-fc-head{margin:4px 0 0;font-size:calc(13px * var(--plk, 1));font-weight:700}
+      .pl-fc .pl-fc-row.pl-fc-one{grid-template-columns:1fr}
     `;
     document.head.appendChild(css);
   }
 
-  S.PlayLoopFight = { takes, render, choiceBtn, tellLine, pickMain, get families() { return (G() && G().fightFamilies) || []; } };
+  // Out of a fight: the party, where the play loop's place screen draws its
+  // labels (the classic 👥 chip and its panel: partyHud, togglePartyPanel).
+  // Only once the party is the System's (partyUnlocked) and somebody is in it.
+  function partyOut(g) {
+    if (!g || (g.tbfight && !g.tbfight.over)) return [];
+    try { return g.partyRows ? g.partyRows() : []; } catch (e) { console.warn('[pl-fight] party', e); return []; }
+  }
+  function partyPill(g) {
+    const rows = partyOut(g);
+    if (rows.length) partyStyle();
+    return rows.length ? `<button type="button" class="pl-party-pill" data-pl-party="1">${rows.length} with you</button>` : '';
+  }
+  function partySheet(g) {
+    const rows = partyOut(g);
+    const old = document.querySelector('.pl-party-sheet');
+    if (old) old.remove();
+    if (!rows.length) return;
+    partyStyle();
+    const el = document.createElement('div');
+    el.className = 'pl-party-sheet';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-label', 'Your party');
+    el.innerHTML = `<p class="pl-fc-head">With you</p>${rows.map(r => whoRow(r.name, personWords(r), r.cond === 'critical' ? 'crit' : '')).join('')}<button type="button" class="pl-choice" data-pl-partyx="1"><span>Close</span></button>`;
+    el.querySelector('[data-pl-partyx]').onclick = (ev) => { ev.preventDefault(); el.remove(); };
+    document.body.appendChild(el);
+  }
+  // (Tests load this file with a bare document stub: no listener there.)
+  if (typeof document.addEventListener === 'function') document.addEventListener('click', (ev) => {
+    const b = ev.target && ev.target.closest && ev.target.closest('[data-pl-party]');
+    if (!b) return;
+    ev.preventDefault();
+    if (document.querySelector('.pl-party-sheet')) document.querySelector('.pl-party-sheet').remove();
+    else partySheet(G());
+  });
+  let partyStyled = false;
+  function partyStyle() {
+    if (partyStyled) return;
+    partyStyled = true;
+    const css = document.createElement('style');
+    css.textContent = `
+      .pl-pills .pl-party-pill{font-size:calc(13px * var(--plk, 1));font-weight:600;color:#1C1E18;background:rgba(246,238,220,.8);padding:6px 11px;border-radius:999px;border:0;font-family:inherit;white-space:nowrap;cursor:pointer;text-decoration:underline dotted}
+      /* three labels then: each on one line at 390 wide */
+      .pl-pills:has(.pl-party-pill){gap:6px;align-items:center}
+      .pl-pills:has(.pl-party-pill)>*{white-space:nowrap;font-size:calc(12px * var(--plk, 1));padding:6px 9px}
+      .pl-night .pl-pills .pl-party-pill{background:rgba(31,32,28,.8);color:var(--pl-text)}
+      .pl-party-sheet{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(480px,100%);box-sizing:border-box;max-height:60vh;overflow-y:auto;background:#141510;color:var(--pl-text,#F2EDE0);border-radius:20px 20px 0 0;padding:14px 20px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;z-index:50;box-shadow:0 -8px 30px rgba(0,0,0,.5)}
+      .pl-party-sheet .pl-fc-head{margin:0;font-weight:700}
+      .pl-party-sheet .pl-fc-who{display:flex;flex-direction:column;gap:1px;padding:8px 12px;border-radius:14px;background:rgba(255,255,255,.06)}
+      .pl-party-sheet .pl-fc-who.crit b{color:#E2574C}
+      .pl-party-sheet .pl-choice{margin-top:4px;font-family:inherit;color:inherit}
+    `;
+    document.head.appendChild(css);
+  }
+
+  S.PlayLoopFight = { takes, render, choiceBtn, tellLine, pickMain, partyPill, partySheet, get families() { return (G() && G().fightFamilies) || []; } };
 })();

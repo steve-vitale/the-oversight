@@ -24,6 +24,7 @@
 //   - partyMemberStatus(vid)
 //   - partyPanelHTML()
 //   - allyStripHTML()
+//   - partyRows() -> [{vid, key, name, hp, maxHp, cond: ok/hurt/critical/down, sick, statuses, fled}]: the panel (out of a fight) and the ally strip (in one) as data for the play loop
 //   - groupWithYou() -> you plus the people travelling with you
 //   - placeCover(tx, ty) -> 1 when 15+ of the place's 81 squares are trees, walls or tents
 //   - monsterSenses(mdef) -> nose (scentHunter 2) + ears (follows 1) + hunger (hungry/pack 1)
@@ -1560,6 +1561,30 @@
           ` <span class="cc-hpbar"><span style="width:${Math.round(frac * 100)}%"></span></span>${mark}</span>`;
       }).join(' · ');
       return `🛡 ${rows}`;
+    },
+
+    // partyRows(): the panel and the ally strip as data, for the play loop's
+    // screens (playloop-fight.js). In a fight: every villager on your side,
+    // the fallen too (allyStripHTML's set), health from the live fighter.
+    // Out of one: the party (partyPanelHTML's set: unlocked, members). Each
+    // row: partyMemberStatus plus what they carry (seShown) and whether they
+    // are down; sickness by its diagnosed name only, else 'sick'.
+    partyRows() {
+      const tf = this.tbfight;
+      const fighting = !!(tf && tf.fighters && !tf.over);
+      let ids;
+      if (fighting) ids = tf.fighters.filter(f => f.kind === 'villager' && f.villagerId).map(f => f.villagerId);
+      else ids = this.partyUnlocked && this.partyUnlocked() ? this.partyMembers() : [];
+      return [...new Set(ids)].map(vid => {
+        const m = this.partyMemberStatus(vid);
+        const f = fighting ? tf.fighters.find(x => x.kind === 'villager' && x.villagerId === vid) : null;
+        const person = this.getPerson ? this.getPerson(vid) : null;
+        let statuses = [];
+        try { statuses = this.seShown ? this.seShown(f || person || null).slice() : []; } catch (e) { console.warn('[party] rows statuses', e); }
+        const down = !!(f && (!f.alive || (f.hp || 0) <= 0));
+        const sick = m.sick ? (m.sick.diagnosed || 'sick') : null;
+        return { vid, key: f ? f.key : null, name: m.name, hp: m.hp, maxHp: m.maxHp, cond: down ? 'down' : m.cond, sick, statuses, fled: !!(f && f.fled) };
+      });
     },
 
     // ---------- GIVING UP (w15 2026-12-24) ----------

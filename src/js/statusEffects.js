@@ -34,6 +34,7 @@
 //   - easeDisease(target, effectId, parts, source)
 //   - afflictionOffers() -> {rows:[{who, label, desc, note, acts:[{key,label,sub}]}]}: the classic affliction panel's care as data (examine, treat, folk remedies, medicine, tick removal, villager care), behind the same gates
 //   - afflictionDo(key) -> {ok, why?}: the panel's own call for an offered key
+//   - seShown(target) -> [{id, icon, label, stacks}]: every status the target carries, as a card tells it (symptom until diagnosed; control states read from their legacy field too)
 // rules:
 //   - single_entry: all status applications go through applyStatus — no direct field sets (code: applyStatus)
 //   - never_silent: application, ticks, expiry, and cures all narrate via say() (code: applyStatus)
@@ -1078,6 +1079,34 @@
       else if (k.indexOf('vtreat:') === 0) { var parts = k.split(':'); this.treatVillager(parts[1], parts[2]); }
       else if (k === 'removetick') this.removeTick();
       return { ok: true };
+    },
+    // seShown(target): every status the target carries, as it can be told on
+    // a card: icon, the label (a disease's symptom until it is diagnosed),
+    // stacks. Control states whose legacy field is the clock (stunned,
+    // rooted, bound, blinded, hesitating) are read from that field too, so a
+    // state set outside applyControl is still shown while it holds.
+    seShown: function (target) {
+      var out = [], seen = {}, g = this;
+      var holder = target === 'scholar' ? this.state.scholar : target;
+      var add = function (id, st) {
+        if (seen[id]) return;
+        var def = g.seDef(id);
+        if (!def) return;
+        seen[id] = 1;
+        // diseaseLabel's rule (symptom until diagnosed), read without writing.
+        var dx = !!(holder && holder.diagnosed && holder.diagnosed[id]);
+        var label = def.symptomLabel && !dx ? def.symptomLabel : (def.name || id);
+        out.push({ id: id, icon: def.icon || '', label: label, stacks: (st && st.stacks) || 1 });
+      };
+      // A look writes nothing: the list is read where it is, never made.
+      var list = (holder && typeof holder === 'object' && Array.isArray(holder.statuses)) ? holder.statuses : [];
+      for (var i = 0; i < list.length; i++) if (list[i] && list[i].id) add(list[i].id, list[i]);
+      if (target && typeof target === 'object') {
+        if ((target.stunned || 0) > 0) add(target.stunFull ? 'stun_full' : 'stun');
+        var ctl = { _frozen: 'frozen', _bound: 'bound', blind: 'blind', hesitate: 'hesitate' };
+        for (var k in ctl) if ((target[k] || 0) > 0) add(ctl[k]);
+      }
+      return out;
     },
   };
   Object.assign(G, methods);

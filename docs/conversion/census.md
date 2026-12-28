@@ -107,7 +107,7 @@ Systems: 191. Reached from the play loop: 120. Classic screens only: 13. Engine 
 | of-use | `ofUse.js` | play-loop | 2/8 | 0 |
 | overtime | `overtime.js` | engine | 0/10 | 0 |
 | pantheon | `pantheon.js` | engine | 0/11 | 0 |
-| party | `party.js` | play-loop | 8/44 | 3 |
+| party | `party.js` | play-loop | 9/45 | 3 |
 | party-bond | `party-bond.js` | engine | 0/15 | 0 |
 | party-formal | `party-formal.js` | unwired | 0/0 | 0 |
 | party-tactics | `partyTactics.js` | play-loop | 1/16 | 0 |
@@ -154,7 +154,7 @@ Systems: 191. Reached from the play loop: 120. Classic screens only: 13. Engine 
 | stand-or-run | `standOrRun.js` | play-loop | 2/4 | 0 |
 | standing | `standing.js` | engine | 0/7 | 0 |
 | standoff | `standoff.js` | play-loop | 6/11 | 0 |
-| statusEffects | `statusEffects.js` | play-loop | 3/30 | 4 |
+| statusEffects | `statusEffects.js` | play-loop | 4/31 | 4 |
 | systemFeed | `systemFeed.js` | play-loop | 10/16 | 1 |
 | table | `table.js` | play-loop | 5/60 | 0 |
 | table-assimilated | `table-assimilated.js` | play-loop | 0/0 | 0 |

@@ -10,7 +10,7 @@
   },
   "now": {
    "classic-only": 5,
-   "partial": 48,
+   "partial": 46,
    "unwired": 4,
    "openWork": 13
   },
@@ -1002,10 +1002,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "party": {
-   "status": "partial",
+   "status": "native",
    "work": "C11",
    "disposition": "convert",
-   "why": "The party's noise and trail reach the play loop: the standoff reads how far off a group is noticed and warned (noiseReachOf), and monsters follow a group's trail to the place you are (review 2026-12-17). Inviting, dismissing and the party panel are still reached only through the classic view; port those decisions; content and rules stay."
+   "why": "The party's noise and trail reach the play loop: the standoff reads how far off a group is noticed and warned (noiseReachOf), and monsters follow a group's trail to the place you are (review 2026-12-17). Its decisions are the play loop's: asking someone along is the conversation's ask (havenTalk -> convoTurn invite_party, the classic path), asking a member to leave and sending one home are on the people card (havenLife havenPersonDo 'dismiss', 'sendhome'). 2026-12-28 (lane fights): the classic party panel (partyHud, togglePartyPanel, partyPanelHTML) and the in-fight ally strip (allyStripHTML) are the play loop's through Game.partyRows: out of a fight, once the System has made the party, the place screen's 'N with you' opens each member's health, sickness (by its diagnosed name only) and statuses; in a fight the card's 'N with you' opens the same list, the fallen kept as down, plus you and those against you; it costs no turn. scripts/test-fight-party-status.js (quick, --control, five mutants fight-party-*, fight-scene-*, fight-status-controls-unseen); browser proof by touch at 390x844 and 390x736 (scripts/fight-party-browser.js)."
   },
   "party-bond": {
    "status": "engine",
@@ -1288,10 +1288,10 @@
    "why": "Built for the play loop."
   },
   "statusEffects": {
-   "status": "partial",
+   "status": "native",
    "work": "C11",
    "disposition": "keep",
-   "why": "The engine for poison, bleed, fear and the rest. Applied by the engine; app.js only draws the badges. First met in the play loop: a rattlesnake's venom from your own box trap (fieldStores.js trapMeet, w5 2026-12-27). 2026-12-28 (lane fights): the classic affliction panel (examine, treat, folk remedies, medicine, tick removal, villager care) is in the play loop's pack as an Unwell line, shown only while something is wrong, from Game.afflictionOffers/afflictionDo behind the same gates and through the same calls (scripts/test-afflictions-offers.js, scripts/afflictions-browser.js). Still to check before native: every status a fighter carries shown on the fight card."
+   "why": "The engine for poison, bleed, fear and the rest. Applied by the engine; app.js only draws the badges. First met in the play loop: a rattlesnake's venom from your own box trap (fieldStores.js trapMeet, w5 2026-12-27). 2026-12-28 (lane fights): the classic affliction panel (examine, treat, folk remedies, medicine, tick removal, villager care) is in the play loop's pack as an Unwell line, shown only while something is wrong, from Game.afflictionOffers/afflictionDo behind the same gates and through the same calls (scripts/test-afflictions-offers.js, scripts/afflictions-browser.js). Every status a fighter carries is on the fight card (Game.seShown, symptom until diagnosed; control states read from their legacy field too): the nearest foe's on its label, yours (the fight's and what you brought into it, as the classic afflictionRow chips) on the message line, everyone's in the card's 'N with you' list; bleeding keeps its own line. scripts/test-fight-party-status.js, scripts/fight-party-browser.js."
   },
   "systemFeed": {
    "status": "native",
