@@ -520,7 +520,7 @@
         if (sw && sw.holderId) {
           let hn = sw.holderId;
           try { hn = Game.displayName ? String(Game.displayName(sw.holderId)).split(' ')[0] : hn; } catch (e) {}
-          out.push(`<div class="statrow beat-open">📡 <b>Relay holder: ${esc(hn)}</b> (${esc(sw.stage || 'village relay')}) — routed ${sw.routed || 0}, delayed ${sw.delayed || 0}, edited ${sw.edited || 0}. <button class="btn sm ghost" data-beat="sw:log">Read the relay log</button>${sw.bearerHeld ? '' : ` <button class="btn sm ghost" data-beat="sw:confront">Confront ${esc(hn)}</button>`}</div>`);
+          out.push(`<div class="statrow beat-open">📡 <b>Relay holder: ${esc(hn)}</b> (${esc(sw.stage || 'village relay')}) — ${esc(Game.switchboardLogWords(sw))}. <button class="btn sm ghost" data-beat="sw:log">Read the relay log</button>${sw.bearerHeld ? '' : ` <button class="btn sm ghost" data-beat="sw:confront">Confront ${esc(hn)}</button>`}</div>`);
           // RELAY PATH (table 2026-10-11): the Bearer's cockpit — the verbs,
           // live on the panel while they hold the wires.
           if (sw.bearerHeld) {

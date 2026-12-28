@@ -2976,9 +2976,13 @@ function gatherings(P, ctx, days) {
     break;
   }
   // The relay: its log is read when its counts have moved since the last
-  // read; the wires probed and the System communed with once a week.
+  // read (the office's own counts, the state: the row says them in words
+  // since 2026-12-28); the wires probed and the System communed with once a
+  // week.
   const rl = first(/^relay:log$/);
-  if (rl && rl.sub !== ctx.plRelaySeen) { ctx.plRelaySeen = rl.sub; go(rl); }
+  const swc = ((P.st && P.st()) || {}).switchboard || {};
+  const rlKey = [swc.routed | 0, swc.delayed | 0, swc.edited | 0].join('|');
+  if (rl && rlKey !== ctx.plRelaySeen) { ctx.plRelaySeen = rlKey; go(rl); }
   once(first(/^relay:probe$/), 'relay:probe', 7);
   once(first(/^relay:commune$/), 'relay:commune', 7);
 }
