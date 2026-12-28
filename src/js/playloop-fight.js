@@ -22,6 +22,7 @@
 //   - earned_tell: the tell names an attack only once it has been survived (encTelegraphKnown); an unknown one is a feeling and a movement fact (OPEN-QUESTIONS, decided 2026-12-16)
 //   - party_truth: who is with you, in a fight (the 'N with you' label opens it; the fallen stay listed, as the classic ally strip) and out of one, from Game.partyRows (party.js party_panel_truth)
 //   - statuses_shown: every status a fighter carries is on the card: the nearest foe's on its label, yours on the message line, everyone's in the list (statusEffects seShown); bleeding keeps its own line
+//   - system_read: from integrationStage 2 a known foe's exact health is beside its bar and the System's odds for its next move lead the message line; from stage 3 also what the blow it winds up would do and the codex's trick (Game.fightScene foes[].system, intel); below stage 2, or of a foe you do not know, none of it shows
 //   - grid_reachable: the classic view and localStorage oversight.fightgrid=on show the grid fight, unchanged
 // consumes:
 //   - Game.fightChoices, fightChoose, fightScene, fightInPlace, fightFamilies (fightChoices.js), tbfight, tbIsPlayerTurn, fightLine (systemFeed.js), journeyPlaceName, tileAt, status, log, partyRows (party.js)
@@ -91,7 +92,15 @@
   function healthOf(f) {
     if (f.bearing) return `<i class="pl-fc-look">looks ${esc(f.look || 'unhurt')}</i>`;
     if (f.hp == null) return `<i class="pl-fc-look">looks ${esc(f.look || 'unhurt')}</i>`;
-    return `<i class="pl-fc-bar" title="${esc('looks ' + (f.look || ''))}"><b style="width:${pct(f.hp, 1)}%"></b></i>`;
+    return `<i class="pl-fc-bar" title="${esc('looks ' + (f.look || ''))}"><b style="width:${pct(f.hp, 1)}%"></b></i>${f.system ? ` <b class="pl-fc-sys" data-pl="foe-hp">${f.system.hp}/${f.system.maxHp}</b>` : ''}`;
+  }
+  // What the System reads into a known foe, by integration stage (fightChoices
+  // system_staged): the odds of its next move, then what the blow would do.
+  function systemSays(f, many) {
+    const r = f.system;
+    if (!r || (!r.odds && !r.dmg)) return null;
+    const who = many ? cap(f.name) + ': ' : '';
+    return `${who}${r.odds ? `The System reads ${r.odds}.` : ''}${r.odds && r.dmg ? ' ' : ''}${r.dmg ? `It would hit for ${r.dmg}.` : ''}`;
   }
   function creatureOf(g, f) {
     const SP = S.Sprites;
@@ -254,7 +263,7 @@
     let rows = [];
     try { rows = g.partyRows ? g.partyRows() : []; } catch (e) { console.warn('[pl-fight] party rows', e); }
     const yours = [`Health ${pct(you.hp, you.maxHp)}%`, `Food ${food}%`].concat((you.statuses || []).length ? [said(you.statuses)] : []).join(' · ');
-    const foes = sc.foes.map(f2 => whoRow(cap(f2.name), [`${f2.dist} pace${f2.dist === 1 ? '' : 's'}`, 'looks ' + (f2.look || 'unhurt')].concat((f2.statuses || []).length ? [said(f2.statuses)] : []).join(' · '), 'foe')).join('');
+    const foes = sc.foes.map(f2 => whoRow(cap(f2.name), [`${f2.dist} pace${f2.dist === 1 ? '' : 's'}`, 'looks ' + (f2.look || 'unhurt') + (f2.system ? ` (${f2.system.hp}/${f2.system.maxHp})` : '')].concat((f2.statuses || []).length ? [said(f2.statuses)] : []).join(' · '), 'foe')).join('');
     return `<div class="pl-fc-wholist" data-pl="who">${whoRow('You', yours)}${rows.length ? `<p class="pl-fc-head">With you</p>${rows.map(r => whoRow(named(r), personWords(r), r.cond === 'down' ? 'down' : r.cond === 'critical' ? 'crit' : '')).join('')}` : ''}${foes ? `<p class="pl-fc-head">Against you</p>${foes}` : ''}</div>`;
   }
 
@@ -285,7 +294,8 @@
     // The signature's pinned signs (its ratings, a trial's charge) lead the
     // message line.
     const yourSt = (you.statuses || []).length ? [`You: ${said(you.statuses)}.`] : [];
-    const signs = (ar && ar.gate ? [ar.gate] : []).concat((sc.bleeding || []).slice(0, 2).map(b => b.text), yourSt, sc.knelt || [], sc.signs || []);
+    const sysSigns = sc.foes.slice(0, 2).map(f2 => systemSays(f2, sc.foes.length > 1)).filter(Boolean).concat(sc.intel ? [sc.intel] : []);
+    const signs = (ar && ar.gate ? [ar.gate] : []).concat(sysSigns, (sc.bleeding || []).slice(0, 2).map(b => b.text), yourSt, sc.knelt || [], sc.signs || []);
     const blocked = Object.values(v.blocked || {});
     // A short phone (736) keeps three up front, a tall one four; when long
     // promises would push the list past one screen, one fewer up front (the
@@ -387,6 +397,7 @@
       /* what announces itself says it in its own words: they are read whole */
       .pl-fc .pl-fc-tell.pl-fc-warned{-webkit-line-clamp:5}
       .pl-fc .pl-fc-sign{font-style:normal;font-weight:700;color:var(--pl-text)}
+      .pl-fc .pl-fc-sys{font-size:11px;font-weight:700;margin-left:4px;font-variant-numeric:tabular-nums}
       .pl-fc .pl-fc-log{margin:0 0 6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
       /* three lines is what a promise may take; test-fight-promise-lines.js fails a longer one (w11, w14) */
       .pl-fc .pl-fc-list .pl-choice small{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}

@@ -53000,6 +53000,149 @@
      "cmd": "scripts/godpath/test-playloop-bot-night.js"
     }
    ]
+  },
+  {
+   "id": "fight-system-reads-unknown",
+   "area": "combat",
+   "why": "C11 system_staged: the System reads a foe you do not know (\"If you don't know, it doesn't show.\")",
+   "file": "src/js/fightChoices.js",
+   "find": "if (stage < 2 || !k || !m) return null;",
+   "replace": "if (stage < 2 || !m) return null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-system-stage.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-system-ignores-stage",
+   "area": "combat",
+   "why": "C11 system_staged: the System reads into a fight before its overlay deepens (stage 2)",
+   "file": "src/js/fightChoices.js",
+   "find": "if (stage < 2 || !k || !m) return null;",
+   "replace": "if (!k || !m) return null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-system-stage.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-system-no-damage-preview",
+   "area": "combat",
+   "why": "C11 system_staged: stage 3 shows no damage of the blow being wound up",
+   "file": "src/js/fightChoices.js",
+   "find": "if (stage >= 3 && m.telegraph && m.telegraph.dmg != null) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-system-stage.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-system-intel-unknown",
+   "area": "combat",
+   "why": "C11 system_staged: the codex trick shows for a foe you do not know",
+   "file": "src/js/fightChoices.js",
+   "find": "if (ctr && ctr.trick && known(im)) intel",
+   "replace": "if (ctr && ctr.trick) intel",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-system-stage.js"
+    }
+   ]
+  },
+  {
+   "id": "titan-alone-gate-shut",
+   "area": "combat",
+   "why": "C11: a bled-out region (roads.js titanAlone) no longer opens the titan gate, so the play loop can never face a titan alone (Steve 2026-12-16: \"Yes, alone is allowed\")",
+   "file": "src/js/titans.js",
+   "find": "if (def && typeof Game.titanAlone === 'function' && Game.titanAlone()) return true;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-titan-alone-card.js"
+    }
+   ]
+  },
+  {
+   "id": "titan-alone-line-unsaid",
+   "area": "combat",
+   "why": "C11: the titan faced alone starts without the line that says nobody is coming",
+   "file": "src/js/titans.js",
+   "find": "if (!gateAns && typeof Game.titanAlone === 'function' && Game.titanAlone()) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-titan-alone-card.js"
+    }
+   ]
+  },
+  {
+   "id": "titan-alone-companions-hint",
+   "area": "combat",
+   "why": "C11: a titan faced alone tells you to talk to companions you do not have",
+   "file": "src/js/party-formal.js",
+   "find": "if (travelers.length) this.say(`(The game is telling you something",
+   "replace": "this.say(`(The game is telling you something",
+   "checks": [
+    {
+     "cmd": "scripts/test-titan-alone-card.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-trial-run-unsaid",
+   "area": "combat",
+   "why": "C11 leave_said: running from the Table's trial does not say the trial is lost before it is pressed",
+   "file": "src/js/fightChoices.js",
+   "find": "if (trial) bits.push(",
+   "replace": "if (false) bits.push(",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-table-finale.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-card-drops-crew-tools",
+   "area": "combat",
+   "why": "C11: the heart's crew tools (Red Pen, Leaked Script, Bad Note; finaleCampaignButtons data-finale) are not choices on the card",
+   "file": "src/js/fightChoices.js",
+   "find": "get('data-sigw5') || get('data-finale') ||",
+   "replace": "get('data-sigw5') ||",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-table-finale.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-crew-still-to-face-unsaid",
+   "area": "combat",
+   "why": "C11 leave_said: running from the finale crew does not say who is still to face",
+   "file": "src/js/titans.js",
+   "find": "if (node === 'finale_crew' && Game.finaleStillToFace) return",
+   "replace": "if (false) return",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-table-finale.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-every-monster-wave3-off-card",
+   "area": "combat",
+   "why": "C11 done-when: one wave's monsters are sent off the place screen's card (fightInPlace families)",
+   "file": "src/js/fightChoices.js",
+   "find": "const FAMILIES = [1, 2, 3, 4, 5, 6];",
+   "replace": "const FAMILIES = [1, 2, 4, 5, 6];",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-every-monster.js"
+    }
+   ]
   }
  ]
 }

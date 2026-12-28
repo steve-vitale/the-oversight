@@ -47,9 +47,11 @@
 //   - known_counter: once a monster's trick is known (found, or its carcass read: codex 'slain'), the choice that performs it says so ("What you know works on it: ..."); unknown, nothing is marked
 //   - sig_signs: the signature's pinned lines (the grid's sig-strip: ratings, a trial's charge, what is pointed at) are on the card as scene.signs, after whom a pack is set on while they stand apart (code: packSign)
 //   - health_earned: a foe's health bar shows once its attack has been survived (known); before that the scene says how it looks in words (unhurt, hurt, badly hurt, staggering, nearly down), never a number
+//   - system_staged: what the System reads into a fight grows with integrationStage, as the classic combat strip's did (app.js hudStage), and only of a foe you know ("If you don't know, it doesn't show."): stage 2 its exact health and the odds of its next move (tbMoveOddsList, empty once every pattern is learned), stage 3 also the damage of the blow it is winding up and the codex's trick for it (mdef.counter.trick, hint) as scene.intel; below stage 2 nothing (code: systemRead)
 //   - every_aim: every target, spot and thing to say the engine allows is a choice or in ground; the list is never cut (scripts/godpath/test-fight-every-aim.js)
 //   - told_apart: two of one name are told apart by where they stand, in steps from you, and how hurt they look; nothing else
 //   - priced_escape: running is priced by what you carry: laden speed against its speed (only a faster chaser runs you down; one as fast tires, as the grid's chase does), a free blow from anything within reach (never rolled: at its hardest with its attack already up, at its lightest with nothing raised; the card says which, and when it would finish you), cover breaks off a sight hunter and water a scent hunter (mdef.scentHunter), one with no way for its whole body to within its longest reach of you cannot catch you and one that catches you stands only where it could have walked (comesTo), dropping the pack clears you but loses what it held; a fled fight is met (wavesFaced), not beaten; only the arena and noFlee are sealed: a fight at or beside Haven can be left, the promise says what stays (Game.havenLeaveNote), and the village meets it (Game.havenLeftBehind)
+//   - leave_said: what getting clear ends is in the promise: a march's assault, and who of the finale's crew is still to face (titans.js assaultLeaveNote, finaleStillToFace); the Table's trial, lost (table-feared.js tableTrialResume of a fled fight) (code: escapeChoices)
 // consumes:
 //   - Game.tbfight, tbFighter, tbIsPlayerTurn, tbPlayerMove, tbPlayerStrike, tbPlayerWait, tbAfterPlayerAction, tbSwapWeapon, weaponChoices, equippedWeapon, ammoCount, tbShotCover
 //   - Game.findPath, tbTerrainCost, fighterDistTo, fighterTiles, tbPatternCells, tbLungePath, tbMothArcCells, tbBeamCells, canSee, encConfig, encTelegraphKnown, encAttackName, encSubject, tbMonsterReach, tbBlowGap
@@ -1029,8 +1031,13 @@
       try { haven = G.havenLeaveNote ? G.havenLeaveNote(R.f) : ''; } catch (err) { warn('haven note', err); }
       if (haven) bits.push(haven);
       if (assault) bits.push(assault);
+      // The Table's trial (table-feared.js): getting clear is a fled fight, and
+      // the Table resumes it as a trial lost (tableTrialResume).
+      let trial = false;
+      try { trial = e.clear && !!(G.tableTrialFight && G.tableTrialFight(R.f)); } catch (err) { warn('trial note', err); }
+      if (trial) bits.push('The trial is lost: the Table goes on, at a worse price.');
       out.push({ id: 'escape:' + mode, group: 'escape', label: mode === 'drop' ? 'Drop the pack and run' : 'Run with what you carry', promise: bits.join(' '),
-        risky: !e.clear || e.blows.length > 0, check: { kind: 'escape', clear: e.clear, blows: e.blows.map(m => m.key), finishes: e.finishes, leavesHaven: !!haven, endsAssault: !!assault } });
+        risky: !e.clear || e.blows.length > 0, check: { kind: 'escape', clear: e.clear, blows: e.blows.map(m => m.key), finishes: e.finishes, leavesHaven: !!haven, endsAssault: !!assault, losesTrial: trial } });
     }
     return out;
   }
@@ -1098,11 +1105,25 @@
   function shownOn(t, withBleed) {
     try { return (G.seShown ? G.seShown(t) : []).filter(st => withBleed || st.id !== 'bleed'); } catch (e) { warn('scene statuses', e); return []; }
   }
+  // The System's reading of a known foe (system_staged); null below stage 2
+  // or before you know it.
+  function systemRead(m, k, stage) {
+    if (stage < 2 || !k || !m) return null;
+    const out = { hp: Math.max(0, Math.round(m.hp || 0)), maxHp: Math.round(m.maxHp || 1), odds: null, dmg: null };
+    try { out.odds = (m.telegraph && G.tbMoveOddsList ? G.tbMoveOddsList(m) : '') || null; } catch (e) { warn('scene odds', e); }
+    if (stage >= 3 && m.telegraph && m.telegraph.dmg != null) {
+      const d = m.telegraph.dmg;
+      out.dmg = Array.isArray(d) ? `${d[0]}–${d[1]}` : String(d);
+    }
+    return out;
+  }
   function lookOf(x) { for (const [at, w] of LOOKS) if (x >= at) return w; return 'nearly down'; }
   function scene() {
     const R = read();
     if (!R) return null;
     const { p, foes, allies } = R;
+    let stage = 0;
+    try { stage = G.integrationStage ? G.integrationStage() : 0; } catch (e) { warn('scene stage', e); }
     const foeRows = foes.map(m => {
       const k = known(m);
       const tg = m.telegraph;
@@ -1140,6 +1161,8 @@
         // "they", never "it", and has no beast's feel (w15's list, w11 2026-12-26).
         person: m.kind === 'hostile',
         hp: k ? frac(m) : null, look: lookOf(frac(m)), known: k, tell, seesYou,
+        // What the System reads into it, by integration stage (system_staged).
+        system: systemRead(m, k, stage),
         phase: m.beamPhase || null, stunned: (m.stunned || 0) > 0, running: !!m._running, untouchable: untouchable(m),
         // What it carries (statusEffects seShown): what you can see on it.
         // A person of yours who turned is on the bleeding line; a beast's
@@ -1164,7 +1187,14 @@
     // (a fever, a meat quirk), the same once.
     const yours = shownOn(p);
     for (const st of shownOn('scholar')) if (!yours.some(o => o.id === st.id)) yours.push(st);
-    return { bleeding, knelt, foes: foeRows, allies: allyRows, you: { hp: p.hp, maxHp: p.maxHp, moveLeft: p.moveLeft || 0, acted: !!p.acted, x: p.mx, y: p.my, kcal: (G.state.scholar || {}).kcal || 0, statuses: yours }, signs: packSign(R).concat(sigSigns(R)) };
+    // Stage 3: the codex's trick for the one winding up (or the first), once known.
+    let intel = null;
+    if (stage >= 3 && foes.length) {
+      const im = foes.find(x => x.telegraph) || foes[0];
+      const ctr = im && im.mdef && im.mdef.counter;
+      if (ctr && ctr.trick && known(im)) intel = `Codex: ${String(ctr.trick).replace(/\.$/, '')}${ctr.hint ? ' — ' + String(ctr.hint).replace(/\.$/, '') : ''}.`;
+    }
+    return { intel, bleeding, knelt, foes: foeRows, allies: allyRows, you: { hp: p.hp, maxHp: p.maxHp, moveLeft: p.moveLeft || 0, acted: !!p.acted, x: p.mx, y: p.my, kcal: (G.state.scholar || {}).kcal || 0, statuses: yours }, signs: packSign(R).concat(sigSigns(R)) };
   }
 
   // ---------- what you know works ----------
