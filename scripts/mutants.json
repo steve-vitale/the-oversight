@@ -51230,6 +51230,19 @@
      "cmd": "scripts/test-pantry-counter-playloop.js"
     }
    ]
+  },
+  {
+   "id": "pack-head-one-items",
+   "area": "words",
+   "why": "the Pack header says \"1 items\" again",
+   "file": "src/js/playloop-pack.js",
+   "find": "${s.invCount === 1 ? 'item' : 'items'}",
+   "replace": "items",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-talk.js"
+    }
+   ]
   }
  ]
 }

@@ -193,5 +193,17 @@ function loadInto(file, S, extra) {
   G.craftRead = crO;
   T.ok('the odds are Game.craftRead\'s, not the screen\'s own', b7.indexOf(`Make ${rec7.name} · long odds`) >= 0, b7);
   P.ui.open = null;
+  T.section('8. the header counts in words: "1 item", not "1 items"');
+  const head8 = html => (html.match(/<div class="pf-head">[\s\S]*?<\/div>/) || [''])[0];
+  // The harness slims status() for speed; the header reads the real one.
+  const st8 = G.status; G.status = G._fullStatus || st8;
+  const sc8 = G.state.scholar;
+  sc8.inventory = [{ id: 'berries', name: 'Berries', units: 1, kg: 0.1, kcalEach: 60, edible: true, foodKind: 'plant', foodState: 'ready' }];
+  const h81 = head8(P.screen({}, {}));
+  T.ok('one thing in the pack: "1 item"', />1 item(?!s)/.test(h81), h81);
+  sc8.inventory[0].units = 3;
+  const h83 = head8(P.screen({}, {}));
+  T.ok('control: three: "3 items"', />3 items/.test(h83), h83);
+  G.status = st8;
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });
