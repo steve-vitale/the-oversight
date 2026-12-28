@@ -1,0 +1,113 @@
+runs 16 run-days 1042
+flags {"roomLe0":26,"foodOk":393,"hard":436,"hardAndBig":311,"notFoodOkBig":504,"drawn0":40,"throttle":382,"overCap":166,"headroom0":859,"headroomPos":183,"eligible":0,"tier":[25,1010,0,7]}
+feed gate over resident-days 16922 {"away":7557,"hungry":3743,"keeps nothing to spare":1783,"the stores are not plentiful":2793,"ok:pantry":800,"ok:own":5,"the run is over":241} eligible-after-tick 785
+fed {"resident:pantry:track":{"n":1726,"kcal":3485517},"resident:pantry:ability":{"n":276,"kcal":649109},"player:pantry:ability":{"n":77,"kcal":176747},"resident:own:ability":{"n":10,"kcal":23784},"player:pantry:skill":{"n":101,"kcal":205436},"resident:own:track":{"n":16,"kcal":32600}}
+joins {"daniyar_askarov":2,"ptn_pet":59,"kin_gen":65,"rafael_torres":1,"valeria_quispe":3,"naran_tumen":1,"ines_duarte":2,"mig_village":52,"kin_gen_wvlhwfa":1,"stan_kowalski":1,"kin_gen_dcazduw":3,"henry_zhang":4,"thabo_maseko":1,"aki_tanaka":1,"mia_andersson":1,"raj_patel":1,"mig_village_spl":5,"theo_lindqvist":1,"emma_larsen":1,"yuki_mori":1,"elena_petrova":1,"kin_gen_gsfzvxj":2,"elif_demir":1,"ella_johnson":1,"nadia_khoury":1,"ethan_hunt":1,"nikos_papadopoulos":1,"zoe_adams":2,"oliver_moore":1,"nino_kapanadze":1,"miguel_santos":1,"hassan_ali":1,"quinn_murphy":1,"pavel_dubinin":1,"adaeze_nwosu":1,"onni_korhonen":1,"diana_osei":2,"victor_lopez":1,"ursula_weber":2,"carlos_diaz":2,"chen_wei":1,"devon_okafor":1,"tom_baker":1,"kin_gen_icyrkbj":1,"aroha_ngata":1,"kin_gen_bhjezun":1,"meera_reddy":1,"olivia_bennett":1,"ava_garcia":1,"amina_diallo":1,"rosa_mendez":1} leaves 76 pantryAdd refused {"n":1707,"kcal":3214527}
+  1724    256  pantry -4112k      pack 0k   villageFeedTick
+  1724      0   pantry 1384k      pack 0k   linkTick
+    77     67  pantry -1052k      pack 0k   raidCheck
+   102    102   pantry -552k     pack -1k   hostFeast
+   457    457   pantry -534k      pack 0k   tendLink
+    23     23   pantry -185k      pack 0k   feastBundleBuyOut
+   435    435   pantry -180k      pack 0k   visitorInteract
+   630    630    pantry 175k      pack 0k   activateAbility:stalk.stalk_prey
+  6910   2283   pantry -150k      pack 0k   winPlanBondsTick
+    82     82     pantry 92k     pack 47k   activateAbility:field_dressing.dress_game
+   505    505    pantry -46k    pack -34k   giveFood
+    34     34    pantry -69k      pack 0k   villageCardAction:deal_tribute
+    30     30    pantry -60k      pack 0k arg 60k  aidVillage
+   104    104    pantry -57k      pack 0k   _wfPay
+    43     43    pantry -54k      pack 0k   answerSystemFavor
+    62     62     pantry 49k      pack 0k   villageCardAction:talk
+   287    287     pantry 49k      pack 0k   activateAbility:blood_trail.follow_blood
+    63     63    pantry -49k      pack 0k   _triageRun
+    40     26    pantry -39k      pack 0k   answerBeg
+    15     15    pantry -37k      pack 0k   answerStageChoice:tribute
+    15     15    pantry -37k      pack 0k   answerStageChoice:patrol
+    15     15    pantry -30k      pack 0k   answerStageChoice:grain
+    15     15    pantry -30k      pack 0k   answerStageChoice:burn
+     6      6    pantry -30k      pack 0k   answerStageChoice:dig
+     4      4    pantry -24k      pack 0k   shelterSortie
+    15     15    pantry -22k      pack 0k   answerStageChoice:holdline
+    26     26    pantry -22k      pack 0k   answerAidBeg
+   304    304    pantry -17k      pack 0k   useAbility:green_thumb
+    15     15    pantry -15k      pack 0k   answerStageChoice:downriver
+     6      6    pantry -15k      pack 0k   answerGlobalChoice
+     5      5    pantry -15k      pack 0k   raidPillage
+     9      7    pantry -10k      pack 0k   proposeAlliance
+    37     37    pantry -10k      pack 0k   answerAccord
+    18     18      pantry 4k      pack 0k   activateAbility:herbal_remedy
+     1      1     pantry -3k      pack 0k   answerStageChoice:shield
+   134    134      pantry 2k      pack 0k   useAbility:intimidating_presence
+   168    168      pantry 1k      pack 0k   activateAbility:patient_aim.clean_shot
+  1724    931      pantry 0k      pack 0k   considerStrangers
+    20     20      pantry 0k      pack 0k   buildShelter
+    36     36      pantry 0k      pack 0k   villageCardAction:territory
+    36     36      pantry 0k      pack 0k   villageDeal
+    18     18      pantry 0k      pack 0k   havenTierUp
+   583    583      pantry 0k      pack 0k   prodThrottleAltTask
+    15     15      pantry 0k      pack 0k   answerStageChoice:watchfire
+    15     15      pantry 0k      pack 0k   answerStageChoice:opengate
+   140    140      pantry 0k      pack 0k   useAbility:game_sense
+    99     99      pantry 0k      pack 0k   activateAbility:game_sense.read_sign
+    94     94      pantry 0k      pack 0k   useAbility:tracker
+    94     94      pantry 0k      pack 0k   activateAbility:tracker.track
+    20     20      pantry 0k      pack 0k   useAbility:trophy_room
+    20     20      pantry 0k      pack 0k   activateAbility:trophy_room.mark
+   630    630      pantry 0k      pack 0k   useAbility:stalk
+   287    287      pantry 0k      pack 0k   useAbility:blood_trail
+   589    535      pantry 0k      pack 0k  moved 5153 applicantDeed:fed
+   589      0      pantry 0k      pack 0k arg 1902k  fedVillage
+    12     12      pantry 0k      pack 0k   useAbility:bird_strike
+    24     24      pantry 0k      pack 0k   useAbility:pack_hunt
+     9      9      pantry 0k      pack 0k   answerPetition:reject
+    27     13      pantry 0k      pack 0k  moved 110 applicantDeed:begRefused
+    15     15      pantry 0k      pack 0k   answerStageChoice:council
+    18     18      pantry 0k      pack 0k   useAbility:peacemaker
+    13     13      pantry 0k      pack 0k   answerStageChoice:champion
+    27     26      pantry 0k      pack 0k   activateAbility:field_medicine
+   180    180      pantry 0k      pack 0k   useAbility:patient_aim
+    15     15      pantry 0k      pack 0k   answerStageChoice:offscript
+    82     82      pantry 0k      pack 0k   useAbility:field_dressing
+     6      6      pantry 0k      pack 0k   answerStageChoice:spectacle
+    29     29      pantry 0k      pack 0k   useAbility:brawler_instinct
+    30     30      pantry 0k      pack 0k   useAbility:dead_aim
+    32     32      pantry 0k      pack 0k   useAbility:haymaker
+   121    121      pantry 0k      pack 0k   activateAbility:green_thumb.ask
+    26     26      pantry 0k      pack 0k   useAbility:tripwire
+    59     59      pantry 0k      pack 0k   acceptApplication
+    13     13      pantry 0k      pack 0k   answerStageChoice:drill
+     2      2      pantry 0k      pack 0k   villageCardAction:deal_split
+    27     27      pantry 0k      pack 0k   useAbility:animal_ken
+    27     27      pantry 0k      pack 0k   activateAbility:animal_ken.read_beast
+    17     17      pantry 0k      pack 0k   useAbility:green_whisper
+    68     68      pantry 0k      pack 0k   useAbility:ambush
+    14     14      pantry 0k      pack 0k   answerPetition:accept
+     7      4      pantry 0k      pack 0k  moved 10 applicantDeed:feast
+    30     30      pantry 0k      pack 0k   useAbility:stoke
+     5      5      pantry 0k      pack 0k   activateAbility:ambush.lay_wait
+     3      3      pantry 0k      pack 0k   useAbility:bribe
+     3      2      pantry 0k      pack 0k   useAbility:cheese_wheel
+     1      1      pantry 0k      pack 0k   useAbility:static_toss
+     1      1      pantry 0k      pack 0k   useAbility:mending_hands
+     5      5      pantry 0k      pack 0k   useAbility:landslide
+    15     15      pantry 0k      pack 0k   useAbility:pocket_sand
+     1      1      pantry 0k      pack 0k   useAbility:mediator
+     1      1      pantry 0k      pack 0k   useAbility:turncoat
+     2      2      pantry 0k      pack 0k   useAbility:keepsake
+{"seed":71001,"won":false,"days":90,"bigDays":33,"okBig":0,"endPantry":73894,"people":23,"housing":27,"tier":1,"wood":186,"stone":0,"preserved":23179}
+{"seed":71002,"won":true,"days":57,"bigDays":45,"okBig":19,"endPantry":750038,"people":18,"housing":20,"tier":1,"wood":0,"stone":2,"preserved":488368}
+{"seed":71003,"won":false,"days":90,"bigDays":84,"okBig":3,"endPantry":740039,"people":19,"housing":20,"tier":1,"wood":0,"stone":26,"preserved":234324}
+{"seed":71004,"won":true,"days":61,"bigDays":55,"okBig":35,"endPantry":764273,"people":31,"housing":36,"tier":1,"wood":88,"stone":38,"preserved":636566}
+{"seed":71005,"won":true,"days":65,"bigDays":57,"okBig":10,"endPantry":227473,"people":39,"housing":39,"tier":1,"wood":0,"stone":38,"preserved":203171}
+{"seed":71006,"won":false,"days":90,"bigDays":64,"okBig":4,"endPantry":33522,"people":25,"housing":32,"tier":1,"wood":58,"stone":0,"preserved":17994}
+{"seed":71007,"won":true,"days":74,"bigDays":71,"okBig":30,"endPantry":758875,"people":24,"housing":24,"tier":1,"wood":0,"stone":9,"preserved":508615}
+{"seed":71008,"won":true,"days":53,"bigDays":43,"okBig":1,"endPantry":695465,"people":20,"housing":27,"tier":1,"wood":0,"stone":4,"preserved":335969}
+{"seed":71009,"won":false,"days":90,"bigDays":84,"okBig":67,"endPantry":751616,"people":17,"housing":22,"tier":1,"wood":0,"stone":0,"preserved":312499}
+{"seed":71010,"won":true,"days":54,"bigDays":37,"okBig":35,"endPantry":397910,"people":17,"housing":20,"tier":1,"wood":2,"stone":0,"preserved":349357}
+{"seed":71011,"won":true,"days":49,"bigDays":33,"okBig":19,"endPantry":758700,"people":24,"housing":27,"tier":1,"wood":73,"stone":7,"preserved":539343}
+{"seed":71012,"won":false,"days":3,"bigDays":0,"okBig":0,"endPantry":2239,"people":12,"housing":16,"tier":1,"wood":13,"stone":0,"preserved":0}
+{"seed":71013,"won":true,"days":59,"bigDays":41,"okBig":14,"endPantry":240868,"people":15,"housing":26,"tier":3,"wood":1968,"stone":83,"preserved":176291}
+{"seed":71014,"won":true,"days":63,"bigDays":55,"okBig":40,"endPantry":747118,"people":17,"housing":20,"tier":1,"wood":0,"stone":12,"preserved":366786}
+{"seed":71015,"won":true,"days":61,"bigDays":54,"okBig":27,"endPantry":364988,"people":20,"housing":24,"tier":1,"wood":0,"stone":0,"preserved":65632}
+{"seed":71016,"won":true,"days":83,"bigDays":80,"okBig":28,"endPantry":485901,"people":27,"housing":29,"tier":1,"wood":0,"stone":0,"preserved":450531}
