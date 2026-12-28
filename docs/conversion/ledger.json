@@ -283,12 +283,14 @@
    "sim": "NPC progression per run (existing npcExposure metrics) unchanged or explained.",
    "done": [
     "Doneness 1 of 3 (the evening and the fire show villagers' progress on their own paths in their words): playloop-roads.js, the dawn record on the endDay wrap, the fire's 'Their own roads' section and the evening's first sentence in the third action row's room. scripts/test-playloop-roads.js (quick list, 27 checks); mutants roads-no-dawn-snapshot, roads-temperament-ignored, roads-bearer-road-silent, roads-fire-unhooked killed. Browser proof at 390x844 and 390x736 by touch, failing pilots kept (evidence/2026-12-16/roads-phone).",
-    "Who is out (knowing lane 2026-12-28, toward doneness 2): villagers' own trips are said at the fire, by their own choice or as work you asked, with when they mean to be back as heard at the door (villager-objectives saidBack, tripBackWord); unheard trips say only 'out'. villager-objectives partial to native. scripts/test-who-is-out-playloop.js"
+    "Who is out (knowing lane 2026-12-28, toward doneness 2): villagers' own trips are said at the fire, by their own choice or as work you asked, with when they mean to be back as heard at the door (villager-objectives saidBack, tripBackWord); unheard trips say only 'out'. villager-objectives partial to native. scripts/test-who-is-out-playloop.js",
+    "A power learned from someone, said at the fire (knowing lane 2026-12-28, done-when 2): villagerSeekKnowledge and npcLearnFromTalk (villager-build.js) now reach 'Their own roads' every time, in the learner's words: from you (the bearer's road crossing theirs, ranked above a lesson between villagers), from another villager by name, or from the System; never the power's name; the selfish take it, the generous give it back to Haven. The classic said it only as a log line a quarter of the time at Haven. scripts/test-roads-sought-playloop.js; mutants roads-sought-unsaid, roads-sought-temper-ignored, roads-sought-teacher-lost, roads-sought-you-not-first killed; knowing-browser scene sought at 390x736 and 390x844."
    ],
    "proof": [
     "scripts/test-playloop-roads.js",
     "evidence/2026-12-16/roads-phone",
-    "scripts/test-who-is-out-playloop.js"
+    "scripts/test-who-is-out-playloop.js",
+    "scripts/test-roads-sought-playloop.js"
    ]
   },
   {

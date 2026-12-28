@@ -322,6 +322,27 @@ const SCENES = {
     H.check('heard at the door: what for and when back', /own choice|asked/.test(t) && /back/.test(t), t);
     await H.fits('the fire with who is out'); await H.shot('out');
   },
+  // C6: a power learned from the bearer, said at the fire in the learner's words.
+  async sought(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar, h = G.favorHomePoint();
+      G.map.px = h.x; G.map.py = h.y; s.insideHaven = true; G.dayPart = 0;
+    });
+    const learner = await H.prepare('the System has come and the bearer holds a power; a held talk teaches the first resident (npcLearnFromTalk)', () => {
+      const G = Scattering.Game; G.state.systemArrived = true;
+      const id = G.havenPeople()[0].vid;
+      const d = (G.data.abilities || []).find(x => x.lane === 'magic' && x.path && G.abilityKnowledge(id, x.id) < 2);
+      G.state.scholar.abilities = (G.state.scholar.abilities || []).concat([{ id: d.id }]);
+      G.npcLearnFromTalk(id, 'player');
+      return id;
+    });
+    await H.tap('[data-pl="stay"]'); await H.sheets();
+    for (let i = 0; i < 8 && await H.has('[data-plh-later]'); i++) await H.tap('[data-plh-later]');
+    await H.tap('[data-pl="fire"]'); await H.sheets();
+    const t = await H.text('.pl-roads') || '';
+    H.check("the fire's Their own roads says the lesson, from you", /Their own roads/i.test(t) && /\byou\b/i.test(t), t);
+    await H.fits('the fire'); await H.shot('fire');
+  },
 };
 
 (async () => {

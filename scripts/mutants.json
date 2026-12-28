@@ -52246,6 +52246,58 @@
      "cmd": "scripts/test-commons-learned.js"
     }
    ]
+  },
+  {
+   "id": "roads-sought-unsaid",
+   "area": "conversation",
+   "why": "a power learned from the bearer or a villager is never said at the fire",
+   "file": "src/js/playloop-roads.js",
+   "find": "          if (sought[vid]) take('sought',",
+   "replace": "          if (false) take('sought',",
+   "checks": [
+    {
+     "cmd": "scripts/test-roads-sought-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "roads-sought-temper-ignored",
+   "area": "conversation",
+   "why": "a lesson is said the same whatever their sharing temperament",
+   "file": "src/js/playloop-roads.js",
+   "find": "said = typeof T[temper] === 'function' ? T[temper](data.teacherName || 'Someone') : T[temper];",
+   "replace": "said = typeof T.plain === 'function' ? T.plain(data.teacherName || 'Someone') : T.plain;",
+   "checks": [
+    {
+     "cmd": "scripts/test-roads-sought-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "roads-sought-teacher-lost",
+   "area": "conversation",
+   "why": "whose lesson it was is lost: the bearer's teaching reads as a villager's",
+   "file": "src/js/playloop-roads.js",
+   "find": "const T = data.teacher === 'player' ? SOUGHT.player :",
+   "replace": "const T = false ? SOUGHT.player :",
+   "checks": [
+    {
+     "cmd": "scripts/test-roads-sought-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "roads-sought-you-not-first",
+   "area": "conversation",
+   "why": "the bearer's own teaching ranks no higher than a lesson between villagers",
+   "file": "src/js/playloop-roads.js",
+   "find": "sought[vid] === 'player' ? WEIGHT.soughtYou : WEIGHT.sought);",
+   "replace": "WEIGHT.sought);",
+   "checks": [
+    {
+     "cmd": "scripts/test-roads-sought-playloop.js"
+    }
+   ]
   }
  ]
 }

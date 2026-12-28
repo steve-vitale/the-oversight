@@ -26,6 +26,7 @@
 // consumes:
 //   - state.village.npcXp (tracks.js), npcAbilities, npcSynergies, npcGodpath (godpath.js), npcGodhood (game.js)
 //   - state.telemetry godpath_verb {who} and villager_ability_effect {who} (godpath.js, game.js)
+//   - state.telemetry villager_seek_knowledge / villager_talk_teach {vid, teacher} (villager-build.js villagerSeekKnowledge, npcLearnFromTalk): a power learned today, from the bearer, another villager or the System
 //   - Game.getPerson, displayName, abilityDef, villagerCalling (villager-build.js), godpathClass('player') (godpath.js)
 (function () {
   'use strict';
@@ -72,7 +73,27 @@
     generous: 'We are walking the same road, you and I. Good. Nobody should walk it alone.',
     plain: 'Same road as you. Let us not trip over each other.',
   };
-  const WEIGHT = { god: 6, cls: 5, synergy: 4, ability: 3, level: 2, used: 1 };
+  // Learning a power from someone (villager-build.js villagerSeekKnowledge,
+  // npcLearnFromTalk): whose it was, said in the learner's sharing voice.
+  // From the bearer, it is the bearer's road crossing theirs.
+  const SOUGHT = {
+    player: {
+      selfish: 'I watched how you do what you do. I have it too now, and I did not have to ask twice.',
+      generous: 'You showed me how your way works. If I can do it too, Haven has two of us.',
+      plain: 'I asked you about what you do. I think I see how it goes now.',
+    },
+    villager: {
+      selfish: n => `I got ${n} to show me how they do it. Now it is mine as well.`,
+      generous: n => `${n} showed me how they do it. We will both be better for it.`,
+      plain: n => `${n} showed me something of theirs. I am still working it out.`,
+    },
+    system: {
+      selfish: 'I listened to what the System says. Everyone hears it; I use it.',
+      generous: 'The System said something today and I understood it. I will tell the others.',
+      plain: 'Something the System said today made sense to me at last.',
+    },
+  };
+  const WEIGHT = { god: 6, cls: 5, synergy: 4, soughtYou: 3.8, sought: 3.5, ability: 3, level: 2, used: 1 };
 
   function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
   function temperOf(vid) {
@@ -117,16 +138,21 @@
         let said = '';
         if (kind === 'ability') said = FELT_POWER[data.path] || 'Something new woke up in me today.';
         else if (kind === 'level') said = FELT_TRACK[data.track] || 'I got better at something today. I can feel it.';
+        else if (kind === 'sought') {
+          const T = data.teacher === 'player' ? SOUGHT.player : data.teacher === 'system' ? SOUGHT.system : SOUGHT.villager;
+          said = typeof T[temper] === 'function' ? T[temper](data.teacherName || 'Someone') : T[temper];
+        }
         else said = FELT[kind] || '';
         if (!said) return '';
-        const coda = CODA[temper][hash(vid + ':' + day + ':' + kind) % CODA[temper].length];
+        // A lesson already speaks in their sharing voice: no second coda.
+        const coda = kind === 'sought' ? '' : CODA[temper][hash(vid + ':' + day + ':' + kind) % CODA[temper].length];
         let road = '';
         try {
           const mine = (Game.godpathClass && Game.godpathClass('player')) || null;
           const call = Game.villagerCalling ? Game.villagerCalling(vid) : null;
           if (mine && mine.path && call && call.path === mine.path && kind !== 'used') road = ' ' + SAME_ROAD[temper];
         } catch (e) { warn('same road', e); }
-        return said + ' ' + coda + road;
+        return said + (coda ? ' ' + coda : '') + road;
       } catch (e) { warn('voice', e); return ''; }
     },
 
@@ -143,15 +169,22 @@
           try { const n = String((Game.displayName ? Game.displayName(vid) : vid) || vid); return /^(A|An|The|Someone)\b/.test(n) ? n : n.split(' ')[0]; }
           catch (e) { warn('name', e); return String(vid); }
         };
-        const used = {};
+        const used = {}, sought = {};
         for (const e of (Game.state.telemetry || [])) {
-          if (!e || e.day !== day || !e.who || (e.type !== 'godpath_verb' && e.type !== 'villager_ability_effect')) continue;
+          if (!e || e.day !== day) continue;
+          // A lesson today (villagerSeekKnowledge / npcLearnFromTalk): the
+          // bearer's teaching first, it is the bearer's road crossing theirs.
+          if ((e.type === 'villager_seek_knowledge' || e.type === 'villager_talk_teach') && e.vid && e.teacher) {
+            if (!sought[e.vid] || e.teacher === 'player') sought[e.vid] = e.teacher;
+            continue;
+          }
+          if (!e.who || (e.type !== 'godpath_verb' && e.type !== 'villager_ability_effect')) continue;
           used[e.who] = true;
         }
         for (const vid of Object.keys(now)) {
           const n = now[vid], b = snap ? snap[vid] : null;
           let best = null;
-          const take = (kind, data) => { if (!best || WEIGHT[kind] > best.weight) best = { kind, weight: WEIGHT[kind], data }; };
+          const take = (kind, data, w) => { const wt = w || WEIGHT[kind]; if (!best || wt > best.weight) best = { kind, weight: wt, data }; };
           if (b) {
             if (n.gods.some(g => !b.gods.includes(g))) take('god');
             if (n.cls && n.cls !== b.cls) take('cls', { path: n.cls });
@@ -163,6 +196,9 @@
             }
             for (const t of Object.keys(n.lv)) if ((n.lv[t] || 0) > ((b.lv || {})[t] || 0)) take('level', { track: t });
           }
+          // The bearer's own teaching outranks a lesson between villagers: it is
+          // the bearer's road crossing theirs.
+          if (sought[vid]) take('sought', { teacher: sought[vid], teacherName: sought[vid] === 'player' || sought[vid] === 'system' ? '' : name(sought[vid]) }, sought[vid] === 'player' ? WEIGHT.soughtYou : WEIGHT.sought);
           if (used[vid]) take('used');
           if (!best) continue;
           const text = this.roadVoice(vid, best.kind, best.data);
