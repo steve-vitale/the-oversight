@@ -83,6 +83,9 @@ const T = K.reporter('beasts close to their reach');
   const was = KINDS.map(id => standOff(id, WET[id]));
   G.encWantRange = newWant;
   const free = was.filter(r => !r.err && r.hurt < 0).map(r => r.id);
-  T.ok('control: with the old stop, the Herald, the living wire, the tanuki and the toad never touch a bearer 4 off', ['herald', 'living_wire', 'drumbelly_tanuki', 'belltoad'].every(id => free.includes(id)), was);
+  // The Herald left this list on purpose (C41, Steve 2026-12-28: "Yes, two patches, so a party splits."):
+  // its Second Omen now lands two patches where people stand, from any range, so even the old stop
+  // does not keep it off a bearer 4 away. The other three still show the old stop's gap.
+  T.ok('control: with the old stop, the living wire, the tanuki and the toad never touch a bearer 4 off', ['living_wire', 'drumbelly_tanuki', 'belltoad'].every(id => free.includes(id)), was);
   T.done();
 })().catch(e => { console.error(e.stack); process.exitCode = 1; });

@@ -54158,6 +54158,45 @@
      "cmd": "scripts/godpath/test-reunion-repetition.js"
     }
    ]
+  },
+  {
+   "id": "second-omen-one-patch",
+   "area": "combat",
+   "why": "C41 (Steve 2026-12-28, \"Yes, two patches, so a party splits.\"): Second Omen whitens only one patch again, so standing apart does nothing",
+   "file": "src/js/game.js",
+   "find": "      for (let n = 1; n < (pattern.count || 2); n++) {",
+   "replace": "      for (let n = 1; n < 1; n++) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-second-omen-patches.js"
+    }
+   ]
+  },
+  {
+   "id": "second-omen-patches-short-reach",
+   "area": "combat",
+   "why": "C41: the patches land only beside the Herald, not where people stand",
+   "file": "src/js/game.js",
+   "find": "      if (t === 'patches') return pat.range == null ? Infinity : pat.range;",
+   "replace": "      if (t === 'patches') return 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-second-omen-patches.js"
+    }
+   ]
+  },
+  {
+   "id": "second-omen-patches-follow",
+   "area": "combat",
+   "why": "C41: the white patches re-aim at whoever is nearest as the blow lands, so stepping out of them is no use",
+   "file": "src/js/game.js",
+   "find": "          } else if (ptype !== 'beam' && ptype !== 'line' && ptype !== 'patches' && !rcfg.commitCharge && !tg.commitCells) {",
+   "replace": "          } else if (ptype !== 'beam' && ptype !== 'line' && !rcfg.commitCharge && !tg.commitCells) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-herald-small-party.js"
+    }
+   ]
   }
  ]
 }

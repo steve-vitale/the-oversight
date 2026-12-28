@@ -710,6 +710,28 @@
    "done": [
     "2026-12-28: sigW4.js noteTurn and sameActRun; the unused sigVerbCount removed. Test 7/7, the game before fails 2; mutants reunion-repetition-never-resets and reunion-repetition-misses-your-strike killed."
    ]
+  },
+  {
+   "id": "C41",
+   "title": "Second Omen whitens two patches, so a party splits",
+   "status": "done",
+   "steve": "Yes, two patches, so a party splits.",
+   "today": "2026-12-28 (lane fights): the Herald's Second Omen telegraphed its original line (two patches of sky go white, split up) but struck one burst, so the line was set aside (telegraphUnused). Now the pattern is 'patches': the first patch lands on the one it aims at, each next on whoever of that side stands nearest the aim outside the white already, so a party standing together takes it all and a party split apart takes it once each at most. It lands from where the Herald is, not only beside it. Where people stand decides, no draw. The patches hold where they went white when it lands (they are not aimed again at whoever is nearest), so stepping out of them works. The original telegraph is back.",
+   "doneWhen": [
+    "Two people standing apart are both under a white patch; one standing alone gets one patch; the telegraph says two patches; the Herald reaches them from range."
+   ],
+   "calls": [
+    "Steve 2026-12-28: two patches, so a party splits (STEVE-ANSWERS)."
+   ],
+   "sim": "Herald fights through the shared kit (scripts/godpath/test-second-omen-patches.js).",
+   "proof": [
+    "scripts/godpath/test-second-omen-patches.js",
+    "scripts/godpath/test-beasts-close-to-reach.js",
+    "scripts/godpath/test-herald-small-party.js"
+   ],
+   "done": [
+    "2026-12-28: combat.js patternCells 'patches'; game.js tbPatchCells and tbBlowReach; monsters.json Second Omen. Test 7/7, the game before fails 7; the fire-time re-aim (game.js), the card (fightChoices.js) and orders (party-formal.js) treat patches as held. Mutants second-omen-one-patch, second-omen-patches-short-reach and second-omen-patches-follow killed. The beasts-close-to-reach control no longer lists the Herald among beasts the old stop kept off a bearer 4 away, since its patches now reach."
+   ]
   }
  ],
  "systems": {

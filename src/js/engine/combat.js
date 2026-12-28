@@ -81,6 +81,15 @@
           if (inGrid(cx - px, cy - py, gridMax)) cells.push({ cx: cx - px, cy: cy - py });
         }
       }
+    } else if (type === 'patches') {
+      // PATCHES (C41, Second Omen): a patch of radius r on the aim square.
+      // The fight adds the others where the rest of that side stands
+      // (game.js tbPatternCells); alone here it is the first patch.
+      const r = pattern.radius || 1;
+      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+        const cx = tx + dx, cy = ty + dy;
+        if (inGrid(cx, cy, gridMax)) cells.push({ cx, cy });
+      }
     } else if (type === 'burst' || type === 'ambush') {
       const r = pattern.radius || 1;
       for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {

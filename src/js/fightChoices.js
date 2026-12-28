@@ -277,7 +277,7 @@
       }
       if (tg.kind === 'squares') {
         if (ptype === 'lockon') return null;
-        if (ptype !== 'beam' && ptype !== 'line' && !rcfg.commitCharge && !tg.commitCells) {
+        if (ptype !== 'beam' && ptype !== 'line' && ptype !== 'patches' && !rcfg.commitCharge && !tg.commitCells) {
           // Re-aimed at the nearest of you at the resolve: with allies near,
           // that may not be you, so nothing is promised.
           // A burst spreads from its own body, whoever it is meant for.

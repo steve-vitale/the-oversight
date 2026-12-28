@@ -8427,11 +8427,12 @@
           25,
           45
         ],
-        "telegraph": "It turns, slowly, and the sky goes white all along its edge. It is showing you where NOT to stand.",
-        "telegraphUnused": "It turns, slowly, and TWO patches of sky go white. It is showing you where NOT to stand. Split up.",
-        "telegraphUnusedNote": "The first line this blow was given. It has always struck one ring, never two patches; kept for when it strikes two (docs/OPEN-QUESTIONS.md, w14 2026-12-25).",
+        "telegraph": "It turns, slowly, and TWO patches of sky go white. It is showing you where NOT to stand. Split up.",
+        "telegraphNote": "Its first line, back in use (C41; Steve's pick 2026-12-28: \"Yes, two patches, so a party splits.\"). One patch on the one it aims at, one on whoever of your side stands nearest outside it (game.js tbPatchCells).",
         "pattern": {
-          "type": "burst",
+          "type": "patches",
+          "count": 2,
+          "radius": 1,
           "windup": 2
         },
         "damageType": "thunder",

@@ -45515,6 +45515,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     },
     tbPatternCells(f, pattern, tx, ty) {
       if (pattern.burstStyle === 'discharge') return this.tbShockCells(f, this.tbPatternCells(f, { ...pattern, burstStyle: null }, tx, ty));
+      if (pattern.type === 'patches') return this.tbPatchCells(f, pattern, tx, ty);
       if (f.battleSize) {
         const size = this.fighterSize(f);
         if (pattern.type === 'burst' || pattern.type === 'ambush') {
@@ -45526,6 +45527,28 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         return S.combat.patternCells(pattern,x,y,tx,ty,this.tbGridMax());
       }
       return S.combat.patternCells(pattern,f.mx,f.my,tx,ty,this.tbGridMax());
+    },
+    // tbPatchCells(f, pattern, tx, ty): SECOND OMEN'S TWO PATCHES (C41;
+    // Steve's pick 2026-12-28: "Yes, two patches, so a party splits."). The
+    // first patch lands on the one it aims at; each next one on whoever of
+    // that side stands nearest the aim and outside the patches already
+    // white, so standing together is standing in it. Nobody else there: one
+    // patch. Where people stand decides, not a draw.
+    tbPatchCells(f, pattern, tx, ty) {
+      const C = globalThis.Scattering.combat, gm = this.tbGridMax();
+      const cells = new Map();
+      const put = (x, y) => { for (const c of C.patternCells(pattern, x, y, x, y, gm)) cells.set(c.cx + ',' + c.cy, c); };
+      put(tx, ty);
+      const fight = this.tbfight;
+      const foeOf = (o) => (f.kind === 'monster' || f.kind === 'hostile') ? (o.kind === 'player' || o.kind === 'villager' || o.kind === 'ally') : (o.kind === 'monster' || o.kind === 'hostile');
+      const side = ((fight && fight.fighters) || []).filter(o => o && o.alive && !o.fled && o !== f && foeOf(o));
+      for (let n = 1; n < (pattern.count || 2); n++) {
+        const out = side.filter(o => !this.fighterTiles(o).some(([x, y]) => cells.has(x + ',' + y)));
+        if (!out.length) break;
+        out.sort((a, b) => Math.max(Math.abs(a.mx - tx), Math.abs(a.my - ty)) - Math.max(Math.abs(b.mx - tx), Math.abs(b.my - ty)));
+        put(out[0].mx, out[0].my);
+      }
+      return [...cells.values()];
     },
     // All [x,y] tiles occupied by fighter f.
     fighterTiles(f) {
@@ -47184,6 +47207,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const t = (pat || {}).type;
       if (t === 'line' || t === 'beam' || t === 'charge') return pat.sweep ? Infinity : (pat.length || 5);
       if (t === 'burst' || t === 'ambush') return pat.radius || 1;
+      // Patches land where people stand, from where it is (C41).
+      if (t === 'patches') return pat.range == null ? Infinity : pat.range;
       if (t === 'melee') return pat.reach || 1;
       if (t === 'direct' || t === 'lunge') return pat.range || 3;
       // A single blow lands no farther than its written range (combat.js patternCells).
@@ -49028,7 +49053,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               // The re-locked square flashes: the gaze moved with you.
               this.warnCells(tg.cells, 1);
             }
-          } else if (ptype !== 'beam' && ptype !== 'line' && !rcfg.commitCharge && !tg.commitCells) {
+          } else if (ptype !== 'beam' && ptype !== 'line' && ptype !== 'patches' && !rcfg.commitCharge && !tg.commitCells) {
+            // (Patches hold where the sky went white, C41: they show you
+            // where not to stand, so they do not follow you.)
             const foe = S.combat.nearestEnemy(f.fighters, m);
             if (foe) tg.cells = this.tbPatternCells(m, tg.pattern, foe.f.mx, foe.f.my);
           }
