@@ -50450,6 +50450,58 @@
      "cmd": "scripts/test-seen-word.js"
     }
    ]
+  },
+  {
+   "id": "line-meeting-unoffered",
+   "area": "godpath",
+   "why": "Another haven's line walker, on the bearer's ground now, is met: the place offers speaking with them.",
+   "file": "src/js/fieldStores.js",
+   "find": "if (!w || (this.knowsVillage && !this.knowsVillage(ov))) continue;",
+   "replace": "continue;",
+   "checks": [
+    {
+     "cmd": "scripts/test-line-meeting.js"
+    }
+   ]
+  },
+  {
+   "id": "line-meeting-unknown-shown",
+   "area": "godpath",
+   "why": "If you don't know, it doesn't show: a haven you do not know is not named at its line.",
+   "file": "src/js/fieldStores.js",
+   "find": "if (!w || (this.knowsVillage && !this.knowsVillage(ov))) continue;",
+   "replace": "if (!w) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/test-line-meeting.js"
+    }
+   ]
+  },
+  {
+   "id": "line-meeting-met-trusted",
+   "area": "godpath",
+   "why": "villageTalk checks the walker is really there (metOnLine), never a passed-in walker.",
+   "file": "src/js/betrayal.js",
+   "find": "const met = (opts && opts.met && this.metOnLine) ? this.metOnLine(ov) : null;",
+   "replace": "const met = opts && opts.met;",
+   "checks": [
+    {
+     "cmd": "scripts/test-line-meeting.js"
+    }
+   ]
+  },
+  {
+   "id": "line-meeting-fire-prose",
+   "area": "godpath",
+   "why": "A meeting on the line is told as one, not as sitting at their fire.",
+   "file": "src/js/betrayal.js",
+   "find": "const at = met ? `You stop with ${met.name} of ${ov.name} on their snare line.` : `You sit with ${ov.name}.`;",
+   "replace": "const at = `You sit with ${ov.name}.`;",
+   "checks": [
+    {
+     "cmd": "scripts/test-line-meeting.js"
+    }
+   ]
   }
  ]
 }
