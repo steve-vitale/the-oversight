@@ -39,6 +39,21 @@ for (const [id, arm] of goals) {
   ok(m.met && Math.abs(m.metrics.residentDaysLoss - want) < 0.002, `${id}: the win holds 20 people to day 130 -> ${want.toFixed(3)} lost -> met`, JSON.stringify(m.metrics));
   ok(m.metrics.wonNone === 8 && m.metrics.wonCut === 0, `${id}: the wins of each arm are shown`, JSON.stringify(m.metrics));
 }
+// 1b. food-limits reads the fed arm against none the same way: fed, Haven
+// wins the Table on sampled day 60 with 20 people; unfed it never wins, the
+// same 20 to day 60 and then 12 for the 70 days it goes on playing.
+{
+  const g = G('food-limits');
+  const none = many(8, () => Object.assign(runOf(days(20, 60).concat(days(12, 70)), null), { hungry: 300 }));
+  const fed = many(8, () => Object.assign(runOf(days(20, 60), 'won'), { hungry: 0 }));
+  const m = E.MEASURE['food-limits']({ none, fed }, g);
+  ok(Math.abs(m.metrics.residentDaysGainCut) < 1e-9 && m.metrics.lostSaved < g.threshold.lostSavedMin && !(m.metrics.residentDaysGainCut >= g.threshold.residentDaysGainMin),
+    'food-limits control: the old cut reads the fed win as no gain', JSON.stringify(m.metrics));
+  const want = (20 * 130) / (20 * 60 + 12 * 70) - 1; // fed against none: 2600 / 2040 - 1
+  ok(m.met && Math.abs(m.metrics.residentDaysGain - want) < 0.002,
+    `food-limits: the fed win holds 20 people to day 130 -> gain ${want.toFixed(3)} -> met`, JSON.stringify(m.metrics));
+  ok(m.metrics.wonNone === 0 && m.metrics.wonFed === 8, 'food-limits: the wins of each arm are shown', JSON.stringify(m.metrics));
+}
 // 2. The stripped run falls on day 100 (zero people after): the window runs
 // to its last day, the won run holding its count throughout.
 {

@@ -104,12 +104,14 @@ const MEASURE = {
     const t = g.threshold, none = R.none, fed = R.fed;
     const hungryShare = sum(none.map(r => r.hungry)) / Math.max(1, sum(none.map(r => r.residentDays)));
     const gain = mean(none.map((r, i) => fed[i].alive - r.alive));
-    // Each pair over the same sampled days (pairRd): a won run cut at its
-    // win, a fallen run zero people after its fall; the whole-run gain beside it.
-    const rd = pairRd(none, fed);
+    // Each pair over the same sampled days, a win held to its partner's end
+    // (pairRdHeld, 2026-12-28: the cut at the first win gave a win nothing);
+    // a fallen run zero people after its fall; the cut and the whole-run
+    // gain beside it.
+    const rd = pairRdHeld(none, fed);
     const rdGain = rd.known ? -rd.loss : null;
     const saved = none.filter((r, i) => lost(r) && !lost(fed[i])).length - none.filter((r, i) => !lost(r) && lost(fed[i])).length;
-    const metrics = { hungryShare: r3(hungryShare), residentDaysGain: r3(rdGain), residentDaysGainOld: r3(-rd.old), windowedPairs: rd.known ? rd.windowed : null, lostSaved: saved, aliveGain: r3(gain) };
+    const metrics = { hungryShare: r3(hungryShare), residentDaysGain: r3(rdGain), residentDaysGainCut: rd.known ? r3(-rd.cut) : null, residentDaysGainOld: r3(-rd.old), wonNone: none.filter(runWon).length, wonFed: fed.filter(runWon).length, windowedPairs: rd.known ? rd.windowed : null, lostSaved: saved, aliveGain: r3(gain) };
     if (!rd.known) return pending('runs without residentsByDay (recorded before 2026-12-23): a pair cannot be read over the same days', metrics);
     return { met: hungryShare >= t.hungryShareMin && (rdGain >= t.residentDaysGainMin || saved >= t.lostSavedMin), metrics };
   },
@@ -368,7 +370,8 @@ function pairWindow(a, b) {
 const windowRd = (r, T) => sum(r.residentsByDay.slice(0, T));
 // A WIN HOLDS (2026-12-28, lead's call on evidence/2026-12-28/c15-why): the
 // cut above gives a win nothing, so stripping System abilities read as no
-// effect while it cost 10 of 11 Table wins. For the make-or-break goals a
+// effect while it cost 10 of 11 Table wins. For the make-or-break goals and
+// food-limits (the fed arm against none) a
 // won run counts as surviving to its partner's end, keeping the people it
 // had at the win: when one run of a pair wins and the other does not, the
 // window is the other run's (a fallen run's to its last day, zero people
