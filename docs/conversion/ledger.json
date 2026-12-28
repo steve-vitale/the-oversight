@@ -122,7 +122,8 @@
     "Duo synergies (src/data/synergies.json flags duo): ten, every path in two, each leg set one ability from each path, every trigger changes the board. scripts/test-duo-synergies.js (quick list, 76 checks: census, player discovery by use, villager discovery by holding, Hammer and Anvil in the tactical fight for player and villager, both godhoods count it); mutants duo-villager-ignores-requires-any, duo-godhood-ignores-requires-any, duo-hammer-never-fires killed. Gained in play: in paths-win (16 cases x 16 seeds) all ten were found, each by a bearer at least once and by villagers far more often (evidence/2026-12-16/paths).",
     "Play-loop bot talks at Haven (talkAtHaven, capable's held conversations): villagers-own-paths met in the play loop on non-goal seeds 9101-9124 before the 2026-12-16 merge; after it, 0.741 with talk and 0.573 without on 9101-9108, under the 0.75 bar either way (evidence/2026-12-16/playloop-goals); mutant playloop-bot-never-talks killed by test-playloop-policy.js (it talks with people at Haven).",
     "Play-loop bot staffs Haven's duties (staffHaven: competent counterPlay without the beds, workWater; PL_NOSTAFF=1 the counterfactual): test-playloop-policy.js checks it, mutant playloop-bot-never-staffs killed; evidence/2026-12-16/playloop-staffing.",
-    "staffHaven asks through the play loop's people card (\"Ask for help\", havenPersonDo 'ask', with its trust line), not assignTask directly; havenPersonDo('ask') reports a refusal as not ok: test-haven-talk 4b, test-playloop-policy, mutants playloop-staff-skips-card and haven-ask-ok-on-refusal killed; no measurable cost on 16 non-goal seeds (evidence/2026-12-17/staff-ask)"
+    "staffHaven asks through the play loop's people card (\"Ask for help\", havenPersonDo 'ask', with its trust line), not assignTask directly; havenPersonDo('ask') reports a refusal as not ok: test-haven-talk 4b, test-playloop-policy, mutants playloop-staff-skips-card and haven-ask-ok-on-refusal killed; no measurable cost on 16 non-goal seeds (evidence/2026-12-17/staff-ask)",
+    "System abilities on the place screen by trusted touch, food-powered (2026-12-28, lane fights): scripts/place-ability-browser.js grants Stalk and Iron Stomach at day 30, sets out, presses Push Through and Stalk by finger at 390x736 and 390x844 (swiping the opened More-here list when the choice is past the fold) and checks the ability's own line and that kcal drops (30 each): 26 pass; shots in D:/owtmp/goal/fights-out/place-ability-browser/shots."
    ],
    "proof": [
     "scripts/test-playloop-own-actions.js",
@@ -133,7 +134,8 @@
     "evidence/2026-12-16/playloop-staffing",
     "evidence/2026-12-16/draft-rolewindow",
     "scripts/test-talk-social-abilities.js",
-    "scripts/test-fight-pack-use.js"
+    "scripts/test-fight-pack-use.js",
+     "scripts/place-ability-browser.js"
    ]
   },
   {
