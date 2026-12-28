@@ -21016,8 +21016,8 @@
    "proves": "abilities-make-or-break",
    "why": "the pair goals are judged on the whole-run sums again (residentDaysLossOld) while printing the windowed figure; test-goals-pair-window.js must see the early win read as a loss",
    "file": "scripts/goals-eval.js",
-   "find": "  return { met: rd.loss >= t.residentDaysLossMin || more >= t.lostMoreMin, metrics };",
-   "replace": "  return { met: rd.old >= t.residentDaysLossMin || more >= t.lostMoreMin, metrics };",
+   "find": "  const metPeople = rd.loss >= t.residentDaysLossMin || more >= t.lostMoreMin;",
+   "replace": "  const metPeople = rd.old >= t.residentDaysLossMin || more >= t.lostMoreMin;",
    "checks": [
     {
      "cmd": "scripts/test-goals-pair-window.js"
@@ -54000,6 +54000,19 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-charge-names-striker.js"
+    }
+   ]
+  },
+  {
+   "id": "goals-abilities-outcome-ignored",
+   "area": "instruments",
+   "why": "C15 (Steve 2026-12-28, \"Count the outcome too\"): abilities-make-or-break reads people kept alone again and a lost Table counts for nothing",
+   "file": "scripts/goals-eval.js",
+   "find": "  return { met: metPeople || metrics.tableMore >= t.lostMoreMin, metrics };",
+   "replace": "  return { met: metPeople, metrics };",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-outcome-counts.js"
     }
    ]
   }

@@ -161,7 +161,7 @@
     "residentDaysLossMin": 0.1,
     "lostMoreMin": 3
    },
-   "rule": "1 - resident-days(cut) / resident-days(none) >= residentDaysLossMin, or runs lost with them removed but not in none, minus the reverse, >= lostMoreMin, for every policy. A Haven that scatters is lost. Resident-days of each pair are read over the same sampled days (2026-12-23, Steve: \"Change scoring when justified like this.\"): a won run is cut at its win, a fallen run counts zero people after its fall; the whole-run figure is printed beside it (residentDaysLossOld).",
+   "rule": "1 - resident-days(cut) / resident-days(none) >= residentDaysLossMin, or runs lost with them removed but not in none, minus the reverse, >= lostMoreMin, for every policy. A Haven that scatters is lost. Resident-days of each pair are read over the same sampled days (2026-12-23, Steve: \"Change scoring when justified like this.\"): a won run is cut at its win, a fallen run counts zero people after its fall; the whole-run figure is printed beside it (residentDaysLossOld). The outcome counts too (2026-12-28, Steve's pick in the question UI: \"Count the outcome too (the Table won or lost). The pass mark and seeds stay; old and new scores are shown.\"): also met when pairs the full arm won at the Table and the stripped arm did not, minus the reverse, reach lostMoreMin (tableMore); the verdict on people kept alone is printed beside it (metPeople).",
    "thresholdBy": "proposed",
    "arms": [
     "none",

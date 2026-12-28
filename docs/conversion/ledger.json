@@ -132,7 +132,8 @@
     "System abilities on the place screen by trusted touch, food-powered (2026-12-28, lane fights): scripts/place-ability-browser.js grants Stalk and Iron Stomach at day 30, sets out, presses Push Through and Stalk by finger at 390x736 and 390x844 (swiping the opened More-here list when the choice is past the fold) and checks the ability's own line and that kcal drops (30 each): 26 pass; shots in D:/owtmp/goal/fights-out/place-ability-browser/shots.",
     "The make-or-break goals count the run's outcome (2026-12-28, lane fights): a won run holds the people it had at the win to its partner's end (goals-eval.js pairWindowHeld, pairRdHeld); the old cut printed beside it (residentDaysLossCut), wins of each arm shown. scripts/test-goals-win-holds.js (14 checks, quick list; control: the old cut on a constructed pair where only the full run wins), mutant goals-make-or-break-win-cut killed; docs/EVALUATION.md; evidence/2026-12-28/c15-scoring.",
     "A villager's dodge raises onDodge exactly once, as the bearer's does (godpath.js absorbVillagerHit, both dodge exits): scripts/test-villager-dodge-trigger.js (8 checks, quick; old code fails 3), mutants villager-dodge-no-trigger and villager-dodge-trigger-twice killed.",
-    "A level-up swap may name an evolved ability by its root (game.js chooseAbility matches evolvedFrom): scripts/test-evolved-swap.js (7 checks, quick; old lookup fails 3), mutant evolved-swap-root-refused killed; stuck sheets on 9501-9516 went from 2-3 runs per arm to 0 (evidence/2026-12-28/c15-fixes-rescreen)."
+    "A level-up swap may name an evolved ability by its root (game.js chooseAbility matches evolvedFrom): scripts/test-evolved-swap.js (7 checks, quick; old lookup fails 3), mutant evolved-swap-root-refused killed; stuck sheets on 9501-9516 went from 2-3 runs per arm to 0 (evidence/2026-12-28/c15-fixes-rescreen).",
+    "2026-12-28 (C36): abilities-make-or-break counts the outcome too (Steve's pick: \"Count the outcome too (the Table won or lost). The pass mark and seeds stay; old and new scores are shown.\"): tableMore, held to lostMoreMin. On 9501-9516: not met on people kept (0.078 / 0.067), met with the outcome (tableMore 10 / 11). docs/EVALUATION.md, scripts/test-goals-outcome-counts.js."
    ],
    "proof": [
     "scripts/test-playloop-own-actions.js",
@@ -154,7 +155,8 @@
     "evidence/2026-12-28/c15-offers",
     "scripts/test-villager-dodge-trigger.js",
     "scripts/test-evolved-swap.js",
-    "evidence/2026-12-28/c15-fixes-rescreen"
+    "evidence/2026-12-28/c15-fixes-rescreen",
+    "scripts/test-goals-outcome-counts.js"
    ]
   },
   {
