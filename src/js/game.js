@@ -41994,6 +41994,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // text so pre-generated MP3 matching is unchanged (and the lookup
       // normalizes quote styles away in any case).
       let shown = String(text == null ? '' : text).replace(/^📺\s*/, '').replace(/^SYSTEM:\s*/, '');
+      // MARK FIRST (lane long 2026-12-28): a call site that leads with a mark
+      // and then opens its quote (the alien feed's ◈ "...") rendered as
+      // SYSTEM: "◈ "..."": the mark stays, its own opening quote goes.
+      shown = shown.replace(/^([^\sA-Za-z0-9"'\u201C(]{1,3})\s*"/u, '$1 ');
       if (shown.startsWith('"')) shown = shown.slice(1);
       if (shown.endsWith('"')) shown = shown.slice(0, -1);
       this.say(`📺 SYSTEM: "${shown}"`);

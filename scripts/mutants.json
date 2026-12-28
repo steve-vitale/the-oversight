@@ -51960,6 +51960,19 @@
      "cmd": "scripts/godpath/test-titan-fire-verbs.js"
     }
    ]
+  },
+  {
+   "id": "sys-mark-quote-doubled",
+   "area": "godpath",
+   "why": "sysSay drops the opening quote after a leading mark (the alien feed's ◈ \"...\"), so a System line carries one pair of quotes. test-alien-reveal-dawn.js must see SYSTEM: \"◈ \"...\"\".",
+   "file": "src/js/game.js",
+   "find": "shown = shown.replace(/^([^\\sA-Za-z0-9\"'\\u201C(]{1,3})\\s*\"/u, '$1 ');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-alien-reveal-dawn.js"
+    }
+   ]
   }
  ]
 }

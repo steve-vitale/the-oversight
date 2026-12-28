@@ -35,6 +35,13 @@ const K = require('./lib'), T = K.reporter('alien-reveal-dawn');
   const c = G.feedCount(s.day);
   T.ok('every playground line reaches first light, shown or in its list', said.every(t => dawn.indexOf(t) >= 0), { said: said.length, dawn: dawn.length });
   T.ok('none left unseen', c.unseen === 0 && c.produced === (c.shown.dawn || 0) + c.listed, c);
+  // One pair of quotes: the feed's mark leads, its own opening quote goes
+  // (it rendered as SYSTEM: "◈ "Someone just raided a pantry."").
+  T.ok('the playground\'s lines carry one pair of quotes, the mark inside', said.every(t => /^📺 SYSTEM: "◈ [^"]/.test(t) && !/"◈ "/.test(t)), said.slice(0, 3));
+  const n1 = G.log.length;
+  G.sysSay('"A plain line."'); G.sysSay('◈ "Marked." The crowd roars.'); G.sysSay('"THE PARTY WINS!!" The crowd goes wild.');
+  const said2 = G.log.slice(n1).map(e => String((e && e.text) || e));
+  T.ok('control: a plain quoted line and an opening-only quote keep their form', said2[0] === '📺 SYSTEM: "A plain line."' && said2[1] === '📺 SYSTEM: "◈ Marked." The crowd roars."' && said2[2] === '📺 SYSTEM: "THE PARTY WINS!!" The crowd goes wild."', said2);
 
   // Reveal: learned overnight, read at first light.
   const reveal = /^◈ You understand now: that wasn't human\. That was Wren/;
