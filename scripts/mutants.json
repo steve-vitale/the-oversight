@@ -18302,7 +18302,7 @@
    "area": "brain",
    "why": "days worked side by side do not move a lesson",
    "file": "src/js/villager-learning.js",
-   "find": "add += Math.min(LESSON.sideMax, LESSON.sideDay * this._sideDays(teacher, learner));",
+   "find": "add += Math.min(LESSON.sideMax, LESSON.sideDay * this._sideDays(teacher, learner)) * Math.max(1, this.npcSkillLevel(teacher, sid));",
    "replace": "add += 0;",
    "checks": [
     {
@@ -54087,6 +54087,19 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-seed-saving-learned.js"
+    }
+   ]
+  },
+  {
+   "id": "lead-side-days-flat",
+   "area": "villages",
+   "why": "Steve 2026-12-28: beside a lead good at the work, people learn it faster side by side",
+   "file": "src/js/villager-learning.js",
+   "find": " * Math.max(1, this.npcSkillLevel(teacher, sid));",
+   "replace": ";",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lead-teaches-beside.js"
     }
    ]
   }
