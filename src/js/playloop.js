@@ -26,6 +26,7 @@
 //   - Game.journeyKinds/journeyStart/journeyLeg/journeyHeadHome/journeyEnd/journeyAtHome/journeyPlaceName/journeyPlanPick/placeRecord/placeRisk/areaActions/areaPrepare/placeSkillActions/placeSkillDo (journeys.js)
 //   - Game.status, tileAt, mapSeen, nodeEpithet, playerMonster, monsterDisplayName, contestChoose, startCombat, sleep, godpathLean, godpathData, playerTracks, whereLine
 //   - Scattering.PlayLoopRoads.nightSec, Game.villagerRoadsTonight, Game.havenFireLines (playloop-roads.js): villagers' own roads at the fire and the evening (C6)
+//   - Game.villageFeuding, _roadsName (roads.js) and otherVillages[].disarray: a feud or a burned village said at its fire, under the place name (world lane 2026-12-28)
 //   - Scattering.ui (app.js): rerender, doContextAction, runCellAction, invSheet, codexScreen, characterSheet, openRoster, openSettings
 (function () {
   'use strict';
@@ -865,6 +866,19 @@
       const asked = ((vc && vc.actions) || []).map(a => /^deal_/.test(a.id));
       if (asked.some(Boolean)) vRows = vRows.filter((r, i) => asked[i]).concat(vRows.filter((r, i) => !asked[i]));
     } catch (e) { console.warn('[playloop] village card', e); }
+    // At their fire you see what the roads did to them (roads.js): a feud
+    // with a neighbour (villageFeuding), or a village burned and leaderless
+    // (ov.disarray, from a plunder or a titan led through). Said only where
+    // the card is (you stand at a fire you have seen); from afar it doesn't show.
+    let roadWhy = '';
+    try {
+      if (village && g.villageCard && g.villageCard(village.id)) {
+        const day = (g.state.scholar || {}).day || 0;
+        const f = g.villageFeuding ? g.villageFeuding(village.id) : null;
+        if (f) roadWhy = `At feud with ${g._roadsName ? g._roadsName(f.a === village.id ? f.b : f.a) : 'a neighbour'}: they raid each other`;
+        else if (village.disarray && (village.disarray.until | 0) > day) roadWhy = 'Burned and in disarray: nobody holds them together';
+      }
+    } catch (e) { console.warn('[playloop] village roads', e); }
     // The bearer's own actions here (placeSkillActions): what only this
     // person can do. A ready one follows the place's first choice; the rest
     // wait in "More here" with the reason.
@@ -981,7 +995,7 @@
         <div class="pl-art-menu">${menuBtn()}</div></div>
       <div class="pl-pad">
         ${stops.length ? `<div class="pl-stops" style="grid-template-columns:repeat(${Math.min(5, stops.length)},minmax(0,1fr))" role="list" aria-label="Today's route">${bar}</div>` : ''}
-        <div class="pl-title"><h1>${esc(name)}</h1><span>${esc(known)}${gives ? ' · ' + esc(gives) : ''}${riskTxt ? ' · ' + riskTxt : ''}${S.PlayLoopHeld ? S.PlayLoopHeld.title(g, x, y) : ''}</span>${placeWhy}</div>
+        <div class="pl-title"><h1>${esc(name)}</h1><span>${esc(known)}${gives ? ' · ' + esc(gives) : ''}${riskTxt ? ' · ' + riskTxt : ''}${S.PlayLoopHeld ? S.PlayLoopHeld.title(g, x, y) : ''}</span>${placeWhy}${roadWhy ? `<span class="pl-why" data-pl-roadwhy>${esc(roadWhy)}</span>` : ''}</div>
         ${line ? `<p class="pl-line" data-pl="line">${esc(line)}</p>` : ''}
         ${sense && !pending ? `<p class="pl-sense">${esc(sense)}</p>` : ''}
         ${quiet.length && !pending ? `<p class="pl-taught">${esc(quiet.join(' · '))}</p>` : ''}

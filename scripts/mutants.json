@@ -52298,6 +52298,58 @@
      "cmd": "scripts/godpath/test-titan-fire-verbs.js"
     }
    ]
+  },
+  {
+   "id": "village-roads-feud-unsaid",
+   "area": "godpath",
+   "why": "A village at feud is said at its fire (roads.js villageFeuding).",
+   "file": "src/js/playloop.js",
+   "find": "if (f) roadWhy = `At feud with",
+   "replace": "if (false) roadWhy = `At feud with",
+   "checks": [
+    {
+     "cmd": "scripts/test-village-roads-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "village-roads-unseen-said",
+   "area": "godpath",
+   "why": "From a fire the bearer has not seen, the roads say nothing (the village card's fog gate).",
+   "file": "src/js/playloop.js",
+   "find": "if (village && g.villageCard && g.villageCard(village.id)) {\n        const day",
+   "replace": "if (village) {\n        const day",
+   "checks": [
+    {
+     "cmd": "scripts/test-village-roads-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "village-roads-wrong-neighbour",
+   "area": "godpath",
+   "why": "The feud names the other village, not this one.",
+   "file": "src/js/playloop.js",
+   "find": "(f.a === village.id ? f.b : f.a)",
+   "replace": "(f.a)",
+   "checks": [
+    {
+     "cmd": "scripts/test-village-roads-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "village-roads-disarray-forever",
+   "area": "godpath",
+   "why": "A disarray that is over is not said.",
+   "file": "src/js/playloop.js",
+   "find": "else if (village.disarray && (village.disarray.until | 0) > day)",
+   "replace": "else if (village.disarray)",
+   "checks": [
+    {
+     "cmd": "scripts/test-village-roads-playloop.js"
+    }
+   ]
   }
  ]
 }
