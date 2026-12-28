@@ -50437,6 +50437,58 @@
      "cmd": "scripts/test-haven-no-words.js"
     }
    ]
+  },
+  {
+   "id": "journal-page-unreachable",
+   "area": "conversation",
+   "why": "The play loop never opens what you know of a person",
+   "file": "src/js/playloop-haven.js",
+   "find": "<button type=\"button\" class=\"pl-text\" data-plh=\"know\">What you know</button>",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-person-journal-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "journal-page-no-depth",
+   "area": "conversation",
+   "why": "The play loop's page of a person drops codex-people's chapter",
+   "file": "src/js/playloop-haven.js",
+   "find": "depth: g.personDepthHTML ? g.personDepthHTML(ui.vid, e) : ''",
+   "replace": "depth: ''",
+   "checks": [
+    {
+     "cmd": "scripts/test-person-journal-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "journal-page-tells-unknown-work",
+   "area": "conversation",
+   "why": "The page of a person names their work before you learned it",
+   "file": "src/js/journal.js",
+   "find": "const occ = e.occupation\n        ? (e.occupation.sure ? esc(e.occupation.value)",
+   "replace": "const occ = true\n        ? (true ? esc(((this.data.villagers || []).find(x => x.id === vid) || {}).formerOccupation)",
+   "checks": [
+    {
+     "cmd": "scripts/test-person-journal-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "roster-throws-to-classic",
+   "area": "conversation",
+   "why": "People in the play loop's menu throws you into the classic view to read the roster",
+   "file": "src/js/playloop.js",
+   "find": "else if (k === 'people' && PLH() && PLH().rosterSheet) { ui.menu = 'people'; rerender(); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-roster-playloop.js"
+    }
+   ]
   }
  ]
 }

@@ -11,6 +11,7 @@
 //   - Scattering.PlayLoopHaven.placeRows() -> the place screen's snare and stash choices
 //   - Scattering.PlayLoopHaven.placeRowsSplit() -> {top, later}: setting a held snare, digging your stash and an open bury list on top; the rest under "More here"
 //   - Scattering.PlayLoopHaven.mapMarks(known) -> SVG marks for snares and stashes on the dawn map
+//   - Scattering.PlayLoopHaven.rosterSheet() -> the System's villager roster (officeRosterHTML) as the menu's People sheet
 //   - Scattering.PlayLoopHaven.wire(root, h) -> wires this file's buttons (h: {rerender})
 //   - Scattering.PlayLoopHaven.ui -> this file's screen state
 // rules:
@@ -32,7 +33,7 @@
   const day = () => (G().state.scholar || {}).day || 1;
 
   const ui = {
-    open: null,      // null | 'list' | 'person' | 'sub' | 'talk' | 'name' | 'bury' | 'feast' (the feast card, opened from feastFrom)
+    open: null,      // null | 'list' | 'person' | 'sub' | 'know' (what you know of them) | 'talk' | 'name' | 'bury' | 'feast' (the feast card, opened from feastFrom)
     vid: null,       // the person open
     sub: null,       // the person's act whose list is open (give, ask, askabout, comfort)
     page: 0,         // the conversation's reply page
@@ -121,7 +122,29 @@
     return `<div class="pl-card pl-decision pl-person"><div class="pl-eyebrow">${esc(p.name)}${p.tone ? ' · ' + esc(p.tone) : ''}</div>
       <div class="pl-body"><p>${esc(ui.result || (ui.said[p.vid] && ui.said[p.vid].day === day() ? ui.said[p.vid].text : '') || p.line)}</p></div>
       <div class="pl-choices scroll">${acts.map(a => choiceBtn(`data-plh-do="${esc(a.id)}"`, a)).join('')}</div>
-      ${foot(talking(p.vid) ? '<button type="button" class="pl-text left" data-plh="talk-back">Back to talking</button>' : '<button type="button" class="pl-text left" data-plh="list">Everyone here</button>', '<button type="button" class="pl-text" data-plh="close">Close</button>')}</div>`;
+      ${foot(talking(p.vid) ? '<button type="button" class="pl-text left" data-plh="talk-back">Back to talking</button>' : '<button type="button" class="pl-text left" data-plh="list">Everyone here</button>', '<button type="button" class="pl-text" data-plh="know">What you know</button><button type="button" class="pl-text" data-plh="close">Close</button>')}</div>`;
+  }
+  // The System's roster (villager-roster.js officeRosterHTML: the snapshot
+  // the hall took, its day said), opened from the menu's People as a sheet,
+  // as the classic view opens it as a list; Close returns to the day.
+  function rosterSheet() {
+    let body = '';
+    try { body = G().officeRosterHTML(); } catch (e) { console.warn('[playloop-haven] roster', e); }
+    return `<div class="pl-sheet-back" data-pl="menu-x"></div><div class="pl-sheet pl-roster" role="dialog" aria-label="Villager roster">
+      <div class="pl-eyebrow">Villager roster</div>
+      <div class="pl-body">${body || '<p>No roster yet.</p>'}</div>
+      <button type="button" class="pl-text" data-pl="menu-x">Close</button></div>`;
+  }
+  // What you know of them (journal.js journalPersonHTML, codex-people.js
+  // personDepthHTML): the classic codex's People page for this one person,
+  // as far as you know them; opened from their card, read, closed.
+  function knowCard() {
+    const g = G();
+    let page = '';
+    try { const e = g.journalPerson(ui.vid); page = g.journalPersonHTML(ui.vid, { e, depth: g.personDepthHTML ? g.personDepthHTML(ui.vid, e) : '' }); } catch (e) { console.warn('[playloop-haven] journal page', e); }
+    return `<div class="pl-card pl-decision pl-know"><div class="pl-eyebrow">What you know · ${esc(g.displayName(ui.vid))}</div>
+      <div class="pl-body">${page || '<p>Nothing yet.</p>'}</div>
+      ${foot('', '<button type="button" class="pl-text" data-plh="back">Back</button>')}</div>`;
   }
   // A talk still open with this person (their card was opened from it).
   function talking(vid) { try { const t = G().havenTalkState(vid); return !!(t && t.active); } catch (e) { console.warn('[playloop-haven] talking', e); return false; } }
@@ -174,6 +197,7 @@
       if (ui.day !== day()) { ui.day = day(); if (ui.open !== 'talk') { ui.open = null; ui.vid = null; } ui.result = null; ui.more = false; }
       if (ui.open === 'talk') return talkCard();
       if (ui.open === 'name') return nameCard();
+      if (ui.open === 'know') return knowCard();
       if (ui.open === 'person' || ui.open === 'sub') return personCard();
       if (ui.open === 'list') return listCard();
       if (ui.open === 'feast' && ui.feastFrom === 'list') return feastCard();
@@ -212,7 +236,7 @@
     if ((ui.open === 'person' || ui.open === 'sub') && ui.vid) ui.said[ui.vid] = { day: day(), text };
     return true;
   }
-  function peopleOpen() { return ui.open === 'list' || ui.open === 'person' || ui.open === 'sub' || ui.open === 'talk' || ui.open === 'name'; }
+  function peopleOpen() { return ui.open === 'list' || ui.open === 'person' || ui.open === 'sub' || ui.open === 'know' || ui.open === 'talk' || ui.open === 'name'; }
   // Haven's people under their line: each person, with their own word on
   // their own road on their row (roads: {vid: text}), then the fire's rows.
   // A person, a talk or a naming opens in place, as today's cards.
@@ -221,6 +245,7 @@
       dayCheck();
       if (ui.open === 'talk') return talkCard();
       if (ui.open === 'name') return nameCard();
+      if (ui.open === 'know') return knowCard();
       if (ui.open === 'person' || ui.open === 'sub') return personCard();
       const g = G();
       let people = [];
@@ -350,6 +375,7 @@
     const run = (fn) => { mark(); try { fn(); } catch (e) { console.warn('[playloop-haven] press', e); } if (S.PlayLoop && S.PlayLoop.settled) S.PlayLoop.settled(); rr(); };
     on('[data-plh="list"]', () => { ui.open = 'list'; ui.result = null; rr(); });
     on('[data-plh="close"]', () => { ui.open = null; ui.vid = null; ui.result = null; rr(); });
+    on('[data-plh="know"]', () => { ui.open = 'know'; rr(); });
     on('[data-plh="back"]', () => { ui.open = 'person'; ui.sub = null; rr(); });
     on('[data-plh="ask-more"]', () => { ui.more = !ui.more; rr(); });
     on('[data-plh-later]', el => { ui.aside[el.dataset.plhLater] = day(); ui.more = false; rr(); });
@@ -414,5 +440,5 @@
     }
   }
 
-  S.PlayLoopHaven = { ui, eveningCard, peopleRow, askPanel, dayCheck, saidHere, peopleOpen, peoplePanel, gatherRows, asideTonight, tableScreen, drawsTable, placeRows, placeRowsSplit, mapMarks, wire };
+  S.PlayLoopHaven = { ui, eveningCard, peopleRow, askPanel, dayCheck, saidHere, peopleOpen, peoplePanel, gatherRows, asideTonight, tableScreen, drawsTable, placeRows, placeRowsSplit, mapMarks, rosterSheet, wire };
 })();

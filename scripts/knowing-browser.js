@@ -78,6 +78,57 @@ const SCENES = {
     H.check('the wave is answered on the card', /wave/i.test(after), after);
     await H.shot('waved');
   },
+  // C3/C5: what you know of someone (journal.js journalPersonHTML), from their card.
+  async know(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar, h = G.favorHomePoint();
+      G.map.px = h.x; G.map.py = h.y; s.insideHaven = true; G.dayPart = 0;
+    });
+    const vid = await H.prepare('you have learned the first person\'s name and work by talk (journalLearn)', () => {
+      const G = Scattering.Game, id = G.havenPeople()[0].vid, v = G.data.villagers.find(x => x.id === id);
+      G.journalLearn(id, 'name', String(v.name).split(' ')[0], { how: 'told' }); G.journalLearn(id, 'occupation', v.formerOccupation, { sure: true }); G.checkPersonLevel(id);
+      return id;
+    });
+    await H.tap('[data-pl="stay"]'); await H.sheets();
+    for (let i = 0; i < 8 && await H.has('[data-plh-later]'); i++) await H.tap('[data-plh-later]');
+    await H.tap('[data-pl-line="people"]');
+    await H.tap(`[data-plh-person="${vid}"]`);
+    await H.fits('their card');
+    await H.tap('[data-plh="know"]');
+    const t = await H.text('.pl-know') || '';
+    const occ = await H.page.evaluate(id => Scattering.Game.data.villagers.find(x => x.id === id).formerOccupation, vid);
+    H.check('their page says what you learned', t.includes(occ) && /Chapter/.test(t), t);
+    await H.fits('their page'); await H.shot('page');
+    await H.tap('[data-plh="back"]');
+    H.check('Back returns to their card', await H.has('[data-plh="know"]'));
+  },
+  // C12: the villager roster from the menu's People, as a sheet.
+  async roster(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar, h = G.favorHomePoint();
+      G.map.px = h.x; G.map.py = h.y; s.insideHaven = true; G.dayPart = 0;
+      G.state.systemArrived = true; G.takeRosterSnapshot('arrival');
+    });
+    await H.tap('[data-pl="menu"]');
+    await H.tap('[data-pl-menu="people"]');
+    const t = await H.text('.pl-roster') || '';
+    H.check('People opens the roster over the day', t.length > 80 && await H.page.evaluate(() => !Scattering.PlayLoop.ui.classic), t.slice(0, 300));
+    await H.shot('roster');
+    await H.tap('.pl-roster [data-pl="menu-x"]');
+    H.check('Close returns to the day', !(await H.has('.pl-roster')));
+  },
+  // The classic codex still draws everyone's page (journalPersonHTML moved there from app.js).
+  async classiccodex(H) {
+    await H.newRun();
+    await H.prepare('one person\'s work learned (journalLearn)', () => { const G = Scattering.Game, id = G.havenPeople()[0].vid, v = G.data.villagers.find(x => x.id === id); G.journalLearn(id, 'occupation', v.formerOccupation, { sure: true }); });
+    await H.tap('[data-pl="menu"]');
+    await H.tap('[data-pl-menu="codex"]');
+    await H.page.waitForTimeout(800);
+    const t = await H.page.evaluate(() => document.body.innerText);
+    const occ = await H.page.evaluate(() => { const G = Scattering.Game, id = G.havenPeople()[0].vid; return G.data.villagers.find(x => x.id === id).formerOccupation; });
+    H.check('the classic codex lists people with what you learned', /PEOPLE/.test(t) && t.includes(occ), t.slice(0, 200));
+    await H.shot('codex');
+  },
 };
 
 (async () => {

@@ -397,6 +397,8 @@
   }
   function menuSheet() {
     if (!ui.menu) return '';
+    // People opened: the System's roster as a sheet (playloop-haven.js rosterSheet).
+    if (ui.menu === 'people' && PLH() && PLH().rosterSheet) return PLH().rosterSheet();
     let evolve = false;
     try { evolve = !!(UI().evolutionOffer && UI().evolutionOffer()); } catch (e) { console.warn('[playloop] evolve', e); }
     // People is the System's roster (villager-roster.js after_the_system):
@@ -1908,6 +1910,7 @@
         // The pack opens in the play loop's own look (playloop-pack.js); the classic one stays in Classic view.
         if (k === 'pack' && S.PlayLoopPack) { S.PlayLoopPack.open(ui); rerender(); }
         else if (k === 'pack' && u.invSheet) u.invSheet();
+        else if (k === 'people' && PLH() && PLH().rosterSheet) { ui.menu = 'people'; rerender(); }
         else if (k === 'people' && u.openRoster) { ui.classic = true; u.openRoster(); }
         else if (k === 'codex' && u.codexScreen) u.codexScreen();
         // A waiting evolution opens as its sheet, here, not the You page (w11 2026-12-24).

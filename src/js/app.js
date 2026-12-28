@@ -20525,49 +20525,9 @@
     const sys = !!Game.state.systemArrived;
     const folks = Game.peopleJournal();
     if (!folks.length) return '';
-    const cards = folks.map(({ vid, e, self }) => {
-      const trust = (Game.state.village.trust || {})[vid] || 10;
-      const rel = self
-        ? (sys ? 'The Codex rides with you.' : "That's you.")
-        : trust >= 60 ? (sys ? 'Trusts you.' : 'I think they trust me.')
-        : trust >= 40 ? (sys ? 'Warming.' : 'Warming up, maybe.')
-        : trust >= 25 ? (sys ? 'Guarded.' : 'Still guarded.')
-        : (sys ? 'Distrustful.' : 'Doesn\'t trust me yet.');
-      const title = self
-        ? `YOU — ${esc(e.name ? e.name.value : Game.personDescriptor(vid))}`
-        : (e.name ? esc(e.name.value) : esc(Game.personDescriptor(vid)));
-      const nameNote = (!self && e.name)
-        ? (sys ? `<span class="small" style="opacity:.8"> · id: ${esc(e.name.how || 'filed')}</span>` : `<span class="small" style="opacity:.8"> · ${esc(e.name.how === 'overheard by the fire' ? 'heard someone say it' : e.name.how || '')}</span>`)
-        : '';
-      const q = sys ? '—' : '?';
-      const occ = e.occupation
-        ? (e.occupation.sure ? esc(e.occupation.value) : `<i>I think: ${esc(e.occupation.value)}?</i>`)
-        : (sys ? '—' : `<span style="opacity:.5">What did they do before? ${q}</span>`);
-      const goal = e.goal
-        ? `Wants ${esc(e.goal.want || e.goal.id)}.`
-        : (sys ? 'Motive: —' : `<span style="opacity:.5">What do they want? ${q}</span>`);
-      const langs = e.languages.length
-        ? e.languages.map(l => esc(l.label)).join(' · ')
-        : (sys ? '—' : `<span style="opacity:.5">Haven't really talked yet.</span>`);
-      const traits = (e.traits || []).map(t =>
-        `<p class="small">${t.sure ? '' : '<i>maybe: </i>'}${esc(t.text)} <span style="opacity:.45">· ${esc(t.via || 'noticed')}</span></p>`).join('');
-      const story = (e.backstory || []).map(b => `<p class="small"><i>"${esc(b.text)}"</i></p>`).join('');
-      const notes = (e.notes || []).map(n => `<p class="small">· ${esc(n.text)}</p>`).join('');
-      const promises = Game.journalPromises(vid, e).map(p => {
-        const failed = ['broken', 'expired', 'overdue'].includes(p.status);
-        const mark = p.status === 'kept' ? '✓' : failed ? '✗' : p.status === 'open' ? '○' : '–';
-        const col = p.status === 'kept' ? '#8f8' : failed ? '#f88' : p.status === 'open' ? '#fd8' : '#aaa';
-        const status = ({ open: 'Accepted', kept: 'Completed', expired: 'Expired', overdue: 'Overdue', broken: 'Broken', unavailable: 'Unavailable', cancelled: 'Cancelled — unavailable job', released: 'Released' })[p.status] || p.status;
-        return `<div class="small journal-promise" ${p.favorId ? `data-favor-id="${esc(p.favorId)}"` : ''} style="color:${col}">${mark} ${esc(p.text)} <span style="opacity:.8">(${esc(status)})</span>` +
-          (p.deadlineLabel ? `<p class="small">${esc(p.deadlineLabel)}</p>` : '') +
-          (p.requirements ? `<p class="small">${esc(p.requirements)}</p>` : '') + '</div>';
-      }).join('');
-      return `<div class="card codex"><h3>${title}${nameNote}</h3>
-        <p class="small">${sys ? `<b>OCC:</b> ${occ} · <b>GOAL:</b> ${goal} · <b>LANG:</b> ${langs}` : `${occ}<br>${goal}<br><span style="opacity:.8">Speaks: ${langs}</span>`}</p>
-        ${promises}${traits}${story}${notes}
-        ${Game.personDepthHTML ? Game.personDepthHTML(vid, e) : ''}
-        <p class="small" style="opacity:.8">${esc(rel)}</p></div>`;
-    }).join('');
+    // One person's page lives in journal.js (journalPersonHTML) so the play
+    // loop's person card opens the same page; the depth stays codex-people's.
+    const cards = folks.map(({ vid, e, self }) => Game.journalPersonHTML(vid, { e, self, depth: Game.personDepthHTML ? Game.personDepthHTML(vid, e) : '' })).join('');
     return `<h1 class="title" style="font-size:18px">PEOPLE</h1>
       <p class="small"><i>${sys ? 'personnel files. the System knows them better than you do.' : 'your handwriting. who these people are, as far as you can tell.'}</i></p>${cards}`;
   }
