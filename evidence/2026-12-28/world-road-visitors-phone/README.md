@@ -18,3 +18,11 @@ At 390x736 with the Table set early and six "Back someone for the Table" rows, t
 ## The bot
 
 The play-loop bot (scripts/policies/playloop.js askChoice) answers the two new asks with the reference bot's own judgments (reference.js R46 meetTheRoad, R67) read off the card: taken in when the button says the pantry can carry them; a smooth talker whose tell shows sent away; fed, tended or traded with when the stores stay deep; a visitor welcomed when the welcome's 500 kcal is spare; otherwise turned away. The nofood arm answers none that cost Haven food.
+
+## Rerun at 390x736 after merging lead/original-game (eefd81ad40)
+
+- `--height 736`: 22 passed, 0 failed (`trace-736-rerun.json`, `rerun-network-table-736.png`).
+- Check that failed before: "the Table line open fits one phone screen". "Around Haven" was below the fold.
+- My change did not cause that failure. The control run with the Network line removed failed the same way.
+- It passes now because of the knowing and long-game rounds merged into lead. With the Table line open, its rows scroll inside the opened panel (an explicitly opened list may scroll), and the page itself fits.
+- No change of mine was needed.
