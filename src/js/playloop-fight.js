@@ -246,6 +246,8 @@
     return w.join(' · ');
   }
   function whoRow(name, words, cls) { return `<div class="pl-fc-who${cls ? ' ' + cls : ''}"><b>${esc(name)}</b><span>${esc(words)}</span></div>`; }
+  // A member's name, with their role in a named party (party-formal.js).
+  const named = r => r.name + (r.role ? ' · ' + r.role : '');
   // Who is in it: you, everyone on your side (the fallen too), and what you
   // can see of those against you. A list you opened; it costs no turn.
   function whoList(g, sc, you, food) {
@@ -253,7 +255,7 @@
     try { rows = g.partyRows ? g.partyRows() : []; } catch (e) { console.warn('[pl-fight] party rows', e); }
     const yours = [`Health ${pct(you.hp, you.maxHp)}%`, `Food ${food}%`].concat((you.statuses || []).length ? [said(you.statuses)] : []).join(' · ');
     const foes = sc.foes.map(f2 => whoRow(cap(f2.name), [`${f2.dist} pace${f2.dist === 1 ? '' : 's'}`, 'looks ' + (f2.look || 'unhurt')].concat((f2.statuses || []).length ? [said(f2.statuses)] : []).join(' · '), 'foe')).join('');
-    return `<div class="pl-fc-wholist" data-pl="who">${whoRow('You', yours)}${rows.length ? `<p class="pl-fc-head">With you</p>${rows.map(r => whoRow(r.name, personWords(r), r.cond === 'down' ? 'down' : r.cond === 'critical' ? 'crit' : '')).join('')}` : ''}${foes ? `<p class="pl-fc-head">Against you</p>${foes}` : ''}</div>`;
+    return `<div class="pl-fc-wholist" data-pl="who">${whoRow('You', yours)}${rows.length ? `<p class="pl-fc-head">With you</p>${rows.map(r => whoRow(named(r), personWords(r), r.cond === 'down' ? 'down' : r.cond === 'critical' ? 'crit' : '')).join('')}` : ''}${foes ? `<p class="pl-fc-head">Against you</p>${foes}` : ''}</div>`;
   }
 
   function render(root, st, PL) {
@@ -446,7 +448,9 @@
     el.className = 'pl-party-sheet';
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-label', 'Your party');
-    el.innerHTML = `<p class="pl-fc-head">With you</p>${rows.map(r => whoRow(r.name, personWords(r), r.cond === 'critical' ? 'crit' : '')).join('')}<button type="button" class="pl-choice" data-pl-partyx="1"><span>Close</span></button>`;
+    let pname = null;
+    try { pname = g.partyName ? g.partyName() : null; } catch (e) { console.warn('[pl-fight] party name', e); }
+    el.innerHTML = `<p class="pl-fc-head">${pname ? esc(pname) : 'With you'}</p>${rows.map(r => whoRow(named(r), personWords(r), r.cond === 'critical' ? 'crit' : '')).join('')}<button type="button" class="pl-choice" data-pl-partyx="1"><span>Close</span></button>`;
     el.querySelector('[data-pl-partyx]').onclick = (ev) => { ev.preventDefault(); el.remove(); };
     document.body.appendChild(el);
   }

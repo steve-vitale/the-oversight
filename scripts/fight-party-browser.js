@@ -8,7 +8,8 @@
 //     undiagnosed gut rot, one of theirs burning, badly hurt and sick, one
 //     fallen.
 //   out: no fight; the System has made the party (partyUnlocked) and two of
-//     Haven's people are in it, one hurt and sick; then Set out by touch.
+//     Haven's people are in it, one hurt and sick; it is named, one a scout;
+//     then Set out by touch.
 // Checked: the card's labels each fit one line; the deer's statuses are on
 // its label and yours on the message line; '<n> with you' opens the list
 // (you, each of yours with health, sickness and statuses, the fallen as
@@ -59,6 +60,7 @@ function out() {
   ps.party = two.slice();
   v.health = v.health || {}; v.health[two[0]] = 35;
   v.sick = v.sick || {}; v.sick[two[0]] = { name: 'bad water', daysLeft: 3, severity: 1 };
+  v.partyName = 'The Long Walk'; v.partyRoles = { [two[1]]: 'scout' };
   Scattering.ui.rerender();
   return two.length === 2 && G.partyRows().length === 2;
 }
@@ -106,6 +108,7 @@ function out() {
       await H.shot('place');
       await H.tap('[data-pl-party]');
       const sheet = await H.text('.pl-party-sheet');
+      H.check('the party\'s name heads it and the scout\'s role is on their row', /The Long Walk/.test(sheet || '') && /Scout/.test(sheet || ''), sheet);
       H.check('tapped, the list holds both, the hurt one hurt and sick', sheet && (sheet.match(/Health/g) || []).length === 2 && /hurt/.test(sheet) && /sick/.test(sheet) && !/bad water/.test(sheet), sheet);
       await H.shot('party');
       await H.tap('[data-pl-partyx]');

@@ -71,6 +71,8 @@ const CONTROL = process.argv.includes('--control');
   const out = Game.partyRows();
   T.ok('out of a fight the list is the party', out.length === 1 && out[0].vid === a1.villagerId, out);
   T.ok('their health is the village record, hurt in words', out[0] && out[0].hp === 40 && out[0].cond === 'hurt', out[0]);
+  v.partyRoles = { [a1.villagerId]: 'healer' };
+  T.ok('their role in a named party is on their row (the classic card\'s chip)', Game.partyRows()[0].role === 'Healer', Game.partyRows()[0]);
   // Asking someone along is the play loop's conversation (havenTalk, the
   // classic convoTurn): the ask is there once it is earned.
   const third = (v.roster || []).find(id => id !== Game.villagerId && !ps.party.includes(id));

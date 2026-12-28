@@ -10,8 +10,8 @@
   },
   "now": {
    "classic-only": 5,
-   "partial": 46,
-   "unwired": 4,
+   "partial": 42,
+   "unwired": 2,
    "openWork": 13
   },
   "done": {
@@ -483,10 +483,10 @@
  ],
  "systems": {
   "abilityActions": {
-   "status": "partial",
+   "status": "native",
    "work": "C15",
    "disposition": "convert",
-   "why": "Out of a fight, a person's own actions (the classic ability bar's explore, field and camp entries: occupation skills, learned skills, System abilities) are offered on the place and Haven screens (journeys placeSkillActions/placeSkillDo, 2026-12-15). Fights' ability buttons are the classic grid's (C11); social actions belong to the conversation (C12); targeted ones stay in the classic bar."
+   "why": "Every action the classic ability bar offers has a place in the play loop (re-read 2026-12-28, lane fights): explore, field and camp entries on the place and Haven screens (journeys placeSkillActions/placeSkillDo, 2026-12-15); social ones in the play loop's talk, aimed at whom you are talking with as the classic bar aimed them (abilityActions socialAbilityChoices/socialAbilityDo through useAbility; havenLife havenTalkState lists them before leaving, and what it did is said in the talk); combat ones, targeted (Link, Mend, Blink, the foe-aimed) and not, on the place screen's fight card (fightChoices from combatBarAbilityActions and abilityTargetChoices). The classic bar's targeted path (target 'villager') has no ability using it. The god path's Name the Price (choiceAvailable, the market) belongs to godverbs.js, lane long. scripts/test-fights-lane-reach.js (every bar action out of a fight on the place screen or in the talk, every combat one on the card), scripts/test-talk-social-abilities.js, scripts/talk-abilities-browser.js."
   },
   "alienPlayers": {
    "status": "partial",
@@ -523,10 +523,10 @@
    "why": "Art, audio, text or tooling: carries over as it is."
   },
   "buildarounds": {
-   "status": "partial",
+   "status": "native",
    "work": "C11",
    "disposition": "keep",
-   "why": "Its rules run every day whatever the screen. The play loop now reaches it through the relay's abilities in the evening (havenLife.js relay:use); the rest is felt as before."
+   "why": "Its rules run every day whatever the screen (the payoffs are handlers on the trigger bus). Its two player verbs reach the play loop: trophy_room's mark on the place screen (placeSkillActions) and retribution's unleash on the fight card (combatBarAbilityActions); the relay's abilities in the evening (havenLife.js relay:use). Re-read 2026-12-28 (lane fights): the census finds no classic-only function; scripts/test-fights-lane-reach.js proves mark on the place screen and every combat action on the card."
   },
   "calorie-engine": {
    "status": "engine-core",
@@ -668,10 +668,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "equipment": {
-   "status": "partial",
+   "status": "native",
    "work": "C11",
    "disposition": "convert",
-   "why": "Since 2026-12-23 (w10) the play-loop pack wears, equips and takes off gear and keepsakes through the same Game calls (playloop-pack.js); the rest still reaches the player only through the classic view. Its content and rules stay."
+   "why": "Every classic gear call (app.js: equip for weapons and armour, equipAccessory, unequip, donateArmor, isStashableArmor) has its play-loop caller in the pack (playloop-pack.js, w10 2026-12-23): Equip, Wear, the worn rows' take off, the armory gifts. Re-read 2026-12-28 (lane fights): the census finds no classic-only function; scripts/equipment-browser.js proves by touch at 390x844 and 390x736 a spear equipped, armour worn and taken off, and the spear still equipped after save, reload and Continue. Tool wear, mending and lending are a lost item left out (lost tool-wear, C14)."
   },
   "examine-recognition": {
    "status": "classic-only",
@@ -680,10 +680,10 @@
    "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "exposure": {
-   "status": "unwired",
+   "status": "engine",
    "work": "C11",
    "disposition": "keep",
-   "why": "Live: it wraps endDay and npcGossipAbout (the census cannot see wrappers). The Witness path at the Table reads its list."
+   "why": "Live only through wrappers (endDay: the fire names a lie; npcGossipAbout: talk that contradicts a lie). The census now follows a wrapper module to the calls of what it wraps (conversion-census.js, 2026-12-28): reach engine. The player meets the kept list at the Table's Witness path (table.js, lane long) and in message lines. scripts/test-fights-lane-reach.js proves the endDay wrapper runs once a day in a play-loop game (mutant reach-exposure-fire-unhooked)."
   },
   "fallen-memorial": {
    "status": "native",
@@ -1014,10 +1014,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "party-formal": {
-   "status": "unwired",
+   "status": "native",
    "work": "C11",
    "disposition": "keep",
-   "why": "Live: it wraps startCombat, tbVillagerTurn, tbDamage, tbEnd and the rest (the census cannot see wrappers). Parties are part of fights, work item C11."
+   "why": "Live through wrappers the census now follows (conversion-census.js, 2026-12-28): startCombat (called from journeys.js, playloop.js, standoff.js), the fight's tbVillagerTurn/tbDamage/tbEnd, and convoChoices/convoTurn, so naming the party and giving roles are in the play loop's talk (havenTalk -> convoTurn, the classic path). The classic person card's role chip and party name are on the play loop's party list (playloop-fight.js partySheet, party.js partyRows role). Orders to the party in a fight are the card's 'Ask' choices. splitParty has no caller in either view. scripts/test-fights-lane-reach.js proves startCombat's threat check, a braced ally taking 0.6 of a blow and tbEnd clearing orders in a fight on the card (four mutants reach-party-formal-*, reach-fight-card-no-abilities); scripts/test-fight-party-status.js the role on the row."
   },
   "of-use": {
    "status": "native",
@@ -1175,10 +1175,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "safety-nets": {
-   "status": "partial",
+   "status": "native",
    "work": "C11",
    "disposition": "convert",
-   "why": "Relief and aid offers come as evening asks in the play loop (havenLife.js 'relief', 'aidoffer', 'aidbeg'); the rest stays with C11."
+   "why": "Every safety-net decision the classic view offered is a Haven ask or person/fire action in the play loop (havenLife.js): the System's aid quest offer, hand-in and abandon ('aqoffer', 'aqactive'), relief and the triage tender ('relief'), aid offered and begged ('aidoffer', 'aidbeg'), asking a linked village for aid ('aidreq'). The quests and relief are raised by the day's tick whatever the screen. Re-read 2026-12-28 (lane fights): scripts/test-fights-lane-reach.js proves an aid quest offered by the System is a Haven ask and taking it there runs answerAidQuest."
   },
   "scatter": {
    "status": "native",

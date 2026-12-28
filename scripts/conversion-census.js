@@ -11,7 +11,9 @@
 //   engine    : called only from other game code (runs whatever the screen;
 //               what it says reaches the play loop only as a message line)
 //   unwired   : nothing in src/ calls it
-// A system's reach is the best reach of any of its functions. This is a
+// A system's reach is the best reach of any of its functions; a module with
+// none of its own that wraps Game methods (keeps the original, then sets
+// Game.X = function) reaches as far as the calls to what it wraps. This is a
 // census by call sites, not proof that the player meets the system: the
 // decisions about each system live in docs/conversion/ledger.json.
 //
@@ -121,6 +123,27 @@ function census() {
   for (const s of systems) {
     if (!table || s.functions || s === table) continue;
     if (/\bGame\.tableRegisterPath\s*\(/.test(code[s.file])) { s.reach = table.reach; s.via = 'table.js (tableRegisterPath)'; }
+  }
+  // A module that provides nothing of its own but wraps Game methods (it keeps
+  // the original, `const orig = Game.X;`, and sets `Game.X = function`) runs
+  // wherever those methods are called: its reach is the furthest reach of a
+  // call to a wrapped method from another file (exposure.js: endDay and
+  // npcGossipAbout; party-formal.js: startCombat, convoTurn and the rest).
+  for (const s of systems) {
+    if (s.functions || s.via || s.reach !== 'unwired') continue;
+    const src = code[s.file];
+    const kept = new Set([...src.matchAll(/(?:const|let|var)\s+[\w$]+\s*=\s*Game\.([\w$]+)\s*;/g)].map(m => m[1]));
+    const wrapped = [...new Set([...src.matchAll(/\bGame\.([\w$]+)\s*=\s*function\b/g)].map(m => m[1]))].filter(x => kept.has(x));
+    let reach = 'unwired';
+    for (const fn of wrapped) {
+      const re = new RegExp('\\.' + fn.replace(/\$/g, '\\$') + '\\s*\\(');
+      for (const [other, osrc] of Object.entries(code)) {
+        if (other === s.file || !re.test(osrc)) continue;
+        const kind = PLAYLOOP.includes(other) ? 'play-loop' : CLASSIC.includes(other) ? 'classic' : 'engine';
+        if (RANK[kind] > RANK[reach]) reach = kind;
+      }
+    }
+    if (reach !== 'unwired') { s.reach = reach; s.via = 'wraps ' + wrapped.join(', '); }
   }
   systems.sort((a, b) => a.system.localeCompare(b.system));
   return systems;

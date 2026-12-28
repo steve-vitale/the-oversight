@@ -15,8 +15,8 @@
    "system": "abilityActions",
    "file": "abilityActions.js",
    "reach": "play-loop",
-   "functions": 7,
-   "playLoop": 4,
+   "functions": 8,
+   "playLoop": 5,
    "classicOnly": 0
   },
   {
@@ -310,10 +310,11 @@
   {
    "system": "exposure",
    "file": "exposure.js",
-   "reach": "unwired",
+   "reach": "engine",
    "functions": 0,
    "playLoop": 0,
-   "classicOnly": 0
+   "classicOnly": 0,
+   "via": "wraps npcGossipAbout, endDay"
   },
   {
    "system": "fallen-memorial",
@@ -822,10 +823,11 @@
   {
    "system": "party-formal",
    "file": "party-formal.js",
-   "reach": "unwired",
+   "reach": "play-loop",
    "functions": 0,
    "playLoop": 0,
-   "classicOnly": 0
+   "classicOnly": 0,
+   "via": "wraps startCombat, tbVillagerTurn, tbDamage, tbEnd, tbVillagerFalls, registerDeath, load, checkEncounter, npcBatchTurn, dismissFromParty, followerCheck, convoChoices, convoTurn, partyButtonHtml"
   },
   {
    "system": "party-tactics",

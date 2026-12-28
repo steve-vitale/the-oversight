@@ -24,7 +24,7 @@
 //   - partyMemberStatus(vid)
 //   - partyPanelHTML()
 //   - allyStripHTML()
-//   - partyRows() -> [{vid, key, name, hp, maxHp, cond: ok/hurt/critical/down, sick, statuses, fled}]: the panel (out of a fight) and the ally strip (in one) as data for the play loop
+//   - partyRows() -> [{vid, key, name, hp, maxHp, cond: ok/hurt/critical/down, sick, statuses, fled, role}]: the panel (out of a fight) and the ally strip (in one) as data for the play loop
 //   - groupWithYou() -> you plus the people travelling with you
 //   - placeCover(tx, ty) -> 1 when 15+ of the place's 81 squares are trees, walls or tents
 //   - monsterSenses(mdef) -> nose (scentHunter 2) + ears (follows 1) + hunger (hungry/pack 1)
@@ -1583,7 +1583,10 @@
         try { statuses = this.seShown ? this.seShown(f || person || null).slice() : []; } catch (e) { console.warn('[party] rows statuses', e); }
         const down = !!(f && (!f.alive || (f.hp || 0) <= 0));
         const sick = m.sick ? (m.sick.diagnosed || 'sick') : null;
-        return { vid, key: f ? f.key : null, name: m.name, hp: m.hp, maxHp: m.maxHp, cond: down ? 'down' : m.cond, sick, statuses, fled: !!(f && f.fled) };
+        // Their role in a named party (party-formal.js; the classic card's chip), read, never made.
+        const rk = ((this.state.village || {}).partyRoles || {})[vid] || null;
+        const rd = rk && this.roleBonus ? this.roleBonus(rk) : null;
+        return { vid, key: f ? f.key : null, name: m.name, hp: m.hp, maxHp: m.maxHp, cond: down ? 'down' : m.cond, sick, statuses, fled: !!(f && f.fled), role: rd ? rd.name : null };
       });
     },
 
