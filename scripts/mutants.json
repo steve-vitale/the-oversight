@@ -54018,7 +54018,7 @@
   },
   {
    "id": "lead-support-words-uncapped",
-   "area": "leadership",
+   "area": "villages",
    "why": "askSupport is words: its +5 trust goes through resolveConsequence's 40 talk cap; a mutant that calls it a real act lets a supporter's trust climb past the words cap",
    "file": "src/js/game.js",
    "find": "this.resolveConsequence(vid, { trust: 5, temper: 'neutral', name: 'askSupport' });",
@@ -54031,7 +54031,7 @@
   },
   {
    "id": "lead-standing-ask-reorders",
-   "area": "leadership",
+   "area": "villages",
    "why": "STANDING ASKS (w13 2026-12-18): asking again for the work someone already does is not a new order a contender sees; a mutant that drops the standing check lets a repeated ask build heat",
    "file": "src/js/game.js",
    "find": "if (task !== 'rest' && ((v.assignments || {})[vid] || {}).task === task) {",
