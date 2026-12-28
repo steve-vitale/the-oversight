@@ -40,7 +40,7 @@ Systems: 192. Reached from the play loop: 121. Classic screens only: 13. Engine 
 | day-engine | `engine/day.js` | engine | 0/2 | 0 |
 | debug | `debug-scenarios.js` | classic | 0/2 | 1 |
 | difficultyCurve | `difficultyCurve.js` | engine | 0/3 | 0 |
-| drama | `drama.js` | play-loop | 1/59 | 2 |
+| drama | `drama.js` | play-loop | 1/60 | 2 |
 | encounters | `encounters.js` | play-loop | 4/28 | 1 |
 | ending-key | `endingKey.js` | engine | 0/9 | 0 |
 | equipment | `equipment.js` | play-loop | 4/23 | 0 |

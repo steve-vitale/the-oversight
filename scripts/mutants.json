@@ -51113,6 +51113,45 @@
      "cmd": "scripts/godpath/test-playloop-market.js"
     }
    ]
+  },
+  {
+   "id": "broadcast-card-over-pills",
+   "area": "contests",
+   "why": "In the play loop the broadcast title card is one slim line just under the screen's pills (drama.js broadcastEntry -> _playLoopCard); the classic card centred at 38% covered the LIVE pill for 2 s. test-playloop-broadcast-cards.js must see the classic card in the play loop.",
+   "file": "src/js/drama.js",
+   "find": "if (this._playLoopPicture()) {\n        const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;');\n        this._playLoopCard(",
+   "replace": "if (false) {\n        const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;');\n        this._playLoopCard(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-playloop-broadcast-cards.js"
+    }
+   ]
+  },
+  {
+   "id": "broadcast-name-card-over-title",
+   "area": "contests",
+   "why": "In the play loop the broadcast cards share one place under the pills, one after the other (_playLoopCard slots). test-playloop-broadcast-cards.js must see the name card over the title line.",
+   "file": "src/js/drama.js",
+   "find": "this._plSlot = start + dur + 100;",
+   "replace": "this._plSlot = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-playloop-broadcast-cards.js"
+    }
+   ]
+  },
+  {
+   "id": "broadcast-card-on-pills",
+   "area": "contests",
+   "why": "A play-loop broadcast card stands just under the pills' foot. test-playloop-broadcast-cards.js must see it placed from their top, over them.",
+   "file": "src/js/drama.js",
+   "find": "pills.getBoundingClientRect().bottom + 6",
+   "replace": "pills.getBoundingClientRect().top + 6",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-playloop-broadcast-cards.js"
+    }
+   ]
   }
  ]
 }

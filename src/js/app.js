@@ -980,11 +980,13 @@
         ? `<div style="display:flex;gap:8px;padding:8px 4px;border-bottom:1px solid rgba(255,255,255,.07)"><span style="font-size:18px">🏆</span><div><b>${esc(a.name)}</b><br><span class="small" style="opacity:.75">${esc(a.desc)}</span></div></div>`
         : `<div style="display:flex;gap:8px;padding:8px 4px;border-bottom:1px solid rgba(255,255,255,.07);opacity:.55"><span style="font-size:18px">❔</span><div><b>???</b><br><span class="small" style="opacity:.75">${esc(a.hint)}</span></div></div>`;
     }
-    screen.innerHTML = `${bar('scattering://records', 'every run remembered')}
+    // Opened from the play loop's menu, the screen has no classic page padding (body.playloop): give it its own margin.
+    const plPad = document.body.classList.contains('playloop') ? ' style="padding:0 20px;box-sizing:border-box"' : '';
+    screen.innerHTML = `${bar('scattering://records', 'every run remembered')}<div class="records-body"${plPad}>
       <h1 class="title" style="font-size:22px">RECORDS</h1>
       <p class="small">Across every expedition: <b>${sum.unlocked} of ${sum.total}</b> remembered.<br>New expeditions start with nothing — the records are the only thing you keep.</p>
       <div style="max-height:52vh;overflow-y:auto;text-align:left;max-width:360px;margin:0 auto">${rows}</div>
-      <button class="btn ghost" id="b-records-back" style="margin-top:12px">Back</button>`;
+      <button class="btn ghost" id="b-records-back" style="margin-top:12px">Back</button></div>`;
     document.getElementById('b-records-back').onclick = typeof back === 'function' ? back : title;
   }
 

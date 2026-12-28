@@ -346,9 +346,7 @@
       .pl-cx .pl-cx-booth{font-size:calc(13px * var(--plk, 1));line-height:calc(18px * var(--plk, 1));padding-left:10px;border-left:2px solid var(--pl-amber)}
       .pl-cx .pl-choice{flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding:6px 16px}
       .pl-cx .pl-choice small{text-align:left;max-width:none}
-      /* the guest's name card sits on the scene, never on a choice */
-      body.playloop:has(.pl-cx) .drama-broadcast-lowerthird{bottom:auto !important;top:56px !important}
-      body.playloop:has(.pl-cx) .drama-broadcast-entry{top:92px !important;zoom:.72}
+      /* the broadcast's title and name cards place themselves under the pills (drama.js _playLoopCard) */
       /* and so do the judging, the replay stamp and a memory the last blow opened */
       body.playloop:has(.pl-cx) :is(.drama-broadcast-replay-stamp,.dfx-soft){top:62px !important;zoom:.64}
       body.playloop:has(.pl-cx) .drama-judge-text{top:142px !important;zoom:.64;transition-property:opacity,transform}
