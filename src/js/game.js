@@ -34341,7 +34341,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             // need every day with full stores. Slabs still stop the draw.
             if (!drewAny) units = 1;
             else if (effectiveKcal <= SLAB_KCAL && need * 2 >= effectiveKcal) units = 1;
-            else { stoppedForCrumbs = true; break; }
+            // A SMALLER PIECE MAY FIT (field lane 2026-12-28): this piece is too
+            // big for what is left, but the rows after it may hold a smaller
+            // one. Stopping here left residents short by a crumb on 9-24% of
+            // days with smaller food in the bins (evidence/2026-12-28/
+            // field-food-ledger). Whole pieces only, as before.
+            else { stoppedForCrumbs = true; continue; }
           }
           units = Math.min(item.units, units);
         } else {

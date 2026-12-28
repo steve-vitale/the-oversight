@@ -53898,6 +53898,19 @@
      "cmd": "scripts/test-goals-win-holds.js"
     }
    ]
+  },
+  {
+   "id": "pantry-crumb-stops-draw",
+   "area": "food",
+   "why": "a resident short by a crumb stops at the first piece too big and never reaches a smaller piece further down the shelf",
+   "file": "src/js/game.js",
+   "find": "else { stoppedForCrumbs = true; continue; }",
+   "replace": "else { stoppedForCrumbs = true; break; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-pantry-crumbs.js"
+    }
+   ]
   }
  ]
 }
