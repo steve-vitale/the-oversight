@@ -30610,8 +30610,8 @@
    "area": "conversation",
    "why": "the price and the lost trust land on someone who has not heard yet",
    "file": "src/js/betrayal.js",
-   "find": "const hear = c.accused.filter(a => !unheard.includes(a));",
-   "replace": "const hear = c.accused;",
+   "find": "    const hear = c.accused.filter(a => !unheard.includes(a) && !gone.includes(a));",
+   "replace": "    const hear = c.accused.filter(a => !gone.includes(a));",
    "checks": [
     {
      "cmd": "scripts/godpath/test-judged-away.js"
@@ -54234,6 +54234,58 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-network-end.js"
+    }
+   ]
+  },
+  {
+   "id": "moot-gone-unseen",
+   "area": "brain",
+   "why": "a moot over someone who has left for good does not know they are gone (C29)",
+   "file": "src/js/betrayal.js",
+   "find": "    return ((c && c.accused) || []).filter(id => !this.isPlayer(id) && !roster.includes(id));",
+   "replace": "    return [];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-moot-over-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "moot-gone-note-silent",
+   "area": "brain",
+   "why": "the choice to call the moot does not say the accused has left for good (C29)",
+   "file": "src/js/betrayal.js",
+   "find": "    return (gone.length ? gone.join(' ') + ' ' : '') + `${q.here} of ${q.living} are here now, you included.`",
+   "replace": "    return `${q.here} of ${q.living} are here now, you included.`",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-moot-over-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "moot-gone-sentenced-as-present",
+   "area": "brain",
+   "why": "with everyone accused gone the moot still sentences them as if they stood there (C29)",
+   "file": "src/js/betrayal.js",
+   "find": "    if ((c.accused || []).length && this.mootGone(c).length === c.accused.length) {",
+   "replace": "    if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-moot-over-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "moot-gone-pays-weregild",
+   "area": "brain",
+   "why": "someone gone for good is made to pay a weregild (C29)",
+   "file": "src/js/betrayal.js",
+   "find": "    const hear = c.accused.filter(a => !unheard.includes(a) && !gone.includes(a));",
+   "replace": "    const hear = c.accused.filter(a => !unheard.includes(a));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-moot-over-gone.js"
     }
    ]
   }

@@ -11,7 +11,7 @@ Systems: 193. Reached from the play loop: 131. Classic screens only: 8. Engine o
 | abilityActions | `abilityActions.js` | play-loop | 5/8 | 0 |
 | alienPlayers | `alienPlayers.js` | play-loop | 8/112 | 0 |
 | audio-registry | `audio-registry.js` | classic | 0/6 | 1 |
-| betrayal | `betrayal.js` | play-loop | 7/76 | 1 |
+| betrayal | `betrayal.js` | play-loop | 7/77 | 1 |
 | bond-initiation | `bond-initiation.js` | engine | 0/25 | 0 |
 | broadcast | `broadcast.js` | play-loop | 2/9 | 1 |
 | build-version | `build.js` | engine | 0/1 | 0 |

@@ -701,6 +701,25 @@
    "done": [
     "networkGoHome and its words. Proof: test-network-home.js, test-network-end.js and test-overtime-network-20261014.js updated on purpose, four mutants killed, k-network-end at 390x844 and 390x736."
    ]
+  },
+  {
+   "id": "C29",
+   "title": "A moot over someone who has left Haven can still be held, honestly",
+   "status": "done",
+   "steve": "Preserve original game content.",
+   "today": "Done 2026-12-28 (world lane round 6; Steve's pick in the question UI, 2026-12-28, of the lead's option: the moot can still be held, it says they are gone, and its ending fits that). betrayal.js mootGone: an accused who is not the player and is no longer on Haven's roster. The call says they have left for good, that the fire can still try them but they won't hear it and aren't counted. The moot says it sits over an empty place. They have no grievance and no vote. If everyone accused is gone and the verdict is to send them away, the oldest speaks to the empty place: they have already gone, and if they come back they don't come in. Nobody is told to pack. A weregild over someone gone has nobody to pay it, and is said so. A gone person is not heard of it later and joins no schism. No holdout: moots over the gone change no food, people or fights that were not already gone, and goals-eval at the end of the round is the check.",
+   "doneWhen": [
+    "A moot over someone gone says so when called, while it sits and at its ending, and nothing in it acts on them as if present (a test with the same case and the accused still at Haven as control)",
+    "Its words on screen (phone screenshots at 390x736 and 390x844, called and voted by touch)"
+   ],
+   "sim": "none: goals-eval at the round's end",
+   "proof": [
+    "scripts/godpath/test-moot-over-gone.js",
+    "scripts/screen-truth/w-moot-gone.js"
+   ],
+   "done": [
+    "mootGone and the words of a moot over the gone. Proof: test-moot-over-gone.js (control: the accused still at Haven), four mutants killed, w-moot-gone 9/9 at 390x844 and 390x736."
+   ]
   }
  ],
  "systems": {
