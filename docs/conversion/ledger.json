@@ -9,7 +9,7 @@
    "openWork": 13
   },
   "now": {
-   "classic-only": 16,
+   "classic-only": 15,
    "partial": 52,
    "unwired": 11,
    "openWork": 13
@@ -371,7 +371,8 @@
     "The human dead on the map (w9 2026-12-24): a person's body, found or told, offers the classic cell's five actions on the place screen and at Haven's evening fire (Look closely, Search the body through the pack sheet, Say a few words, Bury them with the marker at the fire, Butcher the body), with the classic functions, conditions and time said before the press; the ground's risk names the same death (journeys bodiesHere/bodyItems/bodyDo; test-bodies-playloop.js, screen-truth r-bodies)",
     "Who you are now (knowing lane 2026-12-28): after the play loop's fallen card is carried on, the classic wake card (villager-roster.js wakeCardHTML: the new body, its abilities, what it wears and speaks, what went with the old body) with its button, \"I am <name> now\" (dismissWakeCard). Before, a play-loop player never saw it and the card stayed unseen all run. A card from an older death is not shown. scripts/test-wake-card-playloop.js (real playerDeath, the real screen); mutants wake-card-unshown, wake-card-never-seen, wake-card-stale-shown killed; scripts/knowing-browser.js scene wake by touch at 390x736 and 390x844, the whole card read without scrolling",
     "Without words (knowing lane 2026-12-28): someone at Haven you share no tongue with has \"Without words\" on their card: Read them, and a step further the classic five gestures and four drawings in the dirt (game.js nonverbalRead, nonverbalGesture, nonverbalDraw: the classic person card's Read them, Gesture and Draw, 10 kcal each, their own lines). Before, the play loop offered only Talk, which they cannot follow. havenLife act behind/opens keeps the steps off the card (one phone screen). scripts/test-haven-no-words.js (seed 64091, a resident as generated); mutants no-words-no-hands, no-words-gesture-runs-nothing, no-words-steps-on-card killed; scripts/knowing-browser.js scene nowords by touch at 390x736 and 390x844 (prepared: the first person at the fire shares no words)",
-    "The villager roster (knowing lane 2026-12-28): the menu's People opened the classic view; it now opens officeRosterHTML as a sheet over the day, Close back to it. scripts/test-roster-playloop.js; mutant roster-throws-to-classic killed; scripts/knowing-browser.js scene roster by touch at 390x736 and 390x844"
+    "The villager roster (knowing lane 2026-12-28): the menu's People opened the classic view; it now opens officeRosterHTML as a sheet over the day, Close back to it. scripts/test-roster-playloop.js; mutant roster-throws-to-classic killed; scripts/knowing-browser.js scene roster by touch at 390x736 and 390x844",
+    "The fallen (knowing lane 2026-12-28): Haven's fire has The fallen once someone has fallen (memorialRoll), opening the classic codex's roll (fallenMemorialHTML, its epitaph taps wired) under Haven's people; reading it runs nothing. scripts/test-fallen-roll-playloop.js (a real hurtVillager death); mutants fallen-roll-unshown, fallen-roll-empty-card, fallen-roll-closes-line killed; scripts/knowing-browser.js scene fallen by touch at 390x736 and 390x844 (prepared: a resident killed at Haven)"
    ],
    "proof": [
     "scripts/test-haven-talk.js",
@@ -381,7 +382,8 @@
     "scripts/test-bodies-playloop.js",
     "scripts/test-wake-card-playloop.js",
     "scripts/test-haven-no-words.js",
-    "scripts/test-roster-playloop.js"
+    "scripts/test-roster-playloop.js",
+    "scripts/test-fallen-roll-playloop.js"
    ]
   },
   {
@@ -659,10 +661,10 @@
    "why": "Live: it wraps endDay and npcGossipAbout (the census cannot see wrappers). The Witness path at the Table reads its list."
   },
   "fallen-memorial": {
-   "status": "classic-only",
+   "status": "native",
    "work": "C12",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "The village's memorial roll (fallenMemorialHTML: every death the bearer knows of, named as known, day and cause, a bearer's epitaph behind a tap) is The fallen at Haven's evening fire in the play loop, once someone has fallen (knowing lane 2026-12-28). The classic codex draws the same roll."
   },
   "favor-company": {
    "status": "engine",

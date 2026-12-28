@@ -236,7 +236,7 @@
     if ((ui.open === 'person' || ui.open === 'sub') && ui.vid) ui.said[ui.vid] = { day: day(), text };
     return true;
   }
-  function peopleOpen() { return ui.open === 'list' || ui.open === 'person' || ui.open === 'sub' || ui.open === 'know' || ui.open === 'talk' || ui.open === 'name'; }
+  function peopleOpen() { return ui.open === 'list' || ui.open === 'person' || ui.open === 'sub' || ui.open === 'know' || ui.open === 'fallen' || ui.open === 'talk' || ui.open === 'name'; }
   // Haven's people under their line: each person, with their own word on
   // their own road on their row (roads: {vid: text}), then the fire's rows.
   // A person, a talk or a naming opens in place, as today's cards.
@@ -247,6 +247,7 @@
       if (ui.open === 'name') return nameCard();
       if (ui.open === 'know') return knowCard();
       if (ui.open === 'person' || ui.open === 'sub') return personCard();
+      if (ui.open === 'fallen' && (fireRows || []).some(x => x.id === 'fallen')) return fallenCard();
       const g = G();
       let people = [];
       try { people = g.havenPeople(); } catch (e) { console.warn('[playloop-haven] people', e); }
@@ -289,9 +290,18 @@
       ${f.ok ? `<div class="pl-choices">${btn('data-plh="feast-host"', 'Host it', `${f.cost.toLocaleString()} kcal · ${f.endsDay ? 'ends the day' : f.timeWord}`)}</div>` : ''}
       ${foot('', '<button type="button" class="pl-text" data-plh="feast-back">Back</button>')}</div>`;
   }
+  // The fallen (fallen-memorial.js fallenMemorialHTML, the classic codex's
+  // roll, its own words): a name with an epitaph opens it on a tap.
+  function fallenCard() {
+    let roll = '';
+    try { roll = G().fallenMemorialHTML(); } catch (e) { console.warn('[playloop-haven] fallen', e); }
+    return `<div class="pl-card pl-decision pl-fallen-roll"><div class="pl-body">${roll}</div>
+      ${foot('', '<button type="button" class="pl-text" data-plh="fallen-back">Back</button>')}</div>`;
+  }
   const feastSaid = () => ui.feastSaid && ui.feastSaid.day === day() ? `<p class="pl-result">${esc(ui.feastSaid.text)}</p>` : '';
   // The rows of one line (a village's, the Table's, the titan's...).
   function gatherRows(list) {
+    if ((list || []).some(x => x.id === 'fallen') && ui.open === 'fallen') return fallenCard();
     if ((list || []).some(x => x.id === 'feast')) {
       if (ui.open === 'feast') return feastCard();
       const said = feastSaid();
@@ -383,6 +393,9 @@
     on('[data-plh-person]', el => { ui.open = 'person'; ui.vid = el.dataset.plhPerson; ui.result = null; rr(); });
     // The early call closes the list once taken: the System's on-air line is
     // the answer, and it shows on the evening screen, not under a list.
+    on('[data-plh-gather="fallen"]', () => { ui.open = 'fallen'; ui.result = null; rr(); });
+    on('[data-plh="fallen-back"]', () => { ui.open = 'list'; rr(); });
+    root.querySelectorAll('[data-fallen-epitaph]').forEach(b => { b.onclick = (ev) => { ev.preventDefault(); const p = root.querySelector(`[data-fallen-epitaph-text="${b.dataset.fallenEpitaph}"]`); if (p) p.style.display = p.style.display === 'none' ? '' : 'none'; }; });
     on('[data-plh-gather="feast"]', () => { ui.feastFrom = ui.open; ui.open = 'feast'; ui.result = null; rr(); });
     on('[data-plh="feast-back"]', () => { ui.open = ui.feastFrom || null; rr(); });
     on('[data-plh="feast-host"]', () => run(() => {
@@ -392,7 +405,7 @@
       ui.open = ui.feastFrom || null; ui.feastSaid = { day: day(), text };
       if (ui.open === 'list') ui.result = text;
     }));
-    on('[data-plh-gather]:not([data-plh-gather="feast"])', el => {
+    on('[data-plh-gather]:not([data-plh-gather="feast"]):not([data-plh-gather="fallen"])', el => {
       // A body by the fire: Search opens the pack sheet on the body (w9 2026-12-24).
       const sm = /^body:(.+):search$/.exec(el.dataset.plhGather);
       if (sm) { const PL = S.PlayLoop && S.PlayLoop.ui; if (PL && S.PlayLoopPack && S.PlayLoopPack.openBody) { S.PlayLoopPack.openBody(PL, sm[1]); rr(); } return; }

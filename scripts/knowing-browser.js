@@ -129,6 +129,32 @@ const SCENES = {
     H.check('the classic codex lists people with what you learned', /PEOPLE/.test(t) && t.includes(occ), t.slice(0, 200));
     await H.shot('codex');
   },
+  // C12: the fallen, the village's memorial roll, at the evening fire.
+  async fallen(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar, h = G.favorHomePoint();
+      G.map.px = h.x; G.map.py = h.y; s.insideHaven = true; G.dayPart = 0;
+      G.hurtVillager(G.state.village.roster.find(id => id !== G.villagerId), 999, 'a test fall');
+    });
+    await H.tap('[data-pl="stay"]'); await H.sheets();
+    for (let i = 0; i < 8 && await H.has('[data-plh-later]'); i++) await H.tap('[data-plh-later]');
+    const lines = await H.page.evaluate(() => [...document.querySelectorAll('[data-pl-line]')].map(b => b.dataset.plLine));
+    // Its list scrolls: swipe it up by touch.
+    const c = await H.page.context().newCDPSession(H.page);
+    const swipe = async () => { await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 200, y: H.height - 200 }] }); for (let k = 1; k <= 6; k++) await c.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 200, y: H.height - 200 - k * 50 }] }); await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await H.page.waitForTimeout(400); };
+    const inView = () => H.page.evaluate(() => { const b = document.querySelector('[data-plh-gather="fallen"]'); if (!b) return false; const r = b.getBoundingClientRect(), at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return r.top >= 0 && r.bottom <= innerHeight && (at === b || b.contains(at)); });
+    // Haven's own rows sit under its people (playloop.js: peoplePanel(roads, fl.haven.fire)).
+    await H.tap('[data-pl-line="people"]');
+    for (let k = 0; k < 8 && !(await inView()); k++) await swipe();
+    H.check('the fire offers The fallen', await H.has('[data-plh-gather="fallen"]'), lines);
+    await H.shot('row');
+    await H.tap('[data-plh-gather="fallen"]');
+    const t = await H.text('.pl-fallen-roll') || '';
+    H.check('it opens the roll with the name', /THE FALLEN/i.test(t) && /day \d+/.test(t), t);
+    await H.fits('the roll'); await H.shot('roll');
+    await H.tap('[data-plh="fallen-back"]');
+    H.check('Back closes it', !(await H.has('.pl-fallen-roll')));
+  },
 };
 
 (async () => {

@@ -37,7 +37,7 @@
 //   - startConvo, convoUI, convoTurn, endConvo, inParty, sendHomeNeed, sendHome, dismissFromParty, giveFoodOptions, giveFood, delegateTasks, assignmentFor, assignTask, askAbout, comfortOptions, comfort, canMakeAmends, makeAmends, mediateConflict, askSupport, rallyVillage, confrontGossip, villageQuestStatus, completeVillageQuest, useNameAvailable, bestowUseName, podAskReady, podPromiseOpen, podAsk (pods.js), npcMood, npcNeeds, trustTone, personActivityLine
 //   - darkPendingMouths, darkAnswerMouths, darkPendingMerit, darkAnswerMerit, darkPersonLine, darkPersonKnown, darkStandUp
 //   - putByAskDue, answerPutBy (foodStore.js: the season's put-by)
-//   - hostFeast, graves, payGraveRespects, examineGrave, bodiesHere, bodyDo, buildShelter, payTribute, tendLink
+//   - memorialRoll (fallen-memorial.js), hostFeast, graves, payGraveRespects, examineGrave, bodiesHere, bodyDo, buildShelter, payTribute, tendLink
 //   - callInArrears, forgiveArrears, repayAidDebt, aidRequestable, requestAid, renegotiateLink, bidForPrimacy, breakLink, leaguePool, drawLeaguePool, villageLinks, knowsVillage, proposeLink, proposeCovenant, proposeTrade, raidVillage, proposeAlliance, isAllied, feudPairs, foreignPolities, linkWith, sowFeud, aidVillage
 //   - villageLadder, feastBundleBuyOut, ladderCapstones, ladderCapstoneReady, ladderCapstoneDelivered, ladderDeliverCapstone, answerNationalChoice, _leaguePoolRate, nomadDrive.pendingChoice/changedTap/pendingVillageEncounter/villageTap
 //   - switchboard, switchboardCandidates, appointSwitchboard, claimRelay, switchboardLog, confrontSwitchboard, relayProbe, relayReroute, relayDeepen, relayCommune, pendingRelayScene, relaySceneById, relayAnswer, relayHas, relayLeanLabel, relayTranslate, relaySanctuary, relayAdvocate, relayRewrite, relaySkim, relaySight, relayCarry
@@ -908,6 +908,10 @@
         }
         if ((G.graves ? G.graves() : []).length) out.push({ id: 'markers', label: 'Look at the grave markers', sub: 'Who lies by the fire', ok: true });
       } catch (e) { console.warn('[havenLife] graves', e && e.message); }
+      // THE FALLEN (fallen-memorial.js memorialRoll; the classic codex's roll):
+      // who the village remembers, named as they were known. Shown only once
+      // someone has fallen; opening it is reading, it runs nothing.
+      try { const n = G.memorialRoll ? G.memorialRoll().length : 0; if (n) out.push({ id: 'fallen', label: 'The fallen', sub: n === 1 ? 'One name the village remembers' : `${n} names the village remembers`, ok: true }); } catch (e) { console.warn('[havenLife] fallen', e && e.message); }
       // A SHELTER WHEN THE ROOF IS A QUESTION (w13 2026-12-18; audit item 7:
       // the row stood every evening with one answer, and failed silently
       // without the wood). It shows when a person needs the bed: someone
@@ -1224,6 +1228,7 @@
       if (k === 'creekfill') { const n0 = (G.state.scholar.water || []).length; G.fillWater({ unboiled: true }); return { ok: (G.state.scholar.water || []).length > n0 }; }
       if (k === 'body') { const r = G.bodyDo(a, b, arg); return { ok: !!(r && r.ok), why: r && r.why, ui: r && r.ui, result: r }; }
       if (k === 'respects') return { ok: !!G.payGraveRespects(a) };
+      if (k === 'fallen') return { ok: true, open: 'fallen' };
       if (k === 'markers') { for (const gr of G.graves()) G.examineGrave(gr.id); return { ok: true }; }
       if (k === 'shelter') { const r = G.buildShelter(); return { ok: !(r && r.ok === false), result: r }; }
       if (k === 'storage') { const r = G.startStorageBuild(); return { ok: !!(r && r.ok), result: r }; }

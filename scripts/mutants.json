@@ -50489,6 +50489,45 @@
      "cmd": "scripts/test-roster-playloop.js"
     }
    ]
+  },
+  {
+   "id": "fallen-roll-unshown",
+   "area": "conversation",
+   "why": "Haven's fire never offers the village's memorial roll",
+   "file": "src/js/havenLife.js",
+   "find": "if (n) out.push({ id: 'fallen', label: 'The fallen'",
+   "replace": "if (false) out.push({ id: 'fallen', label: 'The fallen'",
+   "checks": [
+    {
+     "cmd": "scripts/test-fallen-roll-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "fallen-roll-empty-card",
+   "area": "conversation",
+   "why": "The fallen opens on a card without the roll",
+   "file": "src/js/playloop-haven.js",
+   "find": "try { roll = G().fallenMemorialHTML(); }",
+   "replace": "try { roll = ''; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-fallen-roll-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "fallen-roll-closes-line",
+   "area": "conversation",
+   "why": "Opening the fallen folds the people line shut, so the roll is never seen",
+   "file": "src/js/playloop-haven.js",
+   "find": "ui.open === 'know' || ui.open === 'fallen' ||",
+   "replace": "ui.open === 'know' ||",
+   "checks": [
+    {
+     "cmd": "scripts/test-fallen-roll-playloop.js"
+    }
+   ]
   }
  ]
 }
