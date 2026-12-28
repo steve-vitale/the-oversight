@@ -65,3 +65,25 @@ say() lines.
 ## Known limit
 
 At most 5 missed lines are offered (systemFeed MISS_SHOW). In the phone scene the trial offer was said overnight but lost on the cap to older lines of equal weight; it stays in Messages, marked dropped. Ranking a time-limited ask above flavour is a systemFeed decision, not made here.
+
+## Round 5 (world lane, after C11): the Table's words
+
+The fights lane closed C11 (the trial, the finale's nodes, a titan alone on
+the card). Re-reading the Table against the classic sheet: the sheet sat
+over the log, which said what each answer did. The play loop's Table
+screen drew only the next prompt, so none of it was read:
+
+- the run's audit when the sitter is chosen (THE TABLE, THE AUDIT, THE WAR PATH ...);
+- each choice's own consequence and the sitter's and witnesses' lines;
+- why a door faltered, and what the smaller door gave (its abilities, the ledger's reading).
+
+Closed in `playloop-haven.js tableScreen`: every line said since the press
+leads the prompt's box (Game.playLines, counted shown via playShow). Found on
+the way: the Beloved's failure beat said "the love curdled" after any
+falter, repeating the curdle and contradicting a polite miss of the bar; it
+now says only what follows. The Storm's door (never seen offered by
+doorseek) is drawn once three chaos deeds are on the record.
+
+- `scripts/test-table-said.js` (quick) 11/11; `--control` (the old screen) fails 2.
+- Mutants killed: table-said-dropped, table-said-latest-only, table-beloved-falter-says-curdled.
+- `scripts/table-said-browser.js`, trusted touch at 390x844 and 390x736: 42/42. PREPARED: day 100, the Table set, the seat read pinned full. Screens: `table-said-audit-844.png` (the audit after who sits), `736-table-said-falter.png` (a faltered door's reason above the smaller doors).

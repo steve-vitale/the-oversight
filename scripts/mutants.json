@@ -53143,6 +53143,45 @@
      "cmd": "scripts/test-fight-every-monster.js"
     }
    ]
+  },
+  {
+   "id": "table-said-dropped",
+   "area": "godpath",
+   "why": "The Table's screen draws only the next prompt: what an answer did (its consequence, the sitter's words, a faltered door's reason, the run's audit at the seat) is never read in the play loop.",
+   "file": "src/js/playloop-haven.js",
+   "find": "said = items.map(it => `<p>${esc(G().playShow([it], 'table'))}</p>`).join('');",
+   "replace": "said = '';",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-said.js"
+    }
+   ]
+  },
+  {
+   "id": "table-said-latest-only",
+   "area": "godpath",
+   "why": "The Table's screen shows only the last line an answer said, as the place screen's top line does: the rest of the answer (the audit, the falter's reason) is lost.",
+   "file": "src/js/playloop-haven.js",
+   "find": "const items = G().playLines ? G().playLines(PLui().mark, true) : [];",
+   "replace": "const items = (G().playLines ? G().playLines(PLui().mark, true) : []).slice(-1);",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-said.js"
+    }
+   ]
+  },
+  {
+   "id": "table-beloved-falter-says-curdled",
+   "area": "godpath",
+   "why": "The Beloved's failure beat says the love curdled after any falter, repeating the curdle's reason and contradicting a polite miss of the bar.",
+   "file": "src/js/table-beloved.js",
+   "find": "beat: 'The ring dims. The footage doesn\\'t stop playing, though. It just changes genre.',",
+   "replace": "beat: 'The ring dims. The audience turned — the love curdled mid-finale, live, in front of trillions. The footage doesn\\'t stop playing, though. It just changes genre.',",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-said.js"
+    }
+   ]
   }
  ]
 }

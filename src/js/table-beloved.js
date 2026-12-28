@@ -135,7 +135,9 @@
       },
     ],
     failure: {
-      beat: 'The ring dims. The audience turned — the love curdled mid-finale, live, in front of trillions. The footage doesn\'t stop playing, though. It just changes genre.',
+      // The reason is said before it (tableFail: the curdle, or a bar the
+      // applause missed); the beat must not repeat or contradict it.
+      beat: 'The ring dims. The footage doesn\'t stop playing, though. It just changes genre.',
       offerLine: 'The table does not punish failure with death. It punishes it with smaller doors — and the footage is evidence now.',
     },
     finals: {
