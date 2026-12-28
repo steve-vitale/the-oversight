@@ -18,6 +18,7 @@
 //   - journeyEnd(): clears state.journey (home reached or abandoned)
 //   - journeyStay() / journeyPlanned() / journeyReplan(): today's plan is made (out or in), saved in state.journeyOutDay
 //   - journeyPlanPick(kind, x, y) -> {plan} | {why} | null: a known place picked on the dawn map, planned as journeyPlanTo plans an offered way (same route, reach and costs); why says what stops it; null for ground you do not know
+//   - journeyRouteStops(path, at) -> [{name, done, here, x, y, tiles}]: a route's places in order, neighbouring tiles that read the same as one stop (a plan's names are these stops' names)
 //   - placeRecord(x,y) -> {visits, firstDay, lastDay, met:[...]}: what this place has shown you
 //   - placeRisk(x,y,when) -> {level:'none'|'low'|'some'|'high', why, say, who, darkUnknown}: say is the reason in a few words, as the one who heard it knows it ("the Jaguar that killed Gina"), for the dawn row and the place title; learned only from survivor accounts of that place; when 'light'|'dark' weighs accounts from the other half of the day less
 //   - placeTaught(x,y) -> [{d, id, day, up, text}]: what this place has taught, newest first, in the codex's own words (ledger C3)
@@ -57,6 +58,7 @@
 //   - one_calm_row: with an animal in front of the bearer the hunt card's own Calm row (fieldChoices.js calmMove, 'Calm it', which says why it cannot settle) is the one Calm row; the ability row is left out there, and only there (code: placeSkillActions, FIELD_OWNED)
 //   - fire_in_their_tongue: a fire telling from someone you share no words with is in their own tongue (foreignLine/renderForeign, never auto-translated) and is heard (langExposureGain); the food they carried shows without words
 //   - counter_hands: Steve 2026-12-17, "We want the player making decisions, not just grinding out resources constantly." Free residents clean (butcher skill), cook or smoke (cook/preserver skill, by the standing choice), shell and shelve; never lumps, unknown flesh, materials, bonded items or keepsakes; only while the bearer is at Haven; no cost in the bearer's time and nothing watched (code: counterHandsTurn, handsPlan, askSpecialist opts.hands)
+//   - one_stop_per_place: a route names each place once; neighbouring tiles that read the same are one stop on the dawn row and the route bar (code: routeStops)
 //   - the_dead_known: a person's body shows only once found (an arrival there, or a death where the bearer stands, leaves the body account) or told (anyone's account, or brought home); its account names them only if the bearer knows the name, so the dawn row's risk and the body on the place say the same death (code: bodyKnown, bodyWho, registerDeath wrap; w9 2026-12-24)
 //   - one_dispatch: the play loop's screen and the sim bots choose through areaDo / counterDo / journeyWalk / fireEvening, so a bot plays exactly what a player can press (Steve 2026-12-15: "Thresholds need to be determined by good simulation")
 //   - grid_kept: areaPrepare moves the bearer's cell within the tile; it never crosses tiles and never charges (the leg already paid the walking), except with a monster or an animal here: then the steps are real microMove steps it answers, and a fight stops the action
@@ -273,7 +275,7 @@
       kind, target, path, legs,
       ticks: legs * LEG_STEPS + crossTicks, kcal: Math.round(legs * LEG_STEPS * kcalStep) + crossKcal,
       backBy: kind === 'tend' ? 'at home' : backBy(ticks),
-      names: path.map(p => placeName(p.x, p.y)),
+      names: routeStops(path).map(st => st.name),
       crossings,
     };
   }
@@ -284,6 +286,24 @@
     if (v && v.name) return v.name;
     const e = G.nodeEpithet ? G.nodeEpithet(x, y) : 'somewhere';
     return e.charAt(0).toUpperCase() + e.slice(1);
+  }
+
+  // ONE STOP PER PLACE (2026-12-28): neighbouring tiles that read the same
+  // (two trail tiles are both "The old trail") are one place to the player,
+  // so a route says it once: the dawn row, the route bar and the dedupe key
+  // all read the route's stops from here. done: every tile of the stop is
+  // behind the bearer (at = journey.at); here: the bearer stands on one.
+  function routeStops(path, at) {
+    const out = [];
+    const px = G.map ? G.map.px : null, py = G.map ? G.map.py : null;
+    (path || []).forEach((p, i) => {
+      const name = placeName(p.x, p.y);
+      const done = at != null && i < at, here = p.x === px && p.y === py;
+      const last = out[out.length - 1];
+      if (last && last.name === name) { last.done = last.done && done; last.here = last.here || here; last.tiles++; }
+      else out.push({ name, done, here, x: p.x, y: p.y, tiles: 1 });
+    });
+    return out;
   }
 
   function rec(x, y) {
@@ -907,6 +927,7 @@
     journeyAtHome() { const h = home(); return G.map.px === h.x && G.map.py === h.y; },
 
     journeyPlaceName: placeName,
+    journeyRouteStops: routeStops,
 
     placeRecord(x, y) { return rec(x, y); },
 

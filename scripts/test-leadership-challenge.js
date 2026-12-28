@@ -6,16 +6,11 @@
 // contenders vs regulars, and generosity is read as buying loyalty by
 // the ambitious.
 // Usage: node scripts/test-leadership-challenge.js
-const fs = require('fs');
-const path = require('path');
-const ROOT = path.join(__dirname, '..');
-global.fetch = (f) => Promise.resolve({ json: () => Promise.resolve(JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'))) });
-['src/js/engine/state.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
- 'src/js/engine/day.js', 'src/js/engine/forage.js', 'src/js/engine/combat.js',
- 'src/js/game.js', 'src/js/encounters.js', 'src/js/food.js', 'src/js/conversation.js',
- 'src/js/party.js', 'src/js/truth.js', 'src/js/journal.js'
-].forEach(f => eval(fs.readFileSync(path.join(ROOT, f), 'utf8')));
-const Game = globalThis.Scattering.Game;
+// Shared harness (AGENTS.md rule 5): the old hand-kept module list drifted
+// (no text.js, no garden modules) and crashed in setup. loadGame loads the
+// whole index.html order, seeded; narration stays on for the said-line checks.
+const { loadGame } = require('./sim-harness');
+let Game;
 
 let pass = 0, fail = 0;
 function ok(name, cond, extra) {
@@ -70,7 +65,7 @@ function seedGame() {
 }
 
 (async () => {
-  await Game.init();
+  ({ Game } = await loadGame({ seed: parseInt(process.env.SEED || '20261009', 10), narration: true }));
 
   // === 1. HEAT -> CHALLENGE at 3 ===
   {
@@ -81,13 +76,14 @@ function seedGame() {
     const trustBefore = v.trust[C];
     v.heat = v.heat || {};
     v.heat[C] = 2;
-    withRand(() => Game.assignTask(T, 'forage'), 0.1); // contender roll: 0.1 < 0.4 fires
+    withRand(() => Game.assignTask(T, 'forage'), 0.1); // the contender sees it: heat 2 -> 3 raises it
     Game.say = realSay;
     ok('1: challenge created at heat 3', !!(v.challenge && v.challenge.cid === C));
     ok('1: challenge names the contested task', v.challenge && v.challenge.task === 'forage');
     ok('1: contender heat ticks up', (v.heat[C] || 0) >= 3);
     ok('1: trust with contender dips', (v.trust[C] || 10) < trustBefore);
-    ok('1: confrontation line spoken', said.some(s => /who's actually running things/i.test(s)));
+    // TRUST r5: the challenge raise is a pool of four (leadPick).
+    ok('1: confrontation line spoken', said.some(s => /who's actually running things|This isn't working|I want a say|Who put YOU in charge/i.test(s)));
   }
 
   // === 2. YIELD path (engine method; UI delegates to it) ===
@@ -110,7 +106,9 @@ function seedGame() {
     // (no progressive scaling, ||10 resurrection) — the bug. Yielding is a
     // real act, but gains scale like every other gain: progressive pipeline.
     ok('2: contender trust scales progressively (no flat +10)', (v.trust[C] || 0) === Math.min(100, before + Game.trustGainProgressive(C, 10)));
-    ok('2: yield announced diegetically', said.some(s => /Good call/i.test(s)));
+    // TRUST r5 made the yield line a pool (leadPick); any one of the four
+    // in-character acceptances is the diegetic announcement.
+    ok('2: yield announced diegetically', said.some(s => /Good call|see sense|Watch me work|Mine now/i.test(s)));
   }
 
   // === 3. STAND path ===
@@ -129,7 +127,8 @@ function seedGame() {
     ok('3: challenge cleared but no taskLeads', v.challenge === null && !((v.taskLeads || {}).forage));
     ok('3: trust -5', (v.trust[C] || 0) === Math.max(0, before - 5));
     ok('3: heat reset (can challenge again later)', (v.heat[C] || 0) === 0);
-    ok('3: cold shoulder line spoken', said.some(s => /Your funeral/i.test(s)));
+    // TRUST r5: the first stand-down speaks from the 'early' tone pool.
+    ok('3: cold shoulder line spoken', said.some(s => /Your funeral|your mess|until it isn't|don't listen don't last|said my piece/i.test(s)));
   }
 
   // === 4. IGNORE path: challenge ages, they TAKE the domain ===
@@ -143,7 +142,8 @@ function seedGame() {
     Game.say = realSay;
     ok('4: ignored challenge clears', v.challenge === null);
     ok('4: contender takes the domain as task lead', (v.taskLeads || {}).forage === C);
-    ok('4: takeover announced', said.some(s => /stopped asking/i.test(s)));
+    // TRUST r5: the takeover line is a pool of two (leadPick).
+    ok('4: takeover announced', said.some(s => /stopped asking|doesn't bother arguing anymore/i.test(s)));
   }
 
   // === 5. TASK LEADS actually work the domain ===
@@ -167,11 +167,19 @@ function seedGame() {
     ok('6: askSupport succeeds at trust 60', r && r.ok);
     ok('6: contender heat drops by 2', (v.heat[C] || 0) === 1);
     ok('6: ally recorded', (v.allies || {})[R] === C);
-    // BREAK-IT (social r10 2026-10-10): the old assertion expected the flat
-    // +5 plus the coalition observe's trust drift — the drift was killed by
-    // r2's noTrust (words move rep, not trust), and the +5 scales
-    // progressively like every other gain (measured 60 -> 62 here).
-    ok('6: supporter trust up (progressive)', (v.trust[R] || 0) === trustBefore + Game.trustGainProgressive(R, 5));
+    // Coalition-building is words (BREAK-IT social r5): the +5 goes through
+    // resolveConsequence, progressive and capped at 40 for talk. The old
+    // list never loaded convo-scene.js, so this check ran askSupport's
+    // no-resolver fallback (60 -> 62); in the real game words above 40 add
+    // nothing, and below 40 they add the progressive gain up to the cap.
+    ok('6: supporter trust above the words cap does not move', (v.trust[R] || 0) === trustBefore, `${trustBefore} -> ${v.trust[R]}`);
+    {
+      const { v: v3, C: C3, R: R3 } = seedGame();
+      v3.heat = v3.heat || {}; v3.heat[C3] = 3;
+      v3.trust[R3] = 32;
+      const want = 32 + Math.min(Game.trustGainProgressive(R3, 5), 40 - 32);
+      ok('6: supporter below the words cap gains the progressive +5, capped at 40', Game.askSupport(R3) && v3.trust[R3] === want && want > 32, `32 -> ${v3.trust[R3]}, want ${want}`);
+    }
     const { v: v2, R: R2 } = seedGame();
     v2.trust[R2] = 10;
     ok('6: low trust refuses', Game.askSupport(R2) === null);
@@ -216,22 +224,29 @@ function seedGame() {
     vpOf(C).personality.temperament = 'steady'; // goal still 'lead'
     v.heat = v.heat || {};
     v.heat[C] = 0;
-    for (let i = 0; i < 20; i++) withRand(() => Game.assignTask(T, 'forage'), 0.05);
+    // STANDING ASKS (w13 2026-12-18): repeating the same ask is not a new
+    // order, so alternate tasks to give 20 real orders in front of them.
+    for (let i = 0; i < 20; i++) withRand(() => Game.assignTask(T, i % 2 ? 'water' : 'forage'), 0.05);
     ok('9: steady contender never builds heat (temper gate)',
       (v.heat[C] || 0) === 0, `heat=${v.heat[C]}`);
   }
 
-  // === 10. Heat accrues at ~40%/order over many orders (stochastic, loose) ===
-  // P(challenge within 10 orders) ~ 0.83 per trial; 7+/12 flakes ~1 in 1000.
+  // === 10. Every order a contender sees adds heat; the third raises it ===
+  // WHAT THEY SAW (dice census #8, 2026-12-17) replaced the 40% coin per
+  // order: a bold contender who watches the order bristles every time.
+  // STANDING ASKS (w13 2026-12-18): a repeated ask is not a new order, so
+  // each order here is a different task.
   {
-    let challenges = 0;
-    const trials = 12;
-    for (let tI = 0; tI < trials; tI++) {
-      const { v, C, T } = seedGame();
-      for (let i = 0; i < 10 && !v.challenge; i++) Game.assignTask(T, 'forage');
-      if (v.challenge) challenges++;
-    }
-    ok('10: sustained delegating provokes a challenge (7+ of 12)', challenges >= 7, `challenges=${challenges}/12`);
+    const { v, C, T } = seedGame();
+    v.heat = v.heat || {};
+    v.heat[C] = 0;
+    Game.assignTask(T, 'forage');
+    Game.assignTask(T, 'water');
+    ok('10: two seen orders build heat 2, no challenge yet', (v.heat[C] || 0) === 2 && !v.challenge, `heat=${v.heat[C]}`);
+    Game.assignTask(T, 'wood');
+    ok('10: the third seen order raises the challenge', !!(v.challenge && v.challenge.cid === C && v.challenge.task === 'wood'), JSON.stringify(v.challenge));
+    Game.assignTask(T, 'wood');
+    ok('10: repeating a standing ask adds no heat', (v.heat[C] || 0) === 3, `heat=${v.heat[C]}`);
   }
 
   console.log(`\n${pass} passed, ${fail} failed`);

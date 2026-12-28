@@ -5,52 +5,14 @@
 // (living codex, contest leaderboard, broadcast), hidden high-potential
 // seeds, leadership heat for rising stars, and the mantle trust bonus.
 //
-// NOTE: ledger.js is intentionally NOT loaded here (it carries the
-// progression/ladder functions this module integrates with at runtime —
-// recordMoment, broadcastLine, progState via progression.js). Where the
-// module touches ledger-owned functions, behavior is verified through
-// guarded call-sites and stubs below.
-const fs = require('fs');
-const path = require('path');
-const ROOT = path.join(__dirname, '..');
-global.fetch = (f) => Promise.resolve({ json: () => Promise.resolve(JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'))) });
-// Seeded RNG BEFORE module eval — several modules capture Math.random at load.
-// Fixed default seed; override with SEED env for extra runs.
-(function () {
-  var s = (parseInt(process.env.SEED || '20261008', 10) >>> 0) || 1;
-  Math.random = function () {
-    s |= 0; s = (s + 0x6D2B79F5) | 0;
-    var t = Math.imul(s ^ (s >>> 15), 1 | s);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-})();
-['src/js/engine/state.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
- 'src/js/engine/day.js', 'src/js/engine/forage.js', 'src/js/engine/combat.js',
- 'src/js/game.js', 'src/js/encounters.js', 'src/js/conversation.js', 'src/js/journal.js',
- 'src/js/party.js', 'src/js/truth.js', 'src/js/storage.js', 'src/js/perceive.js',
- 'src/js/food.js', 'src/js/corpses.js', 'src/js/lifeseed.js', 'src/js/progression.js',
- 'src/js/betrayal.js'
-].forEach(f => eval(fs.readFileSync(path.join(ROOT, f), 'utf8')));
-// ---- stubs for ledger-owned functions (captured by the module's wraps) ----
+// Shared harness (AGENTS.md rule 5). The old hand-kept module list left out
+// ledger.js on purpose and stubbed what it owns; by 2026-12 that list had
+// drifted (no text.js, equipment.js, npc-triggers.js), so setup crashed and
+// recordDeed reached nothing. loadGame loads the whole index.html order,
+// seeded, and the checks below spy on the real recordMoment/broadcastLine.
+const { loadGame } = require('./sim-harness');
 const moments = [], broadcasts = [];
-globalThis.Scattering.Game.progState = function () {
-  const s = this.state.scholar; s.prog = s.prog || {};
-  s.prog.moments = s.prog.moments || []; s.prog.broadcast = s.prog.broadcast || [];
-  s.prog.npcInteg = s.prog.npcInteg || {}; return s.prog;
-};
-globalThis.Scattering.Game.recordMoment = function (t) { moments.push(String(t)); };
-globalThis.Scattering.Game.broadcastLine = function (t) { broadcasts.push(String(t)); };
-globalThis.Scattering.Game.playerDeath = function (cause) {
-  const v = this.state.village, t = v.trust || {};
-  const ids = (v.roster || []).filter(id => id !== this.villagerId);
-  ids.sort((a, b) => ((t[b] || 0) - (t[a] || 0)));
-  this._mantlePicked = ids[0]; this._mantleCause = cause; return ids[0];
-};
-// ---- now load the module under test (wraps capture the stubs above) ----
-eval(fs.readFileSync(path.join(ROOT, 'src/js/villager-agency.js'), 'utf8'));
-eval(fs.readFileSync(path.join(ROOT, 'src/js/fieldFights.js'), 'utf8'));
-const Game = globalThis.Scattering.Game;
+let Game;
 
 let pass = 0, fail = 0;
 function ok(name, cond) {
@@ -75,7 +37,10 @@ function npcIds() { return (Game.state.village.roster || []).filter(id => id !==
 function rank(p) { return { homebody: 0, forager: 1, wanderer: 2, explorer: 3 }[p]; }
 
 (async () => {
-  await Game.init();
+  ({ Game } = await loadGame({ seed: parseInt(process.env.SEED || '20261008', 10), narration: true }));
+  const _rm = Game.recordMoment, _bl = Game.broadcastLine;
+  Game.recordMoment = function (t) { moments.push(String(t)); return _rm.apply(this, arguments); };
+  Game.broadcastLine = function (t) { broadcasts.push(String(t)); return _bl.apply(this, arguments); };
 
   // 1. range profiles: valid, cached, temperament-driven (deterministic)
   freshGame();
@@ -153,7 +118,9 @@ function rank(p) { return { homebody: 0, forager: 1, wanderer: 2, explorer: 3 }[
     var ex = Game.agencyState().exped[vid];
     var enc = (ex && ex.encounters[0]) || '';
     if (enc.indexOf('evaded') === 0) cats.evaded = true;
-    if (enc.indexOf('hurt') === 0) cats.hurt = true;
+    // POST-FLEE REST (2026-10-25): a fleer at or under a quarter of their
+    // health logs 'fled ... too hurt' first, then expedHurt's 'hurt'.
+    if (ex && ex.encounters.indexOf('hurt') !== -1) cats.hurt = true;
     if (enc.indexOf('stood down') === 0) cats.stood = true;
     if ((Game.state.village.roster || []).length < before) { cats.died = true; vi++; }
     else { try { delete Game.agencyState().exped[vid]; } catch (e) {} }
@@ -250,7 +217,9 @@ function rank(p) { return { homebody: 0, forager: 1, wanderer: 2, explorer: 3 }[
   Game.recordDeed(star, 'monster_kill', 'mantle deed 2', 10);
   ids.forEach(id => { Game.state.village.trust[id] = 10; });
   Game.playerDeath('test');
-  ok('mantle favors the deed-earned successor', Game._mantlePicked === star);
+  // The real mantle (ledger.js playerDeath, wrapped by villager-agency.js's
+  // deed-trust bonus): the village's new bearer is the one who did the deeds.
+  ok('mantle favors the deed-earned successor', !Game.over && Game.villagerId === star);
 
   // 10. conversation: ask about the wild; teaching is real
   freshGame();
@@ -271,13 +240,18 @@ function rank(p) { return { homebody: 0, forager: 1, wanderer: 2, explorer: 3 }[
   var plantsAfter = Object.keys(Game.state.codex.plants || {}).length;
   ok('explorer teaches a real plant identification', plantsAfter >= plantsBefore);
 
-  // 11. agencyTick runs inside the wrapped npcNodeTravel without crashing
+  // 11. agencyTick runs inside the wrapped npcNodeTravel without crashing,
+  // and ranging villagers depart on the real clock. VILLAGER-BRAIN: the
+  // dawn brain owns departure (vbrainOwnsDawn), so a solo expedition goes
+  // only on a day its dawn pick was EXPEDITION; 40 npcNodeTravel calls on
+  // one day can no longer launch anyone. Drive real day parts instead.
   freshGame();
   npcIds().forEach(id => { Game.agencyState().profiles[id] = 'explorer'; });
-  var depBefore = npcIds().reduce((n, id) => n + ((Game.agencyOf(id).stats[id] || {}).expeditions || 0), 0);
+  var depOf = () => npcIds().reduce((n, id) => n + ((Game.agencyOf(id).stats[id] || {}).expeditions || 0), 0);
+  var depBefore = depOf();
   for (var k = 0; k < 40; k++) { try { Game.npcNodeTravel(); } catch (e) { ok('npcNodeTravel wrap never throws', false); } }
-  var depAfter = npcIds().reduce((n, id) => n + ((Game.agencyOf(id).stats[id] || {}).expeditions || 0), 0);
-  ok('expeditions depart through the wrapped clock', depAfter > depBefore);
+  for (var k = 0; k < 160 && depOf() === depBefore && !Game.over; k++) Game.advancePart();
+  ok('expeditions depart through the wrapped clock (40 days, all explorers)', depOf() > depBefore);
 
   // 12. rising stars with the lead goal accumulate contender heat
   freshGame();
@@ -287,7 +261,9 @@ function rank(p) { return { homebody: 0, forager: 1, wanderer: 2, explorer: 3 }[
   if (vdata) vdata.goal = 'lead';
   for (var d2 = 0; d2 < 6; d2++) Game.recordDeed(lead, 'monster_kill', 'rise deed ' + d2, 10);
   Game.state.village.heat = {};
-  for (var h = 0; h < 60 && !(Game.state.village.heat[lead] > 0); h++) Game.agencyLeadershipTick();
+  // THE CONTENDER CHOOSES (minds.js contenderPresses, 2026-11-14): one
+  // deterministic roll per contender per day, so each tick is a new day.
+  for (var h = 0; h < 60 && !(Game.state.village.heat[lead] > 0); h++) { Game.state.scholar.day++; Game.agencyLeadershipTick(); }
   ok('rising star gains contender heat', (Game.state.village.heat[lead] || 0) > 0);
 
   // 13. DEAD IS DEAD (2026-10-08): a villager killed out there is dead on
