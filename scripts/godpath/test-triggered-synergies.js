@@ -89,7 +89,9 @@ const T = K.reporter('triggered-synergies');
   T.section('borrowed_surge: the third strike is the one that matters');
   fresh('borrowed_surge');
   const seq = [swing(), swing(), swing(), swing()];
-  T.ok('strikes go x1, x1, x2.2, x1', seq.join(',') === '1,1,2.2,1', seq.join(','));
+  // C37 (2026-12-28): a combination works at its family's strength; the swing's x2.2 to that power.
+  const kB = globalThis.Scattering.modifiers.combinationStrength(G.data.synergies.find(x => x.id === 'borrowed_surge'));
+  T.ok('strikes go x1, x1, x2.2 (at strength), x1', seq.length === 4 && seq[0] === 1 && seq[1] === 1 && Math.abs(seq[2] - Math.pow(2.2, kB)) < 1e-9 && seq[3] === 1, seq.join(','));
   T.ok('...and the surged strike staggers its target', (m.stunned || 0) >= 1);
   fresh();
   T.ok('control: not held, every strike is x1 and nothing staggers', [swing(), swing(), swing()].join(',') === '1,1,1' && !(m.stunned > 0));
@@ -114,7 +116,8 @@ const T = K.reporter('triggered-synergies');
 
   T.section('blood_iron: the kill gives blood back');
   fresh('blood_iron'); p.hp = 50; s.health = 50; m.hp = 2; strike(5);
-  T.ok('held: +8 HP on the kill, fighter and scholar together', p.hp === 58 && s.health === 58, JSON.stringify({ hp: p.hp, health: s.health }));
+  const kI = globalThis.Scattering.modifiers.combinationStrength(G.data.synergies.find(x => x.id === 'blood_iron'));
+  T.ok('held: +8 HP on the kill (at strength), fighter and scholar together', p.hp === 50 + 8 * kI && s.health === 50 + 8 * kI, JSON.stringify({ hp: p.hp, health: s.health, kI }));
   fresh(); p.hp = 50; s.health = 50; m.hp = 2; strike(5);
   T.ok('control: not held, no healing', p.hp === 50);
 

@@ -15648,6 +15648,17 @@
   // yet found is never listed, named or counted here (Steve 2026-12-14: "We
   // shouldn't be telling people the exact path available"; lead 2026-12-25):
   // the old Near list ("one piece away", have/total, need <gift>) is gone.
+  // A combination with a System leg eats (C37): its price, shown before it
+  // is paid, in the words an ability's price uses.
+  function comboPrice(id) {
+    try {
+      const M = (typeof Scattering !== 'undefined' && Scattering.modifiers) || null;
+      const syn = (Game.data.synergies || []).find(x => x.id === id);
+      const p = M && M.combinationPrice && syn ? M.combinationPrice(syn) : null;
+      if (!p) return '';
+      return ` <span class="lu-tag cost" style="font-size:12px">\u{1F525} ${p.kcal} kcal${p.per === 'day' ? '/day' : ' each time'}</span>`;
+    } catch (e) { console.warn('[synergies] price', e); return ''; }
+  }
   function renderSynergiesSection() {
     try {
       const active = Game.getActiveSynergies ? Game.getActiveSynergies() : [];
@@ -15666,7 +15677,7 @@
         for (const s of active) {
           const triggers = (s.triggers || []).map(t => esc(t.name || t.id)).join(' + ');
           html += `<details style="margin:4px 0;border:1px solid #2a4d2a;border-radius:6px;padding:6px 8px">
-            <summary style="cursor:pointer"><b>${esc(s.name)}</b> ${triggers ? `<span style="opacity:.8;font-size:12px">${triggers}</span>` : ''}</summary>
+            <summary style="cursor:pointer"><b>${esc(s.name)}</b> ${triggers ? `<span style="opacity:.8;font-size:12px">${triggers}</span>` : ''}${comboPrice(s.id)}</summary>
             <p class="small" style="opacity:.8;margin-top:4px">${esc(s.flavor)}</p>
           </details>`;
         }
@@ -15677,7 +15688,7 @@
         html += `<p class="small" style="opacity:.8;margin-top:8px"><b>○ Discovered</b> <span style="opacity:.8">(quiet for now)</span></p>`;
         for (const s of discovered) {
           html += `<details style="margin:4px 0;opacity:.8">
-            <summary style="cursor:pointer">${esc(s.name)}</summary>
+            <summary style="cursor:pointer">${esc(s.name)}${comboPrice(s.id)}</summary>
             <p class="small" style="opacity:.8;margin-top:4px">${esc(s.flavor)}</p>
           </details>`;
         }

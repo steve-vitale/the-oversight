@@ -62,7 +62,7 @@ Systems: 193. Reached from the play loop: 131. Classic screens only: 8. Engine o
 | finale-campaign | `finale-campaign.js` | play-loop | 2/13 | 0 |
 | finishLog | `finishLog.js` | engine | 0/4 | 0 |
 | food | `food.js` | play-loop | 14/34 | 0 |
-| foodPower | `foodPower.js` | engine | 0/12 | 0 |
+| foodPower | `foodPower.js` | engine | 0/13 | 0 |
 | foodStore | `foodStore.js` | play-loop | 4/28 | 0 |
 | forage-engine | `engine/forage.js` | play-loop | 1/3 | 0 |
 | galactic-cast | `galactic-cast.js` | engine | 0/9 | 0 |
@@ -93,7 +93,7 @@ Systems: 193. Reached from the play loop: 131. Classic screens only: 8. Engine o
 | memdepth | `memdepth.js` | engine | 0/9 | 0 |
 | metaProgression | `metaProgression.js` | play-loop | 1/34 | 1 |
 | minds | `minds.js` | play-loop | 1/25 | 0 |
-| modifier-pipeline | `engine/modifiers.js` | play-loop | 2/12 | 2 |
+| modifier-pipeline | `engine/modifiers.js` | play-loop | 2/13 | 2 |
 | monsterBehaviors | `monsterBehaviors.js` | engine | 0/2 | 0 |
 | move-anim | `move-anim.js` | play-loop | 2/10 | 7 |
 | naming-rite | `naming-rite.js` | play-loop | 2/6 | 0 |
@@ -248,18 +248,18 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | ABILITY LANES | 32602 | play-loop | 2 | 2 | 18 |
 | KNOWLEDGE EFFECTS | 32897 | engine | 0 | 0 | 10 |
 | ABILITY SYNERGIES | 33051 | play-loop | 5 | 4 | 70 |
-| THE FEAST BUNDLE | 36027 | play-loop | 5 | 2 | 38 |
-| TURN-BASED GRID COMBAT | 38775 | play-loop | 6 | 2 | 40 |
-| earned knowledge | 40706 | classic | 0 | 1 | 3 |
-| MONSTER COUNTERS | 40764 | play-loop | 2 | 0 | 10 |
-| SWEEPING BEAM | 41105 | play-loop | 1 | 5 | 17 |
-| SCORCHED EARTH | 41708 | play-loop | 24 | 8 | 100 |
-| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 46590 | play-loop | 6 | 2 | 32 |
-| MONSTER BATCH 2: bespoke encounter behavior | 47125 | play-loop | 6 | 1 | 22 |
-| BATCH 3 | 48068 | classic | 0 | 2 | 13 |
-| MULTI-MOVE ENGINE | 48363 | play-loop | 2 | 0 | 15 |
-| BATCH 3 (2) | 49669 | play-loop | 8 | 2 | 37 |
-| PHOENIX REWORK | 53570 | play-loop | 12 | 9 | 74 |
+| THE FEAST BUNDLE | 36039 | play-loop | 5 | 2 | 38 |
+| TURN-BASED GRID COMBAT | 38787 | play-loop | 6 | 2 | 40 |
+| earned knowledge | 40718 | classic | 0 | 1 | 3 |
+| MONSTER COUNTERS | 40776 | play-loop | 2 | 0 | 10 |
+| SWEEPING BEAM | 41117 | play-loop | 1 | 5 | 17 |
+| SCORCHED EARTH | 41720 | play-loop | 24 | 8 | 100 |
+| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 46602 | play-loop | 6 | 2 | 32 |
+| MONSTER BATCH 2: bespoke encounter behavior | 47137 | play-loop | 6 | 1 | 22 |
+| BATCH 3 | 48080 | classic | 0 | 2 | 13 |
+| MULTI-MOVE ENGINE | 48375 | play-loop | 2 | 0 | 15 |
+| BATCH 3 (2) | 49681 | play-loop | 8 | 2 | 37 |
+| PHOENIX REWORK | 53582 | play-loop | 12 | 9 | 74 |
 
 ## Content (src/data)
 
@@ -316,7 +316,7 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | schemas.json | (by name) | unread |  |
 | stage-beats.json | stageBeats | engine | game.js, stageBeats.js, table.js |
 | statusEffects.json | statusEffects | engine | game.js, minds.js |
-| synergies.json | synergies | classic | app.js, contests.js, encounters.js, game.js, godhood.js, godpath.js, party.js, progression.js, skill-teaching.js, villager-build.js, villager-magic.js |
+| synergies.json | synergies | classic | app.js, contests.js, encounters.js, foodPower.js, game.js, godhood.js, godpath.js, party.js, progression.js, skill-teaching.js, villager-build.js, villager-magic.js |
 | table-beats.json | tableBeats | engine | endingKey.js, game.js |
 | table-endings.json | tableEndings | engine | endingKey.js, game.js |
 | titans.json | titans | engine | game.js, overtime.js, titans.js |

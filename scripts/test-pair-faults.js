@@ -37,14 +37,18 @@ const K = require('./godpath/lib.js');
     };
     const on = dose(['clean_plate']), off = dose([]);
     T.ok('the raw meal doses an iron-stomach gut with the card\'s own quarter', Math.abs(off - 0.05) < 1e-9, off);
-    T.ok('with Clean Plate the dose halves again', Math.abs(on - 0.025) < 1e-9, { on, off });
+    // C37 (2026-12-28): a combination works at its family's strength, so the
+    // card's x0.5 is x0.5 to the power of that strength (engine/modifiers.js).
+    const kCP = globalThis.Scattering.modifiers.combinationStrength(G.data.synergies.find(x => x.id === 'clean_plate'));
+    T.ok('with Clean Plate the dose halves again, at the food family\'s strength', Math.abs(on - 0.05 * Math.pow(0.5, kCP)) < 1e-9, { on, off, kCP });
   }
 
   T.section('The Long Con: a resident\'s snare catches as the bearer\'s');
   {
     const on = G.trapCatchChance(resident(['scarecrow'], ['the_long_con']));
     const off = G.trapCatchChance(resident(['scarecrow'], []));
-    T.ok('with the pair the trap line catches half again as often (capped like the bearer\'s)', on > off && Math.abs(on - Math.min(0.95, off * 1.5)) < 1e-9, { on, off });
+    const kLC = globalThis.Scattering.modifiers.combinationStrength(G.data.synergies.find(x => x.id === 'the_long_con'));
+    T.ok('with the pair the trap line catches half again as often, at the hunt family\'s strength (capped like the bearer\'s)', on > off && Math.abs(on - Math.min(0.95, off * Math.pow(1.5, kLC))) < 1e-9, { on, off, kLC });
   }
 
   // A resident in a turn-based fight, losing, with one gift on offer.

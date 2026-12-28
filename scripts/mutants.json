@@ -54015,6 +54015,58 @@
      "cmd": "scripts/test-goals-outcome-counts.js"
     }
    ]
+  },
+  {
+   "id": "combination-strength-ignored",
+   "area": "abilities",
+   "why": "C37 (Steve 2026-12-28, \"every combination family pays off strongly\"): a found combination's numbers go back to the card's own value",
+   "file": "src/js/engine/modifiers.js",
+   "find": "    return Object.assign({}, m, { value: m.op === 'multiply' ? Math.pow(m.value, k) : m.value * k });",
+   "replace": "    return m;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-combination-strength-price.js"
+    }
+   ]
+  },
+  {
+   "id": "combination-eats-nothing",
+   "area": "food",
+   "why": "C37 (Steve 2026-12-28, \"has a food price like abilities\"): a combination with a System leg costs nothing a day",
+   "file": "src/js/engine/modifiers.js",
+   "find": "    if (price && price.per === 'day') card.metabolic = { daily: price.kcal };",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-combination-strength-price.js"
+    }
+   ]
+  },
+  {
+   "id": "combination-skills-eat",
+   "area": "food",
+   "why": "C37 (the lead's call: a pairing of human skills only stays free, Steve: \"Free for everyone. Only abilities eat.\"): skill legs are priced as abilities",
+   "file": "src/js/engine/modifiers.js",
+   "find": "      return !!ab[l] && ab[l].lane !== 'skill';",
+   "replace": "      return !!ab[l];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-combination-strength-price.js"
+    }
+   ]
+  },
+  {
+   "id": "combination-fires-unfed",
+   "area": "food",
+   "why": "C37: a combination's trigger fires for free, whatever the body holds",
+   "file": "src/js/engine/triggers.js",
+   "find": "      if (price && price.per === 'fire' && game.feedCombination && !game.feedCombination(L.isPlayer ? 'player' : L.id, entry.id, price.kcal, { quiet: true })) return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-combination-strength-price.js"
+    }
+   ]
   }
  ]
 }

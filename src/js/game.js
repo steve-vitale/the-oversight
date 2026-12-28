@@ -33853,6 +33853,18 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (this.state.scholar.giftRest && this.giftOn && !this.giftOn(aid)) continue; // it lies still (villager-magic.js)
         if (ab && ab.metabolic && ab.metabolic.daily) total += ab.metabolic.daily;
       }
+      // COMBINATIONS (C37): a found one with a System leg eats a day, as an
+      // ability does, and lies still with the gifts (engine/modifiers.js).
+      const M = globalThis.Scattering.modifiers || {};
+      if (M.combinationCard) {
+        for (const sid of (this.state.scholar.activeSynergies || [])) {
+          const syn = (this.data.synergies || []).find(x => x.id === sid);
+          const c = syn ? M.combinationCard(syn) : null;
+          if (!c || !c.metabolic || !c.metabolic.daily) continue;
+          if (this.state.scholar.giftRest && M.giftRests && M.giftRests(c)) continue;
+          total += c.metabolic.daily;
+        }
+      }
       return total;
     },
 

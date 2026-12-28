@@ -12,7 +12,7 @@
    "classic-only": 0,
    "partial": 1,
    "unwired": 0,
-   "openWork": 3
+   "openWork": 4
   },
   "done": {
    "classic-only": 0,
@@ -628,6 +628,27 @@
    ],
    "done": [
     "2026-12-28: tbHostileFallsToAlly (game.js); test 11/11, the game before fails 6; mutants charge-books-ally-blow-on-bearer and charge-fleeing-kill-justified killed; quick 950 passed, the known 7 failed."
+   ]
+  },
+  {
+   "id": "C37",
+   "title": "Combinations pay off strongly and eat when an ability is in them",
+   "status": "in-progress",
+   "steve": "Free for everyone. Only abilities eat.",
+   "today": "2026-12-28 (lane fights): found combinations (synergies.json, 67) formed early and widely but changed nothing measurable (C15). None cost food. The bearer's were almost all social; fight ones fired 41 times in 16 runs. Now each has a family; godpaths.json rules.combinations sets a strength and a price per family. An add moves strength times as far and a multiply is raised to the power strength. A trigger's amounts, turns and multiplier scale too. One with numbers eats a day as an ability's metabolic price, and one with triggers eats each time it fires. Only a combination with an ability leg eats (the lead's call).",
+   "doneWhen": [
+    "Every family pays off at a strength the C37 grid set and, where an ability is a leg, has a price the grid set.",
+    "synergies-make-or-break is met with no goal slipping (64-seed holdout and goals-eval)."
+   ],
+   "calls": [
+    "The lead, 2026-12-28: skill-only combinations stay free and still get the stronger payoff; no tuning of offers or the build brain under C37; the grid sets the numbers by the agreed rule."
+   ],
+   "sim": "The S x P grid on non-goal seeds 27201-27216, then the 64-seed holdout on 27301-27364 and goals-eval.",
+   "proof": [
+    "scripts/godpath/test-combination-strength-price.js"
+   ],
+   "done": [
+    "2026-12-28: the strength and price engine at starting values (strength 2; forage, hunt and healing 40, food, travel and words 25, fight 60). Test 15/15, the game before fails 12. Mutants combination-strength-ignored, combination-eats-nothing, combination-skills-eat and combination-fires-unfed killed. The grid is running."
    ]
   }
  ],

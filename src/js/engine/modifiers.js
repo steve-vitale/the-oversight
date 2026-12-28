@@ -9,6 +9,7 @@
 //   - scaledValue(m, level)
 //   - describeModifier(m, level)   (plain-English modifier rendering for ability cards; exported as Scattering.modifiers.describe)
 //   - collectModifiers(scholar, abilitiesData)
+//   - combinationCard(syn), combinationPrice(syn), combinationStrength(syn), combinationScaled(m, k), combinationEats(syn) -> a found combination at its family's strength and its food price (C37, godpaths.json rules.combinations)
 //   - hasAbility(scholar, id)
 //   - abilityLevel(scholar, id)
 //   - ownedEntries(scholar)        (slots + background + skill-lane abilities known via codex skills)
@@ -148,7 +149,10 @@
     // that predate it fall back to discovered (identical to the old behavior).
     const liveSyns = Array.isArray(scholar.activeSynergies) ? scholar.activeSynergies : (scholar.synergies || []);
     for (const sid of liveSyns) {
-      const s = synById[sid];
+      // COMBINATIONS (C37): the numbers at the family's strength; one that
+      // eats lies still with its holder's gifts on a hungry day.
+      const s = synById[sid] ? combinationCard(synById[sid]) : null;
+      if (s && scholar.giftRest && global.Scattering.modifiers.giftRests && global.Scattering.modifiers.giftRests(s)) continue;
       if (s && s.modifiers) {
         for (const m of s.modifiers) {
           out.push(Object.assign({ source: 'synergy:' + sid }, m));
@@ -169,6 +173,81 @@
     out.push(...relics);
     // injuries hook in here in later slices (same shape)
     return out;
+  }
+
+  // COMBINATIONS (C37; Steve's pick 2026-12-28: "every combination family
+  // pays off strongly and has a food price like abilities"). A found
+  // combination pays off at its family's strength (godpaths.json
+  // rules.combinations): an add moves strength times as far, a multiply is
+  // raised to the power strength (scaledValue's level rule). It eats only
+  // when one of its legs is an ability (the lead's call: a pairing of human
+  // skills only stays free). With numbers it eats kcal a day, an ability's
+  // metabolic price; with triggers it eats kcal each time it fires (the
+  // trigger bus asks foodPower feedCombination).
+  function combinationRules() {
+    const G = global.Scattering && global.Scattering.Game;
+    return ((((G && G.data) || {}).godpaths || {}).rules || {}).combinations || null;
+  }
+  function combinationFamily(syn) {
+    const r = combinationRules();
+    return (r && r.families && syn && r.families[syn.family]) || null;
+  }
+  function combinationStrength(syn) {
+    const f = combinationFamily(syn);
+    return f && f.strength > 0 ? f.strength : 1;
+  }
+  function combinationScaled(m, k) {
+    if (k === 1 || typeof m.value !== 'number') return m;
+    return Object.assign({}, m, { value: m.op === 'multiply' ? Math.pow(m.value, k) : m.value * k });
+  }
+  // Does any leg on any of its paths belong to the System? A leg naming a
+  // combination eats when that one does; tech:/skill: legs are human.
+  const _eats = new WeakMap();
+  function combinationEats(syn, seen) {
+    const G = global.Scattering && global.Scattering.Game;
+    const d = (G && G.data) || {};
+    if (!seen && syn) {
+      const hit = _eats.get(syn);
+      if (hit && hit.a === d.abilities && hit.s === d.synergies) return hit.v;
+      const v = combinationEats(syn, {});
+      _eats.set(syn, { a: d.abilities, s: d.synergies, v });
+      return v;
+    }
+    seen = seen || {};
+    if (!syn || seen[syn.id]) return false;
+    seen[syn.id] = true;
+    const ab = {}; (d.abilities || []).forEach(a => { if (!ab[a.id]) ab[a.id] = a; });
+    const sy = {}; (d.synergies || []).forEach(s => { sy[s.id] = s; });
+    const paths = syn.requires_any || [syn.requires || []];
+    return paths.some(p => (p || []).some(l => {
+      if (sy[l]) return combinationEats(sy[l], seen);
+      if (/^(tech|skill):/.test(l)) return false;
+      if (/^item:/.test(l)) return true;
+      return !!ab[l] && ab[l].lane !== 'skill';
+    }));
+  }
+  // combinationPrice(syn) -> {kcal, per: 'day'|'fire'} or null (free).
+  function combinationPrice(syn) {
+    const f = combinationFamily(syn);
+    if (!f || !(f.kcal > 0) || !combinationEats(syn)) return null;
+    return { kcal: f.kcal, per: (syn.triggers || []).length ? 'fire' : 'day' };
+  }
+  // combinationCard(syn): the card as it works now, its numbers at strength
+  // and a day price as metabolic.daily, as an ability's. Cached per card and
+  // rules values; the data card itself is never written.
+  const _combo = new WeakMap();
+  function combinationCard(syn) {
+    if (!syn) return syn;
+    const k = combinationStrength(syn), price = combinationPrice(syn);
+    const key = k + '|' + (price ? price.kcal + price.per : '-');
+    const hit = _combo.get(syn);
+    if (hit && hit.key === key) return hit.card;
+    const card = Object.assign({}, syn, { modifiers: (syn.modifiers || []).map(m => combinationScaled(m, k)) });
+    if (!syn.modifiers) delete card.modifiers;
+    delete card.metabolic;
+    if (price && price.per === 'day') card.metabolic = { daily: price.kcal };
+    _combo.set(syn, { key, card });
+    return card;
   }
 
   // Relic enhancement -> real game modifier targets.
@@ -499,7 +578,8 @@
   };
 
   global.Scattering = global.Scattering || {};
-  global.Scattering.modifiers = { resolve, applying, scaledValue, collectModifiers, checkCondition, collectKnowledgeModifiers, hasKnowledgeUnlock, describe: describeModifier, MOD_NOUNS: MOD_NOUNS };
+  global.Scattering.modifiers = { resolve, applying, scaledValue, collectModifiers, checkCondition, collectKnowledgeModifiers, hasKnowledgeUnlock, describe: describeModifier, MOD_NOUNS: MOD_NOUNS,
+    combinationCard, combinationPrice, combinationStrength, combinationScaled, combinationEats };
   global.Scattering.hasAbility = hasAbility;
   global.Scattering.abilityLevel = abilityLevel;
   global.Scattering.ownedAbilityEntries = ownedEntries;
