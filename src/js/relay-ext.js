@@ -433,6 +433,12 @@
   };
 
   for (var k in methods) { if (methods.hasOwnProperty(k)) Game[k] = methods[k]; }
+  // What the relay says by itself while the bearer holds it (someone sees
+  // the wires wearing on you; the System wants a conversation) was only in
+  // the classic log; the play loop offers it at night if no screen showed it
+  // (comms.js mustShowSaid; world lane 2026-12-28).
+  var _relayTick = Game.relayTick;
+  Game.relayTick = function () { var self = this, args = arguments; return this.mustShowSaid ? this.mustShowSaid('the relay', function () { return _relayTick.apply(self, args); }) : _relayTick.apply(this, args); };
 
   // relayTick rides commsTick (which rides advancePart).
   var _commsTick = Game.commsTick;

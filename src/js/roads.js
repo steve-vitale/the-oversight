@@ -608,4 +608,10 @@
     },
   };
   Object.assign(Game, methods);
+  // What the roads say by themselves (a realm torn by a feud, the Storm
+  // Front, the Broken Crown and its fading) was only in the classic log;
+  // the play loop offers it at night if no screen showed it (comms.js
+  // mustShowSaid; world lane 2026-12-28).
+  const _roadsDaily = Game.roadsDaily;
+  Game.roadsDaily = function () { const self = this, args = arguments; return this.mustShowSaid ? this.mustShowSaid('the roads', () => _roadsDaily.apply(self, args)) : _roadsDaily.apply(this, args); };
 })();

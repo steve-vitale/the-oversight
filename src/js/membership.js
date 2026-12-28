@@ -1984,7 +1984,10 @@
       var fresh = this.havenDecisionsWaiting().filter(function (w) { return !said[w.id]; });
       if (!fresh.length) return 0;
       fresh.forEach(function (w) { said[w.id] = 1; });
-      this.say('⌂ ' + fresh.map(function (w) { return w.label; }).join(', ') + ' — answered at Haven: stand on the Haven tile and open Place. (Place shows a dot while something waits.)');
+      // Said for either screen (world lane 2026-12-28): the play loop answers
+      // each of these at the evening fire (havenLife.js asks and rows), the
+      // classic view in Place on the Haven tile.
+      this.say('⌂ ' + fresh.map(function (w) { return w.label; }).join(', ') + ' — answered at Haven: at the evening fire, or in the classic view on the Haven tile under Place.');
       return fresh.length;
     },
     // leaverLands(vid): THE WALK-OUT ENDS SOMEWHERE (sense review 2026-12-17

@@ -3,6 +3,7 @@
 // description: Call-for-help chain (4 tiers) + the switchboard OFFICE — the mechanical core of inter-village cooperation.
 // provides:
 //   - aidCrisis()
+//   - mustShowSaid(why, run): lines said inside run are flagged for the play loop's night and first light (systemFeed missFloor), for what a system says off-screen (world lane 2026-12-28)
 //   - raiseAidCrisis(name, wave)
 //   - resolveAidCrisis(how)
 //   - callForHelp(tier, opts)
@@ -129,6 +130,15 @@
   // (collectSystemFavor; no roll, w8 2026-12-18).
   var SYSTEM_FAVOR_TERM = 6;
 
+  // _sayMust(self, text, why): say a line the play loop must offer if no
+  // screen showed it (systemFeed.js missWeight reads the entry's missFloor;
+  // flagged by what it is, never by its words). World lane 2026-12-28: a
+  // crisis at the door, an aid party gone home with its debt, a linked fire
+  // that cannot answer: the classic log showed them; unread, the play loop
+  // dropped them.
+  function _sayMust(self, text, why) {
+    self.mustShowSaid(why, function () { self.say(text); });
+  }
   function _day(self) { try { return (self.state.scholar || {}).day || 0; } catch (e) { return 0; } }
   function _part(self) { try { return self.dayPart || 0; } catch (e) { return 0; } }
   function _first(self, vid) {
@@ -158,6 +168,21 @@
   }
 
   var methods = {
+    // mustShowSaid(why, run): runs run(); every log line said inside it is
+    // flagged on its entry as one the play loop must offer if no screen
+    // showed it (systemFeed.js missWeight reads missFloor). For what a system
+    // says off-screen, by itself, that the classic log alone used to show
+    // (world lane 2026-12-28). Returns run()'s result.
+    mustShowSaid(why, run) {
+      var l0 = this.log || [], last = l0.length ? l0[l0.length - 1] : null;
+      try { return run(); }
+      finally {
+        try {
+          var log = this.log || [];
+          for (var i = log.length - 1; i >= 0 && log[i] !== last; i--) { var e = log[i]; if (e && typeof e === 'object' && !((e.missFloor | 0) >= 3)) { e.missFloor = 3; e.missWhy = why; } }
+        } catch (er) { console.warn('[comms] must-show', er && er.message); }
+      }
+    },
 
     // ---------- THE CRISIS ----------
 
@@ -194,7 +219,7 @@
       // journalNote below are untouched, and the 🐗 raid line carries
       // the news through the relay; a crisis still live on return
       // surfaces in the Haven panel with all four call buttons.
-      if (this.scholarAtHaven()) this.say('🚨 ' + this.state.aidCrisis.name + ' is at Haven\'s door. The village looks to you. Four ways to call: a RUNNER (slow, dangerous), a SIGNAL FIRE (fast, loud, everyone sees), the SYSTEM RELAY (if it can carry voices), or an ABILITY CRY (if your build has one). Each with honest costs.');
+      if (this.scholarAtHaven()) _sayMust(this, '🚨 ' + this.state.aidCrisis.name + ' is at Haven\'s door. The village looks to you. Four ways to call: a RUNNER (slow, dangerous), a SIGNAL FIRE (fast, loud, everyone sees), the SYSTEM RELAY (if it can carry voices), or an ABILITY CRY (if your build has one). Each with honest costs.', 'a crisis at the door');
       try { if (this.journalNote) this.journalNote('village', 'aid', this.state.aidCrisis.name + ' at the door, day ' + _day(this) + '.'); } catch (e) {}
       return this.state.aidCrisis;
     },
@@ -252,7 +277,7 @@
       }
       for (var i = 0; i < doors.length; i++) {
         var p = doors[i];
-        this.say(_speakerName(this, p.villageId) + ' of ' + _vname(this, p.villageId) + ' heads home — the door is quiet. The debt stands.');
+        _sayMust(this, _speakerName(this, p.villageId) + ' of ' + _vname(this, p.villageId) + ' heads home — the door is quiet. The debt stands.', 'an aid debt');
       }
       this.state.aidCrisis = null;
       if (how === 'fought') {
@@ -1105,7 +1130,7 @@
             hunger: 'Riders from ' + nm + ': their stores are scraped bare and the season is against them. They can\'t spare anyone.',
             grief: 'Riders from ' + nm + ': they have buried too many of their own of late. They can\'t spare anyone.',
           };
-          if (linked) this.say(LINES[kind] || LINES.door);
+          if (linked) _sayMust(this, LINES[kind] || LINES.door, 'a linked fire cannot answer');
         }
       }
     },

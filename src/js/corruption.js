@@ -844,6 +844,14 @@
   };
 
   Object.assign(G, methods);
+  // What corruption says by itself (cravings, a neighbour turned, a body
+  // found butchered, a care package, the dark one's violence) was only in
+  // the classic log; the play loop offers it at night if no screen showed it
+  // (comms.js mustShowSaid; world lane 2026-12-28).
+  for (const k of ['corruptionTick']) {
+    const f = G[k];
+    if (f) G[k] = function () { const self = this, args = arguments; return this.mustShowSaid ? this.mustShowSaid('corruption', () => f.apply(self, args)) : f.apply(this, args); };
+  }
 
   // ============ WRAPS (chain-safe) ============
   (function attach() {

@@ -10,9 +10,9 @@
   },
   "now": {
    "classic-only": 0,
-   "partial": 30,
+   "partial": 22,
    "unwired": 2,
-   "openWork": 10
+   "openWork": 9
   },
   "done": {
    "classic-only": 0,
@@ -294,14 +294,33 @@
   {
    "id": "C7",
    "title": "Other havens: cooperative or competitive",
-   "status": "in-progress",
+   "status": "done",
    "steve": "And other havens are cooperative or competitive.",
-   "today": "Other villages, roads, relays, pods, membership and comms exist (classic screens). The play loop's Visit kind walks to a known village only. Measured (evidence/2026-12-15/counter-garden): the play-loop bot forages neighbours' ground, tension climbs, and with no deal they raid every 3 to 4 days (70 raids, 4 seeds x 60 days), trampling every garden before it ripens. Talking about the shared ground at their fire is the classic-only answer. Re-measured 2026-12-15 (evidence/2026-12-15/revamp-audit): 9-22 commons raids a run over 90 days for both bots; neither bot ever settles the ground. This is what keeps an ordinary garden from paying (C14, Q27). Next: the village card in the play loop (villageTerritory/villageDeal: split, tribute, threaten) and a bot that uses it. Landed 2026-12-15: the village card is in the play loop (talk, share food, the shared ground: split, tribute, threaten, leave), proven by trusted touch on a phone (evidence/2026-12-15/commons-card-phone); both sim bots hear a grievance and go to that fire to settle it (scripts/policies/commons-talk.js, test-commons-deal.js, six mutants); a settled neighbour never raids. Raids per 90 days fell from 9-24 to 1-14 (reference bot) and 10-22 to 0-7 (play-loop bot). Open: other havens learning the places they work (doneWhen 1). 2026-12-16 (Steve: \"if there's a monster or human raid, we should give people a chance to basically scatter with a couple villagers, get auto added to a party and hope they can find a New Haven that will adopt them\"): a raid that routs Haven (monsters, or a human raid at over twice the able at home) scatters it (scatter.js): the bearer and the two most trusting at home run as a party with what they can carry; the rest become named wanderers or go to neighbours. The play loop shows the road (playloop-scatter.js: who might take you in, with knowable reasons; the walk there; the ask at their own fire through the village card), proven by trusted touch at 390x844 and 390x736 (evidence/2026-12-16/scatter-phone). Haven fights made rare by simulation (evidence/2026-12-16/haven-raids). Bowing to a neighbour is played by a bot (scripts/policies/reference-vassal.js; evidence/2026-12-16/vassal-road). Round 2 (coordinator decisions 2026-12-16): one villager caught outside no longer breaks Haven; it breaks when most at home are caught outside or every one caught outside is down (migration.json scatter.breakShare). Adoption goes through people: a hungry haven takes the party in only if it brings food or a skill they lack, a generous, well-fed one takes it in, and the card says so (scatter.js scatterJudge; evidence/2026-12-16/scatter-phone/people). 2026-12-16 (coordinator, through people): an adopted neighbour's people know what a home villager knows after as many days as their village lived (field track, focus practice, their plants, their turf as walked ground; migration.json adoptKnow, measured), and Haven's carried people keep their tracks, skills, plants and walked ground, which the fold-in used to drop (betrayal.js adoptedKnowFarRecord, carryPersonKnowledge; test-adopt-knowledge.js; evidence/2026-12-16/adopt-knowledge). The adopted haven still ends in famine 6-32 days later (3 adoptions). The adoption numbers are set by simulation (screening seeds; evidence/2026-12-16/adopt-numbers): hungry under 0.25 days of food (where neighbours really starve), food to spare at a full store, bring the hungry line a bed, generous at the top quarter, a lacked skill as good as their best hands at the land; with a rout stood in on day 45, 14 of 16 parties were taken in (13 with the old numbers). 2026-12-17 (coordinator Q2, adopted haven starving): an adopted neighbour's people do real duties on their own ground and their work carries 85-95% of the far record's intake (the rest is the season); the garden was pinned to the first Haven's tile, so an adopted fire could not garden; it now lies at the village you live in (gardenHome, test-garden-home.js, six mutants). Days lived after adoption unchanged on 64 holdouts (evidence/2026-12-16/adopted-haven-econ). 2026-12-28 (world lane; Steve: \"Right now, you can't talk to people\"): other havens' people are met face to face in the field. The one walking their snare line that morning (fieldStores.js lineWalker/lineRoute, the model that already decides theft and who sees you) is spoken with at the place, and given food for their fire, through the village card's own villageTalk and villageShareFood (test-line-meeting.js, four mutants, scripts/screen-truth/world-line-meeting.js at 390x844 and 390x736, evidence/2026-12-28/world-line-meeting-phone). Visitors and wayfarers at Haven are asks at the fire, and the Long Way Home is played in the play loop (playloop-nomad.js). Open: foragers on shared ground are only counts, with nobody standing there to meet; the bot does not use the meeting.",
+   "today": "Other villages, roads, relays, pods, membership and comms exist (classic screens). The play loop's Visit kind walks to a known village only. Measured (evidence/2026-12-15/counter-garden): the play-loop bot forages neighbours' ground, tension climbs, and with no deal they raid every 3 to 4 days (70 raids, 4 seeds x 60 days), trampling every garden before it ripens. Talking about the shared ground at their fire is the classic-only answer. Re-measured 2026-12-15 (evidence/2026-12-15/revamp-audit): 9-22 commons raids a run over 90 days for both bots; neither bot ever settles the ground. This is what keeps an ordinary garden from paying (C14, Q27). Next: the village card in the play loop (villageTerritory/villageDeal: split, tribute, threaten) and a bot that uses it. Landed 2026-12-15: the village card is in the play loop (talk, share food, the shared ground: split, tribute, threaten, leave), proven by trusted touch on a phone (evidence/2026-12-15/commons-card-phone); both sim bots hear a grievance and go to that fire to settle it (scripts/policies/commons-talk.js, test-commons-deal.js, six mutants); a settled neighbour never raids. Raids per 90 days fell from 9-24 to 1-14 (reference bot) and 10-22 to 0-7 (play-loop bot). Open: other havens learning the places they work (doneWhen 1). 2026-12-16 (Steve: \"if there's a monster or human raid, we should give people a chance to basically scatter with a couple villagers, get auto added to a party and hope they can find a New Haven that will adopt them\"): a raid that routs Haven (monsters, or a human raid at over twice the able at home) scatters it (scatter.js): the bearer and the two most trusting at home run as a party with what they can carry; the rest become named wanderers or go to neighbours. The play loop shows the road (playloop-scatter.js: who might take you in, with knowable reasons; the walk there; the ask at their own fire through the village card), proven by trusted touch at 390x844 and 390x736 (evidence/2026-12-16/scatter-phone). Haven fights made rare by simulation (evidence/2026-12-16/haven-raids). Bowing to a neighbour is played by a bot (scripts/policies/reference-vassal.js; evidence/2026-12-16/vassal-road). Round 2 (coordinator decisions 2026-12-16): one villager caught outside no longer breaks Haven; it breaks when most at home are caught outside or every one caught outside is down (migration.json scatter.breakShare). Adoption goes through people: a hungry haven takes the party in only if it brings food or a skill they lack, a generous, well-fed one takes it in, and the card says so (scatter.js scatterJudge; evidence/2026-12-16/scatter-phone/people). 2026-12-16 (coordinator, through people): an adopted neighbour's people know what a home villager knows after as many days as their village lived (field track, focus practice, their plants, their turf as walked ground; migration.json adoptKnow, measured), and Haven's carried people keep their tracks, skills, plants and walked ground, which the fold-in used to drop (betrayal.js adoptedKnowFarRecord, carryPersonKnowledge; test-adopt-knowledge.js; evidence/2026-12-16/adopt-knowledge). The adopted haven still ends in famine 6-32 days later (3 adoptions). The adoption numbers are set by simulation (screening seeds; evidence/2026-12-16/adopt-numbers): hungry under 0.25 days of food (where neighbours really starve), food to spare at a full store, bring the hungry line a bed, generous at the top quarter, a lacked skill as good as their best hands at the land; with a rout stood in on day 45, 14 of 16 parties were taken in (13 with the old numbers). 2026-12-17 (coordinator Q2, adopted haven starving): an adopted neighbour's people do real duties on their own ground and their work carries 85-95% of the far record's intake (the rest is the season); the garden was pinned to the first Haven's tile, so an adopted fire could not garden; it now lies at the village you live in (gardenHome, test-garden-home.js, six mutants). Days lived after adoption unchanged on 64 holdouts (evidence/2026-12-16/adopted-haven-econ). 2026-12-28 (world lane; Steve: \"Right now, you can't talk to people\"): other havens' people are met face to face in the field. The one walking their snare line that morning (fieldStores.js lineWalker/lineRoute, the model that already decides theft and who sees you) is spoken with at the place, and given food for their fire, through the village card's own villageTalk and villageShareFood (test-line-meeting.js, four mutants, scripts/screen-truth/world-line-meeting.js at 390x844 and 390x736, evidence/2026-12-28/world-line-meeting-phone). Visitors and wayfarers at Haven are asks at the fire, and the Long Way Home is played in the play loop (playloop-nomad.js). Open: foragers on shared ground are only counts, with nobody standing there to meet; the bot does not use the meeting. Done 2026-12-28 (world lane), per its done-when. 1: other havens act on the same places and it is learned: their crews strip shared ground (rivals.js rivalStrip, noteSharedStrain) and commonsTick's word of it is offered at night and first light when unread (betrayal.js wrap through comms.js mustShowSaid; test-commons-learned.js, screen-truth world-commons-dawn); loot another haven took is learned at the spot (lootClaims.js); every haven's snares are marked once seen and theft goes both ways (fieldStores.js); their people learn the ground they work (rivals.js _rivalGround). 2: cooperation and competition are played from the play loop: the village card (talk, gifts, the shared ground's split, tribute or threat), links, covenants, trade, musters, feuds, war parties, a rival's tribute and courting, applicants and aid at the fire, wayfarers and visitors at Haven, their line walker met in the field, robbing or guarding snares, the Long Way Home's road villages. Open beyond done-when: foragers on shared ground are counts, not people to meet; the play-loop bot does not use the line meeting.",
    "doneWhen": [
     "Other havens act on the same places (forage, loot, snares) and that is learned",
     "Cooperation and competition between havens are played from the play loop"
    ],
-   "sim": "Inter-haven contact, trade and theft per run."
+   "sim": "Inter-haven contact, trade and theft per run.",
+   "done": [
+    "C7 doneWhen 1: other havens' work on the same ground is learned (commonsTick offered at night, test-commons-learned.js); loot taken by others learned at the spot (lootClaims.js); every haven's snares marked, theft both ways (test-snare-theft.js)",
+    "C7 doneWhen 2: cooperation and competition played from the play loop: the village card and its deals (test-commons-deal.js), wayfarers and visitors (test-haven-road-visitors.js), the line walker met in the field (test-line-meeting.js), the Long Way Home (test-playloop-nomad.js), membership at the fire (test-haven-membership-play.js)"
+   ],
+   "proof": [
+    "scripts/test-commons-learned.js",
+    "scripts/test-line-meeting.js",
+    "scripts/test-haven-road-visitors.js",
+    "scripts/test-playloop-nomad.js",
+    "scripts/test-haven-membership-play.js",
+    "scripts/test-world-lines-must-show.js",
+    "scripts/test-commons-deal.js",
+    "scripts/test-snare-theft.js",
+    "evidence/2026-12-28/world-lines-phone/README.md",
+    "evidence/2026-12-28/world-line-meeting-phone/README.md",
+    "evidence/2026-12-28/world-road-visitors-phone/README.md",
+    "evidence/2026-12-28/world-nomad-phone/README.md",
+    "evidence/2026-12-28/world-haven-stores-phone/README.md"
+   ]
   },
   {
    "id": "C8",
@@ -592,10 +611,10 @@
    "why": "The shared engine: the pure grid helpers (rolls, distance, turn order, pattern cells) every fight runs on, the place screen's card as much as the grid. Like the calorie and day engines, it carries over unchanged."
   },
   "comms": {
-   "status": "partial",
+   "status": "native",
    "work": "C7",
    "disposition": "convert",
-   "why": "The relay's log, confrontation, probes, reroutes and communion are gatherings in the play loop's evening (havenLife.js 'relay'); the rest stays with C7."
+   "why": "Every classic call is reached from the play loop (aid calls, the relay's log, confrontation, probes, reroutes, communion: havenLife.js asks and rows). What comms says by itself (a crisis at the door, an aid party gone home with its debt, a linked fire that cannot answer) was only in the classic log; it is now flagged by what said it (comms.js mustShowSaid), so the play loop's night and first light offer it when unread (world lane 2026-12-28; test-world-lines-must-show.js, evidence/2026-12-28/world-lines-phone)."
   },
   "companion-score": {
    "status": "engine",
@@ -664,10 +683,10 @@
    "why": "Native (field lane, 2026-12-28). The human dead are played in the play loop (journeys bodiesHere/bodyItems/bodyDo, the classic body's five actions, w9 2026-12-24); a beast's or animal's carcass now is too: journeys carcassesHere gives the place screen the classic cell's \"A carcass\" (Search the carcass, Look closely), and the pack's body sheet takes its meat, hide, glands and any System gift through corpseTakeItem/UseItem/EatItem/LootAll at the classic time (scripts/test-carcass-playloop.js). Left in the classic view only: corpseGlyph (the grid's map glyph; the play loop has no grid) and corpseAt/corpseDesc (the classic cell popup's lookup and random line; the place screen says the body or carcass in its own line)."
   },
   "corruption": {
-   "status": "partial",
+   "status": "native",
    "work": "C8",
    "disposition": "convert",
-   "why": "The play loop reaches its desecration (Butcher the body, corpseButcher, through the human dead on the map, C12; w9 2026-12-24); the rest is reached only through the classic view. Port its other decisions; its content and rules stay."
+   "why": "The play loop reaches its acts: butchering the human dead (corpseButcher, place screen) and eating human meat from the pack (eatOne routes meat_human to eatCannibal); the number never shows, as in the classic. What corruption says by itself (cravings, a neighbour turned, a body found butchered, a care package, the dark one's violence) was only in the classic log; corruptionTick's lines are now offered at night when unread (world lane 2026-12-28; test-world-lines-must-show.js)."
   },
   "day-engine": {
    "status": "engine-core",
@@ -907,10 +926,10 @@
    "why": "Built for the play loop."
   },
   "justice": {
-   "status": "partial",
+   "status": "native",
    "work": "C7",
    "disposition": "keep",
-   "why": "Its rules run every day whatever the screen. A villager who turned on you is talked to from the place screen's fight card (tbTalkRead says whether words reach them); confronting and the uprising's aftermath are its work item."
+   "why": "A villager who turned on you is talked to from the place screen's fight card (tbTalkTactics, tbPlayerTalk, tbTalkRead), the confrontation and restitution are asks at the fire (justiceRespond); no classic call is left. The heat's felt cues (conversations stop at the fire; the air thins) were only in the classic log; they are now offered at night when unread (mustShowSaid; world lane 2026-12-28; test-world-lines-must-show.js)."
   },
   "keepsakes": {
    "status": "native",
@@ -943,10 +962,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "membership": {
-   "status": "partial",
+   "status": "native",
    "work": "C7",
    "disposition": "convert",
-   "why": "Applicants, links' arrears, aid requests, pools and breakaways are evening asks and gatherings in the play loop; the rest stays with C7."
+   "why": "Applicants, links' arrears, aid requests, pools and breakaways are evening asks and gatherings in the play loop. The classic Haven panel's membership line is at the fire: who is away tonight, by name, and what membership keeps for them (havenLife.js havenAwayRow: awayMembers, memberBenefits; world lane 2026-12-28). Place's \"Waiting at Haven\" (havenDecisionsWaiting) names decisions that are each an ask or row at the evening fire, and its one-time pointer now says so (havenPointerTick). test-haven-membership-play.js, evidence/2026-12-28/world-haven-stores-phone."
   },
   "memdepth": {
    "status": "engine",
@@ -1186,22 +1205,22 @@
    "why": "Art, audio, text or tooling: carries over as it is."
   },
   "relay": {
-   "status": "partial",
+   "status": "native",
    "work": "C7",
    "disposition": "convert",
-   "why": "Appointing the switchboard keeper and the relay's scenes are evening asks in the play loop (havenLife.js 'relay', 'relayscene'); the rest stays with C7."
+   "why": "Appointing the switchboard keeper, claiming the relay, every relay verb and the relay's scenes are asks and rows at the play loop's fire; no classic call is left. What the relay says by itself while held (the wires wearing on the holder, the System wanting a conversation) is now offered at night when unread (relayTick through mustShowSaid; world lane 2026-12-28; test-world-lines-must-show.js)."
   },
   "relay-dialogue": {
-   "status": "partial",
+   "status": "native",
    "work": "C7",
    "disposition": "convert",
-   "why": "The relay's scenes are answered in the play loop's evening (relayAnswer); the rest stays with C7."
+   "why": "The relay's scenes are answered at the play loop's fire (relayAnswer, relaySceneById, relayLeanLabel, relayHas); no classic call is left. Its only other lines answer a press (relayLeanNoticed follows an answer) and show under it (world lane audit 2026-12-28, evidence/2026-12-28/world-lines-phone)."
   },
   "roads": {
-   "status": "partial",
+   "status": "native",
    "work": "C7",
    "disposition": "convert",
-   "why": "Road-village encounters come as an evening ask in the play loop (havenLife.js 'roadvillage'); the rest stays with C7."
+   "why": "Road-village encounters are an ask at the play loop's fire and sowing a feud a row (havenLife.js); no classic call is left. What the roads say by themselves (a realm torn by a feud, the Storm Front, the Broken Crown and its fading) was only in the classic log; roadsDaily's lines are now offered at night when unread, and the Broken Crown's claim is the national ask (world lane 2026-12-28; test-world-lines-must-show.js)."
   },
   "runRecords": {
    "status": "engine",
@@ -1422,10 +1441,10 @@
    "why": "Its omens, escalation, musters and camp run at dawn whatever the screen. A located titan's verbs (war council, commit Haven's blades, sound the call, arm the allies, the chaos road, food to the camp, stand down: titanSelfActions) are Haven's standing line \"The titan\" at the play loop's fire, pressed through havenGatherDo -> titanSelfDo (test-titan-fire-verbs.js, browser 390x736/844, 2026-12-27); the place scene reads its fight gate (titanFightRefusal). The titan fight itself, a coalition battle on the grid, waits on C11."
   },
   "tools-stashes": {
-   "status": "partial",
+   "status": "native",
    "work": "C8",
    "disposition": "convert",
-   "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest."
+   "why": "Every Take the classic stash and caches offered is in the play loop (world lane 2026-12-28): the pack's Haven's stash line (stashRows; takeMaterial, takeTool, takeWeapon, takeArmor, takeMedicine, each behind its own gate and weight), donating from the pack (donateMaterial and the rest, w10), burying, digging up and drawing one thing from your own stash at the place (fieldStores.js: buryCache, digUpCache, takeFromCache). cutInfo is read by game.js's area actions, whose labels the place screen draws. stashHtml and cachesHtml are the classic renderers of the same rows. test-stash-takes-play.js, evidence/2026-12-28/world-haven-stores-phone."
   },
   "tracks": {
    "status": "native",
