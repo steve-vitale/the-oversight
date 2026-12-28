@@ -10,6 +10,7 @@
 //   - landmarkAct(id, choiceId)
 //   - landmarkHereActions()
 //   - landmarkBadgeHTML(x, y)
+//   - landmarkMapMarks() -> [{x, y, heard}]: the landmarks the bearer knows of and has not finished, for the dawn map (heard: told of, not yet seen); a finished one and one nobody told them of are left off
 //   - landmarkCardText(x, y)
 //   - landmarkRowWords(x, y) -> {say, idle} | null: what the dawn row says of a known landmark, only as the bearer knows it, and whether, as far as they know, it offers nothing today (a den with something else at its mouth when they were last there)
 // rules:
@@ -290,6 +291,13 @@
         nm = /^something\b/i.test(n) ? n : (this.articlePhrase ? this.articlePhrase(n) : n);
       } catch (e) { console.warn('[landmarks] name', e && e.message); }
       return cap ? nm.charAt(0).toUpperCase() + nm.slice(1) : nm;
+    },
+
+    // The dawn map's marks (playloop.js mapSVG): only what the bearer knows
+    // of, and only while it still offers something (a finished one is done).
+    landmarkMapMarks() {
+      const pois = (this.state && this.state.pois) || [];
+      return pois.filter(p => p && p.known && !p.done).map(p => ({ x: p.x, y: p.y, heard: !p.discoveredDay }));
     },
 
     landmarkBadgeHTML(x, y) {

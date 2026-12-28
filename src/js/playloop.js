@@ -338,6 +338,33 @@
     const t = g.tileAt(x, y);
     return !!(t && (t.revealed || (g.mapSeen && g.mapSeen(x, y))));
   }
+  function lmMarks(g) {
+    try { return g.landmarkMapMarks ? g.landmarkMapMarks() : []; } catch (e) { console.warn('[playloop] landmark marks', e); return []; }
+  }
+  // The map's key under it, drawn with the marks' own shapes (a title
+  // never shows on touch, and a word alone does not say which mark): one
+  // line with each shape the map shows and what it means. With held rings
+  // and no landmark, the rings' own key stands as it was (playloop-held.js
+  // legend). '' when no landmark shows.
+  const SW = {
+    held: '<circle cx="7" cy="7" r="5" fill="none" stroke="#E5484D" stroke-width="1.8" stroke-dasharray="3 2"/>',
+    open: '<circle cx="7" cy="7" r="5" fill="none" stroke="#8FB573" stroke-width="1.6"/>',
+    found: '<path d="M7 2L12 7L7 12L2 7Z" fill="#F3D58A" stroke="#F3D58A" stroke-width="1.4"/>',
+    heard: '<path d="M7 2L12 7L7 12L2 7Z" fill="none" stroke="#F3D58A" stroke-width="1.4"/>',
+  };
+  function lmKey(g) {
+    const ms = lmMarks(g);
+    if (!ms.length) return { html: '', rings: false };
+    let rings = [];
+    try { rings = g.heldMapMarks ? g.heldMapMarks() : []; } catch (e) { console.warn('[playloop] key rings', e); }
+    const has = { held: rings.some(m => m.state === 'held'), open: rings.some(m => m.state !== 'held'), found: ms.some(m => !m.heard), heard: ms.some(m => m.heard) };
+    const both = has.held || has.open;
+    const words = both ? { held: 'held', open: 'open again', found: 'landmark', heard: 'heard of' }
+      : { found: has.heard ? 'a landmark' : 'a landmark you found', heard: has.found ? 'only heard of' : 'a landmark you heard of' };
+    const bits = ['held', 'open', 'found', 'heard'].filter(k => has[k] && words[k])
+      .map(k => `<span class="pl-sw"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">${SW[k]}</svg>${esc(words[k])}</span>`);
+    return { html: `<p class="pl-lmkey">${bits.join('')}</p>`, rings: both };
+  }
   function mapSVG(plan, picked) {
     const g = G();
     const tiles = g.map.tiles;
@@ -361,6 +388,15 @@
     }
     if (S.PlayLoopHeld) parts.push(...S.PlayLoopHeld.mapMarks(g)); // held ground you know of (C10)
     try { if (PLH()) parts.push(PLH().mapMarks(known)); } catch (e) { console.warn('[playloop] map marks', e); }
+    // Landmarks you know of (C10, landmarks.js landmarkMapMarks): a small
+    // diamond in the square's top corner, clear of a ring at its middle;
+    // filled once found, hollow while only heard of. The key under the map
+    // says so (markKey): a title never shows on touch.
+    const lms = lmMarks(G());
+    for (const m of lms) {
+      const X = m.x * 36 + 27, Y = m.y * 36 + 6;
+      parts.push(`<path class="pl-lm${m.heard ? ' heard' : ''}" d="M${X} ${Y - 5}L${X + 5} ${Y}L${X} ${Y + 5}L${X - 5} ${Y}Z" fill="${m.heard ? '#0D0E0C' : '#F3D58A'}" stroke="#F3D58A" stroke-width="1.6"/>`);
+    }
     if (plan && plan.path) {
       const pts = [{ x: g.map.px, y: g.map.py }].concat(plan.path).map(p => `${p.x * 36 + 16},${p.y * 36 + 16}`).join(' ');
       parts.push(`<polyline points="${pts}" fill="none" stroke="#F5A524" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`);
@@ -377,6 +413,7 @@
       if (!known(x, y)) continue;
       x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
     }
+    for (const p of lms) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
     for (const p of ((plan && plan.path) || [])) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
     let span = Math.max(5, x1 - x0 + 3, y1 - y0 + 3);
     span = Math.min(span, n);
@@ -579,7 +616,9 @@
     const noWayLine = plan && plan.noWay && !plan.outing ? '<span class="pl-why">No way to the green from this side last time</span>' : '';
     let riskTxt = riskWord && !whyLine ? ' · ' + riskWord : '';
     const heldNote = S.PlayLoopHeld ? S.PlayLoopHeld.routeNote(g, plan) : '';
-    const ringKey = S.PlayLoopHeld && S.PlayLoopHeld.legend ? S.PlayLoopHeld.legend(g) : '';
+    // With landmarks on the map, one key carries the rings' shapes too (lmKey).
+    const mk = lmKey(g), markKey = mk.html;
+    const ringKey = !mk.rings && S.PlayLoopHeld && S.PlayLoopHeld.legend ? S.PlayLoopHeld.legend(g) : '';
     if (heldNote) riskTxt += ` · <em class="danger">${esc(heldNote)}</em>`;
     // What the far end is known to give (placeLore), for a day of getting.
     let gives = '';
@@ -614,7 +653,7 @@
     try { if (plan && plan.outing && g.standWord) outWord = g.standWord(plan.outing);
       else if (plan && ui.pick === 'hunt' && g.companyWords) company = g.companyWords(); } catch (e) { console.warn('[playloop] stand word', e); }
     const meta = pick && pick.why ? `<span class="pl-pick-why">${esc(pick.why)}</span>` : plan ? `${plan.legs ? `${plan.legs} ${plan.legs === 1 ? 'leg' : 'legs'} · ` : ''}${esc(backTxt)}${crossTxt}${esc(gives)}${riskTxt}` : '';
-    const whoPx = company.length * 21 + (spotRows ? 4 + spotRows * 17 : 0) + (noWayLine ? 18 : 0);
+    const whoPx = company.length * 21 + (spotRows ? 4 + spotRows * 17 : 0) + (noWayLine ? 18 : 0) + (markKey ? 21 : 0); // the marks' key: one line (lmKey)
     const btns = shown.map(id => {
       const k = kinds.find(kk => kk.id === id);
       const on = id === ui.pick;
@@ -647,7 +686,7 @@
       ${pending ? '' : strip}
       ${pending ? `<div class="pl-pad">${pending}</div>` : `${castOpen ? castList : `
       <section class="pl-mapcard"><div class="pl-map">${mapSVG(plan, dark ? undefined : (ui.tap ? { x: ui.tap.x, y: ui.tap.y } : null))}</div>
-        ${ringKey ? `<p class="pl-ringkey">${esc(ringKey)}</p>` : ''}
+        ${ringKey ? `<p class="pl-ringkey">${esc(ringKey)}</p>` : ''}${markKey}
         <div class="pl-route"><b>${routeTxt}</b><span>${meta}</span>${whyLine}${spotLine}${noWayLine}${dark ? `<p class="pl-dark">${nightNew ? 'You have never walked this way after dark. ' : ''}After dark the night cast is out, and every step is riskier.</p>` : ''}${outWord ? `<p class="pl-who">${esc(outWord)}</p>` : ''}${company.map(c => `<p class="pl-who">${esc(c.name)}: ${esc(c.word)}</p>`).join('')}</div>${other}</section>
       <div class="pl-kinds">${btns}</div>`}
       <div class="pl-foot"><button type="button" class="pl-primary" data-pl="setout" ${plan ? '' : 'disabled'}>${plan && plan.outing ? `Go with ${esc(plan.withName)}` : 'Set out'}</button>

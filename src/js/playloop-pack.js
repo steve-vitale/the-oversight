@@ -391,7 +391,7 @@
     const kg = s.carryKg != null ? Math.round(s.carryKg * 10) / 10 : null, cap = safe(() => Math.round(g.carryCapacity() * 10) / 10, null);
     return `<div class="pl pl-evening pl-fire pl-pack">
       <div class="pl-pad">
-        <div class="pf-head"><h1>Pack</h1><span>${esc(`${s.invCount || 0} items${kg != null ? ` · ${kg}${cap ? ' of ' + cap : ''} kg` : ''}`)}</span></div>
+        <div class="pf-head"><h1>Pack</h1><span>${esc(`${s.invCount || 0} ${s.invCount === 1 ? 'item' : 'items'}${kg != null ? ` · ${kg}${cap ? ' of ' + cap : ''} kg` : ''}`)}</span></div>
         ${loose}
         <div class="pf-lines" id="pf-lines">${body}</div>
         <div class="pf-foot"><button type="button" class="pl-primary" data-pk="close">Back to the day</button></div>

@@ -85,7 +85,7 @@ Systems: 192. Reached from the play loop: 127. Classic screens only: 8. Engine o
 | keepsakes | `keepsakes.js` | play-loop | 7/29 | 0 |
 | killCarry | `killCarry.js` | play-loop | 3/12 | 0 |
 | ladder | `ladder.js` | play-loop | 4/14 | 0 |
-| landmarks | `landmarks.js` | play-loop | 6/10 | 1 |
+| landmarks | `landmarks.js` | play-loop | 7/11 | 1 |
 | leadership | `ledger.js` | play-loop | 1/22 | 0 |
 | lifeseed | `lifeseed.js` | engine | 0/13 | 0 |
 | loot-claims | `lootClaims.js` | engine | 0/5 | 0 |

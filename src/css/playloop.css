@@ -45,6 +45,8 @@ body.playloop #screen { padding: 0; margin: 0; }
 .pl-map-svg { width: 100%; max-width: 330px; height: auto; max-height: max(min(110px, var(--map-least, 110px)), calc(max(var(--map-least, 160px), var(--full) - 576px) - var(--who, 0px))); display: block; }
 .pl-route { display: flex; flex-direction: column; gap: 2px; }
 .pl-ringkey { margin: 4px 0 0; font-size: calc(13px * var(--plk, 1)); line-height: 1.3; color: var(--pl-dim, #A8A398); }
+.pl-lmkey { margin: 4px 0 0; font-size: calc(13px * var(--plk, 1)); line-height: 1.3; color: var(--pl-dim, #A8A398); display: flex; flex-wrap: nowrap; gap: 12px; white-space: nowrap; }
+.pl-lmkey .pl-sw { display: inline-flex; align-items: center; gap: 4px; }
 .pl-trend { margin: 2px 0 6px; font-size: calc(13px * var(--plk, 1)); line-height: 1.35; color: var(--pl-dim, #A8A398); }
 .pl-route b { font-size: calc(15px * var(--plk, 1)); line-height: calc(21px * var(--plk, 1)); font-weight: 600; }
 .pl-route span { font-size: calc(13px * var(--plk, 1)); color: var(--pl-dim); white-space: nowrap; padding-top: 2px; }
