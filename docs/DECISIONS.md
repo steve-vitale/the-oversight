@@ -1090,3 +1090,8 @@ the implementation trimmed outcomes instead of changing decisions.
   - A combination with triggers eats each time it fires, and does not fire in a body too hungry to cast.
 - Numbers come from the C37 grid (strength 1, 2 or 3 against 0.5, 1 or 2 times the starting price, non-goal seeds 27201-27216). The selection rule is the lead's: the smallest strength that meets synergies-make-or-break with no goal slipping; then the highest price that keeps it met; then step down any family that eats more than it returns.
 - The lead's call: no tuning of offers or the build brain under C37.
+- Set 2026-12-28 (the lead took it): strength 3 for every family, prices as started (S3P1).
+  - The grid (27201-27216): no arm met synergies-make-or-break. The best was S3P1 at residentDaysLoss 0.006 against the 0.1 needed. At 16 seeds the goal cannot see combinations.
+  - The holdout (27301-27364, 150 days): against BASE, wins 55 to 59, bearer deaths 9 to 8, Havens lost 2 to 1, hungry residents 0.124 to 0.120. S2P1 slipped on bearer deaths and hunger.
+  - The cost, named: more of Haven's side die (beam deaths 34 to 42, residents off the card 42 to 50) as they fight and win more. The first bearer alive at day 30 falls 62 to 60 of 64.
+  - The goal stays unmet; recorded, not tuned around. Evidence: evidence/2026-12-28/c37-holdout.

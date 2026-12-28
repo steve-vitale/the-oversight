@@ -38,13 +38,13 @@
     "combinations": {
       "_doc": "How strongly a found combination (synergies.json) pays off and what it eats, by its family (C37; Steve's pick 2026-12-28: every combination family pays off strongly and has a food price like abilities). strength: a combination's add moves strength times as far, its multiply is raised to the power strength (the engine's own level rule, engine/modifiers.js scaledValue), and a trigger's amounts, turns and multiplier scale the same way; push tiles stay. kcal: what it eats when one of its legs is an ability (the lead's call 2026-12-28: a combination of human skills only stays free; Steve: \"let's not confuse human skills and alien abilities\" and his pick \"Free for everyone. Only abilities eat.\"). A combination with numbers eats kcal a day, an ability's metabolic price, and lies still with its holder's gifts on a hungry day; a combination with triggers eats kcal each time it fires and does not fire in a body too hungry to cast. Starting values (C37 proposal, anchored to foodPower TIER_KCAL), held until the C37 grid sets them.",
       "families": {
-        "forage": { "strength": 2, "kcal": 40 },
-        "hunt": { "strength": 2, "kcal": 40 },
-        "healing": { "strength": 2, "kcal": 40 },
-        "food": { "strength": 2, "kcal": 25 },
-        "travel": { "strength": 2, "kcal": 25 },
-        "words": { "strength": 2, "kcal": 25 },
-        "fight": { "strength": 2, "kcal": 60 }
+        "forage": { "strength": 3, "kcal": 40 },
+        "hunt": { "strength": 3, "kcal": 40 },
+        "healing": { "strength": 3, "kcal": 40 },
+        "food": { "strength": 3, "kcal": 25 },
+        "travel": { "strength": 3, "kcal": 25 },
+        "words": { "strength": 3, "kcal": 25 },
+        "fight": { "strength": 3, "kcal": 60 }
       }
     },
     "offers": {
