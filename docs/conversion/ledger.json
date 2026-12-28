@@ -496,7 +496,8 @@
     "The level-up draft is played over the play loop (2026-12-28): scripts/draft-playloop-browser.js earns a level by the engine's gainTrackXP, then by trusted touch at 390x736 and 390x844 finds the sheet over a play-loop screen with its cards (their god-path chips), Keep, Reroll and Banish; Reroll pays its food and deals three new cards; a card closes it to the day. tracks and godpath: partial -> native.",
     "Name Your Price in the play loop: the place row opens the market screen (playloop-market.js; journeys placeSkillDo passes the named item to activateAbility as the classic card does). test-playloop-market.js and the browser proof at 736/844; mutants market-row-not-offered, market-item-dropped, market-choice-refused, market-confirm-blind killed",
     "titans at the fire (2026-12-27): the located titan's council, commitment and call are rows on Haven's titan line in the play loop and the council sits through the fire (titanSelfDo -> titanWarCouncil); mutant titan-verbs-off-the-fire killed. The coalition fight waits on C11, as do the Table's trial fights and the finale march's nodes.",
-    "titanSelfActions reports a broken read (2026-12-28): its empty catch now warns ('[titans] self actions'); the rows gathered before the error are still offered (test-titan-fire-verbs.js; mutant titan-self-actions-swallowed killed)."
+    "titanSelfActions reports a broken read (2026-12-28): its empty catch now warns ('[titans] self actions'); the rows gathered before the error are still offered (test-titan-fire-verbs.js; mutant titan-self-actions-swallowed killed).",
+    "C13 without fights (world lane, 2026-12-28; evidence/2026-12-28/world-c13-phone): the Table's back rows say what sets a claim apart and a given shield (test-table-back-rows.js; mutants table-back-*, table-facilitate-name-leak killed); progression's milestones and the finale march's words reach the play loop's night and first light (test-progression-moments-show.js; mutants progression-*-unflagged, finale-*-unflagged killed); browser world-table-back and world-system-moments at 390x844 and 390x736. Left to C11: the Table's trial fights, integrationStage's fight-HUD stages, the march's node fights and the heart's crew tools."
    ],
    "proof": [
     "scripts/test-table-evening.js",
@@ -509,7 +510,9 @@
     "evidence/2026-12-16/paths-physical64",
     "scripts/test-table-door-bar.js",
     "scripts/godpath/test-playloop-market.js",
-    "scripts/godpath/test-titan-fire-verbs.js"
+    "scripts/godpath/test-titan-fire-verbs.js",
+    "scripts/test-table-back-rows.js",
+    "scripts/test-progression-moments-show.js"
    ]
   },
   {
@@ -815,7 +818,7 @@
    "status": "partial",
    "work": "C13",
    "disposition": "keep",
-   "why": "Its rules run every day whatever the screen; they carry over unchanged. The place scene reads its fight gate (finaleFightRefusal: a refused march node is not offered and cannot pin a lone bearer, w7 2026-12-18); where else the player meets it is its work item."
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. The place scene reads its fight gate (finaleFightRefusal: a refused march node is not offered and cannot pin a lone bearer, w7 2026-12-18); where else the player meets it is its work item. 2026-12-28 (world lane): the reinforcement call is a titan row at the fire (titanSelfDo). The broadcast tower found, the next node found and the camp between nodes now say through mustShowSaid, offered at night when unread. Waits only on C11: the three node fights, the heart's crew tools (finaleCampaignButtons) and the leave button's still-to-face (test-progression-moments-show.js)."
   },
   "finishLog": {
    "status": "infrastructure",
@@ -1187,7 +1190,7 @@
    "status": "partial",
    "work": "C13",
    "disposition": "convert",
-   "why": "Since 2026-12-23 (w10) the play-loop pack channels a worn keepsake once taught (playloop-pack.js); the rest still reaches the player only through the classic view. Its content and rules stay."
+   "why": "Since 2026-12-23 (w10) the play-loop pack channels a worn keepsake once taught (playloop-pack.js), and the level-up draft is played over the play loop. Its content and rules stay. 2026-12-28 (world lane): its milestones were classic log lines the play loop dropped unread. They now say through mustShowSaid and are offered at night or first light: a slot's moment, the arcs, a crisis, the audience trial offered, won or let lapse, the table being set, the integration stage turning. Waits only on C11: integrationStage's fight-HUD stages (exact HP and odds at 2; the damage preview and the codex trick at 3) have no form in the play-loop fight card. pacingStats is the debug panel's (test-progression-moments-show.js, evidence/2026-12-28/world-c13-phone)."
   },
   "raid-fight": {
    "status": "native",
@@ -1234,7 +1237,7 @@
    "status": "native",
    "work": "C7",
    "disposition": "convert",
-   "why": "Road-village encounters are an ask at the play loop's fire and sowing a feud a row (havenLife.js); no classic call is left. What the roads say by themselves (a realm torn by a feud, the Storm Front, the Broken Crown and its fading) was only in the classic log; roadsDaily's lines are now offered at night when unread, and the Broken Crown's claim is the national ask (world lane 2026-12-28; test-world-lines-must-show.js)."
+   "why": "Road-village encounters are an ask at the play loop's fire and sowing a feud a row (havenLife.js); no classic call is left. What the roads say by themselves (a realm torn by a feud, the Storm Front, the Broken Crown and its fading) was only in the classic log; roadsDaily's lines are now offered at night when unread, and the Broken Crown's claim is the national ask (world lane 2026-12-28; test-world-lines-must-show.js). At another village's fire, the place screen says when it is at feud with a neighbour (villageFeuding) or burned and in disarray (ov.disarray), only where the village card shows (playloop.js; test-village-roads-playloop.js, evidence/2026-12-28/world-village-roads-phone)."
   },
   "runRecords": {
    "status": "engine",
@@ -1371,7 +1374,7 @@
    "status": "partial",
    "work": "C13",
    "disposition": "convert",
-   "why": "The Table seat is an evening ask in the play loop, through the seat-taker, and its choices are drawn and answered there (chooseTableOption) to the doors and beats; trial fights are the place scene's (C11, another worker)."
+   "why": "The Table seat is an evening ask in the play loop, through the seat-taker, and its choices are drawn and answered there (chooseTableOption) to the doors and beats; trial fights are the place scene's (C11, another worker). 2026-12-28 (world lane): the back rows at the fire say what sets each villager's claim apart, in words (villagerAscensionScore notes, never the score or a count), and a given shield is a line, not offered again (the classic '(shielded)'). tableFacilitate's line says the bearer's name for them (displayName), not an unlearned name. fullSeatShortfall's counted shortfall is replaced on purpose by tableSeatRead's words. Waits only on C11: the trial fights (test-table-back-rows.js, evidence/2026-12-28/world-c13-phone)."
   },
   "table-assimilated": {
    "status": "partial",

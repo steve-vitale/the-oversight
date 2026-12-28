@@ -18,6 +18,7 @@
 //   - deedState()
 //   - recordDeedFight(monsterId)
 //   - deedGateReady()
+//   - (wraps) slotMoment, fireCrisis, checkArc, arcBeat, offerAudienceTrial, checkTrial, completeTrial and the integration stage lines say through comms.js mustShowSaid: the play loop offers them at night when unread (world lane 2026-12-28)
 // rules:
 //   - crisis_once: true (code: progression.js — fireCrisis dedupes via pg.crises keys; one per kind per run)
 //   - ability_cap: 6 (code: progression.js)
@@ -1322,6 +1323,17 @@
   };
 
   Object.assign(Game, methods);
+  // THE MOMENTS MUST SHOW (world lane 2026-12-28, C13): the classic log
+  // carried progression's milestones (a gift slot's moment, an arc, a
+  // crisis, the audience trial offered, won or let lapse, the table being
+  // set); the play loop's night and first light dropped them when unread
+  // (systemFeed missWeight under 3). Every line these say is flagged by
+  // what said it (comms.js mustShowSaid), never by its words.
+  ['slotMoment', 'fireCrisis', 'checkArc', 'arcBeat', 'offerAudienceTrial', 'checkTrial', 'completeTrial'].forEach(function (k) {
+    const f = Game[k];
+    if (typeof f !== 'function') { console.warn('[progression] no ' + k + ' to flag'); return; }
+    Game[k] = function () { const self = this, args = arguments; return this.mustShowSaid ? this.mustShowSaid('the System', () => f.apply(self, args)) : f.apply(this, args); };
+  });
 
   // ============ WRAPS (chain-safe) ============
   (function attach() {
@@ -1356,8 +1368,9 @@
             if (typeof document !== 'undefined') document.body.className =
               document.body.className.replace(/\binteg-stage-\d\b/g, '').trim() + ' integ-stage-' + st;
           } catch (e) {}
-          if (this.state.systemArrived && st === 2) this.say('◈ NEURAL CREEP — the overlay isn\'t on the world anymore. It\'s under it. Behind your eyes, faintly, when you blink.');
-          if (this.state.systemArrived && st === 3) this.say('◈ FULL INTEGRATION — you don\'t look AT the System anymore. You look WITH it.');
+          const _say = (t) => this.mustShowSaid ? this.mustShowSaid('the System', () => this.say(t)) : this.say(t);
+          if (this.state.systemArrived && st === 2) _say('◈ NEURAL CREEP — the overlay isn\'t on the world anymore. It\'s under it. Behind your eyes, faintly, when you blink.');
+          if (this.state.systemArrived && st === 3) _say('◈ FULL INTEGRATION — you don\'t look AT the System anymore. You look WITH it.');
         }
       } catch (e) {}
       return r;

@@ -2,7 +2,7 @@
 // system: finale-campaign
 // description: THE FINALE is a three-node campaign, not one fight (Steve 2026-10-11: "super special"). Node 1 THE COMMERCIAL BREAK (9x9 skirmish: the commercial break + spoiler + network_note trio — kill the production staff, take their tools). Node 2 THE OPENING CREDITS (12x12: the finale still ARRIVING, weaker card [100,140], 5-round fuse). Node 3 THE HEART (12x12: the full finale in two parts — part two at bloodied brings sky-fall zones, the credits rolling in from the edges, accelerated growth, and THE ENCORE). 20 blades to start the march (the largest army in the game); the heart demands 10 survivors or a re-muster at trust cost. Crew spoils become one-shot combat buttons in the heart. Dead allies stay dead across nodes; the coalition camps and partially heals between nodes.
 // provides:
-//   - finaleCampaignPlace(titanId)
+//   - finaleCampaignPlace(titanId) (its words, and the camp between nodes, say through comms.js mustShowSaid: offered at night when unread, world lane 2026-12-28)
 //   - titanEntryGate(titanId)
 //   - finaleFightRefusal(mid) -> null | {kind:'muster'|'floor'|'order', why}: would startCombat refuse this march node now (no side effects; the startCombat wrap decides by it, the place scene reads it)
 //   - finaleCampaign() / finaleReinforce() / finaleNodeReady()
@@ -471,7 +471,14 @@
     return survivors(tid);
   }
 
+  // THE MARCH MUST SHOW (world lane 2026-12-28, C13): the broadcast tower
+  // found, the next node found (finaleSpawnNext) and the camp between nodes were classic log lines the play loop
+  // dropped unread (systemFeed missWeight under 3). Flagged by what said
+  // them (comms.js mustShowSaid), never by their words.
   function finaleInterlude(node) {
+    return Game.mustShowSaid ? Game.mustShowSaid('the march', function () { return finaleInterlude0(node); }) : finaleInterlude0(node);
+  }
+  function finaleInterlude0(node) {
     // the coalition camps: partial healing, said aloud
     campaignCamp('finale');
     if (node === 'finale_crew') {
@@ -483,6 +490,9 @@
   }
 
   function finaleSpawnNext(mid, dx, label) {
+    return Game.mustShowSaid ? Game.mustShowSaid('the march', function () { return finaleSpawnNext0(mid, dx, label); }) : finaleSpawnNext0(mid, dx, label);
+  }
+  function finaleSpawnNext0(mid, dx, label) {
     try {
       var site = Game.titanPlacementTile(dx);
       if (!site) { console.warn('finale next node: no free map tile', mid); return null; }
@@ -918,7 +928,7 @@
   // ---------- attach ----------
 
   Object.assign(Game, {
-    finaleCampaignPlace: finaleCampaignPlace,
+    finaleCampaignPlace: function (titanId) { return Game.mustShowSaid ? Game.mustShowSaid('the march', function () { return finaleCampaignPlace(titanId); }) : finaleCampaignPlace(titanId); },
     finaleCampaignRestore: finaleCampaignRestore,
     titanEntryGate: titanEntryGate,
     finaleFightRefusal: finaleFightRefusal,
@@ -948,6 +958,7 @@
     campaign: finaleCampaign,
     finaleGrieve: finaleGrieve,
     finaleInterlude: finaleInterlude,
+    finaleSpawnNext: finaleSpawnNext,
     finaleResolveNode: finaleResolveNode,
     injectMonster: injectMonster,
     fiInZone: fiInZone,
