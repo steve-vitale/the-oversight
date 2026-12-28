@@ -122,8 +122,10 @@ function testVillager() {
   //    - journal peopleSection still evidence-gated
   //    - character select still shows (your own character)
   ok('person card sys branch intact', appSrc.includes("${esc(vp.formerOccupation || '')}"));
-  ok('journal peopleSection still evidence-gated',
-    appSrc.includes('e.occupation.sure ? esc(e.occupation.value)'));
+  // The people page moved from app.js peopleSection to journal.js
+  // journalPersonHTML (2026-12-28) so the play loop opens the same page.
+  ok('journal people page still evidence-gated',
+    fs.readFileSync(path.join(ROOT, 'src/js/journal.js'), 'utf8').includes('e.occupation.sure ? esc(e.occupation.value)') && appSrc.includes('Game.journalPersonHTML(vid, { e, self'));
 
   // 8. Mechanics untouched: specialist/competence still read raw occupation.
   ok('villagerCompetence still mechanical', typeof Game.villagerCompetence === 'function');

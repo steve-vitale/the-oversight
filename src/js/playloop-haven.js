@@ -11,6 +11,8 @@
 //   - Scattering.PlayLoopHaven.placeRows() -> the place screen's snare and stash choices
 //   - Scattering.PlayLoopHaven.placeRowsSplit() -> {top, later}: setting a held snare, digging your stash and an open bury list on top; the rest under "More here"
 //   - Scattering.PlayLoopHaven.mapMarks(known) -> SVG marks for snares and stashes on the dawn map
+//   - Scattering.PlayLoopHaven.growthLines() -> Haven's growth (havenGrowthMeter) as one Stores panel line: now, the next step's room and needs
+//   - Scattering.PlayLoopHaven.rosterSheet() -> the System's villager roster (officeRosterHTML) as the menu's People sheet
 //   - Scattering.PlayLoopHaven.wire(root, h) -> wires this file's buttons (h: {rerender})
 //   - Scattering.PlayLoopHaven.ui -> this file's screen state
 // rules:
@@ -32,7 +34,7 @@
   const day = () => (G().state.scholar || {}).day || 1;
 
   const ui = {
-    open: null,      // null | 'list' | 'person' | 'sub' | 'talk' | 'name' | 'bury' | 'feast' (the feast card, opened from feastFrom)
+    open: null,      // null | 'list' | 'person' | 'sub' | 'know' (what you know of them) | 'talk' | 'name' | 'bury' | 'feast' (the feast card, opened from feastFrom)
     vid: null,       // the person open
     sub: null,       // the person's act whose list is open (give, ask, askabout, comfort)
     page: 0,         // the conversation's reply page
@@ -111,14 +113,53 @@
         <div class="pl-choices scroll">${act.opts.map(o => (o.now
           // what they already do: the state, drawn as text, not a button
           ? `<div class="pl-choice pl-now" data-plh-now="${esc(o.id)}"><span>${esc(o.label)}</span><small>${esc(o.sub)}</small></div>`
+          // a choice that opens another act's choices (havenLife behind/opens)
+          : o.opens ? choiceBtn(`data-plh-do="${esc(o.opens)}"`, o)
           : choiceBtn(`data-plh-do="${esc(act.id)}" data-arg="${esc(o.id)}"`, o))).join('')}</div>
         ${foot('', '<button type="button" class="pl-text" data-plh="back">Back</button>')}</div>`;
     }
-    const acts = p.acts.filter(a => a.ok !== false).concat(p.acts.filter(a => a.ok === false));
+    const shown = p.acts.filter(a => !a.behind);
+    const acts = shown.filter(a => a.ok !== false).concat(shown.filter(a => a.ok === false));
     return `<div class="pl-card pl-decision pl-person"><div class="pl-eyebrow">${esc(p.name)}${p.tone ? ' · ' + esc(p.tone) : ''}</div>
       <div class="pl-body"><p>${esc(ui.result || (ui.said[p.vid] && ui.said[p.vid].day === day() ? ui.said[p.vid].text : '') || p.line)}</p></div>
       <div class="pl-choices scroll">${acts.map(a => choiceBtn(`data-plh-do="${esc(a.id)}"`, a)).join('')}</div>
-      ${foot(talking(p.vid) ? '<button type="button" class="pl-text left" data-plh="talk-back">Back to talking</button>' : '<button type="button" class="pl-text left" data-plh="list">Everyone here</button>', '<button type="button" class="pl-text" data-plh="close">Close</button>')}</div>`;
+      ${foot(talking(p.vid) ? '<button type="button" class="pl-text left" data-plh="talk-back">Back to talking</button>' : '<button type="button" class="pl-text left" data-plh="list">Everyone here</button>', '<button type="button" class="pl-text" data-plh="know">What you know</button><button type="button" class="pl-text" data-plh="close">Close</button>')}</div>`;
+  }
+  // The System's roster (villager-roster.js officeRosterHTML: the snapshot
+  // the hall took, its day said), opened from the menu's People as a sheet,
+  // as the classic view opens it as a list; Close returns to the day.
+  function rosterSheet() {
+    let body = '';
+    try { body = G().officeRosterHTML(); } catch (e) { console.warn('[playloop-haven] roster', e); }
+    return `<div class="pl-sheet-back" data-pl="menu-x"></div><div class="pl-sheet pl-roster" role="dialog" aria-label="Villager roster">
+      <div class="pl-eyebrow">Villager roster</div>
+      <div class="pl-body">${body || '<p>No roster yet.</p>'}</div>
+      <button type="button" class="pl-text" data-pl="menu-x">Close</button></div>`;
+  }
+  // Haven's growth (havenGrowth.js havenGrowthMeter, the classic Haven
+  // panel's meter, its own words): what Haven is now and its room, what the
+  // next step needs against what is stored, and what it would bring.
+  function growthLines() {
+    let m = null;
+    try { m = G().havenGrowthMeter(); } catch (e) { console.warn('[playloop-haven] growth', e); }
+    if (!m) return '';
+    const n = x => Math.round(x || 0).toLocaleString('en-US');
+    const now = `${m.tierName}: room for ${m.cap}.`;
+    if (!m.next) return `<p class="pl-trend">${esc(now + ' The full muster. Haven stands complete.')}</p>`;
+    const need = m.next.bars.map(b => `${b.label} ${n(b.have)} of ${n(b.req)}${b.done ? ' ✓' : ''}`).join(', ');
+    // One line: the pantry's choices sit under it and must stay in reach.
+    return `<p class="pl-trend pl-growth">${esc(`${now} To grow into ${m.next.name} (room for ${m.next.cap}): ${need}.`)}</p>`;
+  }
+  // What you know of them (journal.js journalPersonHTML, codex-people.js
+  // personDepthHTML): the classic codex's People page for this one person,
+  // as far as you know them; opened from their card, read, closed.
+  function knowCard() {
+    const g = G();
+    let page = '';
+    try { const e = g.journalPerson(ui.vid); page = g.journalPersonHTML(ui.vid, { e, depth: g.personDepthHTML ? g.personDepthHTML(ui.vid, e) : '' }); } catch (e) { console.warn('[playloop-haven] journal page', e); }
+    return `<div class="pl-card pl-decision pl-know"><div class="pl-eyebrow">What you know · ${esc(g.displayName(ui.vid))}</div>
+      <div class="pl-body">${page || '<p>Nothing yet.</p>'}</div>
+      ${foot('', '<button type="button" class="pl-text" data-plh="back">Back</button>')}</div>`;
   }
   // A talk still open with this person (their card was opened from it).
   function talking(vid) { try { const t = G().havenTalkState(vid); return !!(t && t.active); } catch (e) { console.warn('[playloop-haven] talking', e); return false; } }
@@ -171,6 +212,7 @@
       if (ui.day !== day()) { ui.day = day(); if (ui.open !== 'talk') { ui.open = null; ui.vid = null; } ui.result = null; ui.more = false; }
       if (ui.open === 'talk') return talkCard();
       if (ui.open === 'name') return nameCard();
+      if (ui.open === 'know') return knowCard();
       if (ui.open === 'person' || ui.open === 'sub') return personCard();
       if (ui.open === 'list') return listCard();
       if (ui.open === 'feast' && ui.feastFrom === 'list') return feastCard();
@@ -209,7 +251,7 @@
     if ((ui.open === 'person' || ui.open === 'sub') && ui.vid) ui.said[ui.vid] = { day: day(), text };
     return true;
   }
-  function peopleOpen() { return ui.open === 'list' || ui.open === 'person' || ui.open === 'sub' || ui.open === 'talk' || ui.open === 'name'; }
+  function peopleOpen() { return ui.open === 'list' || ui.open === 'person' || ui.open === 'sub' || ui.open === 'know' || ui.open === 'fallen' || ui.open === 'talk' || ui.open === 'name'; }
   // Haven's people under their line: each person, with their own word on
   // their own road on their row (roads: {vid: text}), then the fire's rows.
   // A person, a talk or a naming opens in place, as today's cards.
@@ -218,7 +260,9 @@
       dayCheck();
       if (ui.open === 'talk') return talkCard();
       if (ui.open === 'name') return nameCard();
+      if (ui.open === 'know') return knowCard();
       if (ui.open === 'person' || ui.open === 'sub') return personCard();
+      if (ui.open === 'fallen' && (fireRows || []).some(x => x.id === 'fallen')) return fallenCard();
       const g = G();
       let people = [];
       try { people = g.havenPeople(); } catch (e) { console.warn('[playloop-haven] people', e); }
@@ -261,9 +305,18 @@
       ${f.ok ? `<div class="pl-choices">${btn('data-plh="feast-host"', 'Host it', `${f.cost.toLocaleString()} kcal · ${f.endsDay ? 'ends the day' : f.timeWord}`)}</div>` : ''}
       ${foot('', '<button type="button" class="pl-text" data-plh="feast-back">Back</button>')}</div>`;
   }
+  // The fallen (fallen-memorial.js fallenMemorialHTML, the classic codex's
+  // roll, its own words): a name with an epitaph opens it on a tap.
+  function fallenCard() {
+    let roll = '';
+    try { roll = G().fallenMemorialHTML(); } catch (e) { console.warn('[playloop-haven] fallen', e); }
+    return `<div class="pl-card pl-decision pl-fallen-roll"><div class="pl-body">${roll}</div>
+      ${foot('', '<button type="button" class="pl-text" data-plh="fallen-back">Back</button>')}</div>`;
+  }
   const feastSaid = () => ui.feastSaid && ui.feastSaid.day === day() ? `<p class="pl-result">${esc(ui.feastSaid.text)}</p>` : '';
   // The rows of one line (a village's, the Table's, the titan's...).
   function gatherRows(list) {
+    if ((list || []).some(x => x.id === 'fallen') && ui.open === 'fallen') return fallenCard();
     if ((list || []).some(x => x.id === 'feast')) {
       if (ui.open === 'feast') return feastCard();
       const said = feastSaid();
@@ -347,6 +400,7 @@
     const run = (fn) => { mark(); try { fn(); } catch (e) { console.warn('[playloop-haven] press', e); } if (S.PlayLoop && S.PlayLoop.settled) S.PlayLoop.settled(); rr(); };
     on('[data-plh="list"]', () => { ui.open = 'list'; ui.result = null; rr(); });
     on('[data-plh="close"]', () => { ui.open = null; ui.vid = null; ui.result = null; rr(); });
+    on('[data-plh="know"]', () => { ui.open = 'know'; rr(); });
     on('[data-plh="back"]', () => { ui.open = 'person'; ui.sub = null; rr(); });
     on('[data-plh="ask-more"]', () => { ui.more = !ui.more; rr(); });
     on('[data-plh-later]', el => { ui.aside[el.dataset.plhLater] = day(); ui.more = false; rr(); });
@@ -354,6 +408,9 @@
     on('[data-plh-person]', el => { ui.open = 'person'; ui.vid = el.dataset.plhPerson; ui.result = null; rr(); });
     // The early call closes the list once taken: the System's on-air line is
     // the answer, and it shows on the evening screen, not under a list.
+    on('[data-plh-gather="fallen"]', () => { ui.open = 'fallen'; ui.result = null; rr(); });
+    on('[data-plh="fallen-back"]', () => { ui.open = 'list'; rr(); });
+    root.querySelectorAll('[data-fallen-epitaph]').forEach(b => { b.onclick = (ev) => { ev.preventDefault(); const p = root.querySelector(`[data-fallen-epitaph-text="${b.dataset.fallenEpitaph}"]`); if (p) p.style.display = p.style.display === 'none' ? '' : 'none'; }; });
     on('[data-plh-gather="feast"]', () => { ui.feastFrom = ui.open; ui.open = 'feast'; ui.result = null; rr(); });
     on('[data-plh="feast-back"]', () => { ui.open = ui.feastFrom || null; rr(); });
     on('[data-plh="feast-host"]', () => run(() => {
@@ -363,7 +420,7 @@
       ui.open = ui.feastFrom || null; ui.feastSaid = { day: day(), text };
       if (ui.open === 'list') ui.result = text;
     }));
-    on('[data-plh-gather]:not([data-plh-gather="feast"])', el => {
+    on('[data-plh-gather]:not([data-plh-gather="feast"]):not([data-plh-gather="fallen"])', el => {
       // A body by the fire: Search opens the pack sheet on the body (w9 2026-12-24).
       const sm = /^body:(.+):search$/.exec(el.dataset.plhGather);
       if (sm) { const PL = S.PlayLoop && S.PlayLoop.ui; if (PL && S.PlayLoopPack && S.PlayLoopPack.openBody) { S.PlayLoopPack.openBody(PL, sm[1]); rr(); } return; }
@@ -411,5 +468,5 @@
     }
   }
 
-  S.PlayLoopHaven = { ui, eveningCard, peopleRow, askPanel, dayCheck, saidHere, peopleOpen, peoplePanel, gatherRows, asideTonight, tableScreen, drawsTable, placeRows, placeRowsSplit, mapMarks, wire };
+  S.PlayLoopHaven = { ui, eveningCard, peopleRow, askPanel, dayCheck, saidHere, peopleOpen, peoplePanel, gatherRows, asideTonight, tableScreen, drawsTable, placeRows, placeRowsSplit, mapMarks, rosterSheet, growthLines, wire };
 })();

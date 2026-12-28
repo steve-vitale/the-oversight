@@ -125,6 +125,10 @@ body.playloop #screen { padding: 0; margin: 0; }
 .pl-fallen h2 { margin: 0; font-size: calc(24px * var(--plkh, 1)); line-height: calc(30px * var(--plkh, 1)); font-weight: 700; color: var(--pl-text); }
 .pl-fallen .pl-body p { margin: 0 0 8px; font-size: calc(15px * var(--plk, 1)); line-height: calc(21px * var(--plk, 1)); color: var(--pl-body); }
 .pl-fallen .pl-choice { background: var(--pl-s3); }
+/* Who you are now (villager-roster.js wakeCardHTML, after a death): the classic card's own markup, whole on one phone screen. */
+.pl-wake .pl-body { max-height: 58dvh; gap: 0; }
+.pl-wake .pl-body p { margin: 0 0 4px; font-size: calc(13px * var(--plk, 1)); line-height: calc(18px * var(--plk, 1)); }
+.pl-wake .pl-body h3 { font-size: calc(20px * var(--plkh, 1)); line-height: calc(26px * var(--plkh, 1)); color: var(--pl-text); }
 
 /* night */
 .pl-sec { display: flex; flex-direction: column; gap: 10px; }
@@ -481,3 +485,11 @@ body.large-text .pl-place:has(.pl-news.fold) .pl-line:not(.open) { -webkit-line-
   body.large-text .pl-place .pl-art { height: 140px; }
   body.large-text.has-unsaved .pl-place .pl-art { height: calc(140px - var(--unsaved-h)); }
 }
+/* What you know of them (journal.js journalPersonHTML in the person card): the codex page, read in place. */
+.pl-know .pl-body { max-height: 46dvh; gap: 0; }
+.pl-know .pl-body .card { background: transparent; border: 0; padding: 0; margin: 0; box-shadow: none; }
+.pl-know .pl-body h3 { margin: 0 0 4px; font-size: calc(17px * var(--plkh, 1)); line-height: calc(22px * var(--plkh, 1)); color: var(--pl-text); }
+.pl-know .pl-body p, .pl-know .pl-body .journal-promise { margin: 0 0 4px; font-size: calc(13px * var(--plk, 1)); line-height: calc(18px * var(--plk, 1)); }
+/* The villager roster (villager-roster.js officeRosterHTML) as the menu's People sheet: an opened list, it scrolls. */
+.pl-roster .pl-body { max-height: 70dvh; }
+.pl-roster .pl-body p { margin: 0 0 4px; font-size: calc(13px * var(--plk, 1)); line-height: calc(18px * var(--plk, 1)); }

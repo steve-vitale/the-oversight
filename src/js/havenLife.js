@@ -6,8 +6,8 @@
 //   - havenAnswer(askId, choiceId) -> {ok, why}: runs the classic answer for that choice
 //   - havenUntended() -> [{vid, name, why: 'sick'|'hurt'}]: while the player is at Haven, who lies sick or hurt (under 70) there with nobody at Haven to tend them (nobody at Haven tends: campHealerId); a standing fact, not a line in the log
 //   - havenPeople() -> [{vid, name, line, acts}] Haven's people here tonight and what you can do with each (a hold Haven knows of is the line: darkPersonLine)
-//   - havenPersonActs(vid) -> [{id, label, sub, ok, why, opts?}] the person card's verbs (talk, send home to help and leave the party for someone with you, give food, ask for help, ask about, comfort, stand up to whoever holds them in fear, amends, mediate, support, rally, confront, their request, a use-name, ask the System about the pods for someone you told you would)
-//   - havenPersonDo(vid, actId, arg) -> {ok, why, naming?}: runs the verb (startConvo, sendHome, dismissFromParty, giveFood, assignTask, askAbout, comfort, makeAmends, mediateConflict, askSupport, rallyVillage, confrontGossip, completeVillageQuest, bestowUseName, podAsk)
+//   - havenPersonActs(vid) -> [{id, label, sub, ok, why, opts?, behind?}] (behind: opened from another act's choice {opens}, not drawn on the card) the person card's verbs (talk, with no shared words reading them, a gesture or a drawing in the dirt, send home to help and leave the party for someone with you, give food, ask for help, ask about, comfort, stand up to whoever holds them in fear, amends, mediate, support, rally, confront, their request, a use-name, ask the System about the pods for someone you told you would)
+//   - havenPersonDo(vid, actId, arg) -> {ok, why, naming?}: runs the verb (startConvo, nonverbalRead, nonverbalGesture, nonverbalDraw, sendHome, dismissFromParty, giveFood, assignTask, askAbout, comfort, makeAmends, mediateConflict, askSupport, rallyVillage, confrontGossip, completeVillageQuest, bestowUseName, podAsk)
 //   - havenFeastCard() -> {ok, why, cost, have, come:[name], stay:[{name, why}], ticks, endsDay, timeText}: the feast before the press, by hostFeast's own reckoning (blind study 1, D3)
 //   - havenGatherings() -> [{id, group, label, sub, ok, why}] the whole fire: a feast, the graves, a shelter, bigger bins (fire); the realm's links (tribute, grain, the old debt, the aid debt, asking for aid, renegotiate, bid, break away, the league granary); the neighbours (propose a link, a covenant, a trade league, an understanding, muster a war party, sow a feud, feed a famine); the standing ladder (the feast bundle's buy-out, a capstone deed); the relay (the holder's log, a confrontation, the bearer's own verbs and abilities); the Table (its seat, standing once the Table is set, and backing someone for it); a located titan (the war council, Haven's commitment, arming the allies, the chaos road)
 //   - havenShelterRow() -> {id, label, sub, ok, why}|null the shelter row: only while someone needs a bed (sleeping rough, walking here, asking to join, or every bed taken), naming them and the 10 wood, refused with the woodpile it has
@@ -37,7 +37,7 @@
 //   - startConvo, convoUI, convoTurn, endConvo, inParty, sendHomeNeed, sendHome, dismissFromParty, giveFoodOptions, giveFood, delegateTasks, assignmentFor, assignTask, askAbout, comfortOptions, comfort, canMakeAmends, makeAmends, mediateConflict, askSupport, rallyVillage, confrontGossip, villageQuestStatus, completeVillageQuest, useNameAvailable, bestowUseName, podAskReady, podPromiseOpen, podAsk (pods.js), npcMood, npcNeeds, trustTone, personActivityLine
 //   - darkPendingMouths, darkAnswerMouths, darkPendingMerit, darkAnswerMerit, darkPersonLine, darkPersonKnown, darkStandUp
 //   - putByAskDue, answerPutBy (foodStore.js: the season's put-by)
-//   - hostFeast, graves, payGraveRespects, examineGrave, bodiesHere, bodyDo, buildShelter, payTribute, tendLink
+//   - memorialRoll (fallen-memorial.js), hostFeast, graves, payGraveRespects, examineGrave, bodiesHere, bodyDo, buildShelter, payTribute, tendLink
 //   - callInArrears, forgiveArrears, repayAidDebt, aidRequestable, requestAid, renegotiateLink, bidForPrimacy, breakLink, leaguePool, drawLeaguePool, villageLinks, knowsVillage, proposeLink, proposeCovenant, proposeTrade, raidVillage, proposeAlliance, isAllied, feudPairs, foreignPolities, linkWith, sowFeud, aidVillage
 //   - villageLadder, feastBundleBuyOut, ladderCapstones, ladderCapstoneReady, ladderCapstoneDelivered, ladderDeliverCapstone, answerNationalChoice, _leaguePoolRate, nomadDrive.pendingChoice/changedTap/pendingVillageEncounter/villageTap
 //   - switchboard, switchboardCandidates, appointSwitchboard, claimRelay, switchboardLog, confrontSwitchboard, relayProbe, relayReroute, relayDeepen, relayCommune, pendingRelayScene, relaySceneById, relayAnswer, relayHas, relayLeanLabel, relayTranslate, relaySanctuary, relayAdvocate, relayRewrite, relaySkim, relaySight, relayCarry
@@ -653,6 +653,18 @@
             return { id: tid, label: `"${phr[tid] || t.name}"`, ok: !(h && h.block), why: h && h.block ? h.why : '', sub: h && !h.block ? h.why : (() => { try { const c = G.villagerCompetence(vid, tid); return tid === 'rest' ? '' : [c >= 1.3 ? 'A natural' : c <= 0.8 ? 'Not their strength' : '', brings(tid)].filter(Boolean).join('. '); } catch (e) { return ''; } })() };
           }) });
       } catch (e) { console.warn('[havenLife] ask', e && e.message); }
+      // NO SHARED WORDS (game.js nonverbalRead/Gesture/Draw; the classic
+      // person card's Read them, Gesture and Draw): with someone you share no
+      // tongue with, your hands, your eyes and the dirt are how you talk.
+      // One row, its choices behind it, a gesture or a drawing one step
+      // further as on the classic card (one phone screen). behind: drawn
+      // only from the row that opens it.
+      if (comm.level === 'none') {
+        out.push({ id: 'nowords', label: 'Without words', sub: 'You share no words. Each try 10 kcal', ok: true,
+          opts: [{ id: 'read', label: 'Read them', sub: 'Their face, their hands' }, { id: 'gesture', label: 'Gesture', sub: 'Hands, not words', opens: 'gesture' }, { id: 'draw', label: 'Draw in the dirt', sub: 'Slower, and it stays', opens: 'draw' }] });
+        out.push({ id: 'gesture', label: 'Gesture', sub: 'Hands, not words. 10 kcal', ok: true, behind: true, opts: [['friendly', 'Wave hello'], ['food', 'Mime eating'], ['follow', 'Beckon: follow me'], ['danger', 'Warn: danger'], ['count', 'Hold up fingers']].map(([id, label]) => ({ id, label })) });
+        out.push({ id: 'draw', label: 'Draw in the dirt', sub: 'Slower, and it stays. 10 kcal', ok: true, behind: true, opts: [['food', 'Food'], ['water', 'Water'], ['danger', 'Danger'], ['shelter', 'Shelter']].map(([id, label]) => ({ id, label })) });
+      }
       if (comm.level !== 'none' && free) {
         const topics = [['goal', '"What do you want?"'], ['gossip', '"Heard anything?"'], ['village', '"How\'s everyone?"']];
         try { if (G.monsterTellActive && G.monsterTellActive()) topics.push(['tellbeast', '"You saw something out there..."']); } catch (e) { console.warn('[havenLife] tell', e && e.message); }
@@ -735,6 +747,9 @@
         const r = G.bestowUseName(vid, arg);
         return { ok: !!(r && r.ok), result: r };
       }
+      if (actId === 'nowords') { if (arg !== 'read') return { ok: false, why: 'not now' }; const r = G.nonverbalRead(vid); return { ok: !!r, arg, result: r }; }
+      if (actId === 'gesture') { if (arg == null) return { ok: false, why: 'which gesture' }; const r = G.nonverbalGesture(vid, arg); return { ok: !!r, arg, result: r }; }
+      if (actId === 'draw') { if (arg == null) return { ok: false, why: 'what to draw' }; const r = G.nonverbalDraw(vid, arg); return { ok: !!r, arg, result: r }; }
       if (actId === 'comfort') return { ok: !!G.comfort(vid, arg), arg };
       if (actId === 'amends') return { ok: !!G.makeAmends(vid) };
       if (actId === 'standup') return { ok: !!G.darkStandUp(vid, G.villagerId) };
@@ -893,6 +908,10 @@
         }
         if ((G.graves ? G.graves() : []).length) out.push({ id: 'markers', label: 'Look at the grave markers', sub: 'Who lies by the fire', ok: true });
       } catch (e) { console.warn('[havenLife] graves', e && e.message); }
+      // THE FALLEN (fallen-memorial.js memorialRoll; the classic codex's roll):
+      // who the village remembers, named as they were known. Shown only once
+      // someone has fallen; opening it is reading, it runs nothing.
+      try { const n = G.memorialRoll ? G.memorialRoll().length : 0; if (n) out.push({ id: 'fallen', label: 'The fallen', sub: n === 1 ? 'One name the village remembers' : `${n} names the village remembers`, ok: true }); } catch (e) { console.warn('[havenLife] fallen', e && e.message); }
       // A SHELTER WHEN THE ROOF IS A QUESTION (w13 2026-12-18; audit item 7:
       // the row stood every evening with one answer, and failed silently
       // without the wood). It shows when a person needs the bed: someone
@@ -1209,6 +1228,7 @@
       if (k === 'creekfill') { const n0 = (G.state.scholar.water || []).length; G.fillWater({ unboiled: true }); return { ok: (G.state.scholar.water || []).length > n0 }; }
       if (k === 'body') { const r = G.bodyDo(a, b, arg); return { ok: !!(r && r.ok), why: r && r.why, ui: r && r.ui, result: r }; }
       if (k === 'respects') return { ok: !!G.payGraveRespects(a) };
+      if (k === 'fallen') return { ok: true, open: 'fallen' };
       if (k === 'markers') { for (const gr of G.graves()) G.examineGrave(gr.id); return { ok: true }; }
       if (k === 'shelter') { const r = G.buildShelter(); return { ok: !(r && r.ok === false), result: r }; }
       if (k === 'storage') { const r = G.startStorageBuild(); return { ok: !!(r && r.ok), result: r }; }

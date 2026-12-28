@@ -50606,6 +50606,279 @@
      "cmd": "scripts/test-fight-pack-use.js"
     }
    ]
+  },
+  {
+   "id": "noticed-skip-ignored",
+   "area": "journeys",
+   "why": "The place screen's perception line says again what the screen already shows (the threat, the animal, whoever walks with you)",
+   "file": "src/js/perceive.js",
+   "find": "if (text && !skip.has(kind)) hints.push",
+   "replace": "if (text) hints.push",
+   "checks": [
+    {
+     "cmd": "scripts/test-place-noticed.js"
+    }
+   ]
+  },
+  {
+   "id": "noticed-withyou-said",
+   "area": "journeys",
+   "why": "Someone walking with you is said again as nearby",
+   "file": "src/js/perceive.js",
+   "find": "if (skip.has('withYou') && ",
+   "replace": "if (false && ",
+   "checks": [
+    {
+     "cmd": "scripts/test-place-noticed.js"
+    }
+   ]
+  },
+  {
+   "id": "noticed-not-asked",
+   "area": "journeys",
+   "why": "The play loop's place screen never draws what you notice there",
+   "file": "src/js/playloop.js",
+   "find": "noticed = (sense || bodyLine || !g.perceptionHints) ? [] : g.perceptionHints({ skip: said });",
+   "replace": "noticed = [];",
+   "checks": [
+    {
+     "cmd": "scripts/test-place-noticed.js"
+    }
+   ]
+  },
+  {
+   "id": "wake-card-unshown",
+   "area": "journeys",
+   "why": "After a death the play loop never shows who you are now",
+   "file": "src/js/playloop.js",
+   "find": "g.state.fallenSeen === lf.n) return wakeCard();",
+   "replace": "g.state.fallenSeen === lf.n) return '';",
+   "checks": [
+    {
+     "cmd": "scripts/test-wake-card-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "wake-card-never-seen",
+   "area": "journeys",
+   "why": "I am <name> now leaves the wake card standing",
+   "file": "src/js/playloop.js",
+   "find": "try { if (g.dismissWakeCard()) g.save(); }",
+   "replace": "try { g.save(); }",
+   "checks": [
+    {
+     "cmd": "scripts/test-wake-card-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "wake-card-stale-shown",
+   "area": "journeys",
+   "why": "A card from a death days ago shows as if it had just happened",
+   "file": "src/js/playloop.js",
+   "find": "if (!wc || !g.wakeCardHTML || (wc.day || 0) < (((g.state.scholar || {}).day || 0) - 1)) return '';",
+   "replace": "if (!wc || !g.wakeCardHTML) return '';",
+   "checks": [
+    {
+     "cmd": "scripts/test-wake-card-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "no-words-no-hands",
+   "area": "conversation",
+   "why": "Someone you share no words with has no way to be reached at Haven's fire",
+   "file": "src/js/havenLife.js",
+   "find": "      if (comm.level === 'none') {\n        out.push({ id: 'nowords'",
+   "replace": "      if (false) {\n        out.push({ id: 'nowords'",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-no-words.js"
+    }
+   ]
+  },
+  {
+   "id": "no-words-gesture-runs-nothing",
+   "area": "conversation",
+   "why": "A gesture on the person card runs no classic gesture",
+   "file": "src/js/havenLife.js",
+   "find": "const r = G.nonverbalGesture(vid, arg); return { ok: !!r, arg, result: r };",
+   "replace": "const r = { ok: true }; return { ok: !!r, arg, result: r };",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-no-words.js"
+    }
+   ]
+  },
+  {
+   "id": "no-words-steps-on-card",
+   "area": "conversation",
+   "why": "The steps behind Without words crowd the person card off the phone",
+   "file": "src/js/playloop-haven.js",
+   "find": "const shown = p.acts.filter(a => !a.behind);",
+   "replace": "const shown = p.acts;",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-no-words.js"
+    }
+   ]
+  },
+  {
+   "id": "journal-page-unreachable",
+   "area": "conversation",
+   "why": "The play loop never opens what you know of a person",
+   "file": "src/js/playloop-haven.js",
+   "find": "<button type=\"button\" class=\"pl-text\" data-plh=\"know\">What you know</button>",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-person-journal-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "journal-page-no-depth",
+   "area": "conversation",
+   "why": "The play loop's page of a person drops codex-people's chapter",
+   "file": "src/js/playloop-haven.js",
+   "find": "depth: g.personDepthHTML ? g.personDepthHTML(ui.vid, e) : ''",
+   "replace": "depth: ''",
+   "checks": [
+    {
+     "cmd": "scripts/test-person-journal-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "journal-page-tells-unknown-work",
+   "area": "conversation",
+   "why": "The page of a person names their work before you learned it",
+   "file": "src/js/journal.js",
+   "find": "const occ = e.occupation\n        ? (e.occupation.sure ? esc(e.occupation.value)",
+   "replace": "const occ = true\n        ? (true ? esc(((this.data.villagers || []).find(x => x.id === vid) || {}).formerOccupation)",
+   "checks": [
+    {
+     "cmd": "scripts/test-person-journal-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "roster-throws-to-classic",
+   "area": "conversation",
+   "why": "People in the play loop's menu throws you into the classic view to read the roster",
+   "file": "src/js/playloop.js",
+   "find": "else if (k === 'people' && PLH() && PLH().rosterSheet) { ui.menu = 'people'; rerender(); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-roster-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "fallen-roll-unshown",
+   "area": "conversation",
+   "why": "Haven's fire never offers the village's memorial roll",
+   "file": "src/js/havenLife.js",
+   "find": "if (n) out.push({ id: 'fallen', label: 'The fallen'",
+   "replace": "if (false) out.push({ id: 'fallen', label: 'The fallen'",
+   "checks": [
+    {
+     "cmd": "scripts/test-fallen-roll-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "fallen-roll-empty-card",
+   "area": "conversation",
+   "why": "The fallen opens on a card without the roll",
+   "file": "src/js/playloop-haven.js",
+   "find": "try { roll = G().fallenMemorialHTML(); }",
+   "replace": "try { roll = ''; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-fallen-roll-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "fallen-roll-closes-line",
+   "area": "conversation",
+   "why": "Opening the fallen folds the people line shut, so the roll is never seen",
+   "file": "src/js/playloop-haven.js",
+   "find": "ui.open === 'know' || ui.open === 'fallen' ||",
+   "replace": "ui.open === 'know' ||",
+   "checks": [
+    {
+     "cmd": "scripts/test-fallen-roll-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "growth-lines-empty",
+   "area": "conversation",
+   "why": "the play loop's Stores line never says what Haven grows into",
+   "file": "src/js/playloop-haven.js",
+   "find": "    if (!m) return '';\n    const n = x =>",
+   "replace": "    if (m) return '';\n    const n = x =>",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-growth-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "growth-lines-unhooked",
+   "area": "conversation",
+   "why": "growthLines exists but the Stores panel never draws it",
+   "file": "src/js/playloop.js",
+   "find": "H && H.growthLines ? H.growthLines() : ''",
+   "replace": "''",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-growth-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "growth-lines-false-met",
+   "area": "conversation",
+   "why": "every growth bar reads as met",
+   "file": "src/js/playloop-haven.js",
+   "find": "${b.done ? ' ✓' : ''}",
+   "replace": "${' ✓'}",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-growth-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-sleep-unsettled",
+   "area": "saves",
+   "why": "a save asked for inside the play loop's dawn writes a partial payload",
+   "file": "src/js/timeSettlement.js",
+   "find": "if(active&&active.state===state){active.requested=true;return 'deferred';}",
+   "replace": "if(false){active.requested=true;return 'deferred';}",
+   "checks": [
+    {
+     "cmd": "scripts/test-sleep-settles-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-sleep-uncommitted",
+   "area": "saves",
+   "why": "the play loop's Sleep settles but never commits the finished dawn",
+   "file": "src/js/timeSettlement.js",
+   "find": "}else this.save();",
+   "replace": "}else {}",
+   "checks": [
+    {
+     "cmd": "scripts/test-sleep-settles-playloop.js"
+    }
+   ]
   }
  ]
 }
