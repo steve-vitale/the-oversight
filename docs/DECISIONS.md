@@ -1073,3 +1073,9 @@ the implementation trimmed outcomes instead of changing decisions.
 - 753 playerDeaths: SPLIT — track village deaths and player deaths separately. The old metric computed total combat deaths under a player label. New shape: `villageDeaths` = all combat deaths (preserves the old series' meaning), `playerDeaths` = deaths of the player-flagged character only. (Steve's refinement of the recommendation, which was rename-plus-add.)
 - 797 panel compare: DECLARED-INTERVENTION-FLAG EXEMPTION added, per recommendation — Steve deferred to Muse's judgment on the mechanism. Plain-language meaning: when a test flips a setting on purpose, the automatic comparison must not flag that setting's difference as a mismatch — the difference IS the test, declared upfront, not a hidden confound.
 - Communication note from this ruling round (Steve): explain technical items as if he didn't write the code — because he didn't. No programmer shorthand; say what a change does in plain words.
+
+## 2026-12-28 — Feed it: no flat one-a-night count (the lead's approval, field lane; not Steve's words)
+- Steve 2026-12-15 (tracks.json feed, verbatim): "Places that find a great food solution gain quite a bit of power whether they are physical or magic build."
+- Finding (evidence/2026-12-28/field-surplus): Haven's pantry fed at most one resident's growth a night; in 16 runs 7.1M kcal spoiled while Feed it spent 0.84M.
+- Change: villageFeedTick feeds every resident whose own gate allows it, while the plenty line holds. tracks.json feed.pantryPerNight is removed. The fresh-only plenty line and the winter put-by are unchanged.
+- Measured on non-goal seeds 72001-72064 (evidence/2026-12-28/field-feed-nightly): wins 46 to 50, deaths 148 to 146, hungry resident-days 12.4% to 11.5%, spoilage 17.4M to 13.3M kcal, levels per villager 4.02 to 4.79. Register row: docs/SURVIVAL-LEVERS.md, top.

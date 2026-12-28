@@ -1,0 +1,44 @@
+ok - Feed it is data: step prices, the plenty line, the lean reserve
+ok - plenty at Haven: the bearer may feed
+ok - one step of a level-1 ability costs abilityStepKcal[1]
+ok - feeding works
+ok - the ability rises exactly one level
+ok - the pantry pays the price
+ok - not the bearer's own body (no dinner skipped)
+ok - once a day per person
+ok - only food above the plenty line is spare
+ok - so a step costing more than that is refused
+ok - under the plenty line nothing feeds
+ok - only at Haven
+ok - never during a hunger stretch
+ok - a hard season ahead with nothing put by: no feeding
+ok - with the lean reserve put by, the plenty feeds again
+ok - a keeper keeps ownKeepDays of their own meals back
+ok - and holds all of it with a hard season ahead
+ok - and spends none of it on growth while Haven goes hungry
+ok - and grows from it only in a Haven of plenty (4 fresh days, under the plenty line)
+ok - a villager may feed their build track
+ok - a keeper feeds from their own store
+ok - and Haven's pantry is not touched
+ok - their track grows by trackStepXp
+ok - a keeper with nothing kept cannot feed from Haven
+ok - a sharer feeds from the pantry's plenty
+FAIL - Feed it has no flat per-night count in its data
+FAIL - with plenty for all, more than one resident is fed in one night: every one whose gate allows it :: {"nFed":1,"residents":11,"drawn":2000}
+ok - each of them paid once, from the stores
+FAIL - room above the plenty line for two steps feeds two, and the line stops the rest :: {"nTwo":1,"residents":11}
+ok - and the fresh food left stays on the plenty line
+ok - control: under the plenty line nobody is fed at night
+ok - a villager wants the gift they use fed first, then their trade, then one they never used
+ok - it costs them what it costs the bearer
+ok - fed, it goes one step deeper and the stores pay
+ok - once a day, like anyone
+ok - the next step costs the bearer's next price
+ok - control: with the stores under the plenty line it stays as it was
+ok - Haven's evening plenty does it without being asked, down to the bottom
+ok - and at the bottom there is nothing left of it to feed
+ok - someone with no gift still feeds their trade
+ok - a keeper's store survives a save
+ok - fed today stays fed after a load
+
+39 passed, 3 failed

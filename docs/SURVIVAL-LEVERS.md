@@ -1,5 +1,33 @@
 # Survival levers and investigation register
 
+## Feed it feeds everyone the plenty line allows, not one a night (2026-12-28, field lane, agent/goal-field)
+
+The lead's approval, after the surplus read (evidence/2026-12-28/field-surplus):
+the bins held 100k kcal or more on 806 of 1,012 run-days and 7.1M kcal spoiled
+while the pantry fed 244 residents' growth. Proved by scripts/test-feed-ability.js
+(claim 6, its old-code control and the mutant food-feed-one-a-night). The
+64-seed holdout is in evidence/2026-12-28/field-feed-nightly.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| Residents fed from the pantry a night | foodStore.js villageFeedTick (tracks.json feed) | at most pantryPerNight = 1, the least grown | every resident whose own gate allows it (at Haven, not hungry, shares the pot, once a night), least grown first, while the plenty line holds; the line is re-read after each feeding |
+
+Decision (non-goal seeds 72001-72064, playloop, 90 days, the same observers on both):
+
+| | Baseline | Candidate |
+|---|---|---|
+| Wins | 46 | 50 |
+| Human deaths | 148 | 146 |
+| Hungry resident-days | 12.4% | 11.5% |
+| Spoiled | 17.4M kcal | 13.3M kcal |
+| Levels per villager | 4.02 | 4.79 |
+| Abilities per villager | 2.96 | 3.14 |
+
+Five seeds went from a loss to a win and one from a win to a loss (72063,
+not traced). Taken: growth comes from food that used to rot, and no warning
+moved the wrong way. Untouched: the fresh-only plenty line, and the winter
+put-by with a hard season ahead.
+
 ## A raider carries what that person owns (2026-12-27, w15, agent/w15-raiders-own) [needs-eyes]
 
 The lead's order. Proved by `scripts/godpath/test-their-things.js` (quick), its two
@@ -382,7 +410,7 @@ limiters to success and survival of a haven. Everyone has to eat." Evidence:
 | Kinds in the pot | stockSurplus, duty catches | generic "Foraged food" | meat / fish / greens by duty, path and former work |
 | Trampled garden bed | commonsRaid | dies | growth starts over, crop lives |
 | Feed it (bearer) | foodStore.js feedIt, play loop evening | none | 1,500 kcal for L1->L2, 3,000 for L2->L3 of a held ability or skill, from the pantry above 8 fresh days (was 4; set on non-goal seeds), once a day |
-| Feed it (villagers) | villageFeedTick after the evening meal | none | 2,000 kcal for 5 track XP; the pantry feeds one resident a night (least grown); a keeper from their own store above 2 days of their meals |
+| Feed it (villagers) | villageFeedTick after the evening meal | none | 2,000 kcal for 5 track XP; the pantry feeds one resident a night (least grown; since 2026-12-28 every resident the plenty line allows, see the top of this register); a keeper from their own store above 2 days of their meals |
 | Hungry Haven sharing | foodStore.js hungerShareTick, from villageEats before the empty-pantry count (characterGen.json sharingPot.hungerShare) | keepers held their stores while Haven starved | when the pantry is under 2 days of what Haven eats, keepers bring out their stores by temperament: keep under 0.3 at once (holding 4 days x keep), under 0.6 once the pot is under half a day, the rest only on the last hungry night and then half, bonded friends first; an unbonded hoarder (keep 0.7+) may slip away with their store (25% a night); a dead keeper's store goes to the pot |
 | Keeper growth while Haven is hungry | feedGate | a keeper fed from their store above 2 days of their meals | no growth from a keeper's store while Haven is hungry (hunger level above 0) |
 | Winter first | feedHeadroomKcal, feedGate | none | with a hard season within 14 days (season food -20%), the pantry feeds no growth until 20 days of what Haven eats are preserved; keepers hold their whole store |
