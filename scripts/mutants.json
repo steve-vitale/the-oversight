@@ -54249,6 +54249,19 @@
      "cmd": "scripts/godpath/test-betrayal-pact.js"
     }
    ]
+  },
+  {
+   "id": "paid-to-leave-price-unshown",
+   "area": "combat",
+   "why": "C38: the Talk choice no longer shows the goods it may cost before you press it",
+   "file": "src/js/standoff.js",
+   "find": "(offer ? `; if words won't do, ${offer.price} kcal of goods` : '')",
+   "replace": "''",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-paid-to-leave-talk.js"
+    }
+   ]
   }
  ]
 }

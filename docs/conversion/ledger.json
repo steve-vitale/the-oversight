@@ -668,7 +668,8 @@
     "scripts/godpath/test-paid-to-leave-talk.js"
    ],
    "done": [
-    "2026-12-28: strangerPaidToLeave (alienPlayers.js); test 10/10, the game before fails 5; mutants paid-to-leave-talk-ignored, paid-to-leave-crowd-ignored, paid-to-leave-full-price killed."
+    "2026-12-28: strangerPaidToLeave (alienPlayers.js); test 10/10, the game before fails 5; mutants paid-to-leave-talk-ignored, paid-to-leave-crowd-ignored, paid-to-leave-full-price killed.",
+    "2026-12-28: the phone pass showed Talk took goods with no word before you pressed it. The Talk choice now says the price to a holder whose stores cover it (\"if words won't do, N kcal of goods\"), without saying whether this stranger is cruel; alienPlayers strangerPaidToLeaveOffer is the one price read. Test 14/14; mutant paid-to-leave-price-unshown killed."
    ]
   },
   {

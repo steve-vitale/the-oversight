@@ -64,6 +64,20 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 2026122
   r = G.strangerTalk();
   T.ok('without it the cruel one keeps coming', !r.turned && !!G.state.strangerNear, JSON.stringify(r));
   T.ok('and nothing is taken', held() === 1000, String(held()));
+  T.section('5. the price is on the Talk choice before you press');
+  // On a wild place beside Haven, no monster there (the standoff reads only off safe ground).
+  { let at = null; for (const [x, y] of [[4, 5], [5, 4], [3, 4], [4, 3], [5, 5], [3, 3]]) { if (!at && G.tileAt(x, y) && !G.isSafeTile(x, y)) at = { x, y }; } G.map.px = at.x; G.map.py = at.y; s.insideHaven = false; for (const m of G.worldMonsters().filter(q => q.tx === at.x && q.ty === at.y)) G.removeWorldMonster(m); }
+  const talkWhy = () => { G.state.strangerNear = { pid: 'vex_marlowe', tx: G.map.px, ty: G.map.py, mx: 4, my: 1, intent: 'hunt' }; const mv = (G.standoffMoves() || []).find(x => x.id === 'talk'); return mv ? mv.why : null; };
+  hold(true); stores(1000); s.fans = 10;
+  const shown = Math.max(1, Math.round(G.modTarget('trade.price_mult', base, {}) / Math.max(1, BA.socialMult(G))));
+  let why = talkWhy();
+  T.ok(`a holder sees the price on Talk: ${shown} kcal of goods`, !!why && why.includes(shown + ' kcal of goods'), String(why));
+  T.ok('and seeing it takes nothing', held() === 1000, String(held()));
+  stores(0); why = talkWhy();
+  T.ok('a holder who cannot cover it sees no price', !!why && !/kcal/.test(why), String(why));
+  hold(false); stores(1000); why = talkWhy();
+  T.ok('without the pairing no price is shown', !!why && !/kcal/.test(why), String(why));
+  G.state.strangerNear = null;
   G.say = sy;
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });

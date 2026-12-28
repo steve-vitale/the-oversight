@@ -3888,21 +3888,35 @@
     // price (trade.price_mult), divided by the watching crowd as Crowd
     // Favorite counts it (buildarounds socialMult). Paid in trade goods as a
     // trader is paid, pantry first, then the pack; short, nothing is taken.
-    strangerPaidToLeave: function (n) {
+    // strangerPaidToLeaveOffer(n) -> {price, base, crowd} or null: what a
+    // holder would offer, if their stores cover it; nothing is taken. The
+    // Talk choice shows it before you press (C38; a price shown before it
+    // is paid, as an ability's is).
+    strangerPaidToLeaveOffer: function (n) {
       try {
         var s = this.state.scholar || {};
-        if (!n || (s.activeSynergies || []).indexOf('paid_to_leave') < 0) return 0;
-        if (!this.hasAbility('crowd_favorite') || !this.hasAbility('haggle')) return 0;
+        if (!n || (s.activeSynergies || []).indexOf('paid_to_leave') < 0) return null;
+        if (!this.hasAbility('crowd_favorite') || !this.hasAbility('haggle')) return null;
         var bribe = (this.data.abilities || []).find(function (a) { return a.id === 'bribe'; }) || {};
         var act = (bribe.actions || []).find(function (a) { return a.id === 'pay_off'; }) || {};
         var base = (act.cost || {}).kcal || 0;
-        if (!(base > 0)) return 0;
+        if (!(base > 0)) return null;
         var BA = (globalThis.Scattering || {}).buildarounds;
         var crowd = BA && BA.socialMult ? Math.max(1, BA.socialMult(this) || 1) : 1;
         var price = Math.max(1, Math.round(this.modTarget('trade.price_mult', base, {}) / crowd));
         var stock = function (items) { return (items || []).reduce(function (t, i) { return t + ((i && i.kcalEach > 0 && i.units > 0) ? i.kcalEach * i.units : 0); }, 0); };
         var pack = (s.inventory || []).filter(function (i) { return i && !i.bonded && !i.bookId; });
-        if (stock((this.state.village || {}).pantry) + stock(pack) < price) return 0;
+        if (stock((this.state.village || {}).pantry) + stock(pack) < price) return null;
+        return { price: price, base: base, crowd: crowd };
+      } catch (e) { console.warn('[stranger] paid offer', e); return null; }
+    },
+
+    strangerPaidToLeave: function (n) {
+      try {
+        var s = this.state.scholar || {};
+        var offer = this.strangerPaidToLeaveOffer(n);
+        if (!offer) return 0;
+        var price = offer.price, base = offer.base, crowd = offer.crowd;
         var fromPantry = this._evTakePantryKcal(price);
         var fromPack = fromPantry < price ? this._evTakePlayerFoodKcal(price - fromPantry) : 0;
         if (fromPantry + fromPack < price) {
