@@ -162,12 +162,12 @@
     "minAllies": 20,
     "keyTier": 3,
     "epithet": "the broadcast, given a body",
-    "threat": "It is not on the map. It IS the map: masts at the corners, limbs along the edges, a heart in the middle. Nine fights, in order, with one coalition. The dead stay dead. No one new answers once the march begins.",
+    "threat": "It is not on the map. It IS the map: masts at the corners, limbs along the edges, a heart in the middle. Nine fights, in order, with one coalition. The dead stay dead. No one new answers while a march is under way; a march sent home can be called again.",
     "omen0": "Every screen in the sky shows the same test pattern. Then the test pattern looks back.",
     "omen1": "The System, almost reverent: THE NETWORK. The show itself, given a body. Kill it and there is nothing left to price you by.",
     "counter_hint": "Take the masts first, then the limbs. The heart hungers like the Finale did: feed it, or end it first.",
     "campaign": {
-      "note": "THE KEY (Steve 2026-10-14; trigger approved, N tuned later): overtime tier >= keyTier AND herald, nielsen and finale slain. One node per 3x3 sector of the 9x9 map (9 nodes), fought in order. Upkeep 1000 kcal/blade/day (titanMusterUpkeep). 20 blades to start; any later node needs floor survivors; the heart needs heartMinSurvivors. No new blades once the march begins. Survivors below floor after a loss = the coalition is spent and the key is lost for the run.",
+      "note": "THE KEY (Steve 2026-10-14; trigger approved, N tuned later): overtime tier >= keyTier AND herald, nielsen and finale slain. One node per 3x3 sector of the 9x9 map (9 nodes), fought in order. Upkeep 1000 kcal/blade/day (titanMusterUpkeep). 20 blades to start; any later node needs floor survivors; the heart needs heartMinSurvivors. No new blades while a march is under way. Survivors below the next piece's need (or sent home by the bearer) = the march goes home: its people mend, the call can be sounded again with 20 blades, and the pieces already down stay down with their wounds (Steve's pick in the question UI, 2026-12-28, of the lead's option; before, the key was lost for the run).",
       "floor": 5,
       "heartMinSurvivors": 10,
       "nodes": [

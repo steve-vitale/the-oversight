@@ -54184,6 +54184,58 @@
      "cmd": "scripts/godpath/test-rivals-ground.js"
     }
    ]
+  },
+  {
+   "id": "network-home-still-started",
+   "area": "brain",
+   "why": "a march that goes home stays under way, so no call can ever be sounded again (C28)",
+   "file": "src/js/network-campaign.js",
+   "find": "    c.started = false; c.breaksUp = false; c.dawnCount = null;",
+   "replace": "    c.breaksUp = false; c.dawnCount = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-network-home.js"
+    }
+   ]
+  },
+  {
+   "id": "network-home-pieces-fold",
+   "area": "brain",
+   "why": "going home folds the pieces back into the sky, so what was down comes back (C28)",
+   "file": "src/js/network-campaign.js",
+   "find": "    c.homeCount = (c.homeCount | 0) + 1;",
+   "replace": "    c.homeCount = (c.homeCount | 0) + 1; removePieces(); c.idx = 0; c.cleared = [];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-network-home.js"
+    }
+   ]
+  },
+  {
+   "id": "network-home-wounds-healed",
+   "area": "brain",
+   "why": "a march that goes home after a fight leaves the piece it faced unwounded (C28)",
+   "file": "src/js/network-campaign.js",
+   "find": "    if (n < needNow()) { keepWounds(c, node, snap); networkGoHome('fight', n); return; }",
+   "replace": "    if (n < needNow()) { networkGoHome('fight', n); return; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-network-home.js"
+    }
+   ]
+  },
+  {
+   "id": "network-home-morning-not-shown",
+   "area": "brain",
+   "why": "the morning a march can't go on is not a line first light must show (C28)",
+   "file": "src/js/network-campaign.js",
+   "find": "    if (Game.mustShowSaid) Game.mustShowSaid('march', () => Game.say(text)); else Game.say(text);",
+   "replace": "    Game.say(text);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-network-end.js"
+    }
+   ]
   }
  ]
 }

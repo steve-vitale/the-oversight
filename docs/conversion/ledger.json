@@ -681,6 +681,26 @@
    "done": [
     "courtOpinion 20 to 29. Proof: test-rivals-ground.js (an ally at 25 courted; under the old line it stays), mutant courting-line-back-to-20 killed, the diagnostic and holdout."
    ]
+  },
+  {
+   "id": "C28",
+   "title": "The Network march can go home and answer again",
+   "status": "done",
+   "steve": "Preserve original game content.",
+   "today": "Done 2026-12-28 (world lane round 6; Steve's pick in the question UI, 2026-12-28, of the lead's option: people go home, mend and answer again; pieces already down stay down). network-campaign.js networkGoHome replaces networkLose: a march sent home, or with too few for its next piece (at dawn or after a fight), goes home; the muster breaks and Haven's own are free; the call can be sounded again and needs 20 blades again; the pieces down stay down and the one it faced keeps its wounds. The key is not lost this way. Every line that said 'there won't be another' or 'the key is lost' now says what is true. No holdout: nothing about food, people or fights changes before a march has begun, and goals-eval at the end of the round is the check.",
+   "doneWhen": [
+    "A begun march that goes home can be called again, and what is down stays down (a test with the march under way as control)",
+    "Its words on screen say so (phone screenshots at 390x736 and 390x844)"
+   ],
+   "sim": "none: goals-eval at the round's end",
+   "proof": [
+    "scripts/godpath/test-network-home.js",
+    "scripts/godpath/test-network-end.js",
+    "scripts/screen-truth/k-network-end.js"
+   ],
+   "done": [
+    "networkGoHome and its words. Proof: test-network-home.js, test-network-end.js and test-overtime-network-20261014.js updated on purpose, four mutants killed, k-network-end at 390x844 and 390x736."
+   ]
   }
  ],
  "systems": {
@@ -2933,11 +2953,11 @@
     "wired": "check-wired src/js/network-campaign.js: 18 functions, 0 unwired",
     "work": "C13"
    },
-   "signals:network_lost": {
+   "signals:network_home": {
     "kind": "gate",
-    "why": "Emitted when the coalition falls below its floor; needs the summoned campaign (titans:the_network).",
-    "wired": "check-wired src/js/network-campaign.js: 18 functions, 0 unwired",
-    "work": "C13"
+    "why": "Emitted when a begun march on the Network goes home (sent home, or too few for its next piece; C28 2026-12-28; before, it was network_lost and the key was lost); needs the summoned campaign (titans:the_network).",
+    "wired": "check-wired src/js/network-campaign.js: 0 unwired",
+    "work": "C28"
    },
    "signals:npc_pit": {
     "kind": "gate",

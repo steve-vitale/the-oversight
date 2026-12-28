@@ -66,9 +66,11 @@ const K = require('./lib.js');
   ok('and it does keep its wounds', !!wm && Math.abs(wm.hp - hp) <= 1, wm && wm.hp + ' of ' + R.m.maxHp + ', was ' + hp);
 
   R = march(24); R.m.hp -= 50; for (const a of R.f.fighters.filter(x => x.kind === 'ally').slice(4)) { a.alive = false; a.hp = 0; }
-  ok('too few left: it says the march is over', /march ends here for good/.test(G.assaultLeaveNote()), G.assaultLeaveNote());
+  // Changed on purpose 2026-12-28 (C28): too few to go on sends the march
+  // home, not lost; what is down stays down.
+  ok('too few left: it says the march goes home', /march goes home from here/.test(G.assaultLeaveNote()) && /What is down stays down/.test(G.assaultLeaveNote()), G.assaultLeaveNote());
   R.m._pursuit = 1; d = edge(); G.tbBarrierExit(...d);
-  ok('and it is', !G.tbfight && !!G.networkCampaign().lost);
+  ok('and it does', !G.tbfight && !G.networkCampaign().lost && !G.networkCampaign().started);
 
   R = titan('herald', 12); R.m.hp = Math.round(R.m.maxHp / 2); const h2 = R.m.hp;
   ok('a mustered titan: the muster breaks up', G.assaultLeaveNote() === 'The assault ends here. It keeps its wounds; the muster breaks up.', G.assaultLeaveNote());
