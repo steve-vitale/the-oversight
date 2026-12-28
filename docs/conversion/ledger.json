@@ -12,7 +12,7 @@
    "classic-only": 3,
    "partial": 35,
    "unwired": 4,
-   "openWork": 12
+   "openWork": 11
   },
   "done": {
    "classic-only": 0,
@@ -169,9 +169,9 @@
   {
    "id": "C3",
    "title": "A place teaches what the original game teaches",
-   "status": "in-progress",
+   "status": "done",
    "steve": "A place should teach other stuff, again see the original built game.",
-   "today": "Places now teach from the codex (placeTaught). Still classic-only: the journal's deeper reading, the journal's deeper reading. Perception hints, ground reading and water as a line are on the place screen (2026-12-28). Water has no per-place knowledge store in the engine: what is learned about water arrives as sickness and its lines. Examine reaches the place scene as Look closely (field depth 2026-12-16).",
+   "today": "Done (knowing lane 2026-12-28). Places teach from the codex (placeTaught), said on the place screen and at night; what you notice (perceptionHints), ground reading, water's look, the field choices' knowledge-gated words, a studied green, keepsakes and a person's page all read the existing knowledge stores; the journal is whole from the play loop (the ••• Codex row is the original codex). Every system on C3 is native. Water has no per-place knowledge store in the engine: what is learned about water arrives as sickness and its lines (unchanged, not a parallel store).",
    "doneWhen": [
     "The place screen and the night show what was learned at a place from the existing knowledge systems, never a new parallel one",
     "If you don't know, it doesn't show"
@@ -192,7 +192,8 @@
     "What you know of a person (knowing lane 2026-12-28): the classic codex's People page for one person moved from app.js to journal.js (journalPersonHTML; the classic codex calls it too) and opens from Haven's person card (What you know), with codex-people's depth (personDepthHTML). If you don't know, it doesn't show: their work is asked until a talk teaches it. scripts/test-person-journal-playloop.js; mutants journal-page-unreachable, journal-page-no-depth, journal-page-tells-unknown-work killed; scripts/knowing-browser.js scene know by touch at 390x736 and 390x844 (prepared: their name and work learned by talk)",
     "Keepsakes in the pack (knowing lane 2026-12-28): a keepsake's growth on its card and the thread home under Worn, as the classic pack. Hook edit in playloop-pack.js. keepsakes partial to native. scripts/test-keepsake-pack-playloop.js",
     "Examine-recognition (knowing lane 2026-12-28): a green you looked over closely reads as studied on its patch row and its pack card, as the classic examine depth did, never naming it early. Hook edits in fieldChoices.js and playloop-pack.js. examine-recognition classic-only to native. scripts/test-studied-plant-playloop.js",
-    "Journal (knowing lane 2026-12-28): the play loop's Codex row opens the original codex (peopleJournal, journalOpening), and a person's card names their work once known (occupationLabel). journal partial to native. scripts/test-codex-journal-playloop.js"
+    "Journal (knowing lane 2026-12-28): the play loop's Codex row opens the original codex (peopleJournal, journalOpening), and a person's card names their work once known (occupationLabel). journal partial to native. scripts/test-codex-journal-playloop.js",
+    "Done-when check (knowing lane 2026-12-28): (1) the place screen and the night show what was learned at a place from the existing knowledge systems, never a new parallel one: placeTaught over the codex stores, perceptionHints, examine depth, journal pages (test-place-teaches, test-place-noticed, test-studied-plant-playloop, test-person-journal-playloop, test-codex-journal-playloop); (2) if you don't know, it doesn't show: K0 entries silent, unknown plants unnamed, unknown work and trips unsaid (same tests, each with a mutant killed). Sim: evidence/2026-12-15/place-teaches (18.1 lessons a run across 9.5 places after, none credited or shown before)."
    ],
    "proof": [
     "scripts/test-place-teaches.js",
@@ -202,7 +203,8 @@
     "scripts/test-person-journal-playloop.js",
     "scripts/test-keepsake-pack-playloop.js",
     "scripts/test-studied-plant-playloop.js",
-    "scripts/test-codex-journal-playloop.js"
+    "scripts/test-codex-journal-playloop.js",
+    "evidence/2026-12-15/place-teaches/README.md"
    ]
   },
   {
