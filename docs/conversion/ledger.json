@@ -10,7 +10,7 @@
   },
   "now": {
    "classic-only": 19,
-   "partial": 52,
+   "partial": 51,
    "unwired": 11,
    "openWork": 13
   },
@@ -86,12 +86,14 @@
     "16 matched seeds x 60 days (evidence/2026-12-15/counter-garden): garden 6/16 survived vs no garden 7/16 (discordant 5 vs 6, noise); pantry at the end 2384 vs 561 kcal; roster 6.4 vs 5.4. No bed was ever harvested: neighbour raids trampled 46 beds in 4 seeds, weeds none. The raids are the commons system answering heavy foraging on their turf; the deal that stops them is classic-only (C7)",
     "Garden revamp (docs/GARDENS.md, 2026-12-15): weeds cost a tenth of the harvest a day down to 40% and only 21 untended days kill a crop; every resident at Haven holding green magic casts on the beds once a day, strongest first, paid from their own belly; with no caretaker named a resident volunteers, selfish styles only for their own magic; the sow choice says the ripening day and, for a known plant, what a harvest gives and how often, ordered by food per bed-day; a ripe bed is picked even when the pantry reads full. Proof scripts/test-garden-revamp.js; mutants garden-* in scripts/mutants.json, all killed",
     "Measured (evidence/2026-12-15/revamp-audit): no yield x1-x8 makes an ordinary garden pay while neighbours raid every 4-6 days (2-4 harvests in 16 runs); with neighbours settled the play-loop garden gives 22 harvests and 0.89x a forage day at x1. Villagers eat 94-98% of their food from villagerDayProduction, not the pantry (Q26), so the pantry reads 40-50 days full. yieldScale stays 1 until C7 makes the commons deal playable (Q27)",
-    "Field depth (2026-12-16, evidence/2026-12-16/field-depth): hunting, fishing and foraging in the place scene keep the grid's decisions as choices that say their promise before the press: creep, walk, hold, back off, cut off its way out, circle downwind (known wind only), run it down, wait for a fish to surface, ready a bow or spear, take a blade in hand for big game, strike (worded by the animal's state), snare, net, cast (running or still water), up to three forage patches named as known, look closely, gut it here. Each runs the engine's verb (stalkAnimal, microMove, animalTurn, huntAnimal, setTrap, setNet, fish, cellInteract, examineCell, cleanCarcass). The carry read gives pack weight, capacity and what spoils. scripts/test-hunt-fish-forage.js (51 checks, seeds 7/42/99); 11 mutants in prey and food, all killed. Browser proof by touch at 390x844 and 390x736"
+    "Field depth (2026-12-16, evidence/2026-12-16/field-depth): hunting, fishing and foraging in the place scene keep the grid's decisions as choices that say their promise before the press: creep, walk, hold, back off, cut off its way out, circle downwind (known wind only), run it down, wait for a fish to surface, ready a bow or spear, take a blade in hand for big game, strike (worded by the animal's state), snare, net, cast (running or still water), up to three forage patches named as known, look closely, gut it here. Each runs the engine's verb (stalkAnimal, microMove, animalTurn, huntAnimal, setTrap, setNet, fish, cellInteract, examineCell, cleanCarcass). The carry read gives pack weight, capacity and what spoils. scripts/test-hunt-fish-forage.js (51 checks, seeds 7/42/99); 11 mutants in prey and food, all killed. Browser proof by touch at 390x844 and 390x736",
+    "A beast's carcass in the play loop (field lane, 2026-12-28): a monster killed on a day out left its meat, hide and glands on its body (tbKillRewards: \"search the body if you want the meat\") and the play loop had no way to it, so the meat rotted. journeys carcassesHere offers Search the carcass (its first handling's time said before the press) with the place's first rows and Look closely under More here; the pack's body sheet takes from it with the classic loot functions; killCarry's own kills stay on the field card. scripts/test-carcass-playloop.js (20 checks, seed 777); mutants carcass-not-offered, carcass-search-unreachable, carcass-offers-killcarry-twice killed; browser by touch at 390x736 and 390x844 (evidence/2026-12-28/field-carcass)"
    ],
    "proof": [
     "scripts/test-counter-garden.js",
     "scripts/test-playloop-policy.js",
-    "scripts/test-hunt-fish-forage.js"
+    "scripts/test-hunt-fish-forage.js",
+    "scripts/test-carcass-playloop.js"
    ]
   },
   {
@@ -585,10 +587,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "corpses": {
-   "status": "partial",
+   "status": "native",
    "work": "C14",
    "disposition": "convert",
-   "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest. The person dead are played in the play loop (C12, the human dead on the map); the rest still to port is animals' carcasses only."
+   "why": "Native (field lane, 2026-12-28). The human dead are played in the play loop (journeys bodiesHere/bodyItems/bodyDo, the classic body's five actions, w9 2026-12-24); a beast's or animal's carcass now is too: journeys carcassesHere gives the place screen the classic cell's \"A carcass\" (Search the carcass, Look closely), and the pack's body sheet takes its meat, hide, glands and any System gift through corpseTakeItem/UseItem/EatItem/LootAll at the classic time (scripts/test-carcass-playloop.js). Left in the classic view only: corpseGlyph (the grid's map glyph; the play loop has no grid) and corpseAt/corpseDesc (the classic cell popup's lookup and random line; the place screen says the body or carcass in its own line)."
   },
   "corruption": {
    "status": "partial",

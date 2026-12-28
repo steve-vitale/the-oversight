@@ -3,7 +3,7 @@
 // description: The pack in the play loop's own look (ledger C8 parity; Steve "I kinda hate changing views … One mobile screen."; blind study 1, 2026-12-23: the classic pack "felt like a different game"). One screen of lines like the evening fire: Water, Food, Not known yet, Gear, Things, Worn, Tools, Make, The counter. A line opens its items, an item opens its verbs in place, Eat and Give to the pantry open a how-many stepper in place. Every verb is the classic pack's, behind the same gate, calling the same engine function through the classic pack's own feedback and save (Scattering.ui.packActionFeedback). Back to the day is always on screen.
 // provides:
 //   - Scattering.PlayLoopPack.open(PLui) / close(PLui) / takes(PLui) -> the pack screen is up while PLui.pack is set (the ••• menu's Pack)
-//   - Scattering.PlayLoopPack.openBody(PLui, cid) -> the same sheet over a body's things (Search the body; journeys bodyItems/bodyDo)
+//   - Scattering.PlayLoopPack.openBody(PLui, cid) -> the same sheet over a body's things (Search the body, or a beast's carcass: Search the carcass; journeys bodyItems/bodyDo)
 //   - Scattering.PlayLoopPack.screen(st, kit) -> the pack screen's HTML (kit: {counterCard, menuSheet})
 //   - Scattering.PlayLoopPack.wire(root, kit) -> wires its buttons (kit: {rerender})
 //   - Scattering.PlayLoopPack.lines() -> [{id, name, items:[idx]}]: the pack's lines over the canonical inventory (tests read it)
@@ -221,17 +221,18 @@
   const BODY_VERB = { take: 'Take', use: 'Use', eat: 'Eat', leave: 'Leave' };
   function bodyScreen(st, kit) {
     const g = G(), cid = ui.body;
-    const b = safe(() => g.bodiesHere().find(x => x.id === cid), null);
+    const b = safe(() => g.bodiesHere().concat(g.carcassesHere ? g.carcassesHere() : []).find(x => x.id === cid), null);
     const c = safe(() => g.corpses().find(x => x.id === cid), null);
     const items = b ? safe(() => g.bodyItems(cid), []) : [];
     const said = ui.said ? `<p class="pl-result pf-said">${esc(ui.said)}</p>` : '';
     const first = b && b.who ? String(b.who).split(' ')[0] : '';
-    const title = !b ? 'Nothing there' : b.ash ? (first ? `${first}'s ashes` : 'The ashes') : (first ? `${first}'s things` : 'What they carried');
+    const title = !b ? 'Nothing there' : b.carcass ? 'On the carcass' : b.ash ? (first ? `${first}'s ashes` : 'The ashes') : (first ? `${first}'s things` : 'What they carried');
     const out = [];
     if (b && c) {
-      const note = b.ash ? 'What they carried belongs to the village now, not to whoever\'s standing here. Pocket it, or bring it home. The village will remember.'
+      const note = b.carcass ? `${cap1(b.who)}, dead ${b.when === 'today' ? 'today' : b.when}. Take what you want; meat rots where it lies.`
+        : b.ash ? 'What they carried belongs to the village now, not to whoever\'s standing here. Pocket it, or bring it home. The village will remember.'
         : 'Take what you want. What\'s left stays, and meat rots where it lies.';
-      const touch = c._touched ? '' : ` ${cap1(safe(() => g.timeWords(8), 'a while'))} the first time you handle ${b.ash ? 'them' : 'the body'}.`;
+      const touch = c._touched ? '' : ` ${cap1(safe(() => g.timeWords(8), 'a while'))} the first time you handle ${b.carcass ? 'it' : b.ash ? 'them' : 'the body'}.`;
       out.push(`<p class="pk-note">${esc(note + touch)}</p>`);
       if (items.length) out.push(`<div class="pl-choices">${btn('data-pkb="all"', 'Take all', items.some(r => r.item.plantId === 'meat_human') ? 'Not the human meat' : '')}</div>`);
       for (const [id, name] of LINES) {

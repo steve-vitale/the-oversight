@@ -819,10 +819,17 @@
     // Bury and the words as if it were their equal.
     const bodyRows = [], bodyDark = [];
     for (const b of bodies) for (const r of b.rows) (r.dark ? bodyDark : bodyRows).push(`<button type="button" class="pl-choice${r.dark ? ' risky' : ''}${r.ok === false ? ' dim' : ''}" data-pl-body="${esc(b.id)}" data-bv="${esc(r.verb)}"${r.ok === false ? ' disabled' : ''}><span>${esc(r.label)}</span><small>${esc(r.sub || '')}</small></button>`);
+    // A beast's carcass here (journeys carcassesHere): its meat and hide wait
+    // on the body, searched as a body is, in the same sheet. Search leads
+    // with the place's first rows; Look closely waits under More here.
+    let carcs = [];
+    try { carcs = g.carcassesHere ? g.carcassesHere() : []; } catch (e) { console.warn('[playloop] carcasses', e); }
+    const carcRows = [], carcLater = [];
+    for (const b of carcs) for (const r of b.rows) (r.verb === 'search' ? carcRows : carcLater).push(`<button type="button" class="pl-choice" data-pl-body="${esc(b.id)}" data-bv="${esc(r.verb)}"><span>${esc(r.label)}</span><small>${esc(r.sub || '')}</small></button>`);
     const lead = Math.max(1, (fv && fv.kill) || 0); // a kill's own rows stay together
-    const rows = askIn.concat(held.first, encShown, duo, bodyRows.slice(0, 1), fsTop, fh, vRest, lmRows, fo.slice(0, lead), actRows.slice(0, 1), bodyRows.slice(1), held.later, sk.ready, fo.slice(lead), actRows.slice(1), fsRows, sk.later, bodyDark);
+    const rows = askIn.concat(held.first, encShown, duo, bodyRows.slice(0, 1), carcRows.slice(0, 1), fsTop, fh, vRest, lmRows, fo.slice(0, lead), actRows.slice(0, 1), bodyRows.slice(1), carcRows.slice(1), held.later, sk.ready, fo.slice(lead), actRows.slice(1), fsRows, sk.later, carcLater, bodyDark);
     // A body's line takes a row's room, as a news card does (one phone screen).
-    const nShow = bodies.length ? Math.min(nMain, 2) : nMain;
+    const nShow = (bodies.length || carcs.length) ? Math.min(nMain, 2) : nMain;
     const main = rows.slice(0, nShow), rest = rows.slice(nShow);
     // Opened, the place's stay and its first patch come straight after the
     // leading rows, so a phone shows them whole without a swipe however many
@@ -856,7 +863,8 @@
     // It stands beside a gift's sense line, never behind it: on a walk with
     // a gift the dead went unsaid (w6's pinned dice, 2026-12-26).
     const b0 = bodies[0];
-    const bodyLine = b0 ? `${b0.ash ? (b0.who ? cap(String(b0.who).split(' ')[0]) + "'s ashes lie" : 'Ashes lie') : (b0.who ? cap(b0.who) + ' lies' : b0.looks ? cap(b0.looks) + ', lies' : 'Someone you don\'t recognize lies')} here, ${b0.when}.${bodies.length > 1 ? ` ${bodies.length - 1} more dead with them.` : ''}` : '';
+    const c0 = !b0 && carcs[0];
+    const bodyLine = c0 ? `${cap(c0.who)} lies dead here, ${c0.when}.${carcs.length > 1 ? ` ${carcs.length - 1} more carcass${carcs.length > 2 ? 'es' : ''} with it.` : ''}` : b0 ? `${b0.ash ? (b0.who ? cap(String(b0.who).split(' ')[0]) + "'s ashes lie" : 'Ashes lie') : (b0.who ? cap(b0.who) + ' lies' : b0.looks ? cap(b0.looks) + ', lies' : 'Someone you don\'t recognize lies')} here, ${b0.when}.${bodies.length > 1 ? ` ${bodies.length - 1} more dead with them.` : ''}` : '';
     if (bodyLine) taught = [];
     // lately holds back older lines unless one is held open; those it
     // holds back, or that a message or the waking line stands in front of,

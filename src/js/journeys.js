@@ -26,6 +26,7 @@
 //   - placeTell(kind, id, x, y, extra): add a survivor account (one per kind, id and day)
 //   - areaActions() -> [{label, cx, cy, kind}]: everything this area offers, one spot per action, from cellActions
 //   - bodiesHere() -> [{id, who, looks, ash, days, when, rows:[{verb:'look'|'search'|'words'|'bury'|'butcher', label, sub, ok, why, dark}]}]: the people's bodies the bearer knows lie on this tile (found or told), with the classic body actions and their time before the press
+//   - carcassesHere() -> [{id, carcass:true, who, days, when, rows:[{verb:'search'|'look', label, sub, ok}]}]: a beast's or animal's carcass with something left on it, on the bearer's tile (the classic cell's "A carcass"); killCarry's own kills are left to the field card
 //   - bodyItems(cid) -> [{idx, item, verbs:['take','use','eat','leave']}]: a body's things, by the classic loot view's gates
 //   - bodyDo(cid, verb, idx) -> {ok, ran} | {ok:false, ui:'search'} | {ok:false, why}: run a body action through the classic function (examineCorpse, corpseLootAll/TakeItem/UseItem/EatItem, payRespects, buryCorpse, corpseButcher)
 //   - areaPrepare(cx, cy) -> bool: put the bearer within reach of (cx,cy) before the real action runs; with an animal or monster there it walks the shortest real way to any open side, and finding none records the bearer's place.noWay
@@ -1068,12 +1069,32 @@
         verbs: ['take'].concat(G.isUsable && G.isUsable(it) ? ['use'] : [], (it.kcalEach || 0) > 0 && it.edible !== false ? ['eat'] : [], it._left ? [] : ['leave']),
       }));
     },
+    // A beast's or an animal's carcass here (C14, the classic cell's "A
+    // carcass": Look closely and Search the body). A monster the bearer
+    // killed leaves its meat, hide, glands and any gift of the System on its
+    // body (tbKillRewards: "search the body if you want the meat"); the
+    // play loop had no way to it. Seen when you stand on its ground, as the
+    // classic grid always drew it. A kill killCarry deals with (c.kill:
+    // the field card's cut, tell or leave) is not offered twice.
+    carcassesHere() {
+      const out = [];
+      const x = G.map.px, y = G.map.py;
+      for (const c of (G.corpses ? G.corpses() : [])) {
+        if (!c || c.buried || c.kill || !c.node || c.node.x !== x || c.node.y !== y) continue;
+        if (G.corpseIsPerson && G.corpseIsPerson(c)) continue;
+        const left = (c.items || []).filter(i => i && (i.units == null ? 1 : i.units) > 0).length;
+        if (!left) continue;
+        const days = Math.max(0, ((G.state.scholar || {}).day || 0) - (c.dayDied || 0));
+        out.push({ id: c.id, carcass: true, who: carcassWho(c), days, when: days <= 0 ? 'today' : days === 1 ? 'since yesterday' : `${days} days`, rows: carcassRows(c) });
+      }
+      return out;
+    },
     // Run one: the bearer steps to the body first (areaPrepare), then the
     // classic function runs. 'search' is the pack sheet's to open; its rows
     // are take, use, eat, leave (one item) and takeall (the classic Take
     // all: never the human meat).
     bodyDo(cid, verb, idx) {
-      const b = this.bodiesHere().find(k => k.id === cid);
+      const b = this.bodiesHere().concat(this.carcassesHere()).find(k => k.id === cid);
       if (!b) return { ok: false, why: 'Nothing there.' };
       const item = ['take', 'use', 'eat', 'leave', 'takeall'].indexOf(verb) >= 0;
       const row = b.rows.find(r => r.verb === (item ? 'search' : verb));
@@ -1512,6 +1533,26 @@
       rows.push({ verb: 'butcher', label: 'Butcher the body', sub: blade ? tw(BODY_TICKS.butcher) : 'Needs a blade', ok: blade, why: blade ? '' : 'You need a blade for this.', dark: true });
     }
     return rows;
+  }
+
+  // A carcass is named as the bearer knew it when it fell (the monster's
+  // name of the day, kept on the body), an animal as the codex knows it.
+  function carcassWho(c) {
+    if (c.kind === 'monster') return String(c.descriptor || (G.monsterDisplayName && c.monsterId ? G.monsterDisplayName(c.monsterId) : '') || 'the beast');
+    try {
+      const def = c.animalId && (G.data.animals || []).find(a => a.id === c.animalId);
+      if (def && G.encDescribeAnimal) return String(G.encDescribeAnimal(def));
+    } catch (e) { console.warn('[journeys] carcass name', e); }
+    return 'an animal';
+  }
+  // The classic cell's two for a carcass: Look closely (no time) and Search
+  // the body (the first handling's time, then each take none).
+  function carcassRows(c) {
+    const tw = (t) => { const w = G.timeWords ? G.timeWords(t) : 'a while'; return w.charAt(0).toUpperCase() + w.slice(1); };
+    return [
+      { verb: 'search', label: 'Search the carcass', sub: c._touched ? 'Take what you choose. No time' : `${tw(BODY_TICKS.search)} the first time you handle it, then take what you choose`, ok: true },
+      { verb: 'look', label: 'Look closely at the carcass', sub: 'How long it has lain. No time', ok: true },
+    ];
   }
 
   // ---------- what survivors know of a place ----------

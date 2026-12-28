@@ -50320,6 +50320,45 @@
      "cmd": "scripts/godpath/test-weregild-paid.js"
     }
    ]
+  },
+  {
+   "id": "carcass-not-offered",
+   "area": "food",
+   "why": "a beast's carcass is never offered in the play loop: its meat rots where it lay",
+   "file": "src/js/journeys.js",
+   "find": "        if (!left) continue;\n        const days = Math.max(0, ((G.state.scholar || {}).day || 0) - (c.dayDied || 0));\n        out.push({ id: c.id, carcass: true,",
+   "replace": "        if (left >= 0) continue;\n        const days = Math.max(0, ((G.state.scholar || {}).day || 0) - (c.dayDied || 0));\n        out.push({ id: c.id, carcass: true,",
+   "checks": [
+    {
+     "cmd": "scripts/test-carcass-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "carcass-search-unreachable",
+   "area": "food",
+   "why": "the carcass is shown but its things cannot be taken (bodyDo finds only people)",
+   "file": "src/js/journeys.js",
+   "find": "this.bodiesHere().concat(this.carcassesHere()).find(k => k.id === cid)",
+   "replace": "this.bodiesHere().find(k => k.id === cid)",
+   "checks": [
+    {
+     "cmd": "scripts/test-carcass-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "carcass-offers-killcarry-twice",
+   "area": "food",
+   "why": "killCarry's own kill is offered again beside the field card",
+   "file": "src/js/journeys.js",
+   "find": "if (!c || c.buried || c.kill || !c.node",
+   "replace": "if (!c || c.buried || !c.node",
+   "checks": [
+    {
+     "cmd": "scripts/test-carcass-playloop.js"
+    }
+   ]
   }
  ]
 }
