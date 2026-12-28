@@ -53,6 +53,7 @@
 //   - addGrounding(n, why, who, opts)
 //   - groundingReactionBeats(oldTier, newTier, who)
 //   - sysBond()
+//   - sysBondWord() -> what the System is toward you, by name (static, curious, listening, comprehending, champion, kin)
 //   - addSysBond(n, why)
 //   - villagerAscensionScore(vid)
 //   - tableFacilitate(kind, vid)
@@ -521,24 +522,30 @@
       try {
         const w1 = d.w1 | 0, w2 = d.w2 | 0, w3 = d.w3 | 0;
         const wg = this.lesserWaveGaps(d);
-        if (wg.early || w3 < 3)
-          missing.push(`wave-blood unpaid (${w1}/4, ${w2}/4, ${w3}/3)`);
+        // In words, never the counts (lead 2026-12-28): which waves' blood
+        // is unpaid, not "(2/4, 4/4, 1/3)".
+        if (wg.early || w3 < 3) {
+          const where = [];
+          if (wg.early) where.push(w1 < 4 && w2 < 4 ? 'the first two waves' : w1 < 4 ? 'the first wave' : 'the second wave');
+          if (w3 < 3) where.push('the third wave');
+          missing.push(`wave-blood unpaid in ${where.length ? where.join(' and ') : 'the early waves'}`);
+        }
         if ((d.contestsN | 0) < 2)
-          missing.push(`fewer than two contests survived (${d.contestsN | 0})`);
+          missing.push('fewer than two contests survived');
         if ((d.crisesN | 0) < 2)
-          missing.push(`fewer than two crises weathered (${d.crisesN | 0})`);
+          missing.push('fewer than two crises weathered');
         const rank = d.rank || 'village';
         if (rank !== 'regional' && rank !== 'national' && rank !== 'global')
           missing.push(`standing too low (${rank})`);
         if ((d.stage | 0) < 2)
-          missing.push(`integration too shallow (stage ${d.stage | 0})`);
+          missing.push('the System not yet deep enough in you');
         if (!d.foodDeeds)
           missing.push('the food-thesis unproven');
         // LADDER leg 2: the lesser seat needs Village Standing (peak
         // stage) — name it when the village has never climbed that far.
         // A detail without ladder fields (old callers) names nothing here.
         if (typeof d.ladderPeakStage === 'number' && (d.ladderPeakStage | 0) < 1)
-          missing.push(`ladder standing too low (Village Standing needs ${(((typeof this.ladderCfg === 'function') ? this.ladderCfg().thresholds : null) || [])[0]} counted points; the village holds ${d.ladderCounted | 0})`);
+          missing.push('ladder standing too low (the village has not yet climbed to Village Standing)');
       } catch (e) {}
       return missing.length ? missing.join('; ') : 'the deeds are not all done';
     },
@@ -1777,6 +1784,12 @@
     // The System wants something: to understand caretaking (food, grief,
     // joy). Endings resolve, plant threads, or create obligations — some
     // the System owes YOU.
+    // sysBondWord(): what the System is toward you, by the name its shifts
+    // are said in ("It is curious now."): the bond in the words a player
+    // has heard, never the number.
+    sysBondWord() {
+      return ['static', 'curious', 'listening', 'comprehending', 'champion', 'kin'][Math.max(0, Math.min(5, this.sysBond() | 0))];
+    },
     sysBond() {
       try { const pg = this.progState(); pg.sysBond = pg.sysBond | 0; return pg.sysBond; } catch (e) { return 0; }
     },
@@ -1790,8 +1803,7 @@
           // capped level 5 read "here" — flat after "champion". The arc ends
           // where TABLE.md says it does: the machine recognizing humans as
           // fellow strugglers — kin.
-          const names = ['static', 'curious', 'listening', 'comprehending', 'champion', 'kin'];
-          this.say(`◈ THE SYSTEM — something shifts in the overlay's weather. It is ${names[pg.sysBond] || 'here'} now.${why ? ' ' + why : ''}`);
+          this.say(`◈ THE SYSTEM — something shifts in the overlay's weather. It is ${this.sysBondWord()} now.${why ? ' ' + why : ''}`);
         }
         try { this.save(); } catch (e) {}
       } catch (e) {}
