@@ -53924,6 +53924,19 @@
      "cmd": "scripts/test-villager-dodge-trigger.js"
     }
    ]
+  },
+  {
+   "id": "evolved-swap-root-refused",
+   "area": "abilities",
+   "why": "C15: chooseAbility matches a replacement by e.id alone again, so a swap naming an evolved ability by its root is refused and the level-up sheet never closes",
+   "file": "src/js/game.js",
+   "find": " || !!(e && e.evolvedFrom && e.evolvedFrom === replaceId)) : -1;",
+   "replace": ") : -1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-evolved-swap.js"
+    }
+   ]
   }
  ]
 }
