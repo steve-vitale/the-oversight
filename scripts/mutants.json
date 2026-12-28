@@ -21777,8 +21777,8 @@
    "area": "conversation",
    "why": "First light leads with who died or left, then the night word (the merge of B3 with the contests' night word). screen-truth-check b3-gone-and-word must see the word first.",
    "file": "src/js/playloop.js",
-   "find": "    const first = gone.length ? gone[0] : word.length ? word[0].text :",
-   "replace": "    const first = word.length ? word[0].text : gone.length ? gone[0] :",
+   "find": "    const first = gone.length ? gone[0] : word.length ? (word[0].short || word[0].text) :",
+   "replace": "    const first = word.length ? (word[0].short || word[0].text) : gone.length ? gone[0] :",
    "checks": [
     {
      "cmd": "scripts/screen-truth-check.js --only b3-gone-and-word"
@@ -50877,6 +50877,188 @@
    "checks": [
     {
      "cmd": "scripts/test-sleep-settles-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "contest-off-air",
+   "area": "contests",
+   "why": "A watched show says LIVE in the place screen, as the classic box's LIVE bug did (broadcast.js). Dropping the on-air state hides it; test-contest-place.js must see it.",
+   "file": "src/js/playloop-contest.js",
+   "find": "const bc = !ending && g.state.broadcast && g.state.broadcast.live ? g.state.broadcast : null;",
+   "replace": "const bc = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-contest-place.js"
+    }
+   ]
+  },
+  {
+   "id": "contest-crowd-silent",
+   "area": "contests",
+   "why": "The booth's lines carry the crowd's reaction from the broadcast ticker, as the classic ticker did. A crowd that never reacts must be seen by test-contest-place.js.",
+   "file": "src/js/playloop-contest.js",
+   "find": "return hit ? (hit.crowd || (g.broadcastCrowd ? g.broadcastCrowd(hit.type) : '')) : '';",
+   "replace": "return '';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-contest-place.js"
+    }
+   ]
+  },
+  {
+   "id": "contest-always-yours",
+   "area": "contests",
+   "why": "Whether you are in the show or watching comes from broadcastWatching. Saying it is always yours mislabels a watched show; test-contest-place.js must see it.",
+   "file": "src/js/playloop-contest.js",
+   "find": "const watching = !ending && !!g.broadcastWatching && g.broadcastWatching(from);",
+   "replace": "const watching = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-contest-place.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-land-never-climbs",
+   "area": "journeys",
+   "why": "The play loop's painted land climbs the presentation ladder as the classic map did. A scene that never asks presentationTint stays at stage 0 forever; test-playloop-ladder.js must see it.",
+   "file": "src/js/playloop.js",
+   "find": "if (g && g.presentationTint) tint = (t) => g.presentationTint(t);",
+   "replace": "if (false) tint = (t) => g.presentationTint(t);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-playloop-ladder.js"
+    }
+   ]
+  },
+  {
+   "id": "ladder-tint-ignores-stage",
+   "area": "journeys",
+   "why": "Stage 0 is the scene as it was; only an earned stage makes it richer. A tint at full strength from the first day must be seen by test-playloop-ladder.js.",
+   "file": "src/js/presentation.js",
+   "find": "* Math.max(0, Math.min(4, stage | 0)) / 4;",
+   "replace": "* 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-playloop-ladder.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-menu-drops-records",
+   "area": "journeys",
+   "why": "The play loop's ••• menu reaches every run's records (metaProgression.js), as the title screen does. A menu without the row leaves them classic-only; test-playloop-records.js must see it.",
+   "file": "src/js/playloop.js",
+   "find": "['records', records], ",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-playloop-records.js"
+    }
+   ]
+  },
+  {
+   "id": "records-row-not-counted",
+   "area": "journeys",
+   "why": "The Records row says how much is remembered from the engine's own metaSummary. A row that never counts must be seen by test-playloop-records.js.",
+   "file": "src/js/playloop.js",
+   "find": "if (m && m.total) records = `Records · ${m.unlocked} of ${m.total}`;",
+   "replace": "if (m && m.total) records = 'Records';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-playloop-records.js"
+    }
+   ]
+  },
+  {
+   "id": "dawn-forgets-the-grab",
+   "area": "contests",
+   "why": "First light leads with an announced grab, as the classic status card's countdown row did. A dawn that never reads it must be seen by test-contest-countdown.js.",
+   "file": "src/js/playloop.js",
+   "find": "if (cd) word = [{ kind: 'contest', text: cd }].concat(word);",
+   "replace": "if (false) word = word;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-contest-countdown.js"
+    }
+   ]
+  },
+  {
+   "id": "countdown-names-one",
+   "area": "contests",
+   "why": "The countdown names everyone the grab takes (Steve 2026-10-06: show everyone taken). Naming only the first must be seen by test-contest-countdown.js.",
+   "file": "src/js/playloop-contest.js",
+   "find": "const ids = ((pc.participants && pc.participants.length) ? pc.participants : [pc.participant]).filter(Boolean);",
+   "replace": "const ids = [pc.participant].filter(Boolean);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-contest-countdown.js"
+    }
+   ]
+  },
+  {
+   "id": "dawn-forgets-the-headliners",
+   "area": "journeys",
+   "why": "First light says the stage's headliners last reported, as the classic Haven panel did. A dawn that never reads them must be seen by test-dawn-headliners.js.",
+   "file": "src/js/playloop.js",
+   "find": "if (hl) word = word.concat([{ kind: 'headliner', text: hl, short: g.stageHeadlinerLine(true) }]);",
+   "replace": "if (false) word = word;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dawn-headliners.js"
+    }
+   ]
+  },
+  {
+   "id": "headliner-den-counts-down",
+   "area": "journeys",
+   "why": "A headliner that has claimed ground says so; counting it down to \"0 days left\" hides the den. test-dawn-headliners.js must see it.",
+   "file": "src/js/stageBeats.js",
+   "find": " : h.claimed ? ' \\u2014 it has claimed ground there' : ",
+   "replace": " : ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dawn-headliners.js"
+    }
+   ]
+  },
+  {
+   "id": "dawn-strip-long-headliner",
+   "area": "journeys",
+   "why": "First light's one-line strip reads the headliner's short form (name and how long first); the whole line is cut mid-name there. test-dawn-headliners.js must see a strip that shows the long line.",
+   "file": "src/js/playloop.js",
+   "find": "(word[0].short || word[0].text)",
+   "replace": "word[0].text",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dawn-headliners.js"
+    }
+   ]
+  },
+  {
+   "id": "dawn-strip-says-of-haven",
+   "area": "journeys",
+   "why": "First light is read at Haven, so the headliner's short line drops \"of Haven\" from its direction; with it the strip is cut before the direction ends. test-dawn-headliners.js must see the short line keep \"of Haven\".",
+   "file": "src/js/stageBeats.js",
+   "find": ".replace(/ of Haven$/, '').replace(",
+   "replace": ".replace(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dawn-headliners.js"
+    }
+   ]
+  },
+  {
+   "id": "dawn-strip-spells-the-way",
+   "area": "journeys",
+   "why": "First light's strip reads which way in compass letters (\"3 tiles SW\") so a long name and a compound direction fit one line at 390 wide; spelled out (\"south-west\") it is cut. test-dawn-headliners.js must see the direction spelled out.",
+   "file": "src/js/stageBeats.js",
+   "find": "' ' + (ns ? ns[0].toUpperCase() : '') + (ew ? ew[0].toUpperCase() : '')",
+   "replace": "m",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dawn-headliners.js"
     }
    ]
   }

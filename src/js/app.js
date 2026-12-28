@@ -858,7 +858,7 @@
     document.getElementById('b-codex0').onclick = () => { toast('The Codex is empty. For now.'); };
     // META PROGRESSION (prog-meta 2026-10-10): cross-run achievement codex.
     const br = document.getElementById('b-records');
-    if (br) br.onclick = recordsScreen;
+    if (br) br.onclick = () => recordsScreen();
     const bt = document.getElementById('b-tel');
     if (bt) bt.onclick = () => telemetryScreen();
     document.getElementById('b-about').onclick = about;
@@ -963,7 +963,9 @@
   // Cross-run achievement codex. Unmet achievements show as ??? with a vague
   // hint — "if you don't know, it doesn't show". Long-term planning surface:
   // the list itself is allowed to scroll; the summary stays on one screen.
-  function recordsScreen() {
+  // back: where Back goes (the title by default; the play loop's ••• menu
+  // opens it mid-run and comes back to the day).
+  function recordsScreen(back) {
     const list = (Game.metaList ? Game.metaList() : []);
     const sum = (Game.metaSummary ? Game.metaSummary() : { total: list.length, unlocked: 0, byCat: {} });
     const CAT_LABEL = { flora: '🌿 Flora', fauna: '🐾 Fauna', monsters: '👹 Monsters', escalation: '📈 The Escalation', show: '📺 The Show', arcs: '◈ The Long Haul', table: '🌌 The Table', sickness: '🤒 Sickness', milestones: '⭐ Milestones' };
@@ -983,7 +985,7 @@
       <p class="small">Across every expedition: <b>${sum.unlocked} of ${sum.total}</b> remembered.<br>New expeditions start with nothing — the records are the only thing you keep.</p>
       <div style="max-height:52vh;overflow-y:auto;text-align:left;max-width:360px;margin:0 auto">${rows}</div>
       <button class="btn ghost" id="b-records-back" style="margin-top:12px">Back</button>`;
-    document.getElementById('b-records-back').onclick = title;
+    document.getElementById('b-records-back').onclick = typeof back === 'function' ? back : title;
   }
 
   // ---------- onboarding ----------
@@ -17291,6 +17293,8 @@
       const PL = globalThis.Scattering && globalThis.Scattering.PlayLoop;
       if (PL && PL.takes(st, { chat: !!chatView, inline: !!inlineView })) {
         PL.render(screen, st);
+        // The System's script shows through its lines here too (presentation.js glitchDue).
+        try { if (Game.state && Game.state.systemArrived) maybeAlienGlitch(); } catch (e) { console.warn('[presentation] glitch', e && e.message); }
         processPendingSheets();
         return;
       }
@@ -18445,10 +18449,8 @@
                     c.options.map(o => `<div><button class="btn sm${o.ok ? '' : ' ghost'}" data-stage-choice="${esc(c.stage)}|${esc(o.id)}"${o.ok ? '' : ' disabled'}>${esc(o.label)}</button><p class="small">${esc(o.desc || '')}${o.ok ? '' : ` (${esc(o.why || 'not now')})`}</p></div>`).join('') +
                     `</div></section>`;
                 }
-                const hls = Game.stageHeadliners ? Game.stageHeadliners() : [];
-                if (hls.length) {
-                  html += `<div style="margin-top:4px"><p class="small">🎯 <b>Headliners — last reported:</b> ` + hls.map(h => `${esc(h.name)}, ${esc(Game._stageDirection ? Game._stageDirection(h.tx, h.ty) : 'near Haven')}${h.seeking ? ' — coming for Haven' : ` — ${h.daysLeft} day${h.daysLeft === 1 ? '' : 's'} left`}`).join('; ') + `. They can move.</p></div>`;
-                }
+                const hl = Game.stageHeadlinerLine ? Game.stageHeadlinerLine() : '';
+                if (hl) html += `<div style="margin-top:4px"><p class="small">${esc(hl)}</p></div>`;
               } catch (e) { console.warn('stage beats html', e); }
               if (Game.state.pendingGlobal) {
                 html += `<div style="margin-top:4px"><p class="small">📡 <b>The Watchers:</b> the world feed wants Haven.<br><button class="btn sm" data-global="champion">📡 Send the champion (7 days)</button> <button class="btn sm ghost" data-global="feast">🍲 Feast the cameras (5,000 kcal)</button> <button class="btn sm ghost" data-global="decline">Decline on camera</button></p></div>`;
@@ -20157,8 +20159,11 @@
   function maybeAlienGlitch(force) {
     try { if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false; } catch (e) { return false; }
     if (!force && !(Game.glitchDue && Game.glitchDue(Date.now()))) return false;
-    const cands = Array.from(document.querySelectorAll('.sheet, .sys-ui, #log .sys, .sundial.post'))
-      .filter(el => { const r = el.getBoundingClientRect(); return r.width > 40 && r.height > 12 && r.bottom > 0 && r.top < window.innerHeight; });
+    const cands = Array.from(document.querySelectorAll('.sheet, .sys-ui, #log .sys, .sundial.post, .pl-cast .pl-cast-lines, .pl-cast-strip, .pl-commentary, .pl-cx-booth'))
+      .filter(el => { const r = el.getBoundingClientRect(); return r.width > 40 && r.height > 12 && r.bottom > 0 && r.top < window.innerHeight; })
+      // Only a line the player can see: one scrolled out of its box (the
+      // play loop's contest text) would put the script over the choices.
+      .filter(el => { const r = el.getBoundingClientRect(), at = document.elementFromPoint(r.left + Math.min(r.width, 40) / 2, r.top + Math.min(r.height, 20) / 2); return !!at && (at === el || el.contains(at)); });
     if (!cands.length) return false;
     const el = cands[Math.floor(Math.random() * cands.length)];
     const r = el.getBoundingClientRect();
@@ -21154,7 +21159,7 @@
   // actions through these, so a place's buttons and the classic buttons are
   // the same code.
   globalThis.Scattering.ui = Object.assign(globalThis.Scattering.ui || {}, {
-    rerender, doContextAction, runCellAction, invSheet, codexScreen, characterSheet, openRoster, openSettings,
+    rerender, doContextAction, runCellAction, invSheet, codexScreen, recordsScreen, characterSheet, openRoster, openSettings,
     // The play loop's "Back to the day": an open card or talk closes as its ✕ would (VERDICTS C1).
     // The play loop's pack (playloop-pack.js) runs each press through the classic pack's own feedback and save.
     packActionFeedback, ksPips,

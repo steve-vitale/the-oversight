@@ -9,8 +9,8 @@
    "openWork": 13
   },
   "now": {
-   "classic-only": 8,
-   "partial": 56,
+   "classic-only": 5,
+   "partial": 51,
    "unwired": 4,
    "openWork": 13
   },
@@ -151,7 +151,12 @@
     "src/js/systemFeed.js notes every System line (the 📺 mark) at emit until a play-loop surface shows it: the line under a place or Haven, the fight log, the arena, a contest card (two commentary lines), first light (the best overnight line, the rest one tap away) and the night (the day's best two, the rest under More from the broadcast). Lines nobody showed are counted, and filtered lines carry their reason (bookkeeping, decoration, another surface)",
     "scripts/test-system-feed.js counts produced against shown, listed and filtered on real runs with narration on (seeds 7, 42, 99; 20 and 40 days): nothing unaccounted. Seed 7, 20 days: 173 lines; fight 72, dawn 13, night 6 shown; 72 listed; 7 filtered as decoration",
     "Browser proof at 390x736 and 390x844 with the System's real lines: night shows two and More (1); dawn shows the best line with +1 more, which opens the list while Set out stays",
-    "Contests in the place screen (2026-12-23): src/js/playloop-contest.js draws each phase, its choices, the result of the last choice, the meter as a sign and the ending in the fight's form; an arena opened at Haven is fought there too (fightChoices.js inPlace). A beast that runs or is calmed in the arena no longer ends the contest as your own flight. Browser proof with real touch at 390x736 and 390x844, one of each kind, with Continue in the middle and the same numbers as the classic screen for the same choices (scripts/contest-place-browser.js, evidence/2026-12-23/contests-place/)"
+    "Contests in the place screen (2026-12-23): src/js/playloop-contest.js draws each phase, its choices, the result of the last choice, the meter as a sign and the ending in the fight's form; an arena opened at Haven is fought there too (fightChoices.js inPlace). A beast that runs or is calmed in the arena no longer ends the contest as your own flight. Browser proof with real touch at 390x736 and 390x844, one of each kind, with Continue in the middle and the same numbers as the classic screen for the same choices (scripts/contest-place-browser.js, evidence/2026-12-23/contests-place/)",
+    "Broadcast mode in the place screen (2026-12-28): a show or watched contest on air says LIVE and whether you are in it or watching in its pill (broadcastWatching), and each booth line carries the crowd's reaction from the broadcast ticker, as the classic box's LIVE bug, ribbon and ticker did; the player's own contest is not on air (control). test-contest-place.js; mutants contest-off-air, contest-crowd-silent, contest-always-yours killed.",
+    "The presentation ladder in the play loop (2026-12-28): the painted land climbs from the same colours at stage 0 to richer by stage 4 (presentationTint, presentation.json sceneTint.satLift, a visual v1 for Steve's eyes), earned on Codex depth and days, never days alone; the alien script glitch shows through the play loop's System lines once the System has arrived. scripts/godpath/test-playloop-ladder.js (quick); mutants killed; trusted-touch browser checks at 390x844 and 390x736.",
+    "The contest countdown at first light (2026-12-28): while a grab is pending, first light leads with the contest, when, and everyone it takes by name (you for the bearer), from the engine's pendingContest, as the classic status card's row did (Steve 2026-10-06: \"the countdown is the dread\"). test-contest-countdown.js (quick; mutants dawn-forgets-the-grab, countdown-names-one); trusted-touch browser check at 390x736 and 390x844.",
+    "The stage's headliners at first light (2026-12-28): stageBeats.js stageHeadlinerLine says who is out, which way from Haven and how long, once for both screens (the classic Haven panel's inline copy now reads it; a den says it claimed ground instead of \"0 days left\"); first light carries it in the play loop. test-dawn-headliners.js (quick; mutants dawn-forgets-the-headliners, headliner-den-counts-down); trusted-touch browser check at 390x736 and 390x844.",
+    "Lead review fixes (2026-12-28): first light's one-line strip reads the headliner's short form (stageHeadlinerLine(true): the name and how long first, then which way; the whole line stays in the opened list; mutant dawn-strip-long-headliner killed); the alien glitch keeps the classic rate and moment (presentation.json: chance 0.3, 40 s apart, 450 ms, then removed) and is drawn only over a System line the player can actually see, never over a line scrolled out of its box onto the choices (app.js maybeAlienGlitch). Browser checks at 390x736 and 390x844: at rest nothing covers the strip."
    ],
    "proof": [
     "scripts/test-system-feed.js",
@@ -420,7 +425,9 @@
     "Villager System refusal (tracks.json systemRefusal, villager-build.js villagerRefusesSystem; gates in spawn-knack.js, villagerResolveLevelUps, npcGrantAbility, party-bond, the pellet pass): test-system-refusal.js, mutants refusal-grant-gate-gone, refusal-knack-gate-gone, refusal-sheet-taken, refusal-ignores-curiosity, refusal-pellet-to-refuser killed; paths-win records heirsFree per bearer",
     "doorseek policy (scripts/policies/doorseek.js; capable.js ctx.capReadBar/capDoorPref), registered in sweep-compare and paths-win (door:relay, door:storm, door:defiant, door:assimilated): test-table-door-bar.js check 5, mutants doorseek-reads-bar, doorseek-no-door-pref, capable-ignores-read-bar-flag killed",
     "Physical bot courts the magic-free (ambition.js courtFree/courtGift, capable.js ctx.capCourt; COURT_FREE=0 the counterfactual); paths-win records heirTrust/heirFreeTrust: test-court-free.js, mutants court-physical-unset, court-holder-courted, capable-ignores-court, court-gift-never-run, court-gift-past-the-top, court-gift-ignores-off killed",
-    "The road to the Network is said and its heart is played in the place screen (w14, evidence/2026-12-23/network-road): the System says which of the three climaxes fell and what waiting brings (overtime.js networkKeyLine), a fed camp night mends allied blades 3 a day (titans.json _camp.restHp), titan pieces near Haven are fought in the place screen with the title card's count on the card and the feeding up front. Trying bot, 16 seeds x 180 days before the change: all three climaxes down 3/16, march started 3/16, heart met 0/16. The heart from a prepared scene: fell in 8 of 12 tries with 28 fresh blades, the bearer living through it in 2. Proof: scripts/godpath/test-network-road.js, scripts/network-heart-browser.js."
+    "The road to the Network is said and its heart is played in the place screen (w14, evidence/2026-12-23/network-road): the System says which of the three climaxes fell and what waiting brings (overtime.js networkKeyLine), a fed camp night mends allied blades 3 a day (titans.json _camp.restHp), titan pieces near Haven are fought in the place screen with the title card's count on the card and the feeding up front. Trying bot, 16 seeds x 180 days before the change: all three climaxes down 3/16, march started 3/16, heart met 0/16. The heart from a prepared scene: fell in 8 of 12 tries with 28 fresh blades, the bearer living through it in 2. Proof: scripts/godpath/test-network-road.js, scripts/network-heart-browser.js.",
+    "Records from the play loop (2026-12-28): the ••• menu reaches every run's records (metaProgression.js) mid-run, its row counting what is remembered from Game.metaSummary, Back returning to the day; before, only the title screen opened them. test-playloop-records.js (quick); browser check by trusted touch at both heights.",
+    "The level-up draft is played over the play loop (2026-12-28): scripts/draft-playloop-browser.js earns a level by the engine's gainTrackXP, then by trusted touch at 390x736 and 390x844 finds the sheet over a play-loop screen with its cards (their god-path chips), Keep, Reroll and Banish; Reroll pays its food and deals three new cards; a card closes it to the day. tracks and godpath: partial -> native."
    ],
    "proof": [
     "scripts/test-table-evening.js",
@@ -502,10 +509,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "broadcast": {
-   "status": "classic-only",
+   "status": "native",
    "work": "C2",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Played in the place screen (playloop-contest.js, 2026-12-28): the entry card, lower third, replay and the booth's commentary were already there; the classic box's LIVE bug and \"you are watching\" ribbon are now the pill (LIVE · A show · Watching, from broadcastWatching) and its ticker's crowd reaction follows each booth line (the ticker's broadcastCrowd row). broadcastTickerHTML is the classic box's HTML only. Proven by test-contest-place.js (mutants contest-off-air, contest-crowd-silent, contest-always-yours)."
   },
   "build-version": {
    "status": "infrastructure",
@@ -565,10 +572,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "contests": {
-   "status": "partial",
+   "status": "native",
    "work": "C2",
    "disposition": "convert",
-   "why": "Contests, shows and the summons are played in the play loop's place screen (playloop-contest.js), arenas included; the classic screen still draws them for a player who chose it. The countdown row (who, in how many days) is only on the classic status card; the play loop hears the date in the System's own line."
+   "why": "Contests, shows and the summons are played in the play loop's place screen (playloop-contest.js), arenas included, on air with LIVE and the crowd. The countdown row of the classic status card (the contest, everyone taken, when) leads first light while a grab is pending (playloop-contest.js countdown, 2026-12-28); who can go and why (contestEligible) is in the Journal the ••• menu opens. The classic screen still draws them for a player who chose it. test-contest-place.js, test-contest-countdown.js."
   },
   "conversation": {
    "status": "partial",
@@ -802,10 +809,10 @@
    "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest."
   },
   "godpath": {
-   "status": "partial",
+   "status": "native",
    "work": "C13",
    "disposition": "convert",
-   "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest."
+   "why": "The god paths are chosen through the level-up draft, whose cards carry their paths (abilityPaths) and lean to a forming path (levelUpOffers); the draft opens over the play loop (scripts/draft-playloop-browser.js, 2026-12-28). The path's class and lean are felt at night in the play loop (intuitions: godpathClass, godpathLean, classLine)."
   },
   "godverbs": {
    "status": "engine",
@@ -910,10 +917,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "metaProgression": {
-   "status": "classic-only",
+   "status": "native",
    "work": "C13",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Every run's records are reached from the play loop (2026-12-28): the ••• menu has a Records row that says how much is remembered (Game.metaSummary) and opens the same records list the title screen opens (app.js recordsScreen, Back returning to the day). The records grant nothing and hold no decision; unlocks run in the engine whatever the screen. test-playloop-records.js (mutants playloop-menu-drops-records, records-row-not-counted); trusted-touch browser check at 390x736 and 390x844 (D:/owtmp/goal/long-out/records-browser)."
   },
   "minds": {
    "status": "partial",
@@ -1100,10 +1107,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "presentation": {
-   "status": "classic-only",
+   "status": "native",
    "work": "C2",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "The ladder climbs in the play loop (2026-12-28): its painted land (playloop.js sceneSVG) is the same at stage 0 and richer, hue and lightness kept, as the stage is earned on Codex depth and days (presentation.js presentationTint, presentation.json sceneTint; the classic map palette in tile-scenes.js does the same), and the System's script shows through its lines on the play-loop screens (the cast lines, the commentary, the booth) as it did on the classic overlay (app.js maybeAlienGlitch, glitchDue, alienScript). test-playloop-ladder.js (mutants playloop-land-never-climbs, ladder-tint-ignores-stage); browser receipts at 390x844/736 in D:/owtmp/goal/long-out/ladder-browser and glitch-browser."
   },
   "progression": {
    "status": "partial",
@@ -1248,10 +1255,10 @@
    "why": "Art, audio, text or tooling: carries over as it is."
   },
   "stageBeats": {
-   "status": "partial",
+   "status": "native",
    "work": "C2",
    "disposition": "convert",
-   "why": "Stage beats come as evening asks in the play loop (havenLife.js 'stage'), with their authored words; the rest stays with C2."
+   "why": "Stage beats come as evening asks in the play loop (havenLife.js 'stage'), with their authored words; the headliners last reported (who, which way from Haven, how long, coming for Haven or claimed ground) are said at first light (2026-12-28), from the line the classic Haven panel now reads too (stageBeats.js stageHeadlinerLine). test-stage-beats.js, test-dawn-headliners.js."
   },
   "standing": {
    "status": "engine",
@@ -1383,10 +1390,10 @@
    "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest."
   },
   "tracks": {
-   "status": "partial",
+   "status": "native",
    "work": "C13",
    "disposition": "convert",
-   "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest."
+   "why": "Track XP runs in the engine whatever the screen; what it gives the player, the level-up draft (its cards, Keep what I have, Reroll and Banish paid in food), opens over the play loop through the shared sheet the play loop's own pending-sheet pump opens (app.js processPendingSheets after PlayLoop.render), and the felt line heads it (trackFelt). Proven by touch at 390x736 and 390x844 (scripts/draft-playloop-browser.js, 2026-12-28: Reroll pays its food and deals three new cards; a card closes it to the day). Track standing is on the You page the ••• menu opens."
   },
   "trial-deeds": {
    "status": "engine",
@@ -1481,10 +1488,10 @@
    "why": "Art, audio, text or tooling: carries over as it is."
   },
   "waves": {
-   "status": "partial",
+   "status": "native",
    "work": "C2",
    "disposition": "convert",
-   "why": "The waves run by date on the exam calendar (Steve 2026-12-18) whatever the screen. The one decision they offer, calling the next wave early once the top wave is mastered, is a standing row at Haven in the play loop (havenGatherings wave:call, 2026-12-18); the ledger's halfway and full beats are said on air like any System line."
+   "why": "The waves run by date on the exam calendar (Steve 2026-12-18) whatever the screen. Their one decision, calling the next wave early once the top wave is mastered, is a standing row at Haven in the play loop (havenGatherings wave:call, test-playloop-early-call.js); the ledger's halfway and full beats are said on air like any System line (counted by systemFeed); each beast's counter, once found (monsterCounterKnown), is in the Journal's beasts, which the play loop's ••• menu opens. ledgerProgressLine has no screen in either view on purpose (Steve 2026-10-14: the ledger is internal; app.js names it only in a comment). Reclassified 2026-12-28 after reading every classic caller."
   },
   "wayfarers": {
    "status": "classic-only",

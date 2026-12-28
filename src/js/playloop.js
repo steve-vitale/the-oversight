@@ -307,14 +307,17 @@
     const orb = night
       ? `<circle cx="${sunX}" cy="${Math.round(H * 0.2)}" r="15" fill="#EDE6D2"/><circle cx="${sunX + 7}" cy="${Math.round(H * 0.2) - 6}" r="13" fill="${sky[0]}"/>`
       : `<circle cx="${sunX}" cy="${Math.round(H * (part === 2 ? 0.5 : part === 0 ? 0.47 : 0.24))}" r="24" fill="${sky[2]}"/>`;
+    // The land climbs the presentation ladder (presentation.js presentationTint).
+    let tint = (t) => t;
+    try { const g = G(); if (g && g.presentationTint) tint = (t) => g.presentationTint(t); } catch (e) { console.warn('[playloop] ladder', e); }
     return `<svg class="pl-art-svg" viewBox="0 0 390 ${H}" preserveAspectRatio="xMidYMax slice" role="img" aria-label="${esc(opts.label || cap(kind))}">
       <defs><linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient>
       <linearGradient id="${id}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0D0E0C" stop-opacity="0"/><stop offset="1" stop-color="#0D0E0C"/></linearGradient></defs>
       <rect width="390" height="${H}" fill="url(#${id}s)"/>${stars}${orb}
-      <path d="${hills(x, y, Math.round(H * 0.58), 20, 26)}" fill="${land[0]}"/>
-      <path d="${hills(x, y, Math.round(H * 0.66), 8, 22)}" fill="${land[1]}"/>
-      <path d="${hills(x, y, Math.round(H * 0.73), 2, 14)}" fill="${land[2]}"/>
-      ${fg}
+      <path d="${hills(x, y, Math.round(H * 0.58), 20, 26)}" fill="${tint(land[0])}"/>
+      <path d="${hills(x, y, Math.round(H * 0.66), 8, 22)}" fill="${tint(land[1])}"/>
+      <path d="${hills(x, y, Math.round(H * 0.73), 2, 14)}" fill="${tint(land[2])}"/>
+      ${tint(fg)}
       ${opts.fire ? `<circle cx="${opts.fire}" cy="${Math.round(H * 0.68)}" r="18" fill="#F5A524" opacity="0.2"/><circle cx="${opts.fire}" cy="${Math.round(H * 0.68)}" r="3.5" fill="#FFC861"/>` : ''}
       ${creatureLayer(opts.creature, H, x, y, clear ? 1 : night ? 0.55 : part === 2 ? 0.82 : 1, opts.clear, opts.floor)}
       <rect y="${H - 70}" width="390" height="70" fill="url(#${id}f)"/>
@@ -406,7 +409,10 @@
     // opens an empty card. The classic view gates its roster button the same way.
     let roster = false;
     try { roster = !!(G().officeRoster && G().officeRoster().available); } catch (e) { console.warn('[playloop] roster', e); }
-    const items = [['pack', 'Pack']].concat(roster ? [['people', 'People']] : []).concat([['codex', G().journalName ? G().journalName() : 'Codex'], ['you', evolve ? 'You · choose an evolution' : 'You'], ['classic', 'Classic view'], ['settings', 'Settings']]);
+    // Records: every run remembered (metaProgression.js), as on the title screen.
+    let records = 'Records';
+    try { const m = G().metaSummary && G().metaSummary(); if (m && m.total) records = `Records · ${m.unlocked} of ${m.total}`; } catch (e) { console.warn('[playloop] records', e); }
+    const items = [['pack', 'Pack']].concat(roster ? [['people', 'People']] : []).concat([['codex', G().journalName ? G().journalName() : 'Codex'], ['you', evolve ? 'You · choose an evolution' : 'You'], ['records', records], ['classic', 'Classic view'], ['settings', 'Settings']]);
     return `<div class="pl-sheet-back" data-pl="menu-x"></div><div class="pl-sheet" role="dialog" aria-label="More">
       ${items.map(([k, l]) => `<button type="button" class="pl-row" data-pl-menu="${k}"><span>${esc(l)}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6E6E66" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`).join('')}
       <button type="button" class="pl-text" data-pl="menu-x">Close</button></div>`;
@@ -479,7 +485,7 @@
   }
   function nightStrip(word, morning, open) {
     const gone = morning.gone || [], cast = morning.top.concat(morning.rest), miss = morning.miss || [];
-    const first = gone.length ? gone[0] : word.length ? word[0].text : cast.length ? castBody(cast[0]) : miss[0];
+    const first = gone.length ? gone[0] : word.length ? (word[0].short || word[0].text) : cast.length ? castBody(cast[0]) : miss[0];
     if (!first) return '';
     const more = dawnCount(word, morning) - 1;
     const tag = open ? (word.length ? 'Map' : 'Fewer') : more ? `+${more} more` : word.length ? 'Read' : '';
@@ -511,6 +517,10 @@
       try { meet = g.dawnMeetingPlan ? g.dawnMeetingPlan() : null; word = g.nightWord ? g.nightWord() : []; }
       catch (e) { console.warn('[playloop] night word', e); }
     }
+    // The stage's headliners last reported (stageBeats.js), as at Haven in the classic view.
+    try { const hl = g.stageHeadlinerLine ? g.stageHeadlinerLine() : ''; if (hl) word = word.concat([{ kind: 'headliner', text: hl, short: g.stageHeadlinerLine(true) }]); } catch (e) { console.warn('[playloop] headliners', e); }
+    // A grab announced (contests.js pendingContest): who, and when, leads first light (playloop-contest.js).
+    try { const cd = S.PlayLoopContest && S.PlayLoopContest.countdown(g); if (cd) word = [{ kind: 'contest', text: cd }].concat(word); } catch (e) { console.warn('[playloop] contest countdown', e); }
     if (meet && ui.meetDay !== st.day) { ui.meetDay = st.day; ui.pick = 'forage'; ui.plan = 0; }
     if (ui.meetNo && ui.meetNo.day === st.day) word = [{ kind: 'meet', text: ui.meetNo.line }].concat(word.filter(w => w.kind !== 'meet'), word.filter(w => w.kind === 'meet'));
     // A run in through Haven's gate (edgeRun): the gate's line, not the one
@@ -1963,6 +1973,7 @@
         else if (k === 'you' && u.evolutionOffer && u.evolutionOffer() && u.evolveSheet) u.evolveSheet();
         else if (k === 'you' && u.characterSheet) u.characterSheet();
         else if (k === 'settings' && u.openSettings) u.openSettings();
+        else if (k === 'records' && u.recordsScreen) u.recordsScreen(() => rerender());
       } catch (e) { console.warn('[playloop] menu', e); }
     });
   }

@@ -6,6 +6,7 @@
 //   - stageBeatsState() -> state.stageBeats {stages, headliners, effects, cohort, kills}
 //   - stageBeatsTick() -> daily: detect new stages, fire their beats, run headliners and effects
 //   - stageHeadliners() -> the active headliners [{hlId, stage, mid, name, tx, ty, daysLeft, seeking}]
+//   - stageHeadlinerLine(short) -> the headliners last reported, in one line ('' when none): name, which way from Haven, and the days left, coming for Haven, or claimed ground; read at Haven (classic) and in first light's list (play loop). short: the first one's name, how long, then which way in compass letters ("3 tiles SW": first light is read at Haven), for first light's one-line strip
 //   - stageChoicesOpen() -> open stage choices [{stage, title, prompt, options:[{id,label,desc,ok,why}]}]
 //   - answerStageChoice(stage, optionId) -> {ok, why?}
 //   - stageRoamDelta() -> the roaming-cap change from answered choices still running
@@ -164,6 +165,12 @@
         return `${dist} ${dist === 1 ? 'tile' : 'tiles'} ${ns}${ns && ew ? '-' : ''}${ew} of Haven`;
       } catch (e) { return 'near Haven'; }
     },
+    // _stageDirShort: the same reading for first light's one-line strip,
+    // read at Haven: no "of Haven", compass letters ("3 tiles SW").
+    _stageDirShort(tx, ty) {
+      const long = this._stageDirection ? this._stageDirection(tx, ty) : 'near Haven';
+      return long.replace(/ of Haven$/, '').replace(/ (north|south)?-?(east|west)?$/, (m, ns, ew) => ' ' + (ns ? ns[0].toUpperCase() : '') + (ew ? ew[0].toUpperCase() : ''));
+    },
     // _pickHeadliner: a cohort kind first (unfaced kinds preferred), then
     // any kind of the target wave in the live pool.
     _pickHeadliner(def, pool) {
@@ -315,6 +322,24 @@
         }
       } catch (e) { warn('stageHeadliners', e); }
       return out;
+    },
+    // The headliners last reported, as one line: the classic Haven panel's
+    // and the play loop's first light read the same words.
+    // short: what a one-line strip has room for, most useful first: the
+    // first one's name, how long (or coming, or claimed), then which way.
+    stageHeadlinerLine(short) {
+      try {
+        const hls = this.stageHeadliners();
+        if (!hls.length) return '';
+        if (short) {
+          const h = hls[0], more = hls.length > 1 ? ` (+${hls.length - 1})` : '';
+          const when = h.seeking ? 'coming for Haven' : h.claimed ? 'claimed ground' : `${h.daysLeft} day${h.daysLeft === 1 ? '' : 's'}`;
+          return `\u{1F3AF} ${h.name}${more} \u00B7 ${when} \u00B7 ${this._stageDirShort(h.tx, h.ty)}`;
+        }
+        const one = (h) => `${h.name}, ${this._stageDirection ? this._stageDirection(h.tx, h.ty) : 'near Haven'}` +
+          (h.seeking ? ' \u2014 coming for Haven' : h.claimed ? ' \u2014 it has claimed ground there' : ` \u2014 ${h.daysLeft} day${h.daysLeft === 1 ? '' : 's'} left`);
+        return `\u{1F3AF} Headliners \u2014 last reported: ${hls.map(one).join('; ')}. They can move.`;
+      } catch (e) { warn('stageHeadlinerLine', e); return ''; }
     },
     stageChoicesOpen() {
       const out = [];
