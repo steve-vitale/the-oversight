@@ -18,6 +18,7 @@
 //   - settleBodyCaps() -> after the ability set changes, health and belly are held to the caps they now have
 //   - eatOne(idx)
 //   - hurtFromStarvation(personId, damage) -> unmitigated NPC meal/famine damage, personal refusals and one death announcement
+//   - famineBodyDay(personId, famine, floor) -> Haven's famine and mending rule for one body (-4 a bare day, +3 a fed one), Haven's own and a foreign fire's alike
 //   - foreignPerson(personId) -> {ov, p} for a living person on another fire's roster, else null (P2 2026-12-29)
 //   - hurtForeign(fp, damage, cause, settlement, damageContext) -> hurtVillager's door for a foreign person: real HP (p.health), the same receipt, floor and worn gear
 //   - foreignDies(ov, p, cause, damageContext) -> a foreign person's death: the roster, the headcount, the news, the beat if Haven knows the fire
@@ -9286,7 +9287,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     hurtFromStarvation(vid, damage) {
       const v = this.state.village, person = this.vpOf(vid);
       if (!person || person.dead || vid === this.villagerId ||
-          !Number.isFinite(damage) || !(damage > 0) || !((v.health?.[vid] ?? 100) > 0)) return false;
+          !Number.isFinite(damage) || !(damage > 0) || !(this.bodyHealth(vid) > 0)) return false;
       // Food attrition has no armor/avoidance roll. A private generic receipt
       // preserves that price while the ordinary hurt pipeline owns refusal/death.
       this.hurtVillager(vid, damage, 'starvation',
@@ -9496,6 +9497,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // HAVE NAMES (Steve 2026-10-07): "Joren died of hunger", not "pop 14->13".
     foreignDies(ov, p, cause, damageContext) {
       if (!p || p.alive === false) return;
+      // A roster names a starving death 'hunger' (membership.js disarray,
+      // the bereaved's line), as the old roll did.
+      if (cause === 'starvation') cause = 'hunger';
       p.alive = false; p.health = 0;
       p.deathDay = ov.day; p.cause = cause;
       if (damageContext && damageContext.killerId) p.killerId = damageContext.killerId;
@@ -9506,6 +9510,33 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // DRAMA (Steve 2026-10-07, Round C2): the village mourns — gray wisp, bell toll.
       // If you don't know, it doesn't show: a fire Haven has not met dies unseen.
       try { if (this.knowsVillage && this.knowsVillage(ov)) this.drama('villageDeath', nm, cause); } catch (e) { console.warn('[villages] death beat', e && e.message || e); }
+    },
+    // bodyHealth(id): the pool this person is hurt from: the bearer's own,
+    // a foreign person's p.health, else Haven's v.health (missing = 100).
+    bodyHealth(id) {
+      if (id === this.villagerId) return (this.state.scholar || {}).health || 0;
+      const fp = !((this.state.village || {}).roster || []).includes(id) && this.foreignPerson(id);
+      if (fp) return fp.p.health ?? 100;
+      return ((this.state.village || {}).health || {})[id] ?? 100;
+    },
+    // famineBodyDay(id, famine, floor): Haven's FAMINE rule for one body
+    // (villageLives, SURVIVAL-ATTRITION 2026-10-10: "was -5/+2"): a bare
+    // day costs 4, unmitigated (hurtFromStarvation); a fed day mends 3, up
+    // to the ceiling, for anyone already hurt. Haven's people and a foreign
+    // fire's go through this one rule. floor: hunger stops at that health.
+    famineBodyDay(id, famine, floor) {
+      const hp = this.bodyHealth(id);
+      if (famine) {
+        const dmg = floor > 0 ? Math.min(4, Math.max(0, hp - floor)) : 4;
+        if (dmg > 0) this.hurtFromStarvation(id, dmg);
+        return;
+      }
+      const fp = !((this.state.village || {}).roster || []).includes(id) && this.foreignPerson(id);
+      const book = fp ? fp.p : ((this.state.village || {}).health || {});
+      const key = fp ? 'health' : id;
+      if (book[key] !== undefined && book[key] < this.villagerMaxHealth(id) && book[key] > 0) {
+        book[key] = Math.min(this.villagerMaxHealth(id), book[key] + 3);
+      }
     },
 
     bumpTrust(vid, n, reason) {
@@ -11781,23 +11812,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // separately via villageMeal, so they're not in the buffer math.)
       village.pantryKcal = Math.min(village.pantryKcal, mouths * 8000);
       // FAMINE AND MENDING, HAVEN'S OWN RULE (P2, 2026-12-29; was a 30%
-      // roll for one death a day): a bare pantry costs each of their people
-      // 4 health a day, unmitigated, through the same door as Haven's
-      // (hurtVillager, a sealed receipt); a fed day mends 3, up to the
-      // ceiling. DEATHS HAVE NAMES (Steve 2026-10-07): foreignDies.
+      // roll for one death a day): famineBodyDay, the rule Haven's people
+      // live by, through the same door (hurtFromStarvation, hurtVillager).
+      // DEATHS HAVE NAMES (Steve 2026-10-07): foreignDies.
       // Never below 6 (R2, still to be answered): a village of six is the
       // smallest viable peer, so at six or fewer hunger stops at 1 health.
       const famine = village.pantryKcal <= 0 && forage < need;
       if (famine) village.pantryKcal = 0;
       for (const p of [...(village.roster || [])]) {
         if (!p || p.alive === false) continue;
-        const hp = p.health ?? 100;
-        if (famine) {
-          const dmg = village.population > 6 ? 4 : Math.min(4, Math.max(0, hp - 1));
-          if (dmg > 0) this.hurtVillager(p.id, dmg, 'hunger', this.sealDamageResult({}, [[p.id, dmg]]), { nonviolent: true });
-        } else if (hp < this.villagerMaxHealth(p.id)) {
-          p.health = Math.min(this.villagerMaxHealth(p.id), hp + 3);
-        }
+        this.famineBodyDay(p.id, famine, village.population > 6 ? 0 : 1);
       }
       // AGING: everyone gets older
       if (village.roster) {
@@ -37014,14 +37038,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (famine) {
         for (const rid of [...(v.roster || [])]) {
           if (rid === this.villagerId) continue;
-          this.hurtFromStarvation(rid, 4);
+          this.famineBodyDay(rid, true);
         }
       } else if (!anyStarving) {
-        for (const rid of (v.roster || [])) {
-          if (v.health[rid] !== undefined && v.health[rid] < this.villagerMaxHealth(rid) && v.health[rid] > 0) {
-            v.health[rid] = Math.min(this.villagerMaxHealth(rid), v.health[rid] + 3);
-          }
-        }
+        for (const rid of (v.roster || [])) this.famineBodyDay(rid, false);
       }
       // CRISIS (Steve 2026-10-09): the hunger winter — genuine hunger
       // (actual intake under 60% of need, measured by villagerMealDay), three

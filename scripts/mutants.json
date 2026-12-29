@@ -55164,8 +55164,8 @@
    "why": "a bare pantry costs a foreign fire's people nothing",
    "mustKill": "Coordinator relaying the P2 port plan 2026-12-29: \"every person on a foreign roster (ov.roster) gets real HP and Haven's own mending rule, and is hurt through the same path Haven's people are.\"",
    "file": "src/js/game.js",
-   "find": "          const dmg = village.population > 6 ? 4 : Math.min(4, Math.max(0, hp - 1));",
-   "replace": "          const dmg = village.population > 6 ? 0 : Math.min(0, Math.max(0, hp - 1));",
+   "find": "        const dmg = floor > 0 ? Math.min(4, Math.max(0, hp - floor)) : 4;",
+   "replace": "        const dmg = 0;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-foreign-hp.js"
@@ -55178,8 +55178,8 @@
    "why": "hunger takes a fire of six below six",
    "mustKill": "Coordinator relaying the P2 port plan 2026-12-29: \"every person on a foreign roster (ov.roster) gets real HP and Haven's own mending rule, and is hurt through the same path Haven's people are.\"",
    "file": "src/js/game.js",
-   "find": "          const dmg = village.population > 6 ? 4 : Math.min(4, Math.max(0, hp - 1));",
-   "replace": "          const dmg = 4;",
+   "find": "        this.famineBodyDay(p.id, famine, village.population > 6 ? 0 : 1);",
+   "replace": "        this.famineBodyDay(p.id, famine, 0);",
    "checks": [
     {
      "cmd": "scripts/godpath/test-foreign-hp.js"
@@ -55192,8 +55192,8 @@
    "why": "a fed day never mends a foreign person",
    "mustKill": "Coordinator relaying the P2 port plan 2026-12-29: \"every person on a foreign roster (ov.roster) gets real HP and Haven's own mending rule, and is hurt through the same path Haven's people are.\"",
    "file": "src/js/game.js",
-   "find": "          p.health = Math.min(this.villagerMaxHealth(p.id), hp + 3);",
-   "replace": "          p.health = hp;",
+   "find": "        book[key] = Math.min(this.villagerMaxHealth(id), book[key] + 3);",
+   "replace": "        book[key] = book[key];",
    "checks": [
     {
      "cmd": "scripts/godpath/test-foreign-hp.js"
@@ -55236,6 +55236,20 @@
    "file": "src/js/game.js",
    "find": "      ov.population = Math.max(0, (ov.population | 0) - 1);\n      const nm = this.distantShortName",
    "replace": "      ov.population = ov.population | 0;\n      const nm = this.distantShortName",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-hp.js"
+    }
+   ]
+  },
+  {
+   "id": "p2-haven-own-rule-skipped",
+   "area": "villages",
+   "why": "Haven's fed day skips the shared famine rule (the foreign rule would no longer be Haven's)",
+   "mustKill": "Coordinator relaying the P2 port plan 2026-12-29: \"every person on a foreign roster (ov.roster) gets real HP and Haven's own mending rule, and is hurt through the same path Haven's people are.\"",
+   "file": "src/js/game.js",
+   "find": "        for (const rid of (v.roster || [])) this.famineBodyDay(rid, false);",
+   "replace": "        for (const rid of (v.roster || [])) void rid;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-foreign-hp.js"

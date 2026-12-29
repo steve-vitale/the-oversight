@@ -13,6 +13,7 @@
 //      unmitigated, through hurtVillager; at six or fewer it stops at 1
 //   6. a fed day mends 3, up to the ceiling
 //   7. hunger kills by the body, not by a roll; the game's own day runs it
+//   9. it is Haven's own rule: famineBodyDay is what Haven's people live by
 //
 // Run: node scripts/godpath/test-foreign-hp.js
 'use strict';
@@ -106,6 +107,20 @@ const T = K.reporter('test-foreign-hp');
   await (K.quietDay ? K.quietDay(G) : G.endDay());
   G.farLandFactor = flf; G.hurtForeign = hf;
   T.ok('endDay lives their day through the body', ran > 0, ran);
+
+  T.section('9. one rule, Haven\'s');
+  const hid = (S.village.roster || []).find(id => id !== G.villagerId && (S.village.health[id] ?? 100) > 20);
+  S.village.health[hid] = 50;
+  G.famineBodyDay(hid, false);
+  T.ok('a fed day mends one of Haven\'s by the same 3', S.village.health[hid] === 53, S.village.health[hid]);
+  G.famineBodyDay(hid, true);
+  T.ok('a bare day costs one of Haven\'s the same 4', S.village.health[hid] === 49, S.village.health[hid]);
+  let havenRule = 0;
+  const fb = G.famineBodyDay;
+  G.famineBodyDay = function (id) { if ((S.village.roster || []).includes(id)) havenRule++; return fb.apply(this, arguments); };
+  await (K.quietDay ? K.quietDay(G) : G.endDay());
+  G.famineBodyDay = fb;
+  T.ok('Haven\'s own day runs its people through famineBodyDay', havenRule > 0, havenRule);
 
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });
