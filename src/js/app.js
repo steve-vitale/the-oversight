@@ -12745,7 +12745,10 @@
         if (d && d.beam && d.highbeam) { beamCharge(dur); return; }
         const pat = (d && d.pattern) || '';
         if (pat === 'beam' || (d && d.beam)) beamTechWindup(dur);
-        else if (pat === 'burst') burstWindup(dur);
+        // 'patches' (C41, Second Omen) is squares of sky going white where
+        // people stand: a burst laid more than once, so it charges and lands
+        // in the burst voice (it was silent on windup, wild on impact).
+        else if (pat === 'burst' || pat === 'patches') burstWindup(dur);
         else if (pat === 'charge') chargeWindup(dur);
         else if (pat === 'direct' || pat === 'lockon') lockonTick(dur); // 'lockon' is a real pattern type in game.js (tbMonsterTurn) — same voice
         else if (pat === 'line') lineWindup(dur);
@@ -12758,7 +12761,7 @@
         if (d && d.beam && d.highbeam) { beamFire(); beamFlash(); return; }
         const pat = (d && d.pattern) || '';
         if (pat === 'beam' || (d && d.beam)) { droneBeam(); return; }
-        if (pat === 'burst') { burstDetonate(); return; }
+        if (pat === 'burst' || pat === 'patches') { burstDetonate(); return; }
         if (pat === 'charge') { chargeImpact(); return; }
         if (pat === 'direct' || pat === 'lockon') { lockonHit(); return; }
         if (pat === 'line') { lineStrike(); return; }
@@ -13084,7 +13087,10 @@
         const pat = (d && d.pattern) || '';
         const dur = Math.max(0.9, ((d && d.urgency) || 1) * 1.5);
         if (pat === 'beam' || (d && d.beam)) beamTechWindup(dur);
-        else if (pat === 'burst') burstWindup(dur);
+        // 'patches' (C41, Second Omen) is squares of sky going white where
+        // people stand: a burst laid more than once, so it charges and lands
+        // in the burst voice (it was silent on windup, wild on impact).
+        else if (pat === 'burst' || pat === 'patches') burstWindup(dur);
         else if (pat === 'charge') chargeWindup(dur);
         else if (pat === 'direct' || pat === 'lockon') lockonTick(dur); // 'lockon' is a real pattern type in game.js (tbMonsterTurn) — same voice
         else if (pat === 'line') lineWindup(dur);
