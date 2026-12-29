@@ -6477,19 +6477,6 @@
      "cmd": "scripts/test-causes-not-coins.js"
     }
    ],
-   "id": "feud-raids-equal-larders",
-   "why": "feuding villages raid even with nothing to gain",
-   "file": "src/js/roads.js",
-   "find": "        if (perHead(va) === perHead(vb)) continue;\n",
-   "replace": ""
-  },
-  {
-   "area": "combat",
-   "checks": [
-    {
-     "cmd": "scripts/test-causes-not-coins.js"
-    }
-   ],
    "id": "titan-lurer-always-lives",
    "why": "the lurer survives whatever their speed",
    "file": "src/js/roads.js",
@@ -16288,8 +16275,8 @@
    "area": "brain",
    "why": "an ally does not build toward raiding Haven",
    "file": "src/js/raidSources.js",
-   "find": "      try { if (this.isAllied && this.isAllied('haven', ov.id)) { out.checked = 'allied'; return out; } } catch (e) { warn('allied', e); }",
-   "replace": "",
+   "find": "      try { if (this.isAllied && (T.haven ?",
+   "replace": "      try { if (false && (T.haven ?",
    "checks": [
     {
      "cmd": "scripts/godpath/test-raid-sources.js"
@@ -16678,26 +16665,26 @@
   {
    "id": "combat-feud-dead-regardless",
    "area": "combat",
-   "why": "a feud raid kills a defender even when the defenders outnumber the raiders",
-   "file": "src/js/roads.js",
-   "find": "        if ((dv.population | 0) > 1 && (F.raidDeadMax | 0) > 0 && came.length > stood.length) {",
-   "replace": "        if ((dv.population | 0) > 1 && (F.raidDeadMax | 0) > 0) {",
+   "why": "a raid between fires kills a defender even when the defenders outnumber the raiders",
+   "file": "src/js/raidSources.js",
+   "find": "      if (came.length > stood.length && (def.population | 0) > 1) {",
+   "replace": "      if ((def.population | 0) > 1) {",
    "checks": [
     {
-     "cmd": "scripts/godpath/test-world-causes.js"
+     "cmd": "scripts/godpath/test-fires-between.js"
     }
    ]
   },
   {
    "id": "agency-feud-temper-blind",
    "area": "brain",
-   "why": "who the hungry feuding village is does not move how soon it raids",
-   "file": "src/js/roads.js",
-   "find": "        f.resolve[side] += (F.weeklyRaidChance || 0) * 2 * boldOf(av) * (av.famine ? 1.5 : 1);",
-   "replace": "        f.resolve[side] += (F.weeklyRaidChance || 0) * 2 * 0.5 * (av.famine ? 1.5 : 1);",
+   "why": "who a village is (its boldness, its giving, who leads it) does not move its drive toward any fire",
+   "file": "src/js/raidSources.js",
+   "find": "      out.mult = (out.band ? Math.max(bold, num(A.bandBold, 1)) : bold) * (1.5 - ch.giving);",
+   "replace": "      out.mult = 1;",
    "checks": [
     {
-     "cmd": "scripts/godpath/test-world-causes.js"
+     "cmd": "scripts/godpath/test-raid-sources.js"
     }
    ]
   },
@@ -17008,7 +16995,7 @@
    "area": "combat",
    "why": "a starving village comes as a band whatever Haven's stores",
    "file": "src/js/raidSources.js",
-   "find": "      return this.havenAsSeen().perHeadDays - theirDays - num(A.greedGapDays, 5) > 0;",
+   "find": "      return this._targetAsSeen(T).perHeadDays - theirDays - num(A.greedGapDays, 5) > 0;",
    "replace": "      return true;",
    "checks": [
     {
@@ -17160,19 +17147,6 @@
    ]
   },
   {
-   "id": "rivals-road-blind-to-leader",
-   "area": "brain",
-   "why": "the road ignores who leads the fire",
-   "file": "src/js/rivals.js",
-   "find": "      const bold = t && BOLD[t] != null ? BOLD[t] : 0.5;",
-   "replace": "      const bold = 0.5;",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-rivals.js"
-    }
-   ]
-  },
-  {
    "id": "rivals-ranked-before-system",
    "area": "brain",
    "why": "a rival holds rungs before the System has arrived",
@@ -17238,25 +17212,12 @@
    ]
   },
   {
-   "id": "rivals-tribute-from-strangers",
-   "area": "brain",
-   "why": "a rival that does not know Haven demands its tribute",
-   "file": "src/js/rivals.js",
-   "find": "&& L.stage > havenPeak && knowsHaven) {",
-   "replace": "&& L.stage > havenPeak) {",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-rivals.js"
-    }
-   ]
-  },
-  {
    "id": "rivals-refusal-free",
    "area": "brain",
    "why": "refusing a rival's tribute costs nothing: their raid resolve does not grow",
    "file": "src/js/rivals.js",
-   "find": "s.intent = +(num(s.intent, 0) + num(C.refuseIntent, 0.3)).toFixed(4);",
-   "replace": "s.intent = num(s.intent, 0);",
+   "find": "            s.intent = +(num(s.intent, 0) + num(C.refuseIntent, 0.3)).toFixed(4);",
+   "replace": "            s.intent = +(num(s.intent, 0)).toFixed(4);",
    "checks": [
     {
      "cmd": "scripts/godpath/test-rivals.js"
@@ -17283,32 +17244,6 @@
    "file": "src/js/rivals.js",
    "find": "if (ov) this._rivalRefused(ov, q); else q.answered = 'lapsed';",
    "replace": "q.answered = 'lapsed';",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-rivals.js"
-    }
-   ]
-  },
-  {
-   "id": "rivals-yoke-strangers",
-   "area": "brain",
-   "why": "a dominating rival yokes fires it does not know",
-   "file": "src/js/rivals.js",
-   "find": "          if (!knows) continue;\n          if ((o.population | 0) >= (ov.population | 0)) continue;",
-   "replace": "          if ((o.population | 0) >= (ov.population | 0)) continue;",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-rivals.js"
-    }
-   ]
-  },
-  {
-   "id": "rivals-yoke-pays-nothing",
-   "area": "brain",
-   "why": "a yoked fire sends its master nothing",
-   "file": "src/js/rivals.js",
-   "find": "            by.pantryKcal = (by.pantryKcal || 0) + take;\n",
-   "replace": "",
    "checks": [
     {
      "cmd": "scripts/godpath/test-rivals.js"
@@ -17858,36 +17793,10 @@
   {
    "id": "rivals-court-fond-allies",
    "area": "brain",
-   "why": "a rival courts an ally still fond of Haven",
+   "why": "a courted ally leaves Haven even when it thinks better of Haven than of its suitor",
    "file": "src/js/rivals.js",
-   "find": "        if (num(o.opinion, 0) >= line) {\n",
-   "replace": "        if (false) {\n",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-rivals-ground.js"
-    }
-   ]
-  },
-  {
-   "id": "rivals-court-any-road",
-   "area": "brain",
-   "why": "a dominating rival courts Haven's allies",
-   "file": "src/js/rivals.js",
-   "find": "          if (ov === o || this._rivalOf(ov).road !== 'cooperation') continue;",
-   "replace": "          if (ov === o) continue;",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-rivals-ground.js"
-    }
-   ]
-  },
-  {
-   "id": "rivals-court-below-haven",
-   "area": "brain",
-   "why": "courting is gated on rank again: a rival below Haven never courts",
-   "file": "src/js/rivals.js",
-   "find": "          const t = this._courtTie(ov, o);\n          if (!t) continue;",
-   "replace": "          const t = this._courtTie(ov, o);\n          if (!t || this.rivalLadder(ov).stage <= (this.ladderPeakStage ? this.ladderPeakStage() | 0 : 0)) continue;",
+   "find": "          if (toBy > toHaven) {",
+   "replace": "          if (true) {",
    "checks": [
     {
      "cmd": "scripts/godpath/test-rivals-ground.js"
@@ -18042,8 +17951,8 @@
    "area": "brain",
    "why": "Haven is not warned when a rival starts courting its ally",
    "file": "src/js/rivals.js",
-   "find": "        try { this.sayHavenNews(`${best.name} is courting ${o.name}, Haven's ally, through ${TIE[tie]}. ${o.name}'s people say Haven has done little for them lately. Gifts, aid or trade could keep them; they decide in ${wait} days.`, 'rival'); } catch (e) { warn('courting news', e); }\n",
-   "replace": "",
+   "find": "        try { this.sayHavenNews(`${best.name} is courting ${o.name}",
+   "replace": "        try { void (`${best.name} is courting ${o.name}",
    "checks": [
     {
      "cmd": "scripts/godpath/test-rivals-ground.js"
@@ -18066,10 +17975,10 @@
   {
    "id": "rivals-court-gift-ignored",
    "area": "brain",
-   "why": "a courted ally whose regard recovers (a gift) still leaves",
+   "why": "a suitor's gift of food moves nothing in the ally it feeds",
    "file": "src/js/rivals.js",
-   "find": "        if (num(o.opinion, 0) >= line) {\n          if (c) {",
-   "replace": "        if (num(o.opinion, 0) >= line && !c) {\n          if (c) {",
+   "find": "        this._nudgeRegard(o.id, best.id, num(A.feedOpinion, 10), 'fed');\n",
+   "replace": "",
    "checks": [
     {
      "cmd": "scripts/godpath/test-rivals-ground.js"
@@ -54488,19 +54397,6 @@
    ]
   },
   {
-   "id": "courting-line-back-to-20",
-   "area": "brain",
-   "why": "the courting line goes back to a regard allies almost never fall to, so no ally is courted in real play (C25)",
-   "file": "src/data/migration.json",
-   "find": "\"courtOpinion\":29",
-   "replace": "\"courtOpinion\":20",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-rivals-ground.js"
-    }
-   ]
-  },
-  {
    "id": "network-home-still-started",
    "area": "brain",
    "why": "a march that goes home stays under way, so no call can ever be sounded again (C28)",
@@ -54894,6 +54790,149 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-villages-live.js"
+    }
+   ]
+  },
+  {
+   "id": "r67-pairs-never-look",
+   "area": "brain",
+   "why": "villages never look at each other: the daily pass between fires is gone",
+   "mustKill": "Steve 2026-12-29: \"Rivalry should be a product of fate for villages who happen to be near eachother with conflicting needs or personalities etc. not pre programmed conflict.\"",
+   "file": "src/js/rivals.js",
+   "find": "      try { this._rivalPairsDaily(ovs, d); } catch (e) { warn('pairs', e); }\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fires-between.js"
+    }
+   ]
+  },
+  {
+   "id": "r67-never-ask",
+   "area": "brain",
+   "why": "a stronger fire driven by greed raids instead of asking",
+   "mustKill": "Steve 2026-12-29: \"Rivalry should be a product of fate for villages who happen to be near eachother with conflicting needs or personalities etc. not pre programmed conflict.\"",
+   "file": "src/js/raidSources.js",
+   "find": "      out.demands = out.weak > 1 &&",
+   "replace": "      out.demands = false && out.weak > 1 &&",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fires-between.js"
+    }
+   ]
+  },
+  {
+   "id": "r67-pay-though-strong",
+   "area": "brain",
+   "why": "the demanded pay whether or not they could stand",
+   "mustKill": "Steve 2026-12-29: \"Rivalry should be a product of fate for villages who happen to be near eachother with conflicting needs or personalities etc. not pre programmed conflict.\"",
+   "file": "src/js/rivals.js",
+   "find": "      if (stood < came) {\n        let help = 0;",
+   "replace": "      if (true) {\n        let help = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fires-between.js"
+    }
+   ]
+  },
+  {
+   "id": "r67-no-ally-asked",
+   "area": "brain",
+   "why": "a weak fire never asks its allies to stand with it",
+   "mustKill": "Steve 2026-12-29: \"Rivalry should be a product of fate for villages who happen to be near eachother with conflicting needs or personalities etc. not pre programmed conflict.\"",
+   "file": "src/js/rivals.js",
+   "find": "        if (stood + help >= came && helpers.length) how = 'ally';\n        else if",
+   "replace": "        if (false) how = 'ally';\n        else if",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fires-between.js"
+    }
+   ]
+  },
+  {
+   "id": "r67-raids-forgotten",
+   "area": "brain",
+   "why": "a raided village does not remember who raided it, so it never raids back",
+   "mustKill": "Steve 2026-12-29: \"Rivalry should be a product of fate for villages who happen to be near eachother with conflicting needs or personalities etc. not pre programmed conflict.\"",
+   "file": "src/js/raidSources.js",
+   "find": "      this._nudgeRegard(def.id, atk.id, hurt, 'raided');\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fires-between.js"
+    }
+   ]
+  },
+  {
+   "id": "r67-blind-to-neighbours",
+   "area": "brain",
+   "why": "working beside another fire never teaches a village it is there",
+   "mustKill": "Steve 2026-12-29: \"Rivalry should be a product of fate for villages who happen to be near eachother with conflicting needs or personalities etc. not pre programmed conflict.\"",
+   "file": "src/js/rivals.js",
+   "find": "            try { if (this.recordVillageLore) this.recordVillageLore('village:' + ov.id, nb.id, { how: 'seen-nearby' }); } catch (er) { warn('sight', er); }\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fires-between.js"
+    }
+   ]
+  },
+  {
+   "id": "r67-feud-lies-unbelieved",
+   "area": "brain",
+   "why": "a sown feud leaves no grudge between the two",
+   "mustKill": "Steve 2026-12-29: \"Rivalry should be a product of fate for villages who happen to be near eachother with conflicting needs or personalities etc. not pre programmed conflict.\"",
+   "file": "src/js/roads.js",
+   "find": "      try { if (this._nudgeRegard) { this._nudgeRegard(aId, bId, F.caughtOpinion | 0, 'feud'); this._nudgeRegard(bId, aId, F.caughtOpinion | 0, 'feud'); } } catch (e) { console.warn('[roads] feud regard', e && e.message); }\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-roads.js"
+    }
+   ]
+  },
+  {
+   "id": "r67-court-the-fed",
+   "area": "brain",
+   "why": "a suitor courts an ally that is not in need",
+   "mustKill": "Steve 2026-12-29: \"Rivalry should be a product of fate for villages who happen to be near eachother with conflicting needs or personalities etc. not pre programmed conflict.\"",
+   "file": "src/js/rivals.js",
+   "find": "        if (!(o.famine || days(o) < num(C.hungryDays, 0.5))) continue;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "r67-road-misread",
+   "area": "brain",
+   "why": "the road reads raids as domination and demands as chaos",
+   "mustKill": "Steve 2026-12-29: \"Rivalry should be a product of fate for villages who happen to be near eachother with conflicting needs or personalities etc. not pre programmed conflict.\"",
+   "file": "src/js/rivals.js",
+   "find": "      const by = { cooperation: D.gift | 0, domination: D.demand | 0, chaos: D.raid | 0 };",
+   "replace": "      const by = { cooperation: D.gift | 0, domination: D.raid | 0, chaos: D.demand | 0 };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fires-between.js"
+    },
+    {
+     "cmd": "scripts/godpath/test-rivals.js"
+    }
+   ]
+  },
+  {
+   "id": "r67-haven-never-asked",
+   "area": "brain",
+   "why": "toward Haven the top of the ladder always raids, even when the drive says ask",
+   "mustKill": "Steve 2026-12-29: \"Rivalry should be a product of fate for villages who happen to be near eachother with conflicting needs or personalities etc. not pre programmed conflict.\"",
+   "file": "src/js/raidSources.js",
+   "find": "        if (kind === 'v' && info.drive && info.drive.demands && this.rivalAsk) {",
+   "replace": "        if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fires-between.js"
     }
    ]
   }

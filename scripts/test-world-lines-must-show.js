@@ -51,10 +51,10 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   ok('justice: and when it eases', !!easing && shows(easing), JSON.stringify(j2.map(e => e.text.slice(0, 40))));
   G.justiceHeat = heat0;
 
-  // roads: what the daily says (PREPARED: the feud tick stubbed to say its line).
-  const feud0 = G.feudTick; G.feudTick = function () { this.say("👑 Ashford's realm breaks apart. Its fires accuse each other."); };
+  // roads: what the daily says (PREPARED: the Storm Front check stubbed to say a line).
+  const feud0 = G._checkChaosRegional; G._checkChaosRegional = function () { this.say("👑 Ashford's realm breaks apart. Its fires accuse each other."); };
   const r = await said(() => G.roadsDaily());
-  G.feudTick = feud0;
+  G._checkChaosRegional = feud0;
   const realm = r.find(e => /realm breaks apart/.test(e.text || ''));
   ok('roads: what the daily says is offered if unread', !!realm && realm.missWhy === 'the roads' && shows(realm), JSON.stringify(r.map(e => [e.text.slice(0, 40), e.missFloor])));
 

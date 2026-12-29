@@ -13,11 +13,11 @@ This list is a read-only census of the places where a timer, a fixed rate, a rol
 | R3 | rivals.js rivalWork / rivalLadder, three looks | One deed a day from a temperament table earns its XP whether the work worked or not; a plant or animal is learned after three looks | Deed hooks crediting the village that acted | agent |
 | R4 | migration.json _rivals ("parity is XP, not diet") | Rivals don't eat by Haven's rules or take game from the land | Haven's meal and hunting rules | lead, 2026-12-22 |
 | R5 | rivals.js seat (seatDays 14) | A rival's Table seat is a timer | table.js terms read for any village (needs the bearer question) | agent |
-| R6 | roads.js feudTick | Neighbours only fight when Haven sows a feud | Shared-ground strain, raidMind, villageRaidDrive between any two villages | agent |
-| R7 | rivals.js tribute and yokes | Set by rank at fixed rates: 400 kcal a head every 7 days; 0.25 of stores | The demander's own hunger and the other's surplus (villageRaidDrive) | the capability is Steve's; the trigger and rates are agent |
+| ~~R6~~ | ~~roads.js feudTick~~ | ~~Neighbours only fight when Haven sows a feud~~ | ~~Shared-ground strain, raidMind, villageRaidDrive between any two villages~~ | ~~agent~~ Landed 2026-12-29 (R6/R7, world lane): one drive between any two fires, raidSources.js villageDriveToward; holdout queued. |
+| ~~R7~~ | ~~rivals.js tribute and yokes~~ | ~~Set by rank at fixed rates: 400 kcal a head every 7 days; 0.25 of stores~~ | ~~The demander's own hunger and the other's surplus (villageRaidDrive)~~ | ~~the capability is Steve's; the trigger and rates are agent~~ Landed 2026-12-29 (R6/R7, world lane): one drive between any two fires, raidSources.js villageDriveToward; holdout queued. |
 | R8 | game.js maybeVillageRumor | First contact is a roll by distance, forced to 28% before day 15 | Visitors as real people with reasons | agent |
 | R9 | game.js _raidCooldownYoung | 7 days of quiet after a raid on a young national | Raid drive from need and readiness | agent |
-| R10 | C25 courtOpinion 29, C27 temper map | The line was moved to make courting fire; which way a refusal is read comes from a hand-made table | The ally's needs and the courting leader's temper | agent numbers on Steve's picks |
+| R10 | C25 courtOpinion 29, C27 temper map | The line was moved to make courting fire; which way a refusal is read comes from a hand-made table | The ally's needs and the courting leader's temper | agent numbers on Steve's picks Half landed 2026-12-29 (R6/R7): courtOpinion is gone, courting comes from the ally's need and the suitor's spare food; the refusal temper map (hungryRefusal) stands. |
 
 ## Fights between villages (field lane)
 

@@ -80,7 +80,14 @@ const K = require('./lib'), T = K.reporter('today line');
   // 2000 looks (about five games), was 1000 (three): with every village
   // living each day (P1 2026-12-29) the draws moved and the first three
   // games came to 19 of 1453; five to seven come to 3.4 to 4.6%. The share
-  // asked is unchanged.
+  // asked (6/308, 1.95%) is unchanged. The larger sample is not stricter:
+  // it is truer. It is easier to pass when the real share is above 1.95%,
+  // harder when below. One game's share swings from about 1% to 20% in both
+  // trees, and before P1 the 1000-look test passed on three games that leaned
+  // on one strong game (30 of 528). Over ten or eleven games P1 reads 5.8%
+  // and the tree before it 7.2%, which the spread does not tell apart. So
+  // the old pass was partly luck of the first three games, not proof of a
+  // higher share.
   const LOOKS = 2000, SEEN = 6 / 308; // the share asked of the one game before (more than 5 of its 308 looks)
   const backed = (l, id) => {
     const V = G.state.village, day = G.state.scholar.day;
