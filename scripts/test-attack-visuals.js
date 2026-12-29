@@ -48,7 +48,11 @@ async function main() {
   // Lunge now declares a real committed aim cell; the renderer uses its
   // existing single-target bucket. Shared-Game hit/dodge/knowledge proof lives
   // in godpath/test-lunge-runtime.js, rather than accepting an empty telegraph.
-  const handled = ['burst', 'charge', 'line', 'single', 'direct', 'rush', 'ambush', 'lunge', 'melee'];
+  // Patches (C41, aab0d18c50: the Second Omen's two patches) carry their
+  // cells in the live telegraph (game.js tbPatchCells) and paint through the
+  // same single-target bucket as lunge; the cells themselves are proven in
+  // godpath/test-second-omen-patches.js.
+  const handled = ['burst', 'charge', 'line', 'single', 'direct', 'rush', 'ambush', 'lunge', 'melee', 'patches'];
   for (const pt of patternTypes) {
     if (pt === 'beam' || pt === 'NONE') continue;
     ok(`pattern '${pt}' has a visual class`, handled.includes(pt), `missing visual for ${pt}`);
