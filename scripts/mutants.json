@@ -55228,6 +55228,19 @@
      "cmd": "scripts/test-green-haven-people.js"
     }
    ]
+  },
+  {
+   "id": "green-haven-view-forgets-the-far",
+   "area": "villages",
+   "why": "Haven's own view must name everyone out on a trip, even past what the bearer has seen (Haven knows who left); dropping them makes a trekker vanish from home's count of who is out.",
+   "file": "src/js/greenField.js",
+   "find": "trips = this.tripMarkers().map(k => ({ name: k.name, reason: k.reason, seen: k.seen }));",
+   "replace": "trips = this.tripMarkers().filter(k => k.seen).map(k => ({ name: k.name, reason: k.reason, seen: k.seen }));",
+   "checks": [
+    {
+     "cmd": "scripts/test-green-haven-view.js"
+    }
+   ]
   }
  ]
 }

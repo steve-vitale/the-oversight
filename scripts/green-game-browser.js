@@ -291,6 +291,42 @@ const scenes = {
       }
     }
   },
+  // Haven both ways: on the map, and in its own view from anywhere.
+  async haven(H) {
+    await newRun(H, () => {
+      const G = Scattering.Game, v = G.state.village, hx = v.px ?? 4, hy = v.py ?? 4;
+      const vid = v.roster.find(id => id !== G.villagerId && !(G.getPerson(id) || {}).dead);
+      G.startExpedition(vid, hx, hy, false, { tx: Math.min(8, hx + 2), ty: hy, duration: 12 });
+    });
+    const card = () => H.page.evaluate(() => { const q = s => (document.querySelector(s) || {}).innerText || null, h = Scattering.Game.havenView();
+      return { where: q('[data-haven-where]'), people: q('[data-haven-people]'), food: q('[data-haven-food]'), trips: document.querySelectorAll('[data-haven-trip]').length, game: h };
+    });
+    await H.tap('[data-open-haven]');
+    await H.page.waitForTimeout(300);
+    let c = await card();
+    H.check('at Haven, the ⌂ opens Haven\'s own view: here, its people and stores', /You are here/.test(c.where || '') && c.people && c.people.startsWith(c.game.people.home + ' home') && /Food|feed|No food/.test(c.food || ''), c);
+    H.check('the one out on a trip is named', c.trips === 1 && c.game.trips.length === 1, c);
+    let f = await fieldState(H);
+    H.check('the Haven view fits one phone screen', f.page <= f.inner, f);
+    await H.shot('1-haven-view');
+    await H.tap('[data-haven-place]');
+    await H.page.waitForTimeout(500);
+    const place = await H.page.evaluate(() => /HAVEN/.test(document.body.innerText));
+    H.check('at Haven, its full panel is a tap away', place, place);
+    await H.shot('2-haven-panel');
+    await H.prepare('one world tile off Haven by travelTo', () => { const G = Scattering.Game; const x = G.map.px, y = G.map.py; for (const [dx, dy] of [[-1, 0], [1, 0], [0, 1], [0, -1]]) { G.travelTo(x + dx, y + dy); if (G.map.px !== x || G.map.py !== y) break; } Scattering.ui.rerender(); });
+    await H.sheets();
+    await H.tap('[data-open-haven]');
+    await H.page.waitForTimeout(300);
+    c = await card();
+    H.check('away, the ⌂ still opens Haven, with the way back', c.where && /away/.test(c.where) && c.where.includes(c.game.arrow) && !c.game.atHaven, c);
+    f = await fieldState(H);
+    H.check('away, the Haven view fits one phone screen', f.page <= f.inner, f);
+    await H.shot('3-haven-from-away');
+    await H.tap('[data-x]');
+    const inset = await H.page.evaluate(() => [...document.querySelectorAll('[data-worldinset] .wi-haven')].length);
+    H.check('and on the map Haven is its tile beside you', inset === 1, inset);
+  },
   // Can I get home: the home line weighs what you carry against the walk back.
   async home(H) {
     const out = () => { const G = Scattering.Game; for (let i = 0; i < 2; i++) { const x = G.map.px, y = G.map.py; for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { G.travelTo(x + dx, y + dy); if (G.map.px !== x || G.map.py !== y) break; } } G.state.scholar.dayTicks = 64; G.dayPart = 0; };

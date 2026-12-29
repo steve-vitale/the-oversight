@@ -6,19 +6,22 @@
 //   - homeReach() -> {home:true} | {noWay:true, why} | {legs, ticks, nights, dark, needKcal, needHyd, haveKcal, haveHyd, foodKcal, waterL, verdict:'enough'|'tight'|'short'}: what you carry against the walk back to Haven, by the game's own way home (journeyHomePlan) and its own night costs (calories.js dailyNeed, hydrationBurn; metabolicDaily)
 //   - tripMarkers() -> [{vid, name, purpose, nx, ny, seen, reason}]: Haven's people out on trips of their own (village.away), where they are now (npcNode); a marker is placed only on ground the bearer has seen
 //   - havenPeople() -> {formal, open, line, cap, withYou, people:[{vid, name, where:'home'|'out'|'gone'|'with_you', ready:'party'|'following'|'no_party'|'held'|'not_yet'|'full'|'ask'|'may_come', words, holdSay}]}: who could travel with you, by the party's own gates (party.js inviteToParty before its decision; followerCheck before the System)
+//   - havenView() -> {atHaven, dist, arrow, people:{home, out, withYou, gone}, nights, water:{clean, dirty}, hungryNights, graceNights, trips:[{name, reason, seen}], applications}: Haven in its own view, from anywhere: its people, stores and what waits on you, from the game's own reads
 // consumes:
 //   - tileAt(x, y), mapSeen(x, y) (game.js); the bearer's world tile (map px/py)
 //   - state.village.px/py (Haven's tile), state.otherVillages (generated, seen)
 //   - journeyHomePlan(), journeyNoWayHome() (journeys.js): the way back, its legs, ticks and walking kcal
 //   - Scattering.calories.dailyNeed, hydrationBurn (engine/calories.js); metabolicDaily(), isSpoiled(), kcalShown() (game.js, food.js); TIME.TICKS_PER_DAY, TICKS_PER_PART
 //   - scholar.kcal, hydration, inventory (kcalEach, units, edible), water bottles (liters)
-//   - state.village.away, roster (villager-agency.js startExpedition, game.js npcNodeTravel); npcNode(vid), awayReasonSentence(vid), getPerson(vid), displayName(vid), travelingWith() (party.js)
+//   - state.village.away, roster (villager-agency.js startExpedition, game.js npcNodeTravel); npcNode(vid), awayReasonSentence(vid), getPerson(vid), firstRef(vid) (the name as the bearer knows it), travelingWith() (party.js)
 //   - party.js partyUnlocked, partyTrustFloor, partyFull, partyCap, inParty, sendHomeHoldWhy, sendHomeRefusal; state.systemArrived; village.trust, followers; trustGapWords (game.js)
+//   - homeVector(), pantryDaysEstimate(), pantryReserveStatus() (game.js); village.water; mshipState().applications (membership.js)
 // rules:
 //   - knowledge_only: a tile the bearer has not seen (mapSeen null) shows no type, no village and no Haven; fog is fog (Steve 2026-10-06 "only tiles you've WALKED IN reveal"; "If you don't know, it doesn't show.") (code: worldInset)
 //   - home_costs_are_the_nights: the walk back costs its legs' walking kcal (journeyHomePlan); every night it crosses (the day's 512 ticks run out on the way) costs a night's eating and drinking at the overnight rates (dailyNeed + metabolicDaily kcal, hydrationBurn), against the belly (kcal) and food you carry and your hydration plus 50 a carried litre (the drink's own +50 per litre). Enough with a night's food to spare, or no night out, is enough; less spare is tight; less than needed is short (the sketch's own ok / tight / short). (code: homeReach)
 //   - trips_where_known: a person out on a trip of their own (village.away, not one who walked away for good, not one travelling with the bearer, not the dead) is marked at their own map node, only on ground the bearer has seen; elsewhere they are out past what the bearer knows (code: tripMarkers)
 //   - party_by_its_own_gates: after the System a person can be asked once the party exists (partyUnlocked), they are not held home (sendHomeHoldWhy), trust reaches partyTrustFloor (20) and the party has room (partyCap); before it nobody is asked, a person at the follower line (trust 50, party.js followerCheck) may come along on their own while fewer than two follow. Whether they say yes stays the conversation's own decision (inviteToParty); trust shows as words, never the number (code: havenPeople)
+//   - haven_counts_everyone: Haven's own view counts each living person but the bearer once (home, out, with you, gone), names everyone out on a trip of their own even past what the bearer has seen (Haven knows who left), and reads its stores by the header's one rule (pantryDaysEstimate) and its hungry nights by pantryReserveStatus (code: havenView)
 (function () {
   'use strict';
   const S = globalThis.Scattering;
@@ -105,7 +108,7 @@
         if (p && p.dead) continue;
         const node = this.npcNode(vid);
         let name = 'Someone';
-        try { name = String(this.displayName(vid) || 'Someone').split(' ')[0]; } catch (e) { console.warn('[greenField] name', e && e.message); }
+        try { name = String((this.firstRef ? this.firstRef(vid) : this.displayName(vid)) || 'Someone'); } catch (e) { console.warn('[greenField] name', e && e.message); }
         let reason = '';
         try { reason = this.awayReasonSentence ? this.awayReasonSentence(vid) : ''; } catch (e) { console.warn('[greenField] reason', e && e.message); }
         out.push({ vid, name, purpose: aw.purpose || null, nx: node.nx, ny: node.ny, seen: !!this.mapSeen(node.nx, node.ny), reason });
@@ -146,12 +149,39 @@
         else if (full) ready = 'full';
         else ready = formal ? 'ask' : 'may_come';
         let name = 'Someone', words = '', holdSay = null;
-        try { name = String(this.displayName(vid) || 'Someone').split(' ')[0]; } catch (e) { console.warn('[greenField] name', e && e.message); }
+        try { name = String((this.firstRef ? this.firstRef(vid) : this.displayName(vid)) || 'Someone'); } catch (e) { console.warn('[greenField] name', e && e.message); }
         try { words = this.trustGapWords ? this.trustGapWords(t, line, formal ? 'to join you' : 'to come along') : ''; } catch (e) { console.warn('[greenField] words', e && e.message); }
         if (hold) { try { holdSay = this.sendHomeRefusal(vid); } catch (e) { console.warn('[greenField] hold words', e && e.message); } }
         people.push({ vid, name, where, ready, words, holdSay });
       }
       return { formal, open, line, cap, withYou: withYou.length, people };
+    },
+
+    // HAVEN IN ITS OWN VIEW (the agreed sketch, Steve 2026-12-27: Haven on
+    // screen "Both"): on the map it is the Haven tile (worldInset, the
+    // world map); this is the other way, from anywhere: its people, its
+    // stores and what waits on you there.
+    havenView() {
+      const v = this.state.village || {};
+      const hp = this.havenPeople();
+      const count = w => hp.people.filter(p => p.where === w).length;
+      let hv = null;
+      try { hv = this.homeVector ? this.homeVector() : null; } catch (e) { console.warn('[greenField] home', e && e.message); }
+      let reserve = { warning: false, nights: 0, limit: 3 };
+      try { reserve = this.pantryReserveStatus(); } catch (e) { console.warn('[greenField] reserve', e && e.message); }
+      let trips = [];
+      try { trips = this.tripMarkers().map(k => ({ name: k.name, reason: k.reason, seen: k.seen })); } catch (e) { console.warn('[greenField] trips', e && e.message); }
+      let applications = 0;
+      try { applications = ((this.mshipState && this.mshipState().applications) || []).length; } catch (e) { console.warn('[greenField] applications', e && e.message); }
+      const w = v.water || {};
+      return {
+        atHaven: !hv || hv.dist === 0, dist: hv ? hv.dist : 0, arrow: hv ? hv.arrow : '',
+        people: { home: count('home'), out: count('out'), withYou: count('with_you'), gone: count('gone') },
+        nights: this.pantryDaysEstimate ? this.pantryDaysEstimate() : null,
+        water: { clean: Math.round(w.clean || 0), dirty: Math.round(w.dirty || 0) },
+        hungryNights: reserve.warning ? reserve.nights : 0, graceNights: reserve.limit,
+        trips, applications,
+      };
     },
   });
 })();

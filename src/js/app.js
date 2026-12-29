@@ -13626,8 +13626,36 @@
     else if (inlineView.kind === 'market') renderMarketInline(target, inlineView);
     else if (inlineView.kind === 'roster') renderRosterInline(target);
     else if (inlineView.kind === 'people') renderPeopleInline(target);
+    else if (inlineView.kind === 'haven') renderHavenInline(target);
     else if (inlineView.kind === 'wake') renderWakeInline(target);
     else target.innerHTML = '';
+  }
+
+  // HAVEN IN ITS OWN VIEW (the agreed sketch, Steve 2026-12-27: Haven on
+  // screen "Both"): from anywhere, its people, stores and what waits on
+  // you (Game.havenView). At Haven its full panel (Place) is a tap away.
+  function renderHavenInline(slot) {
+    let h = null;
+    try { h = Game.havenView(); } catch (e) { console.warn('[haven view]', e); }
+    if (!h) { slot.innerHTML = ''; return; }
+    const pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+    const food = h.nights == null ? '' : h.nights >= 999 ? 'Its people feed it.' : h.nights <= 0 ? '<b class="short">No food put by.</b>' : `Food put by for <b>${pl(h.nights, 'night')}</b>.`;
+    const hungry = h.hungryNights ? `<p class="small"><b class="short">${pl(h.hungryNights, 'hungry night')}</b> of ${h.graceNights}: more and Haven scatters.</p>` : '';
+    const trips = h.trips.length ? h.trips.map(k => `<p class="small" data-haven-trip>🚶 <b>${esc(k.name)}</b>: ${esc(k.reason || 'out on a trip.')}${k.seen ? '' : ' <span class="dim">(past what you have seen)</span>'}</p>`).join('') : '<p class="small">Nobody is out on a trip.</p>';
+    const waits = h.applications ? `<p class="small">📨 ${pl(h.applications, 'request')} to join waits on you.</p>` : '';
+    const where = h.atHaven ? 'You are here.' : `${h.arrow} ${pl(h.dist, 'tile')} away.`;
+    slot.innerHTML = `<div class="inlinecard haven-card">${inlineHead('⌂ Haven')}<div class="inline-body">
+      <p class="small" data-haven-where>${where}</p>
+      <p class="small" data-haven-people>${h.people.home} home · ${h.people.out} out · ${h.people.withYou} with you${h.people.gone ? ` · ${h.people.gone} gone` : ''}</p>
+      <p class="small" data-haven-food>${food} Water ${h.water.clean} L clean${h.water.dirty ? `, ${h.water.dirty} L dirty` : ''}.</p>
+      ${hungry}${trips}${waits}
+      <div class="inline-btns"><button class="btn sm" data-haven-everyone>👥 Everyone</button>${h.atHaven ? '<button class="btn sm" data-haven-place>Stores, sleep, building</button>' : ''}</div>
+    </div></div>`;
+    wireInlineX(slot);
+    const ev = slot.querySelector('[data-haven-everyone]');
+    if (ev) ev.onclick = () => { inlineView = { kind: 'people', mapKey: inlineMapKey() }; refresh(); };
+    const place = slot.querySelector('[data-haven-place]');
+    if (place) place.onclick = () => { inlineView = null; refresh(); const b = [...document.querySelectorAll('.ord-lowermenu .lm-btn')].find(x => x.innerText.trim() === 'Place'); if (b) b.click(); };
   }
 
   // BUILDING YOUR PARTY AT HAVEN (the agreed sketch's people list): who is
@@ -17161,6 +17189,9 @@
     const wi = document.querySelector('[data-worldinset]');
     if (wi) wi.onclick = () => { try { if (Game.backfillSeen) Game.backfillSeen(); } catch (e) { console.warn('[world inset] seen', e); } const c = document.getElementById('compass'); if (c) c.click(); };
     // BUILDING YOUR PARTY AT HAVEN (the agreed sketch's people list).
+    // HAVEN IN ITS OWN VIEW (the agreed sketch: Haven on screen "Both").
+    const hvb = document.querySelector('[data-open-haven]');
+    if (hvb) hvb.onclick = () => { inlineView = { kind: 'haven', mapKey: inlineMapKey() }; refresh(); };
     const pp = document.querySelector('[data-open-people]');
     if (pp) pp.onclick = () => { inlineView = { kind: 'people', mapKey: inlineMapKey() }; refresh(); };
     const tog = document.querySelector('[data-padtoggle]');
@@ -20287,18 +20318,18 @@
       // home and its own night costs).
       const hr = !home && Game.homeReach ? Game.homeReach() : null;
       const n = x => Math.round(x).toLocaleString('en-US');
-      if (home) line = `⌂ <b>Haven</b>: <button class="home-people" data-open-people aria-label="Everyone: who is home, who is out, who could come with you">👥 <b>${people}</b> ${people === 1 ? 'person' : 'people'}</button>${food ? ' · ' + food : ''}.`;
-      else if (hr && hr.noWay) line = `⌂ <b class="short">No way home</b> that you know of. Haven ${hv.arrow} ${hv.dist} tile${hv.dist === 1 ? '' : 's'}.`;
+      if (home) line = `<b>Haven</b>: <button class="home-people" data-open-people aria-label="Everyone: who is home, who is out, who could come with you">👥 <b>${people}</b> ${people === 1 ? 'person' : 'people'}</button>${food ? ' · ' + food : ''}.`;
+      else if (hr && hr.noWay) line = `<b class="short">No way home</b> that you know of. Haven ${hv.arrow} ${hv.dist} tile${hv.dist === 1 ? '' : 's'}.`;
       else if (hr && hr.verdict) {
         const word = { enough: 'Enough', tight: 'Just enough', short: 'Not enough' }[hr.verdict];
         const when = hr.nights ? `${hr.nights} night${hr.nights === 1 ? '' : 's'} out` : hr.dark ? 'home after dark' : 'home before dark';
         const L = x => Math.ceil(x / 50);
-        line = `⌂ <b class="${hr.verdict}" data-home-verdict="${hr.verdict}">${word}</b> to get home: ${hv.arrow} <b>${hr.legs}</b> tile${hr.legs === 1 ? '' : 's'}, ${when}.`
+        line = `<b class="${hr.verdict}" data-home-verdict="${hr.verdict}">${word}</b> to get home: ${hv.arrow} <b>${hr.legs}</b> tile${hr.legs === 1 ? '' : 's'}, ${when}.`
           + (hr.nights ? ` Needs <b>${n(hr.needKcal)}</b> kcal · <b>${L(hr.needHyd)}</b> L; have ${n(hr.haveKcal)} · ${L(hr.haveHyd)} L.` : ` You carry ${n(hr.foodKcal)} kcal of food, ${hr.waterL} L.`);
-      } else line = `⌂ <b>Haven</b> ${hv.arrow} <b>${hv.dist}</b> tile${hv.dist === 1 ? '' : 's'} away${food ? ' · ' + food : ''}.`;
+      } else line = `<b>Haven</b> ${hv.arrow} <b>${hv.dist}</b> tile${hv.dist === 1 ? '' : 's'} away${food ? ' · ' + food : ''}.`;
     } catch (e) { console.warn('[home line]', e); }
     const shown = padShown();
-    return `<div class="home-text">${line}</div><button class="home-pad" data-padtoggle aria-pressed="${shown}" aria-label="${shown ? 'Hide' : 'Show'} the walk pad">🧭</button>`;
+    return `<button class="home-open" data-open-haven aria-label="Haven: its own view">⌂</button><div class="home-text">${line}</div><button class="home-pad" data-padtoggle aria-pressed="${shown}" aria-label="${shown ? 'Hide' : 'Show'} the walk pad">🧭</button>`;
   }
   // THE WORLD MAP BESIDE THE DETAIL GRID (the agreed sketch, Steve
   // 2026-12-27: main play screen "World map + detail grid"): the world
