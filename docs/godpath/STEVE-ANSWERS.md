@@ -1608,3 +1608,10 @@ On the format and on where the sketch's pieces go, he answered "I need to
 see it." and "Need to see it." On the classic tile-by-tile view, he chose
 "Remove it (Recommended)": anything only the classic view can still do moves
 into the play loop first, then the view is removed.
+
+Steve, verbatim (chat, 2026-12-29), on the format screenshots:
+
+> "Draw on and label key aspects in the screenshot you want me to pay
+> attention to. We want this game to be a series of quick decisions playable
+> with even one hand via mobile. But don't restrict depth. Give them what they
+> need when they need it."
