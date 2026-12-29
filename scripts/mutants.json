@@ -55176,6 +55176,45 @@
      "cmd": "scripts/test-expedition-ranging.js"
     }
    ]
+  },
+  {
+   "id": "playloop-seat-home-never-goes-in",
+   "area": "instruments",
+   "why": "knowing 2026-12-29, seed 63132: when the seat row says Return to Haven and the sit rule would sit, the play loop goes back into the hall; a mutant that only counts the step and never enters is the old bot",
+   "file": "scripts/policies/playloop.js",
+   "find": "      if (P.gardenDo('inside')) bump(ctx, 'plTableHomeIn');",
+   "replace": "      bump(ctx, 'plTableHomeIn');",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-seat-home.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-seat-home-any-block",
+   "area": "instruments",
+   "why": "only the Return to Haven block sends the bot home to sit; a mutant that goes in on any blocked seat (an encounter, a contest) acts on a reason the row did not give",
+   "file": "scripts/policies/playloop.js",
+   "find": "/Return to Haven/.test(seat.why || '')",
+   "replace": "true",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-seat-home.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-seat-home-ignores-rule",
+   "area": "instruments",
+   "why": "the bot goes home to sit only when the sit rule (or the last chance) would sit; a mutant that goes home whenever the row is blocked by distance sits while the case still grows",
+   "file": "scripts/policies/playloop.js",
+   "find": "      && (P.tableJudge() || tableLastChance(P, ctx))) {",
+   "replace": "      ) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-seat-home.js"
+    }
+   ]
   }
  ]
 }
