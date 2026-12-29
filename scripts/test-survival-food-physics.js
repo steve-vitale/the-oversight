@@ -3,7 +3,10 @@
 //
 // Claim: the food pipeline NET-CONSERVES (or loses) at every step —
 // forage -> clean -> cook -> smoke -> repeat can never create kcal.
-// Butcher 0.40/0.30, smoke 0.95/0.80, render 0.90/0.65 are all lossy.
+// Butcher 0.60 (one rule for everyone, C20), smoke 0.95/0.80, render 0.90/0.65
+// are all lossy. (Butcher was 0.40 known / 0.30 blind until 384260b6fd,
+// Steve 2026-12-28 C20: "One rule for everyone: 60% base, more with skill and
+// gifts." Technique knowledge no longer changes the cleaning yield.)
 // The one gain (beans 150 raw -> 300 cooked) is the explicit
 // "knowledge is calories" design (raw staples are half food), one-way.
 //
@@ -61,7 +64,8 @@ Game.say = () => {}; Game.sysSay = () => {}; Game.audioEvent = () => {};
   const before = 3000;
   try { Game.carcassToMeat(inv(), inv().length - 1, true); } catch (e) {}
   const cleaned = ptestKcal();
-  ok(cleaned === Math.round(3000 * 0.4), 'butcher conserves: 3000 -> 1200 (0.40 known)', `got ${cleaned}`);
+  ok(cleaned === Math.round(3000 * 0.6), 'butcher conserves: 3000 -> 1800 (0.60, C20 one rule)', `got ${cleaned}`);
+  ok(cleaned < before, 'butcher is lossy: never above the gross', `got ${cleaned}`);
   // cook the cleaned meat (needs fire proximity; fake it)
   const meatIdx = inv().findIndex(i => i._ptest && i.foodKind === 'meat');
   let cooked = cleaned;
@@ -89,7 +93,10 @@ Game.say = () => {}; Game.sysSay = () => {}; Game.audioEvent = () => {};
   } catch (e) {}
   try { Game.carcassToMeat(inv(), inv().length - 1, false); } catch (e) {}
   const blindCleaned = ptestKcal();
-  ok(blindCleaned === Math.round(3000 * 0.3), 'blind butcher is lossier: 0.30', `got ${blindCleaned}`);
+  // C20 (384260b6fd): one rule for everyone, so the unteched bearer keeps the
+  // same 0.60 as the teched one; it is still lossy, never a gain.
+  ok(blindCleaned === Math.round(3000 * 0.6), 'blind butcher: the same one rule, 0.60 (C20)', `got ${blindCleaned}`);
+  ok(blindCleaned < 3000, 'blind butcher is lossy: never above the gross', `got ${blindCleaned}`);
 
   // ---- 3. render fat is lossy ----
   inv().length = 0;
