@@ -2244,3 +2244,8 @@ body.large-text .sheet .small { font-size: 15px; }
   .wi-cell.wi-village { box-shadow:inset 0 0 0 2px #c9a46a; }
   .wi-cell.wi-you { outline:2px solid var(--acc); outline-offset:-1px; }
 }
+@media (max-width: 899px) {
+  .field-layout .ord-home b.enough { color:var(--acc); }
+  .field-layout .ord-home b.tight { color:var(--amber); }
+  .field-layout .ord-home b.short { color:var(--bad); }
+}

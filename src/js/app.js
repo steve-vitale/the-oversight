@@ -20252,9 +20252,20 @@
       const food = d == null ? '' : d >= 999 ? 'its people feed it' : `food for <b>${d}</b> night${d === 1 ? '' : 's'}`;
       const hv = Game.homeVector ? Game.homeVector() : null;
       const home = !hv || hv.dist === 0; // on Haven's own tile (playerAtHaven also counts a step off)
-      line = home
-        ? `⌂ <b>Haven</b>: <b>${people}</b> ${people === 1 ? 'person' : 'people'}${food ? ' · ' + food : ''}.`
-        : `⌂ <b>Haven</b> ${hv.arrow} <b>${hv.dist}</b> tile${hv.dist === 1 ? '' : 's'} away${food ? ' · ' + food : ''}.`;
+      // CAN I GET HOME (the agreed sketch): away, the line weighs what you
+      // carry against the walk back (Game.homeReach: the game's own way
+      // home and its own night costs).
+      const hr = !home && Game.homeReach ? Game.homeReach() : null;
+      const n = x => Math.round(x).toLocaleString('en-US');
+      if (home) line = `⌂ <b>Haven</b>: <b>${people}</b> ${people === 1 ? 'person' : 'people'}${food ? ' · ' + food : ''}.`;
+      else if (hr && hr.noWay) line = `⌂ <b class="short">No way home</b> that you know of. Haven ${hv.arrow} ${hv.dist} tile${hv.dist === 1 ? '' : 's'}.`;
+      else if (hr && hr.verdict) {
+        const word = { enough: 'Enough', tight: 'Just enough', short: 'Not enough' }[hr.verdict];
+        const when = hr.nights ? `${hr.nights} night${hr.nights === 1 ? '' : 's'} out` : hr.dark ? 'home after dark' : 'home before dark';
+        const L = x => Math.ceil(x / 50);
+        line = `⌂ <b class="${hr.verdict}" data-home-verdict="${hr.verdict}">${word}</b> to get home: ${hv.arrow} <b>${hr.legs}</b> tile${hr.legs === 1 ? '' : 's'}, ${when}.`
+          + (hr.nights ? ` Needs <b>${n(hr.needKcal)}</b> kcal · <b>${L(hr.needHyd)}</b> L; have ${n(hr.haveKcal)} · ${L(hr.haveHyd)} L.` : ` You carry ${n(hr.foodKcal)} kcal of food, ${hr.waterL} L.`);
+      } else line = `⌂ <b>Haven</b> ${hv.arrow} <b>${hv.dist}</b> tile${hv.dist === 1 ? '' : 's'} away${food ? ' · ' + food : ''}.`;
     } catch (e) { console.warn('[home line]', e); }
     const shown = padShown();
     return `<div class="home-text">${line}</div><button class="home-pad" data-padtoggle aria-pressed="${shown}" aria-label="${shown ? 'Hide' : 'Show'} the walk pad">🧭</button>`;

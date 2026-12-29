@@ -1278,12 +1278,13 @@ Persistent grave markers at the Haven fire. Every villager burial raises a marke
 ### green-field (`greenField.js`)
 The agreed sketch's pieces for the green field (Steve 2026-12-27: main play screen "World map + detail grid", trip length "Grows over the run", Haven on screen "Both"; 2026-12-29 "We agreed on a sketch for a reason"). Each piece reads the game's own systems and numbers; app.js draws them on the classic field.
 
-**Provides:** worldInset(r) -> {r, rows:[[{x, y, seen:'visited'|'shared'|null, type, haven, village, you}]]}: the world map around the bearer, (2r+1) tiles square, for the field's corner; only seen ground has a type
+**Provides:** worldInset(r) -> {r, rows:[[{x, y, seen:'visited'|'shared'|null, type, haven, village, you}]]}: the world map around the bearer, (2r+1) tiles square, for the field's corner; only seen ground has a type, homeReach() -> {home:true} | {noWay:true, why} | {legs, ticks, nights, dark, needKcal, needHyd, haveKcal, haveHyd, foodKcal, waterL, verdict:'enough'|'tight'|'short'}: what you carry against the walk back to Haven, by the game's own way home (journeyHomePlan) and its own night costs (calories.js dailyNeed, hydrationBurn; metabolicDaily)
 
 **Rules:**
 - knowledge_only: a tile the bearer has not seen (mapSeen null) shows no type, no village and no Haven; fog is fog (Steve 2026-10-06 "only tiles you've WALKED IN reveal"; "If you don't know, it doesn't show.") (code: worldInset)
+- home_costs_are_the_nights: the walk back costs its legs' walking kcal (journeyHomePlan); every night it crosses (the day's 512 ticks run out on the way) costs a night's eating and drinking at the overnight rates (dailyNeed + metabolicDaily kcal, hydrationBurn), against the belly (kcal) and food you carry and your hydration plus 50 a carried litre (the drink's own +50 per litre). Enough with a night's food to spare, or no night out, is enough; less spare is tight; less than needed is short (the sketch's own ok / tight / short). (code: homeReach)
 
-**Consumes:** tileAt(x, y), mapSeen(x, y) (game.js); the bearer's world tile (map px/py), state.village.px/py (Haven's tile), state.otherVillages (generated, seen)
+**Consumes:** tileAt(x, y), mapSeen(x, y) (game.js); the bearer's world tile (map px/py), state.village.px/py (Haven's tile), state.otherVillages (generated, seen), journeyHomePlan(), journeyNoWayHome() (journeys.js): the way back, its legs, ticks and walking kcal, Scattering.calories.dailyNeed, hydrationBurn (engine/calories.js); metabolicDaily(), isSpoiled(), kcalShown() (game.js, food.js); TIME.TICKS_PER_DAY, TICKS_PER_PART, scholar.kcal, hydration, inventory (kcalEach, units, edible), water bottles (liters)
 
 ### havenGrowth (`havenGrowth.js`)
 Haven growth milestones — the 12→24 population ladder (PROGRESSION.md §10, Steve 2026-10-10). Resource-based, System-announced, never deed-based, never calendar. Each tier visibly improves the Haven and grants real mechanics. The raid system gives the Palisade something to defend against.

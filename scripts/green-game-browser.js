@@ -209,6 +209,25 @@ const scenes = {
     H.check('away, the field still fits one phone screen', f.page <= f.inner, f);
     await H.shot('3-away');
   },
+  // Can I get home: the home line weighs what you carry against the walk back.
+  async home(H) {
+    const out = () => { const G = Scattering.Game; for (let i = 0; i < 2; i++) { const x = G.map.px, y = G.map.py; for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { G.travelTo(x + dx, y + dy); if (G.map.px !== x || G.map.py !== y) break; } } G.state.scholar.dayTicks = 64; G.dayPart = 0; };
+    await newRun(H, out);
+    const line = () => H.page.evaluate(() => { const e = document.querySelector('[data-home-line]'), v = e && e.querySelector('[data-home-verdict]'), r = Scattering.Game.homeReach();
+      return { text: e && e.innerText, verdict: v && v.dataset.homeVerdict, game: r.verdict, legs: r.legs, nights: r.nights }; });
+    let l = await line();
+    H.check('two tiles out in the morning, the home line says you can get home', l.verdict === 'enough' && l.game === 'enough' && /Enough to get home/.test(l.text) && l.legs >= 1, l);
+    let f = await fieldState(H);
+    H.check('the home line and the board fit one phone screen', f.page <= f.inner && f.homeRow && f.homeRow.visible && f.board && f.board.visible, f);
+    await H.shot('1-enough');
+    await H.prepare('late in the day, pack and bottles emptied, a thin belly', () => { const G = Scattering.Game, s = G.state.scholar; s.dayTicks = 500; G.dayPart = Math.floor(500 / G.TIME.TICKS_PER_PART); s.inventory = []; s.water = []; s.kcal = 200; s.hydration = 10; Scattering.ui.rerender(); });
+    await H.sheets();
+    l = await line();
+    H.check('setting out at dusk with nothing carried, the line says not enough and counts the night', l.verdict === 'short' && l.game === 'short' && l.nights >= 1 && /Not enough to get home/.test(l.text) && /night/.test(l.text), l);
+    f = await fieldState(H);
+    H.check('the short line still fits one phone screen', f.page <= f.inner && f.homeRow && f.homeRow.visible, f);
+    await H.shot('2-short');
+  },
 };
 
 (async () => {

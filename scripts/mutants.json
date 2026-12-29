@@ -55189,6 +55189,19 @@
      "cmd": "scripts/test-green-world-inset.js"
     }
    ]
+  },
+  {
+   "id": "green-home-skips-the-night",
+   "area": "journeys",
+   "why": "The home line must count every night the walk back crosses (calories.js dailyNeed + metabolicDaily), not only the walking kcal; dropping the night says a night out is affordable on one meal.",
+   "file": "src/js/greenField.js",
+   "find": "const needKcal = plan.kcal + nights * nightKcal",
+   "replace": "const needKcal = plan.kcal",
+   "checks": [
+    {
+     "cmd": "scripts/test-green-home-reach.js"
+    }
+   ]
   }
  ]
 }
