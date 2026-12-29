@@ -55241,6 +55241,19 @@
      "cmd": "scripts/test-green-haven-view.js"
     }
    ]
+  },
+  {
+   "id": "green-trip-reach-skips-the-night",
+   "area": "journeys",
+   "why": "A round trip that crosses a night must pay the night's eating at the overnight rates (dailyNeed + metabolicDaily), or the trip range says a far trip is affordable on the walking kcal alone.",
+   "file": "src/js/greenField.js",
+   "find": "const kcal = ticks * step + nights * nightKcal, hyd",
+   "replace": "const kcal = ticks * step, hyd",
+   "checks": [
+    {
+     "cmd": "scripts/test-green-trip-reach.js"
+    }
+   ]
   }
  ]
 }

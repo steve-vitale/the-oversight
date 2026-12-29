@@ -17547,6 +17547,16 @@
         let _hiveHead = false;
         try { _hiveHead = !!(Game.hiveSight && Game.hiveSight()); } catch (e) {}
         overlay.innerHTML = `<div class="mapoverlay-back"></div><div class="mapoverlay-box"><div class="mapoverlay-head"><span>🗺️ World (${_seenCount} seen${_hiveHead ? ' · hive sight' : ''})</span><button class="btn sm ghost" id="mapoverlay-x" aria-label="Close world map">✕</button></div><div class="map minimap">${renderMap(st, tset)}</div></div>`;
+        // TRIP RANGE ON THE MAP (the agreed sketch): ground past what a round
+        // trip from Haven reaches on what you carry now is dimmed.
+        try {
+          if (Game.tripReach) {
+            const tr = Game.tripReach(), vv = Game.state.village || {}, hx = vv.px ?? 4, hy = vv.py ?? 4;
+            overlay.querySelectorAll('.tile[data-x]').forEach(el => { const d = Math.abs(+el.dataset.x - hx) + Math.abs(+el.dataset.y - hy); if (d > tr.tiles) el.classList.add('beyond-reach'); });
+            const head = overlay.querySelector('.mapoverlay-head span');
+            if (head) head.insertAdjacentHTML('beforeend', ` · out and back: <b data-map-reach="${tr.tiles}">${tr.tiles}${tr.more ? '+' : ''}</b>`);
+          }
+        } catch (e) { console.warn('[map] reach', e); }
         overlay.classList.remove('hidden');
         overlay.querySelector('#mapoverlay-x').onclick = () => overlay.classList.add('hidden');
         overlay.querySelector('.mapoverlay-back').onclick = () => overlay.classList.add('hidden');
@@ -20378,7 +20388,11 @@
       // home and its own night costs).
       const hr = !home && Game.homeReach ? Game.homeReach() : null;
       const n = x => Math.round(x).toLocaleString('en-US');
-      if (home) line = `<b>Haven</b>: <button class="home-people" data-open-people aria-label="Everyone: who is home, who is out, who could come with you">👥 <b>${people}</b> ${people === 1 ? 'person' : 'people'}</button>${food ? ' · ' + food : ''}.`;
+      // TRIP RANGE (the agreed sketch: trip length "Grows over the run"):
+      // how far out and back what you carry takes you, from Game.tripReach.
+      let reach = '';
+      try { if (home && Game.tripReach) { const tr = Game.tripReach(); reach = ` · out and back: <b data-reach="${tr.tiles}">${tr.tiles}${tr.more ? '+' : ''}</b> tile${tr.tiles === 1 ? '' : 's'}`; } } catch (e) { console.warn('[home line] reach', e); }
+      if (home) line = `<b>Haven</b>: <button class="home-people" data-open-people aria-label="Everyone: who is home, who is out, who could come with you">👥 <b>${people}</b> ${people === 1 ? 'person' : 'people'}</button>${food ? ' · ' + food : ''}${reach}.`;
       else if (hr && hr.noWay) line = `<b class="short">No way home</b> that you know of. Haven ${hv.arrow} ${hv.dist} tile${hv.dist === 1 ? '' : 's'}.`;
       else if (hr && hr.verdict) {
         const word = { enough: 'Enough', tight: 'Just enough', short: 'Not enough' }[hr.verdict];
