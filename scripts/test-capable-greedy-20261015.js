@@ -37,14 +37,20 @@ function fakeGame(o) {
   T.ok('bearer under 40% HP: sits', cap.greedyWaits(fakeGame({ hp: 30 }), pv()) === false);
   T.ok('near the horizon (day 145): sits', cap.greedyWaits(fakeGame({ day: 145 }), pv()) === false);
 
-  T.section('2. the stake on the label is read');
-  const opt = { id: 'build', label: 'Feed the Multitude. Answer as The Living Garden. (needs terror 4+)' };
+  T.section('2. the stake on the option is read');
+  // READS THE STATE, NOT THE PROSE (c47ee44ce7, the lead's review: "If you
+  // don't know, it doesn't show"): the Table screen says its numbers in words,
+  // and the bots read the state the words come from. The build option carries
+  // met (endingKey.js), not "(needs terror 4+)" to parse; the meters no longer
+  // decide it in the bot.
+  const lbl = 'Feed the Multitude. Answer as The Living Garden. The terror is a little short of what the table wants.';
+  const opt = { id: 'build', label: lbl, met: false };
   process.env.CAPABLE_READ_STAKES = '0'; // reading stakes is the default now; 0 is the old blind bot
   const off = cap.scoreTableOption({}, opt, { meters: { terror: 3 } });
   process.env.CAPABLE_READ_STAKES = '1';
   const shortSc = cap.scoreTableOption({}, opt, { meters: { terror: 3 } });
-  const okSc = cap.scoreTableOption({}, opt, { meters: { terror: 4 } });
-  const cageShort = cap.scoreTableOption({}, { id: 'build', label: 'Sign it. (needs cage ≤4)' }, { meters: { cage: 5 } });
+  const okSc = cap.scoreTableOption({}, Object.assign({}, opt, { met: true }), { meters: { terror: 4 } });
+  const cageShort = cap.scoreTableOption({}, { id: 'build', label: 'Sign it.', met: false }, { meters: { cage: 5 } });
   T.ok('off: the short build option still scores on its words', off > 0, off.toFixed(1));
   T.ok('on: short of the stake, never picked', shortSc < -40 && cageShort < -40, shortSc.toFixed(1) + ' / ' + cageShort.toFixed(1));
   T.ok('on: affordable, preferred', okSc > off, okSc.toFixed(1) + ' vs ' + off.toFixed(1));
