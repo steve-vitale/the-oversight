@@ -54128,6 +54128,36 @@
      "cmd": "scripts/test-playloop-hears-asked.js"
     }
    ]
+  },
+  {
+   "id": "instruments-goals-skills-arm-keeps-codex",
+   "area": "instruments",
+   "proves": "skills-make-or-break",
+   "why": "the goals probe skills arm leaves the bearer every Codex skill (the first version did), so skills-make-or-break measures a run that still has most of its human skills; test-goals-skills-arm.js must see no Codex skill on any sampled day",
+   "file": "scripts/goals-probe.js",
+   "find": "if (G.state.codex) G.state.codex.skills = {};",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-skills-arm.js"
+    }
+   ],
+   "mustKill": "scripts/goals.json skills-make-or-break: \"every human skill is removed\"; Steve 2026-12-23: \"Change scoring when justified like this.\""
+  },
+  {
+   "id": "instruments-goals-skills-arm-villagers-learn",
+   "area": "instruments",
+   "proves": "skills-make-or-break",
+   "why": "in the goals probe skills arm villagers still learn human skills in the day (npcLearnSkill), so newcomers and taught villagers carry skills past the arm; test-goals-skills-arm.js must see no villager holding a skill at the end",
+   "file": "scripts/goals-probe.js",
+   "find": "G.npcLearnSkill = () => false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-skills-arm.js"
+    }
+   ],
+   "mustKill": "scripts/goals.json skills-make-or-break: \"every human skill is removed\"; Steve 2026-12-23: \"Change scoring when justified like this.\""
   }
  ]
 }
