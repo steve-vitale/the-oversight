@@ -173,17 +173,30 @@ Game.drama = function (kind, ...args) {
   ok('no birth, even with every roll forced', v.roster.length <= rosterBefore && !v.roster.some(p => p && p.age < 1) && typeof Drama.villageBirth === 'undefined',
     'roster ' + rosterBefore + ' -> ' + v.roster.length);
 
-  // === 6. VILLAGE DEATH (old age): simVillageDay fires villageDeath ===
+  // === 6. VILLAGE DEATH: simVillageDay fires villageDeath ===
+  // UPDATED ON PURPOSE (world P2, 2026-12-29): the old-age roll is gone
+  // (Haven's people do not die of their years in a run, nor do theirs) and
+  // a foreign person dies when their body gives out (foreignDies). The
+  // claim is the same: a death in a lived village day fires the beat, with
+  // its cause. A bare day costs 4 health; this elder has 4 left. It is
+  // lived at a neighbour Haven knows (a foreign fire: its people's bodies).
   clearCalls();
   Object.values(methodSpies).forEach(sp => sp.calls.length = 0);
-  v.roster.push({ id: 'elder1', name: 'Elder Test', age: 80, alive: true, partner: null, children: [] });
-  Math.random = () => 0.0001; // force the 0.005 old-age roll
-  try { Game.simVillageDay(v); } catch (e) { console.log('simVillageDay threw: ' + e.message); }
+  const ov6 = (Game.state.otherVillages || [])[0];
+  Game._villageEnsure(ov6);
+  ov6.generated = true;
+  ov6.roster.push({ id: 'elder1', name: 'Elder Test', age: 80, alive: true, partner: null, children: [], health: 4 });
+  ov6.population = Math.max(ov6.population | 0, 8);
+  ov6.pantryKcal = 0;
+  const ftc0 = Game.foodTripCatch;
+  Game.foodTripCatch = () => ({ kcal: 0, kind: 'greens', role: 'gather', what: null, at: null, bare: true });
+  try { Game.simVillageDay(ov6); } catch (e) { console.log('simVillageDay threw: ' + e.message); }
+  Game.foodTripCatch = ftc0;
   Math.random = mulberry32(SEED + 1000);
-  ok('old-age death fired villageDeath drama', callsOf('villageDeath').length >= 1,
+  ok('a hunger death fired villageDeath drama', callsOf('villageDeath').length >= 1,
     'kinds: ' + dramaCalls.map(c => c.kind).join(','));
   if (callsOf('villageDeath').length) {
-    ok('villageDeath carried cause', callsOf('villageDeath')[0].args[1] === 'old age',
+    ok('villageDeath carried cause', callsOf('villageDeath')[0].args[1] === 'hunger',
       JSON.stringify(callsOf('villageDeath')[0].args));
   }
 

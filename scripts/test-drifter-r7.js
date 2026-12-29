@@ -246,15 +246,18 @@ setup();
   Game.regrowTiles = function () { regrows++; return origRegrow(); };
   Game.map.px = 2; Game.map.py = 3; // within 2 of va
   Game.checkVillageProximity();
-  ok('E5a village A caught up to day 30', Game.state.otherVillages[0].day === 30,
+  // UPDATED ON PURPOSE (world P1, 2026-12-29): a fire lives each day up to
+  // last night (the night lives tonight's), so a catch-up on day 30 brings
+  // it to day 29, and the land heals once for each of those 29 days.
+  ok('E5a village A caught up to last night (day 29)', Game.state.otherVillages[0].day === 29,
     'day=' + Game.state.otherVillages[0].day);
   const afterA = regrows;
   Game.map.px = 6; Game.map.py = 5; // within 2 of vb
   Game.checkVillageProximity();
-  ok('E5b village B caught up to day 30', Game.state.otherVillages[1].day === 30);
+  ok('E5b village B caught up to last night (day 29)', Game.state.otherVillages[1].day === 29);
   ok('E5c second village over same days adds ZERO regrows (watermark)',
     regrows === afterA, `afterA=${afterA} now=${regrows}`);
-  ok('E5d land healed exactly once per day index', afterA === 30, 'regrows=' + afterA);
+  ok('E5d land healed exactly once per day index', afterA === 29, 'regrows=' + afterA);
   s.day = 35;
   Game.map.px = 2; Game.map.py = 3;
   Game.checkVillageProximity();

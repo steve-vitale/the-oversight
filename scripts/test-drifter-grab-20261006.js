@@ -138,11 +138,18 @@ function campNight() {
     }
     ok('contest-while-joined-fires', fired);
     ok('contest-while-joined-membership', s.joinedVillage === v.id, `joined=${s.joinedVillage}`);
-    ok('contest-while-joined-watermark', v.day === s.day, `village.day=${v.day} scholar.day=${s.day}`);
+    // the joined fire is at last night's day, as every fire is (P1, on purpose)
+    ok('contest-while-joined-watermark', v.day === s.day - 1, `village.day=${v.day} scholar.day=${s.day}`);
     ok('contest-while-joined-at-fire', Game.map.px === v.x && Game.map.py === v.y, `at (${Game.map.px},${Game.map.py})`);
   }
 
-  // --- 4. distant village re-lives while you're gone ---
+  // --- 4. distant village lives while you're gone, each day once ---
+  // UPDATED ON PURPOSE (world P1, 2026-12-29; Steve 2026-12-29: "Rivals
+  // need to play the game like any other village."): every fire lives each
+  // night whether Haven is near or not, so "frozen while away" and "no work
+  // while away" pinned the old frozen life. What still matters is kept: the
+  // days it lives are each lived once (a return lives none twice), it is
+  // always at last night's day, and its stores stay within their cap.
   {
     const s = fresh();
     s.day = 15;
@@ -150,28 +157,18 @@ function campNight() {
     walkTo(v.x, v.y);
     Game.checkVillageProximity();
     const dayFirst = v.day, pantryFirst = Math.round(v.pantryKcal || 0);
-    // A fed village can gather exactly its daily need: its pantry legitimately
-    // stays flat below the cap. Observe actual daily work instead of requiring
-    // an arbitrary stock change. Delegate every draw to the real engine.
-    // The take goes through rivals.js (their own ground first); a day they had
-    // already taken before Haven came near is not taken twice, and counts once.
-    const strip = Game.rivalStrip, stripped = Game.rivalStripped;
-    let workedDays = 0;
-    Game.rivalStrip = function (...args) { if (args[0] === v) workedDays++; return strip.apply(this, args); };
-    Game.rivalStripped = function (...args) { const r = stripped.apply(this, args); if (args[0] === v && r) workedDays++; return r; };
+    const svd = Game.simVillageDay;
+    let lived = 0;
+    Game.simVillageDay = function (...args) { if (args[0] === v) lived++; return svd.apply(this, args); };
     walkTo(0, 0); // far away
     for (let i = 0; i < 5; i++) campNight();
-    const dayGone = v.day; // should NOT have advanced while away (no one watching)
-    const workedWhileAway = workedDays;
+    const dayGone = v.day, livedAway = lived;
     walkTo(v.x, v.y);
-    Game.checkVillageProximity(); // re-approach -> catch-up
-    ok('distant-village-frozen-while-away', dayGone === dayFirst, `day ${dayFirst} -> ${dayGone} while away`);
-    ok('distant-village-catchup-on-return', v.day === s.day, `village.day=${v.day} scholar.day=${s.day}`);
-    const pantryNow = Math.round(v.pantryKcal || 0), cap = v.population * 8000;
-    Game.rivalStrip = strip; Game.rivalStripped = stripped;
-    ok('distant-village-no-work-while-away', workedWhileAway === 0, `workdays ${workedWhileAway}`);
-    ok('distant-village-actually-works-every-catchup-day', v.day > dayGone && workedDays === v.day - dayGone,
-      `workdays ${workedDays}, missed days ${v.day - dayGone}`);
+    Game.checkVillageProximity(); // re-approach
+    Game.simVillageDay = svd;
+    ok('distant-village-lives-while-away', dayGone > dayFirst && livedAway === dayGone - dayFirst && dayGone === s.day - 1, `day ${dayFirst} -> ${dayGone} while away, ${livedAway} lived, scholar ${s.day}`);
+    ok('distant-village-return-lives-no-day-twice', v.day === s.day - 1 && lived === v.day - dayFirst, `village.day=${v.day} scholar.day=${s.day}, ${lived} lived`);
+    const pantryNow = Math.round(v.pantryKcal || 0), cap = Game.pantryCapKcal(v);
     ok('distant-village-pantry-respects-buffer', Number.isFinite(pantryNow) && pantryNow >= 0 && pantryNow <= cap,
       `pantry ${pantryFirst} -> ${pantryNow} (cap ${cap})`);
   }
