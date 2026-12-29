@@ -25,6 +25,7 @@
 //   - rivalFirsts() -> [{village, name, what: 'rung'|'seat', stage, day}]: the rungs and seats a rival took before Haven
 //   - rivalDemands() -> [{villageId, name, kcal, day, until}]: tribute a rival is asking of Haven (the tribute ask)
 //   - answerRivalDemand(villageId, how) -> {ok, why}: pay | refuse; while Haven serves another master refuse | change | word (tributeWeek.js)
+//   - rivalSeatWaveIn() -> bool: the wave a seat needs (rivals.seatWave, as the lesser seat's last wave bar) has arrived in the world (unlockedWave)
 //   - _envoyHavenHungry() -> bool: what a rival's envoy sees of Haven's shelves (famine, or under tributeWeek.hungryNights)
 //   - rivalCreditFight(ov, personId, deed): a rival's person fought (raid defence, strikes); same fight deeds as Haven's
 //   - _rivalGround(ov, r, work, day): what their people work they learn (plants by foraging, the land's animals by hunting); an unapproached fire takes its ground daily (stripUnapproached)
@@ -497,6 +498,13 @@
     // What the envoy sees of Haven: its shelves, as a master's wagons see
     // them (tributeWeek.js masterRead): Haven in famine, or under
     // tributeWeek.hungryNights of food. Read only.
+    rivalSeatWaveIn() {
+      const need = num(cfg().seatWave, 5);
+      let top = 0;
+      try { top = (this.unlockedWave ? this.unlockedWave() : 0) | 0; } catch (e) { warn('seat wave', e); }
+      return top >= need;
+    },
+
     _envoyHavenHungry() {
       const v = this.state.village || {};
       if (v.famine) return true;
@@ -610,8 +618,12 @@
       r.peak = Math.max(r.peak | 0, L.stage);
       // A TABLE SEAT FIRST: a rival held at National for seatDays while
       // Haven has not sat takes a seat. It is said; Haven's own seat stays
-      // Haven's to take or lose (table.js is untouched).
-      if (L.stage >= 3 && r.stageDay[3] != null && d - r.stageDay[3] >= num(C.seatDays, 14) && !r.seat) {
+      // Haven's to take or lose (table.js is untouched). The seat follows the
+      // rule Haven's does (the lead, 2026-12-28, general rule over special
+      // case): no seat before the wave the lesser seat asks for has arrived
+      // in the world (rivalSeatWaveIn). Rivals face no waves, so arrival is
+      // their form of that bar; the days at National are their own readiness.
+      if (L.stage >= 3 && r.stageDay[3] != null && d - r.stageDay[3] >= num(C.seatDays, 14) && !r.seat && this.rivalSeatWaveIn()) {
         let sat = false;
         try { sat = !!(this.progState && this.progState().tableDone); } catch (e) { warn('haven sat', e); }
         r.seat = d;
