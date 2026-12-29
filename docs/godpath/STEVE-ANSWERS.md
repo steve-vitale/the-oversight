@@ -1541,3 +1541,7 @@ lead's).
 Asked: rivals take a Table seat before Haven in about 85% of runs; a rival's seat waited on wave 5's arrival, but rivals do not face wave creatures the way Haven must. Options offered (lead's wording): keep as is; give rivals their own lairs; let nearby villages fight lairs; slow rivals some other way.
 
 Steve: "Rivals need to play the game like any other village. You keep describing cheap mechanics instead of a living world competing against you."
+
+Steve, same day (chat): "Where else have you removed something we've basically already simulated in favor of a cheaper mechanic to satisfy some bullshit you probably invented in the first place? Rivalry should be a product of fate for villages who happen to be near eachother with conflicting needs or personalities etc. not pre programmed conflict."
+
+Lead's actions on it (not Steve's words): C48 reverted (c3bb331fa5); the rivals-matter band (an agent decision of 2026-12-24) stops being a gate and is read as information only; a census of cheap stand-ins is under way.
