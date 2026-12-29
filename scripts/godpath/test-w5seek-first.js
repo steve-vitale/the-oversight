@@ -2,7 +2,7 @@
 // The lesser seat's first Producer (w10 2026-12-27, the lead's call (a);
 // agent decision, not Steve's words). With no seat yet, when a Producer
 // faced is the only term the lesser seat still lacks, a win-plan holder
-// goes to meet one (win-plan.js w5seekWants, table.js lesserShort). Any
+// goes to meet one (win-plan.js seatErrand, table.js lesserShort). Any
 // other term short, nothing changes. W5SEEK_FIRST=0 is the old rule.
 //
 // Proofs:

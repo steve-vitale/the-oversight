@@ -13,14 +13,20 @@
 //          the den is gone the sign ages from the last day it stood.
 // raid:    a Producer raider at Haven's door is known there (a Haven-tile
 //          sign: no direction in it, so nobody ranges on it).
-// lesser:  a wave-4 beast at the door is not Producer sign.
+// lesser:  a wave-4 kind the seat still lacks is sign like a Producer (C49);
+//          once faced, it is not.
+// seat:    one errand rule reads the seat's missing list (C49): the Producer
+//          leg met and a wave-4 kind still lacked, the plan keeps seeking and
+//          walks to the wave-4 sign, not to a Producer den; sign of a kind
+//          already faced is no reason to walk; sign ground holds the sign's
+//          own wave. Failing control: the same plan with the wave-4 leg met.
 'use strict';
 const { loadGame, setupGame, quietLog } = require('./sim-harness');
 
 let pass = 0, fail = 0;
 function ok(c, m) { if (c) { pass++; console.log('  ok  ' + m); } else { fail++; console.log('  FAIL ' + m); } }
 
-const CASES = ['door', 'raid', 'age', 'den', 'lesser'];
+const CASES = ['door', 'raid', 'age', 'den', 'lesser', 'seat'];
 const which = process.argv[2];
 if (!which) {
   const { spawnSync } = require('child_process');
@@ -155,8 +161,75 @@ const known = v => (v.meetSigns || []).filter(s => s && s.known);
     const m = place(Game, w4.id, Math.min(8, hx + 2), hy);
     Game.shelterMusterCheck();
     ok(!!v.shelterMustered, 'a wave-4 beast within reach musters the village (' + w4.id + ')');
-    ok(known(v).length === 0 && !(v.meetSigns || []).some(s => s.mid === w4.id), 'it is not Producer sign');
-    ok(Game.winPlanVillageKnows(m, 'door') === null, 'and is not told as one');
+    const s = known(v).find(k => k.mid === w4.id);
+    ok(!!s && s.kind === 'near-haven', 'a wave-4 kind the seat still lacks is sign like a Producer');
+    v.meetSigns = [];
+    Game.deedState().wavesFaced[w4.id] = 4;
+    ok(Game.winPlanVillageKnows(m, 'near-haven') === null && known(v).length === 0, 'once that kind is faced, it is not told as sign');
+  }
+  if (which === 'seat') {
+    const MET = { w1: 4, w2: 4, w3: 3, w4: 2, w5: 1, contestsN: 3, crisesN: 2, rank: 'regional', stage: 2, foodDeeds: true, ladderPeakStage: 1 };
+    // PREPARED: tableSeat stubbed on the instance as test-w5seek-first.js does
+    // (the real lesserShort reads it); which kinds were faced is the real deed state.
+    async function setup(w4n) {
+      const { Game, ppl, v, hx, hy } = await fresh(seed);
+      const [a, b] = ppl;
+      Game.tableSeat = () => ({ seat: 'none', detail: Object.assign({}, MET, { w4: w4n }, w4n >= 2 ? { crisesN: 1 } : {}) });
+      Game.unlockedWave = () => 5;
+      Game.tableActive = () => false;
+      const faced = Game.deedState().wavesFaced;
+      faced.cancellation = 5; faced.congregation = 4;
+      if (w4n >= 2) faced.strike = 4;
+      v.winPlan = v.winPlan || {};
+      v.winPlan[a] = { stage: 'hunt', target: 'reunion', needWave: 3, node: null, party: [], sinceDay: 0, holdSinceDay: -1 };
+      return { Game, ppl, v, hx, hy, a, b, plan: v.winPlan[a] };
+    }
+    // Control: the wave-4 leg met too, a crisis short. Nothing an errand can seek: no errand.
+    const c = await setup(2);
+    c.Game.winPlanHavenTick(c.a, c.hx, c.hy);
+    ok(!c.plan.w5seek, 'control: Producer and both wave-4 kinds met, a crisis short: no errand (' + JSON.stringify(c.Game.lesserShort(c.Game.tableSeat().detail)) + ')');
+
+    const { Game, v, hx, hy, a, b, plan } = await setup(1);
+    ok(JSON.stringify(Game.lesserShort(Game.tableSeat().detail)) === '["w4"]', 'the seat lacks only a second wave-4 kind');
+    Game.winPlanHavenTick(a, hx, hy);
+    ok(plan.w5seek === true && JSON.stringify(plan.seekWaves) === '[4]', 'the Producer leg met, the plan seeks the wave-4 kind the seat lacks (' + JSON.stringify({ w5seek: plan.w5seek, seekWaves: plan.seekWaves, stage: plan.stage }) + ')');
+    Game.winPlanHavenTick(a, hx, hy);
+    ok(plan.w5seek === true, 'a day on, the Producer faced, it does not stand down while the wave-4 kind is lacked');
+    const day = Game.state.scholar.day;
+    const P = { x: Math.min(8, hx + 3), y: Math.max(0, hy - 3) }, Q = { x: Math.max(0, hx - 2), y: hy }, R = { x: hx, y: Math.min(8, hy + 2) };
+    // A Producer den nobody has faced, a fresher fight account of a faced Producer, and a wave-4 kind not yet faced.
+    const den = place(Game, 'rerun', P.x, P.y);
+    ok(Game.winPlanVillageKnows(den, 'den') === null, 'a Producer den is no sign once the Producer leg is met');
+    const w4 = place(Game, 'audit', Q.x, Q.y);
+    Game.state.scholar.day = day + 1;
+    Game.winPlanVillageKnows(w4, 'near-haven', { day: day - 1 });
+    v.meetSigns.push({ mid: 'cancellation', x: R.x, y: R.y, day: day + 1, source: b, kind: 'met', told: true });
+    const aim = Game.winPlanMeetAim(a, hx, hy, [a, b]);
+    ok(aim && aim.sign && aim.sign.mid === 'audit' && aim.sign.x === Q.x, 'the errand aims at the wave-4 sign, not the faced Producer\'s fresher sign (' + JSON.stringify(aim && aim.sign) + ')');
+    plan.stage = 'party';
+    for (const id of [a, b]) { try { Game.villagerGearUp(id, true); } catch (e) { console.warn('gear', e.message); } }
+    const out = Game.winPlanLaunchParty(a, hx, hy, false, b, null);
+    const ex = (Game.agencyState().exped || {})[a];
+    ok(out && ex && ex.tx === Q.x && ex.ty === Q.y, 'the seekers walk to the wave-4 kind (' + JSON.stringify(ex && { tx: ex.tx, ty: ex.ty }) + ', launch ' + out + ')');
+    ok(ex && ex.meetSign && ex.meetSign.wave === 4, 'the walk knows the wave it seeks (' + JSON.stringify(ex && ex.meetSign) + ')');
+    // On the sign's ground the encounter pick is the sign's own wave.
+    const waves = [];
+    const realGate = Game.winPlanFightGate, realFF = Game.fieldFight;
+    Game.winPlanFightGate = function (vid, mdef) { if (vid === a) waves.push((mdef && mdef.wave) | 0); return { avoid: true, reason: 'test' }; };
+    Game.fieldFight = () => ({ outcome: 'evade', rounds: 0 });
+    for (const m of (Game.worldMonsters() || []).slice()) Game.removeWorldMonster(m);
+    Game.npcSetNode(a, Q.x, Q.y);
+    const st0 = (v.winPlanStats || {}).meetSignGroundPicks | 0;
+    for (let i = 0; i < 40; i++) { try { Game.npcSetNode(a, Q.x, Q.y); Game.expeditionMonster(a, 3, false, null); } catch (e) { console.warn('pick', e.message); } }
+    const picks = ((v.winPlanStats || {}).meetSignGroundPicks | 0) - st0;
+    ok(picks > 0 && waves.filter(w => w === 4).length >= picks && waves.filter(w => w === 5).length < picks, 'sign ground holds the sign\'s own wave (' + picks + ' ground picks; waves met ' + JSON.stringify(waves.reduce((o, w) => (o[w] = (o[w] || 0) + 1, o), {})) + ')');
+    Game.winPlanFightGate = realGate; Game.fieldFight = realFF;
+    // The gate: a sought kind is faced; a kind the seat no longer lacks is not.
+    plan.stage = 'hunt'; plan.party = [b];
+    const g4 = Game.winPlanFightGate(a, Game.data.monsters.find(d => d.id === 'audit'));
+    const g5 = Game.winPlanFightGate(a, Game.data.monsters.find(d => d.id === 'rerun'));
+    ok(g4 && g4.seek && g4.reason === 'w5seek', 'the party walks in to face the wave-4 kind (' + JSON.stringify(g4) + ')');
+    ok(!(g5 && g5.reason === 'w5seek'), 'and is not sent in to face a Producer the seat no longer lacks (' + JSON.stringify(g5) + ')');
   }
   console.log(`\nproducer-known-sign: ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
