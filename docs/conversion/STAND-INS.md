@@ -8,7 +8,7 @@ This list is a read-only census of the places where a timer, a fixed rate, a rol
 
 | # | Where | Stand-in | Real system | Who |
 |---|---|---|---|---|
-| R1 | villageAgency _vaSimInner, catchUpSim, havensTry, stripUnapproached | A village only lives while Haven has met it ("generated"). Until then it loses a flat 120 kcal a head and is starved by a 10-day turf timer. When met, its missed days are replayed with dice. | The same daily life for every village from day 0 | agent |
+| ~~R1~~ | ~~villageAgency _vaSimInner, catchUpSim, havensTry, stripUnapproached~~ | ~~A village only lives while Haven has met it ("generated"). Until then it loses a flat 120 kcal a head and is starved by a 10-day turf timer. When met, its missed days are replayed with dice.~~ | ~~The same daily life for every village from day 0~~ | ~~agent~~ Landed 2026-12-29 (C50, 25c44173f8); holdout and goals-eval: evidence/2026-12-29/villages-live. |
 | R2 | game.js simVillageDay | Foraging is 1500 + a roll; a hunger death is a 30% roll; learning is a 30% roll | Haven's meals, work outcomes and identification | agent Also in P2: the 4-day food cap a head (game.js simVillageDay "4 days' buffer, max"), which keeps the greed gap from ever opening between two villages (found in R6/R7). |
 | R3 | rivals.js rivalWork / rivalLadder, three looks | One deed a day from a temperament table earns its XP whether the work worked or not; a plant or animal is learned after three looks | Deed hooks crediting the village that acted | agent |
 | R4 | migration.json _rivals ("parity is XP, not diet") | Rivals don't eat by Haven's rules or take game from the land | Haven's meal and hunting rules | lead, 2026-12-22 |

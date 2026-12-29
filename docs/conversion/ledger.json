@@ -1134,6 +1134,27 @@
    "done": [
     "Days beside a teacher count at the teacher's level in the skill (villager-learning.js lessonPull); no output bonus. Mutant lead-side-days-flat killed. 64 holdout seeds 63101-63164 (playloop, 120 days; with the Talk row fix 5aa1da37b1/26defc5b7b): wins 55 to 53, national 0.875 to 0.828 (watch; 0.672 before the fix: villagers' link ideas died unheard), global 21 to 32, player deaths 0.172 to 0.156, hunger and reserve unchanged; villager deepens 1,753 to 4,269, villager evolutions 1,660 to 1,865."
    ]
+  },
+  {
+   "id": "C50",
+   "title": "Every village lives every day from day 0; \"generated\" is only what Haven has seen",
+   "status": "done",
+   "steve": "Rivals need to play the game like any other village.",
+   "today": "Done (2026-12-29).",
+   "doneWhen": [
+    "Every village lives its own day each night from day 0, met or not, from its own seeded stream; seeing it lives no day twice",
+    "The flat unmet drain, the turf famine timer, the replay on approach and the unapproached strip are gone (STAND-INS R1)",
+    "A test with a failing control and killed mutants; a 64-seed holdout and goals-eval reported"
+   ],
+   "sim": "SIM-QUEUE line 24: 64 seeds 62301-62364, 150 days, playloop and capable, 9866ae3414 vs 25c44173f8, one observer; goals-eval on 25c44173f8.",
+   "proof": [
+    "scripts/godpath/test-villages-live.js",
+    "scripts/mutants.json",
+    "evidence/2026-12-29/villages-live/README.md"
+   ],
+   "done": [
+    "25c44173f8. Mutants p1-* killed. Holdout: village famine days a run 51.2 to 7.6 (playloop) and 13.6 to 2.6 (capable); village days behind the clock 3,316 to 80 and 1,256 to 0; wins 63 to 62 and 43 to 41. capable's full seat fell 40 to 28 runs: traced to fewer crises (the schism, Haven exiling one of its own, missing in 4 of 6 traced seeds), most likely because fed villages send fewer refugees; reported, not tuned. goals-eval: two screen misses, neither confirmed on 64 seeds; bands unchanged."
+   ]
   }
  ],
  "systems": {
