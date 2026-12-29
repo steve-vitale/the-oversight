@@ -50,6 +50,44 @@ function bestOpen(Game) {
   return best;
 }
 
+// seenPressure(Game, pv) -> the pressure a careful player would not wait
+// through, or null. While the seat row says the case is still growing, the
+// bot waits as such a player does. This is the lead's call, 2026-12-28:
+// 27114 and 27128 sat on the first person lost, and the Table judged a
+// weaker case. The bot sits once one of these shows, each read from what the
+// screen says:
+//   'haven': Haven is failing. The shared pantry has finished a night empty
+//     and the people have not scattered yet (pantryReserveStatus().warning,
+//     the HUD's famine line: "n/limit nights ... and people leave").
+//   'clock': a deadline is running. The seat row shows overtime ("overtime
+//     xN, standing -M"), and the System has said every tier docks standing
+//     until you sit ("Take your seat from Haven to stop the clock").
+//   'dying': people are dying fast. LOSS_FAST or more of Haven were lost to
+//     the wait within LOSS_DAYS days. The count comes from the rows this run
+//     has shown the bot (the row's losses). A loss from before the first row
+//     seen has no day, so it does not count toward "fast".
+// LOSS_FAST and LOSS_DAYS are agent decisions (2026-12-28), not measured.
+const LOSS_FAST = 2;
+const LOSS_DAYS = 7;
+const lossSeen = new WeakMap(); // Game -> { run, marks: [{ day, losses }] }, oldest first
+function seenPressure(Game, pv) {
+  let rs = null;
+  try { rs = typeof Game.pantryReserveStatus === 'function' ? Game.pantryReserveStatus() : null; } catch (e) { console.warn('[table-judgment] reserve', e && e.message); }
+  if (rs && rs.warning) return 'haven';
+  if ((pv.overtime | 0) > 0) return 'clock';
+  const d = day(Game), run = Game.state, losses = pv.losses | 0;
+  let rec = lossSeen.get(Game);
+  if (!rec || rec.run !== run) { rec = { run, marks: [] }; lossSeen.set(Game, rec); }
+  const last = rec.marks[rec.marks.length - 1];
+  if (!last || last.losses !== losses) rec.marks.push({ day: d, losses });
+  // Lost within the window: now, less the count the row showed LOSS_DAYS ago
+  // (the last mark on or before then, else the first row seen).
+  let ref = rec.marks[0];
+  for (const m of rec.marks) if (m.day <= d - LOSS_DAYS) ref = m;
+  if (losses - ref.losses >= LOSS_FAST) return 'dying';
+  return null;
+}
+
 // seenReady(Game): sit on what the seat row shows (tablePreview). A full seat
 // with a door open is taken. A lesser one waits while the row is getting
 // better: the seat, or more doors. Once it has not for STALL_DAYS the bot
@@ -64,12 +102,17 @@ function seenReady(Game) {
   // THE SEAT READ (2026-12-26): when the row says in words whether the door
   // would hold and whether the days still add to it (table.js
   // tableSeatRead), the bot reads those words and nothing else: it sits
-  // when the table would hear it out, waits while the case is still growing
-  // and no one has been lost to the wait, and otherwise sits.
+  // when the table would hear it out. While the case is still growing, it
+  // waits until a pressure shows (seenPressure). Otherwise it sits.
   if (pv.read && process.env.TABLE_SEEN_READ !== '0') {
     const line = String(pv.read);
     if (/would hear you out/.test(line)) return true;
-    if (/still growing/.test(line) && !((pv.losses | 0) > 0)) return false;
+    if (/still growing/.test(line)) {
+      // The old rule (TABLE_SEEN_PRESS=0, for an A/B): the first person lost
+      // to the wait was enough to sit.
+      if (process.env.TABLE_SEEN_PRESS === '0') return (pv.losses | 0) > 0;
+      return !!seenPressure(Game, pv);
+    }
     return true;
   }
   if (pv.seat === 'full') return true;
@@ -94,4 +137,4 @@ function priceReady(Game, opts) {
   return !!(b && b.open >= add - SLACK);
 }
 
-module.exports = { priceReady, seenReady, bestOpen, SLACK, LATE_DAY, STALL_DAYS, DEFAULT_RULE };
+module.exports = { priceReady, seenReady, seenPressure, LOSS_FAST, LOSS_DAYS, bestOpen, SLACK, LATE_DAY, STALL_DAYS, DEFAULT_RULE };

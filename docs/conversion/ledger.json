@@ -12,7 +12,7 @@
    "classic-only": 0,
    "partial": 0,
    "unwired": 0,
-   "openWork": 4
+   "openWork": 5
   },
   "done": {
    "classic-only": 0,
@@ -1133,6 +1133,28 @@
    ],
    "done": [
     "Days beside a teacher count at the teacher's level in the skill (villager-learning.js lessonPull); no output bonus. Mutant lead-side-days-flat killed. 64 holdout seeds 63101-63164 (playloop, 120 days; with the Talk row fix 5aa1da37b1/26defc5b7b): wins 55 to 53, national 0.875 to 0.828 (watch; 0.672 before the fix: villagers' link ideas died unheard), global 21 to 32, player deaths 0.172 to 0.156, hunger and reserve unchanged; villager deepens 1,753 to 4,269, villager evolutions 1,660 to 1,865."
+   ]
+  },
+  {
+   "id": "C47",
+   "title": "Villagers range far alone again: the solo expedition back on the errand scale",
+   "status": "in-progress",
+   "steve": "Are villagers living their own paths?",
+   "today": "2026-12-28 (lane knowing): the original agency roll sent explorers out about 25% of days and wanderers about 13% (villager-agency.js agencyTick, 0.09 / 0.045 per daytime tick, still there and unreachable while the brain owns the dawn). The brain made it a soft override on 2026-11-08 (1671d28b81) and then a candidate on the errands' scale on 2026-11-14 (892cca3fad). At 0.55 / 0.28, scored as a fight, it fell under NEAR_BAND of any errand, and no one ranged alone (seed 7: none in 100 days). Now expeditionCand weighs what villager-objectives gives the same people for EXPLORE (explorer 2, wanderer 1.2) and scores as far travel. A short Haven still comes first: food work outweighs it out of the pool.",
+   "doneWhen": [
+    "A ranging villager on a day Haven needs nothing can choose a solo expedition, a short Haven keeps them home, and the rate and its cost in lives and food are measured on the play loop."
+   ],
+   "calls": [
+    "Steve 2026-12-15 (STEVE-ANSWERS): \"Are villagers living their own paths? Cooperating with the collective according to personality?\" Steve, quoted in the villager-agency.js header: villagers \"willing to explore far and really become someone in the world\", \"multi-day expeditions with real distance\". The lead, 2026-12-28: a port loss; weight from EXPLORE, far class, need first."
+   ],
+   "sim": "Errand-mix panel and solo-expedition rate against the old 13-25% a day; 64-seed holdout on seeds 28101+ (SIM-QUEUE line 13).",
+   "proof": [
+    "scripts/test-expedition-ranging.js",
+    "scripts/test-villager-agency.js",
+    "scripts/test-villager-brain-dawn.js"
+   ],
+   "done": [
+    "2026-12-28: villager-brain.js expeditionCand weight 2 / 1.2 and candClass far for agency_range. test-expedition-ranging 8/8, and its control (the old candidate on the same slack day) stays out of the pool. test-villager-agency 43/43; before this it was 42/43, with the 40-day expedition check failing. Mutants expedition-weight-before-c47, expedition-scored-as-fight and expedition-outweighs-hunger killed."
    ]
   }
  ],
