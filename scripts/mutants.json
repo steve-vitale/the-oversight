@@ -55398,6 +55398,20 @@
      "cmd": "scripts/godpath/test-foreign-work-food.js"
     }
    ]
+  },
+  {
+   "id": "joinstay-sight-lives-ahead",
+   "area": "villages",
+   "why": "a sight or an approach lives the village's day before the night does (the old catch-up to the scholar's day), so that day is lived ahead of its night",
+   "mustKill": "Steve 2026-12-29: \"Rivals need to play the game like any other village.\" (P1: each fire lives each night, once)",
+   "file": "src/js/game.js",
+   "find": "      this._villageLiveTo(village, (((this.state.scholar || {}).day) | 0) - 1);",
+   "replace": "      this._villageLiveTo(village, (((this.state.scholar || {}).day) | 0));",
+   "checks": [
+    {
+     "cmd": "scripts/test-drifter-joinstay.js"
+    }
+   ]
   }
  ]
 }
