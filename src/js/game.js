@@ -26000,12 +26000,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const gate = id === 'seed' ? this.gardenGate('sow') : this.gardenGate(id);
       if (gate && !gate.ok) { this.say(gate.reason || 'Not now.'); return { ok: false, reason: gate.reason }; }
       if (id === 'outside') return this.exitBuilding();
-      if (id === 'make') return this.makePlot();
-      if (id === 'seed') return this.sowPlot(arg);
-      if (id === 'tend') return this.tendGarden();
-      if (id === 'harvest') return this.harvestGarden();
-      if (id === 'reclaim') return this.reclaimGarden();
-      if (id === 'cultivate') return this.cultivateGarden();
+      // the bearer's day on the beds: anyone there beside them may learn seed saving (gardenCultivation.js gardenSeedLesson)
+      const bedWork = r => { if (r && r.ok !== false && this.gardenSeedLesson) this.gardenSeedLesson(this.villagerId); return r; };
+      if (id === 'make') return bedWork(this.makePlot());
+      if (id === 'seed') return bedWork(this.sowPlot(arg));
+      if (id === 'tend') return bedWork(this.tendGarden());
+      if (id === 'harvest') return bedWork(this.harvestGarden());
+      if (id === 'reclaim') return bedWork(this.reclaimGarden());
+      if (id === 'cultivate') return bedWork(this.cultivateGarden());
       if (id === 'glaze') return this.gardenGlaze();
       return null;
     },
@@ -29250,8 +29252,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // field medicine heals real wounds only. The loop can't print free
         // kcal anymore: farming the Price ratchets max HP down, ~1/day is
         // sustainable, the body refuses past 50 wound.)
-        const healCost = (((this.data.abilities || []).find(a => a.id === 'field_medicine') || {}).legacyCost || {}).kcal || 100;
-        if ((s.kcal || 0) < healCost) { this.say(`Too hungry to heal — need ${healCost} kcal.`); return false; }
+        // A human skill is free for everyone (Steve 2026-12-28): no bill unless
+        // the data names one (abilities.json carries none for a skill now).
+        const healCost = (((this.data.abilities || []).find(a => a.id === 'field_medicine') || {}).legacyCost || {}).kcal || 0;
+        if (healCost && (s.kcal || 0) < healCost) { this.say(`Too hungry to heal — need ${healCost} kcal.`); return false; }
         // GATE AFTER THE FOOD CHECK (survival-attrition 2026-10-10): the old
         // order set fieldMedDayPart BEFORE the kcal check, so a refused
         // (too-hungry) attempt consumed the day part's use — same class as
@@ -29271,7 +29275,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // (tbVillagerTurn): the same credit, only when a wound was closed.
         if (actual > 0) this.creditDeed(this.villagerId, 'healing');
         // Its whole bill and the whole healing are said once, by foodPower.js.
-        if (!this._foodBill) this.say(`Field Medicine: restored ${actual} HP. (−${healCost} kcal.)${(s.bloodPriceWound || 0) > 0 ? ' Maximum HP lost to Blood Price recovers 10 per night.' : ''}`);
+        if (!this._foodBill) this.say(`Field Medicine: restored ${actual} HP.${healCost ? ` (−${healCost} kcal.)` : ''}${(s.bloodPriceWound || 0) > 0 ? ' Maximum HP lost to Blood Price recovers 10 per night.' : ''}`);
       } else if (id === 'herbal_remedy') {
         if (s.herbalDay === s.day) { this.say('Already used herbal remedy today.'); return false; }
         if (!(s.diseases || []).length) { this.say('Not sick.'); return false; }

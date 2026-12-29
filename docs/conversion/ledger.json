@@ -1036,6 +1036,104 @@
    "proof": [
     "scripts/test-feast-buff.js"
    ]
+  },
+  {
+   "id": "C31",
+   "title": "Human skills are free for everyone",
+   "status": "done",
+   "steve": "Free for everyone. Only abilities eat.",
+   "today": "Done (2026-12-28).",
+   "doneWhen": [
+    "The bearer pays no food for a human skill (Field Medicine, Dead Aim, Haymaker, Ambush, Hogtie and the rest) and is not refused one under 500 kcal; abilities still eat and are still refused",
+    "A test with a failing control and a killed mutant; a 64-seed holdout reported"
+   ],
+   "sim": "64-seed holdout on lane long's own seeds under SIM-LOCK.",
+   "proof": [
+    "scripts/godpath/test-skills-free.js",
+    "scripts/mutants.json",
+    "evidence/2026-12-28/long-villager-parity/README.md"
+   ],
+   "done": [
+    "The bearer pays no food for a human skill and is not refused one hungry; abilities still eat and are still refused (foodPower.js abilityKcalCost/foodPowerGate/useKcalFor; 31 skill prices out of abilities.json). Mutants skill-priced-like-a-gift, skill-refused-hungry killed. 64 holdout seeds 63101-63164 (playloop, 120 days; with the Talk row fix 5aa1da37b1/26defc5b7b): wins 55 to 53, national 0.875 to 0.828 (watch; 0.672 before the fix: villagers' link ideas died unheard), global 21 to 32, player deaths 0.172 to 0.156, hunger and reserve unchanged; villager deepens 1,753 to 4,269, villager evolutions 1,660 to 1,865."
+   ]
+  },
+  {
+   "id": "C32",
+   "title": "A villager's deeds are practice for every skill, on the bearer's thresholds",
+   "status": "done",
+   "steve": "Yes, count their deeds as practice, on the bearer's thresholds.",
+   "today": "Done (2026-12-28).",
+   "doneWhen": [
+    "Fighting counts for the combat skills; a scouting trip for pathfinder; a ruin search for old_world_cache; reading someone in a talk for read_people; the rest of fieldcraft, social and care by doing the thing, through npcSkillUse / personSkillUse",
+    "A test with a failing control and a killed mutant; a 64-seed holdout reports the evolutions that reach villagers"
+   ],
+   "sim": "64-seed holdout on lane long's own seeds under SIM-LOCK.",
+   "proof": [
+    "scripts/godpath/test-deed-practice.js",
+    "scripts/mutants.json",
+    "evidence/2026-12-28/long-villager-parity/README.md"
+   ],
+   "done": [
+    "A villager's deed is a day's use of each skill it practises, on the bearer's thresholds (tracks.js creditDeed/deedPractice, tracks.json practice, the ruin-search hooks). Mutants villager-deeds-not-practice, ruin-search-not-practice killed. Evolutions new to villagers: investigation mind_reader 43, cold_case 29; social confessor 14 to 45, kingmaker 13 to 40; craft smoke_prophet 23 to 102. 64 holdout seeds 63101-63164 (playloop, 120 days; with the Talk row fix 5aa1da37b1/26defc5b7b): wins 55 to 53, national 0.875 to 0.828 (watch; 0.672 before the fix: villagers' link ideas died unheard), global 21 to 32, player deaths 0.172 to 0.156, hunger and reserve unchanged; villager deepens 1,753 to 4,269, villager evolutions 1,660 to 1,865."
+   ]
+  },
+  {
+   "id": "C33",
+   "title": "Crowd Favorite for a villager",
+   "status": "done",
+   "steve": "A villager's audience is the people who know and watch them.",
+   "today": "Done (2026-12-28).",
+   "doneWhen": [
+    "A villager holding Crowd Favorite plays to the people at Haven who know and watch them",
+    "A test with a failing control and a killed mutant"
+   ],
+   "sim": "None beyond the test.",
+   "proof": [
+    "scripts/godpath/test-crowd-favorite-villager.js",
+    "scripts/mutants.json"
+   ],
+   "done": [
+    "A villager holding Crowd Favorite plays to the people at Haven who know them (buildarounds.js socialMult(game, who) and crowdOf: those at Haven with a warm tie, pairAffinity above 0; one formula with the bearer's fans): their Live Broadcast emboldens allies longer and their Cheese Wheel hits harder, each saying Haven is watching (godpath.js VERBS.broadcast, kit_cheese). Mutants villager-crowd-unseen, villager-broadcast-plays-to-nobody, villager-cheese-no-crowd killed."
+   ]
+  },
+  {
+   "id": "C34",
+   "title": "Residents learn Seed Saving",
+   "status": "done",
+   "steve": "From the bearer or each other, working beside someone who knows it.",
+   "today": "Done (2026-12-28).",
+   "doneWhen": [
+    "A resident learns Seed Saving working beside the bearer or a resident who knows it, the way they learn other things",
+    "A test with a failing control and a killed mutant"
+   ],
+   "sim": "None beyond the test.",
+   "proof": [
+    "scripts/godpath/test-seed-saving-learned.js",
+    "scripts/mutants.json"
+   ],
+   "done": [
+    "A resident learns Seed Saving working the garden beside someone who knows it, the bearer or a resident (gardenCultivation.js gardenSeedLesson, from the keeper's turn and the bearer's gardenDo bed work; knowsSeedSaving reads village.seedSavers): the lesson comes as other lessons do, by lessonPull through the cause tally, one a learner a day, no roll. They then hold seed back from a harvest like any knower. Mutants resident-seed-saving-forgotten, keeper-teaches-no-seed, bearer-teaches-no-seed killed."
+   ]
+  },
+  {
+   "id": "C35",
+   "title": "A lead good at a kind of work teaches it faster side by side",
+   "status": "done",
+   "steve": "Yes: they learn faster side by side; no flat output bonus.",
+   "today": "Done (2026-12-28).",
+   "doneWhen": [
+    "People working beside a lead who is good at that kind of work learn it faster; no flat output bonus",
+    "A test with a failing control and a killed mutant; a 64-seed holdout reported"
+   ],
+   "sim": "64-seed holdout on lane long's own seeds under SIM-LOCK.",
+   "proof": [
+    "scripts/godpath/test-lead-teaches-beside.js",
+    "scripts/mutants.json",
+    "evidence/2026-12-28/long-villager-parity/README.md"
+   ],
+   "done": [
+    "Days beside a teacher count at the teacher's level in the skill (villager-learning.js lessonPull); no output bonus. Mutant lead-side-days-flat killed. 64 holdout seeds 63101-63164 (playloop, 120 days; with the Talk row fix 5aa1da37b1/26defc5b7b): wins 55 to 53, national 0.875 to 0.828 (watch; 0.672 before the fix: villagers' link ideas died unheard), global 21 to 32, player deaths 0.172 to 0.156, hunger and reserve unchanged; villager deepens 1,753 to 4,269, villager evolutions 1,660 to 1,865."
+   ]
   }
  ],
  "systems": {
