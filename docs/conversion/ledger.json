@@ -12,7 +12,7 @@
    "classic-only": 0,
    "partial": 0,
    "unwired": 0,
-   "openWork": 8
+   "openWork": 4
   },
   "done": {
    "classic-only": 0,
@@ -612,7 +612,7 @@
    "title": "Cleaning a kill: one rule for everyone",
    "status": "in-progress",
    "steve": "One rule for everyone: 60% base, more with skill and gifts.",
-   "today": "2026-12-28 (field lane, round 11): food.js butcherYieldFrac is the one rule: an ordinary person keeps workFood.hunt.meatShare (0.60), +0.04 a rung of butchering skill (specialistSkill), x their gifts (the bearer's modTarget, a villager's magicTarget and Field Dressing's card value), capped at 0.95 (0.75 for fat animals). The bearer's knife, the butcher asked, a villager's hunt and trap line and a hauler's cut all read it; the bearer's cleaning counts as practice. scripts/test-clean-one-rule.js (old-code control fails 9 of 13), mutants clean-one-rule-bearer-old-scale and clean-one-rule-haul-flat. The 64-seed holdout is pending (evidence/2026-12-28/field-r11-holdout).",
+   "today": "2026-12-28 (field lane, round 11): food.js butcherYieldFrac is the one rule: an ordinary person keeps workFood.hunt.meatShare (0.60), +0.04 a rung of butchering skill (specialistSkill), x their gifts (the bearer's modTarget, a villager's magicTarget and Field Dressing's card value), capped at 0.95 (0.75 for fat animals). The bearer's knife, the butcher asked, a villager's hunt and trap line and a hauler's cut all read it; the bearer's cleaning counts as practice. scripts/test-clean-one-rule.js (old-code control fails 9 of 13), mutants clean-one-rule-bearer-old-scale and clean-one-rule-haul-flat. The 64-seed holdout is pending (evidence/2026-12-28/field-r11-holdout). Still open (2026-12-29): under the old bot C20 made Haven 4-5% smaller (fewer plenty-driven arrivals, garden -29.9M); the bot never glazed a light. SIM-QUEUE line 18 runs the base and C20 roots under the new glaze bot; C20 passes only if they are within noise on mean size, arrivals a run-day, plenty days and garden kcal, else the cleaning paths are traced before merge.",
    "doneWhen": [
     "Every path that cleans a kill reads butcherYieldFrac with the cleaner (a test proves the bearer, a villager, the butcher and a hauler agree)",
     "A 64-seed non-goal holdout against the old rule is read and recorded in the survival lever register"
@@ -630,9 +630,9 @@
   {
    "id": "C21",
    "title": "Water: one dose a litre for everyone",
-   "status": "in-progress",
+   "status": "done",
    "steve": "One dose per litre for everyone, about 0.10, judged by a run.",
-   "today": "2026-12-28 (field lane, round 11): game.js unboiledDose(who, litres) adds 0.10 a litre of unboiled water to the water body load, for the bearer's bottle (was 0.3 a drink), the bearer's cup at the cistern (was 0.10 a 2 L day) and each resident's own creek litres (was 0.10 a day for every candidate once anyone drank dirty). scripts/test-water-litre-dose.js (old-code control fails 7 of 10), mutants water-bottle-three-doses and water-resident-village-flag; five older water mutants moved to the new call sites. The judging run is pending (evidence/2026-12-28/field-r11-holdout).",
+   "today": "2026-12-28 (field lane, round 11): game.js unboiledDose(who, litres) adds 0.10 a litre of unboiled water to the water body load, for the bearer's bottle (was 0.3 a drink), the bearer's cup at the cistern (was 0.10 a 2 L day) and each resident's own creek litres (was 0.10 a day for every candidate once anyone drank dirty). scripts/test-water-litre-dose.js (old-code control fails 7 of 10), mutants water-bottle-three-doses and water-resident-village-flag; five older water mutants moved to the new call sites. The judging run is pending (evidence/2026-12-28/field-r11-holdout). Done (2026-12-29): the 64-seed holdout and its read are in evidence/2026-12-28/field-r11-holdout (README, summary.json.gz) and the register; goals-eval on 44bb016024 (--par 6, goals-eval.txt.gz there) confirmed no goal slipping. The five wins lost at C21 lived to day 90 without winning.",
    "doneWhen": [
     "A litre of unboiled water loads the same for the bearer and a resident, cup or bottle (a test proves it)",
     "A 64-seed non-goal run judges 0.10 against the old doses and the register records it"
@@ -648,9 +648,9 @@
   {
    "id": "C22",
    "title": "Vassal tribute arrives as sent",
-   "status": "in-progress",
+   "status": "done",
    "steve": "Remove it: tribute arrives as sent.",
-   "today": "2026-12-28 (field lane, round 11): hierarchy.js linkTick no longer multiplies a vassal's weekly tribute or called-in arrears by 1.25 on the national stage; the note names no gain and refuseTheScale no longer lists polity logistics as a cost. scripts/godpath/test-tribute-week.js (old-code control fails 2), mutant tribute-national-quarter. The 64-seed holdout is pending (evidence/2026-12-28/field-r11-holdout).",
+   "today": "2026-12-28 (field lane, round 11): hierarchy.js linkTick no longer multiplies a vassal's weekly tribute or called-in arrears by 1.25 on the national stage; the note names no gain and refuseTheScale no longer lists polity logistics as a cost. scripts/godpath/test-tribute-week.js (old-code control fails 2), mutant tribute-national-quarter. The 64-seed holdout is pending (evidence/2026-12-28/field-r11-holdout). Done (2026-12-29): the 64-seed holdout and its read are in evidence/2026-12-28/field-r11-holdout (README, summary.json.gz) and the register; goals-eval on 44bb016024 (--par 6, goals-eval.txt.gz there) confirmed no goal slipping. Measured together with C18.",
    "doneWhen": [
     "A national vassal's 2,000 kcal arrives as 2,000 (a test proves it)",
     "A 64-seed non-goal holdout is read and recorded in the survival lever register"
@@ -666,9 +666,9 @@
   {
    "id": "C18",
    "title": "Everyone starts new, all at once",
-   "status": "in-progress",
+   "status": "done",
    "steve": "When the game starts, everyone is supposed to be new. This is a widespread error. The start of the game is an instant change for everyone in the world, it happens all at once.",
-   "today": "2026-12-28 (field lane, round 11). Census of day-0 rules (file:line in evidence/2026-12-28/field-r11-holdout/README.md). Applied: the original body is a founder (newGame sets no arrivedDay; bearerNewToHaven false for a body that never arrived), so it is not half-rationed at the start; circles drawn at the start carry no +25 affinity (gr.start, betrayal.js pairAffinity); an old wound no longer says the two knew each other. Left, in docs/OPEN-QUESTIONS.md: founders knowing the nearest water on day 0 (the lead's w12 decision), starting trust and the leave bar, a later villager arrival's meal. scripts/test-everyone-starts-new.js (old-code control fails 6 of 10), test-bearer-meal section 5, mutants start-founder-circles and start-bearer-new-14-days. The 64-seed holdout is pending.",
+   "today": "2026-12-28 (field lane, round 11). Census of day-0 rules (file:line in evidence/2026-12-28/field-r11-holdout/README.md). Applied: the original body is a founder (newGame sets no arrivedDay; bearerNewToHaven false for a body that never arrived), so it is not half-rationed at the start; circles drawn at the start carry no +25 affinity (gr.start, betrayal.js pairAffinity); an old wound no longer says the two knew each other. Left, in docs/OPEN-QUESTIONS.md: founders knowing the nearest water on day 0 (the lead's w12 decision), starting trust and the leave bar, a later villager arrival's meal. scripts/test-everyone-starts-new.js (old-code control fails 6 of 10), test-bearer-meal section 5, mutants start-founder-circles and start-bearer-new-14-days. The 64-seed holdout is pending. Done (2026-12-29): the 64-seed holdout and its read are in evidence/2026-12-28/field-r11-holdout (README, summary.json.gz) and the register; goals-eval on 44bb016024 (--par 6, goals-eval.txt.gz there) confirmed no goal slipping. Two holdout runs scatter in the first week (the founder bearer eats its whole need); asked in OPEN-QUESTIONS, not tuned.",
    "doneWhen": [
     "No rule treats one person as already known on day 0 while the others are new (a test proves the meal, the circles and newcomer status), or the exception is asked in OPEN-QUESTIONS",
     "A 64-seed non-goal holdout is read and recorded in the survival lever register"
@@ -686,9 +686,9 @@
   {
    "id": "C19",
    "title": "The feast buff is a small part of the next fight",
-   "status": "in-progress",
+   "status": "done",
    "steve": "Honestly the feasted buff is some of the weakest gameplay we could use. Needlessly complex. Kinda dumb mechanic. Should be a minor part of a social or combat play if anything",
-   "today": "2026-12-28 (field lane, round 11; Steve via the lead: \"Go ahead, execute it all.\"). The smallest in-place shrink: FEASTED has no window of dawns and no countdown. It is part of the next fight, however far off, and game.js tbEnd ends it when that fight ends, whatever the result (feastBuff.js endFeastWithFight). Every promise reads \"until the next fight is over\" (feastDawnWord, used by the grant, the arm message, the feast broadcast and the report panel); feastedLine says \"for the next fight\". The devotion gate, the multiplier, the smoke's draw and the twists are unchanged; whether the multiplier should also shrink is asked in docs/OPEN-QUESTIONS.md. scripts/test-feast-buff.js (old-code control fails 6), mutants feast-next-fight-tbend-hook and feast-next-fight-dawns-end-it. The 64-seed holdout is pending (evidence/2026-12-28/field-r11-holdout).",
+   "today": "2026-12-28 (field lane, round 11; Steve via the lead: \"Go ahead, execute it all.\"). The smallest in-place shrink: FEASTED has no window of dawns and no countdown. It is part of the next fight, however far off, and game.js tbEnd ends it when that fight ends, whatever the result (feastBuff.js endFeastWithFight). Every promise reads \"until the next fight is over\" (feastDawnWord, used by the grant, the arm message, the feast broadcast and the report panel); feastedLine says \"for the next fight\". The devotion gate, the multiplier, the smoke's draw and the twists are unchanged; whether the multiplier should also shrink is asked in docs/OPEN-QUESTIONS.md. scripts/test-feast-buff.js (old-code control fails 6), mutants feast-next-fight-tbend-hook and feast-next-fight-dawns-end-it. The 64-seed holdout is pending (evidence/2026-12-28/field-r11-holdout). Done (2026-12-29): the 64-seed holdout and its read are in evidence/2026-12-28/field-r11-holdout (README, summary.json.gz) and the register; goals-eval on 44bb016024 (--par 6, goals-eval.txt.gz there) confirmed no goal slipping.",
    "doneWhen": [
     "No clock or countdown runs FEASTED: the next fight carries it and its end clears it (a test proves days alone never end it and a fight's end always does)",
     "feastSurge is closed in the ledger as decided",
