@@ -177,7 +177,13 @@ const BRUISER = { id: 'bruiser', hp: [120, 120], attack: { damage: [14, 18], nam
     Game.state.village.npcAbilities[a] = ['draw_fire', 'bodyguard', 'shield_wall', 'rally'];
     ok('base growth +2/fight', Game.villageBondGrowth() === 2);
     Game.state.scholar.synergies = ['stand_together'];
-    ok('capstone synergy -> growth +4/fight', Game.villageBondGrowth() === 4);
+    // AWAKE, NOT ONCE FOUND (d565e6206d, Steve: "Villagers and players should
+    // get the same XP, when in doubt we treat them the same way."): Stand
+    // Together doubles growth while both gifts are awake (hasSynergy reads
+    // activeSynergies), not because the pair was once found.
+    ok('capstone found but not awake -> growth stays +2/fight', Game.villageBondGrowth() === 2, 'growth=' + Game.villageBondGrowth());
+    Game.state.scholar.activeSynergies = ['stand_together'];
+    ok('capstone synergy -> growth +4/fight', Game.villageBondGrowth() === 4, 'growth=' + Game.villageBondGrowth());
     ok('capstone synergy anchors at 1.0 (player route)', Game.pathAnchor() === 1);
     const fs = require('fs'), path = require('path');
     const syns = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'data', 'synergies.json'), 'utf8'));
