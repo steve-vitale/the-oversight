@@ -103,7 +103,7 @@
 //   - exiled_answerer_kills_the_beat: a staged national/global beat whose answerer is exiled can never be answered (_blockIfNotHaven blocks every council verb from the road — a real sim sat a staged Binding 47 days, spamming the block line daily) — so it dies aloud at the next day boundary, like every other unanswerable beat, never a silent stall. The rung can re-stage once someone can answer it. (code: _checkNational, travel lever r3 2026-10-11)
 //   - rep_name_is_honest: beat copy names the representative via _repName — known people read as first names, a stranger descriptor ("A person, maybe 30s, with a limp") is used whole, never its first word ("A walks into the light" read broken). (code: hierarchy.js, travel lever r3 2026-10-11)
 //   - peers_have_no_primary: covenant/trade links are peer links (kind, a/b fields) — no primary, no subordinate. Primacy bids, tribute demands, and vassal succession don't apply; crises are covenant-style (concede/hold/release), and any member can trigger one. (code: hierarchy.js)
-//   - conquest_is_blood: raidVillage/answerRaid is the force path — casualties via registerDeath, wounds marked, loot as real food, subjugation at trust 15 / opinion -40; a conquered village's tribute is what it can spare past the next few nights' food (raidSources yokeSpare, F1b). Conquered links sabotage when hungry and revolt when they hate Haven and outnumber its strength, while trust < 30 (yokeRises, F3; no roll); mercy converts them to courtship links. Distinct from bidForPrimacy's courtship climb. (code: hierarchy.js)
+//   - conquest_is_blood: raidVillage/answerRaid is the force path — casualties via registerDeath, wounds marked, loot as real food, subjugation at trust 15 / opinion -40; a conquered village's tribute is what it can spare past the next few nights' food (raidSources yokeSpare, F1b). Conquered links sabotage when their food is failing and revolt when they hate Haven and outnumber its strength, while trust < 30 (yokeRises, F3; no roll); mercy converts them to courtship links. Distinct from bidForPrimacy's courtship climb. (code: hierarchy.js)
 //   - league_pool_is_real_food: covenant pool contributions leave the pantry weekly; draws move real kcal back; shorts are said aloud and cost trust. Trade tariff income arrives as real food; route upkeep is real food out. (code: hierarchy.js)
 //   - trade_has_no_swords: trade-league help requests carry no defense obligation — Haven may refuse aloud (small trust cost, the charter said so) or send help as a priced favor. Covenant defense calls are obligations: sending costs a party, refusing costs trust league-wide. (code: hierarchy.js)
 //   - knowledge_never_gates_the_scale: raids and all four new national beats are never knowledge-gated — force doesn't ask what you know. Peer proposals (covenant/trade) ARE knowledge-gated since 2026-10-29 (gaps2-knower decided call, Steve may overrule): a polity-level bond must not form with a village never heard of or visited — the audit's seed-99 Stonebridge covenant proved the old split. (code: hierarchy.js)
@@ -1697,7 +1697,8 @@
                   // figure is what it sent (raidSources yokeSpare).
                   var _yoke = null;
                   if (link.conquered && _sov && self.yokeSpare) {
-                    try { _yoke = self.yokeSpare(_sov, link.trust < 30); } catch (eY) { console.warn('[hierarchy] yoke spare', eY && eY.message); }
+                    try { _yoke = self.yokeSpare(_sov, link.trust < 30, link.yokeLastKcal); } catch (eY) { console.warn('[hierarchy] yoke spare', eY && eY.message); }
+                    link.yokeLastKcal = Math.max(0, Math.round(_sov.pantryKcal || 0));
                     if (_yoke) { _want = _yoke.send; link.tributeKcalPerWeek = _yoke.send; }
                   }
                   // DEPOSITGATE (2026-10-22, axis food-economy): the tribute
@@ -1748,15 +1749,16 @@
                     }
                   }
                   if (_yoke && _yoke.hide > 0) {
-                    // Hungry under the yoke: half of what they could spare is
-                    // "lost on the road". It is their fear of the coming weeks,
-                    // not a debt: nothing rides as arrears.
+                    // Their food failing under the yoke: what they could spare
+                    // is "lost on the road". It is their fear of the coming
+                    // weeks, not a debt: nothing rides as arrears. Trust -4 is
+                    // the old sabotage's (CONQUEST IS BLOOD, 2026-10-10).
                     link.trust = Math.max(0, link.trust - 4);
-                    self._linkNote(link, 'sabotage', 'Tribute arrived light: ' + _give.toLocaleString() + ' kcal, and as much again "lost on the road". They are hungry. (trust -4)');
+                    self._linkNote(link, 'sabotage', 'Tribute never came: ' + _yoke.hide.toLocaleString() + ' kcal "lost on the road". Their stores are failing. (trust -4)');
                     // MEMDEPTH (2026-10-13): them→haven direction — a recallable
                     // event of what THEY did to Haven, not just arrears math.
                     try { if (self.ovEvent) self.ovEvent(link.subordinate, 'their tribute arrived light — grain "lost on the road"', 'sabotage', 'theirs'); } catch (e3) { console.warn('[hierarchy] sabotage event', e3 && e3.message); }
-                    self.say(`🌾 ${self._ovName(link.subordinate)}'s tribute arrives light — ${_give.toLocaleString()} kcal, and as much again "lost on the road." Their stores are thin and they are afraid of the weeks ahead. Nobody believes the road. (Trust -4.)`);
+                    self.say(`🌾 ${self._ovName(link.subordinate)}'s tribute never comes — ${_yoke.hide.toLocaleString()} kcal "lost on the road." Their stores are failing and they are afraid of the weeks ahead. Nobody believes the road. (Trust -4.)`);
                   } else if (_yoke && _want <= 0) {
                     self._linkNote(link, 'tribute', self._ovName(link.subordinate) + ' had nothing to spare past the next few nights\' food. Nothing owed.');
                     self.say(`🌾 Nothing comes from ${self._ovName(link.subordinate)} this week: they have only the next few nights' food, and they kept it. There is nothing to take that would not starve them.`);

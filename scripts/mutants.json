@@ -54998,10 +54998,10 @@
   {
    "id": "yoke-sabotage-hunger",
    "area": "food",
-   "why": "F3: sabotage stops following hunger: a fed village under duress hides grain too. Must be seen by test-yoke-spare.js.",
+   "why": "F3: sabotage stops following failing food: a village whose stores hold hides its tribute too. Must be seen by test-yoke-spare.js.",
    "file": "src/js/raidSources.js",
-   "find": "      if (underDuress && out.days < num(A.yokeHideBelowDays, 7)) out.hide",
-   "replace": "      if (underDuress) out.hide",
+   "find": "      if (underDuress && (ov.famine || (lastKcal != null && have < lastKcal))) out.hide = out.spare;",
+   "replace": "      if (underDuress) out.hide = out.spare;",
    "checks": [
     {
      "cmd": "scripts/test-yoke-spare.js"
@@ -55065,8 +55065,8 @@
    "area": "food",
    "why": "F2: the leader marches off too, so a village with only its leader to stand still sends help. Must be seen by test-aid-answer.js.",
    "file": "src/js/comms.js",
-   "find": "      out.free = stand.filter(function (p) { return !lead || String(p.name || '').split(' ')[0] !== lead; }).length;",
-   "replace": "      out.free = stand.length;",
+   "find": "      var go = stand.filter(function (p) { return !lead || String(p.name || '').split(' ')[0] !== lead; });",
+   "replace": "      var go = stand.slice();",
    "checks": [
     {
      "cmd": "scripts/test-aid-answer.js"
@@ -55089,10 +55089,10 @@
   {
    "id": "aid-answer-party-people",
    "area": "food",
-   "why": "F2: the party is four whoever would stand. Must be seen by test-aid-answer.js.",
+   "why": "F2: the party is capped at four instead of everyone who would stand. Must be seen by test-aid-answer.js.",
    "file": "src/js/comms.js",
-   "find": "      out.party = Math.min(PARTY_CAP, out.free, msg.garbled ? 2 : PARTY_CAP);",
-   "replace": "      out.party = PARTY_CAP;",
+   "find": "      out.party = out.free;",
+   "replace": "      out.party = Math.min(4, out.free);",
    "checks": [
     {
      "cmd": "scripts/test-aid-answer.js"
@@ -55161,6 +55161,32 @@
    "checks": [
     {
      "cmd": "scripts/test-aid-answer.js"
+    }
+   ]
+  },
+  {
+   "id": "aid-small-plea-champion",
+   "area": "food",
+   "why": "F2: a plea that sounds small brings everyone who would stand, not the champion alone. Must be seen by test-aid-answer.js.",
+   "file": "src/js/comms.js",
+   "find": "      if (out.small) go = go.filter(function (p) { return champ && String(p.name || '').split(' ')[0] === champ; });",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-aid-answer.js"
+    }
+   ]
+  },
+  {
+   "id": "yoke-last-week-kept",
+   "area": "food",
+   "why": "F3: the week does not remember what a conquered village held, so falling stores are never seen. Must be seen by test-yoke-spare.js.",
+   "file": "src/js/hierarchy.js",
+   "find": "                    link.yokeLastKcal = Math.max(0, Math.round(_sov.pantryKcal || 0));",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-yoke-spare.js"
     }
    ]
   }

@@ -9,9 +9,10 @@
 //      same rule both ways; the card's figure is what it sent
 //   2. a village with no more than that sends nothing and owes nothing
 //      (no arrears, no trust lost): said as such
-//   3. hungry under duress (stores under yokeHideBelowDays), it hides half of
-//      what it could spare, "lost on the road": trust -4, no arrears;
-//      fed under duress it sends it all
+//   3. under duress with its food failing (famine, or stores lower than at
+//      last week's tribute) it hides what it could spare, "lost on the road":
+//      trust -4 (the old sabotage's), no arrears; with stores holding, or out
+//      from under duress, it sends it all
 //   4. it rises when it hates Haven and those who would stand outnumber
 //      Haven's strength; not if it does not hate, not if too few would stand
 //   5. no roll: the same village does the same whatever the dice
@@ -38,7 +39,7 @@ const J = (o) => JSON.stringify(o);
   const s = G.state.scholar, v = G.state.village;
   const A = G.data.migration.raids;
   const TW = G.data.migration.tributeWeek;
-  ok('the config is loaded', TW.hungryNights === 3 && A.yokeHideBelowDays === 7, J([TW.hungryNights, A.yokeHideBelowDays]));
+  ok('the config is loaded', TW.hungryNights === 3 && A.yokeHideBelowDays === undefined, J([TW.hungryNights, A.yokeHideBelowDays]));
   const said = []; const say0 = G.say; G.say = function (t) { said.push(String(t)); return say0.apply(this, arguments); };
   const lw = G._linkedVillageWeek; G._linkedVillageWeek = function () {}; // their own week is not this test's
   const POP = 20, DAY = POP * 2000, WEEK = DAY * TW.hungryNights; // what a conquered fire keeps
@@ -46,10 +47,10 @@ const J = (o) => JSON.stringify(o);
   let wk = 3;
   function week(o) {
     s.day = wk * 7; wk++;
-    const vs = { id: 'vs', name: 'Birkenhain', population: POP, day: 1, pantryKcal: o.kcal, opinion: o.opinion == null ? 0 : o.opinion, generated: true, roster: roster(o.temper || 'gentle'), faces: null };
+    const vs = { id: 'vs', name: 'Birkenhain', population: POP, day: 1, pantryKcal: o.kcal, famine: !!o.famine, opinion: o.opinion == null ? 0 : o.opinion, generated: true, roster: roster(o.temper || 'gentle'), faces: null };
     G.state.otherVillages = [vs];
     const m = G.mshipState(); m.links = []; m.lastLinkWeek = null;
-    const l = { id: 'lk_vs', primary: 'haven', subordinate: 'vs', status: 'active', kind: 'tribute', conquered: true, tributeKcalPerWeek: 7000, arrears: 0, trust: o.trust, history: [], day: 1 };
+    const l = { id: 'lk_vs', primary: 'haven', subordinate: 'vs', status: 'active', kind: 'tribute', conquered: true, tributeKcalPerWeek: 7000, arrears: 0, trust: o.trust, history: [], day: 1, yokeLastKcal: o.last };
     m.links.push(l);
     said.length = 0;
     G.linkTick();
@@ -62,13 +63,20 @@ const J = (o) => JSON.stringify(o);
   // 2. nothing past its own week.
   const b = week({ kcal: WEEK - 5000, trust: 40 });
   ok('no more than what it keeps: nothing sent, nothing owed, said as such', b.vs.pantryKcal === WEEK - 5000 && b.l.tributeKcalPerWeek === 0 && b.l.arrears === 0 && b.l.trust === 40 && /nothing to take that would not starve them/.test(b.said), J({ t: b.l.tributeKcalPerWeek, ar: b.l.arrears, tr: b.l.trust, said: b.said.slice(0, 160) }));
-  // 3. under duress (trust 15): hungry hides half; fed sends all.
+  // 3. under duress (trust 15): failing food hides it all; holding food sends it.
   const hungry = DAY * 5;
-  const c = week({ kcal: hungry, trust: 15 });
   const spare = hungry - WEEK;
-  ok('hungry under the yoke: half of what it could spare is lost on the road, no arrears', c.vs.pantryKcal === hungry - spare / 2 && c.l.tributeKcalPerWeek === spare / 2 && c.l.arrears === 0 && c.l.trust === 11 && /lost on the road/.test(c.said), J({ left: c.vs.pantryKcal, t: c.l.tributeKcalPerWeek, ar: c.l.arrears, tr: c.l.trust }));
-  const d = week({ kcal: DAY * 20, trust: 15 });
-  ok('fed under the yoke: it sends all it can spare', d.vs.pantryKcal === WEEK && d.l.tributeKcalPerWeek === DAY * 17 && d.l.trust === 16, J({ left: d.vs.pantryKcal, t: d.l.tributeKcalPerWeek, tr: d.l.trust }));
+  const c = week({ kcal: hungry, trust: 15, last: DAY * 6 });
+  ok('stores lower than last week under the yoke: what it could spare is lost on the road, no arrears', c.vs.pantryKcal === hungry && c.l.tributeKcalPerWeek === 0 && c.l.arrears === 0 && c.l.trust === 11 && /lost on the road/.test(c.said) && c.said.includes(spare.toLocaleString()), J({ left: c.vs.pantryKcal, t: c.l.tributeKcalPerWeek, ar: c.l.arrears, tr: c.l.trust }));
+  ok('the week remembers what they held, for the next', c.l.yokeLastKcal === hungry, J(c.l.yokeLastKcal));
+  const cf = week({ kcal: hungry, trust: 15, famine: true });
+  ok('in famine under the yoke it hides it too', cf.vs.pantryKcal === hungry && cf.l.trust === 11 && /lost on the road/.test(cf.said), J({ left: cf.vs.pantryKcal, tr: cf.l.trust }));
+  const d = week({ kcal: DAY * 20, trust: 15, last: DAY * 18 });
+  ok('stores holding under the yoke: it sends all it can spare', d.vs.pantryKcal === WEEK && d.l.tributeKcalPerWeek === DAY * 17 && d.l.trust === 16, J({ left: d.vs.pantryKcal, t: d.l.tributeKcalPerWeek, tr: d.l.trust }));
+  const dn = week({ kcal: hungry, trust: 15 });
+  ok('the first week under the yoke, with nothing to compare, it sends', dn.vs.pantryKcal === WEEK && dn.l.tributeKcalPerWeek === spare, J({ left: dn.vs.pantryKcal, t: dn.l.tributeKcalPerWeek }));
+  const d40 = week({ kcal: hungry, trust: 40, last: DAY * 6 });
+  ok('out from under duress, falling stores still pay what they can spare', d40.vs.pantryKcal === WEEK && d40.l.tributeKcalPerWeek === spare, J({ left: d40.vs.pantryKcal, t: d40.l.tributeKcalPerWeek }));
   // CONTROL 1: the old flat yoke charges the hungry village as a debt.
   const ys = G.yokeSpare; G.yokeSpare = undefined;
   const c0 = week({ kcal: WEEK - 5000, trust: 40 });
@@ -94,7 +102,7 @@ const J = (o) => JSON.stringify(o);
   const rnd = Math.random;
   const both = (o) => { Math.random = () => 0.0001; const x = week(o); Math.random = () => 0.9999; const y = week(o); Math.random = rnd;
     return J([x.gone, x.vs.pantryKcal, x.l.trust, x.l.arrears]) === J([y.gone, y.vs.pantryKcal, y.l.trust, y.l.arrears]); };
-  ok('no roll: the same hungry village under the yoke does the same whatever the dice', both({ kcal: hungry, trust: 15 }));
+  ok('no roll: the same hungry village under the yoke does the same whatever the dice', both({ kcal: hungry, trust: 15, last: DAY * 6 }));
   ok('no roll: the same hating, stronger village rises whatever the dice', both({ kcal: WEEK, trust: 15, opinion: -40, temper: 'bold' }));
   G._linkedVillageWeek = lw;
 

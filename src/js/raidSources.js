@@ -24,7 +24,7 @@
 //   - villageRaidParty(ov) -> [{id, name, temperament}]: the people of that village who would come (their bold, their leader, their champion)
 //   - villageLeaderTemper(ov) -> temperament | null: who leads that fire now
 //   - villageDesperate(ov) -> bool: starving, and knows Haven's stores are full (its people come for Haven as a band)
-//   - yokeSpare(ov, underDuress) -> {spare, send, hide, days}: what a conquered village can give this week: its stores past the nights a master leaves a hungry Haven (tributeWeek.hungryNights); under yokeHideBelowDays and still under duress, it hides half of that (F1b/F3)
+//   - yokeSpare(ov, underDuress, lastKcal) -> {spare, send, hide, days}: what a conquered village can give this week: its stores past the nights a master leaves a hungry Haven (tributeWeek.hungryNights); still under duress and in famine or with stores lower than last week (lastKcal), it hides all of it (F1b/F3)
 //   - yokeRises(ov) -> {stand, strength, opinion} | null: a conquered village throws off the yoke when it hates Haven and those who would stand outnumber Haven's strength (F3; no roll)
 //   - strikeMeet(fighters, ov) -> {dead, wounded, fled, stood, theirFallen, loot, failed}: Haven's war party fights the village's people blow by blow (villageAgency _raidLineFight; hierarchy strike, roads plunder); wounds are village.health, deaths the fight's (F1)
 //   - villageRaidDrive(ov) -> {push, parts, mult, weak, checked}: today's push toward raiding Haven (pure)
@@ -209,7 +209,6 @@
       return { dead: t.dead, wounded: t.wounded, fled: t.fled || [], stood, theirFallen, loot, failed };
     },
 
-    // Today's push on a village toward raiding Haven. Pure.
     // WHAT A CONQUERED VILLAGE GIVES (F1b, Steve 2026-12-29: "Rivals need to
     // play the game like any other village."): what it actually has. The rule
     // Haven lives under as a vassal (tributeWeek.js): under hungryNights of food
@@ -217,10 +216,12 @@
     // hungry and its master waits; so a conquered fire keeps hungryNights and
     // the rest is the week's tribute; with nothing past that it sends nothing
     // and owes nothing. SABOTAGE IS HUNGER (F3): while it is still under
-    // duress and holds less than yokeHideBelowDays (a week), it fears the
-    // coming weeks and hides half of what it could spare ("lost on the road"). Was: a flat 7,000 (struck) or 5,000
-    // (yielded) a week, the shortfall charged as arrears, and a 12% roll.
-    yokeSpare(ov, underDuress) {
+    // duress and its own food is failing (famine, from its daily life, or
+    // stores lower than they were at last week's tribute, lastKcal), it fears
+    // the coming weeks and hides what it could spare ("lost on the road").
+    // Was: a flat 7,000 (struck) or 5,000 (yielded) a week, the shortfall
+    // charged as arrears, and a 12% roll.
+    yokeSpare(ov, underDuress, lastKcal) {
       const A = cfg();
       const out = { spare: 0, send: 0, hide: 0, days: 0 };
       if (!ov || ov.extinct) return out;
@@ -229,13 +230,14 @@
       out.days = have / day;
       const TW = (this.data && this.data.migration && this.data.migration.tributeWeek) || {};
       out.spare = Math.max(0, have - Math.round(day * num(TW.hungryNights, 3)));
-      if (underDuress && out.days < num(A.yokeHideBelowDays, 7)) out.hide = Math.round(out.spare / 2);
+      if (underDuress && (ov.famine || (lastKcal != null && have < lastKcal))) out.hide = out.spare;
       out.send = out.spare - out.hide;
       return out;
     },
 
     // THE YOKE IS THROWN OFF BY WHO THEY ARE (F3): a conquered village rises
-    // when it hates Haven (its opinion below 0) and those who would stand for
+    // when it hates Haven (its opinion below 0: where villageRaidDrive starts
+    // counting a grudge) and those who would stand for
     // it (villageRaidParty) outnumber Haven's strength as a raid reads it
     // (havenAsSeen: able people at home, wall, watch). Was: a 5% weekly roll.
     yokeRises(ov) {
@@ -248,6 +250,7 @@
       return stand > strength ? { stand, strength, opinion: op } : null;
     },
 
+    // Today's push on a village toward raiding Haven. Pure.
     villageRaidDrive(ov) {
       const A = cfg();
       const out = { push: 0, parts: { hunger: 0, grudge: 0, greed: 0 }, mult: 0, weak: 0, checked: null, party: 0 };

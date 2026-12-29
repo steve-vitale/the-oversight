@@ -6,8 +6,9 @@
 // switchboardRoute, confrontSwitchboard):
 //   1. stores: a village in famine, or whose food will not last until the
 //      party is home, stays home, said as its stores; with them it comes
-//   2. people: those who would stand for it, less its leader, go (at most
-//      four); with nobody but the leader it stays home
+//   2. people: everyone who would stand for it (grown, alive, willing by
+//      temperament), less its leader, goes, no cap; a plea that sounds small
+//      brings the champion alone; with nobody but the leader it stays home
 //   3. nerve: a timid leader will not send people into a wave 3, nor for a
 //      plea that sounds small; a bold one comes to both
 //   4. the System's shout reaches the known stranger nearer Haven than every
@@ -57,7 +58,7 @@ const J = (o) => JSON.stringify(o);
     const r = G.aidAskVillage('va', via || 'runner', msg || {});
     return { r, help: (G.state.pendingHelp || [])[0] || null, said: said.join(' | ') };
   };
-  const need = Math.max(1, 2 * G.aidPartsFor('va') / 4);
+  const need = 2 * G.aidPartsFor('va') / 4;
 
   // 1. stores
   const hungry = ask({ kcal: DAY * need * 0.9 });
@@ -67,7 +68,7 @@ const J = (o) => JSON.stringify(o);
   ally({ kcal: DAY * 30 }).famine = true; G.aidCrisis = () => ({ wave: 1, calls: [] });
   ok('a village in famine stays home whatever it holds today', G.aidAskVillage('va', 'runner', {}) === 'refused');
   // 2. people
-  ok('those who would stand, less the leader, go: at most four', fed.help && fed.help.partySize === 4, J(fed.help && fed.help.partySize));
+  ok('everyone who would stand, less the leader who stays, goes: no cap', fed.help && fed.help.partySize === G.villageRaidParty(G.state.otherVillages[0]).length - 1 && fed.help.partySize === POP - 1, J(fed.help && fed.help.partySize));
   const one = ask({ kcal: DAY * 30, temper: 'anxious', lead: 'bold' });
   ok('the timid stay; their champion stands, so one comes', one.r === 'accepted' && one.help.partySize === 1, J(one.help && one.help.partySize));
   const two = ask({ kcal: DAY * 30, temper: 'anxious', lead: 'bold', champ: 'Name0 Ash' });
@@ -80,7 +81,9 @@ const J = (o) => JSON.stringify(o);
   const timidPlain = ask({ kcal: DAY * 30, temper: 'bold', lead: 'cautious' }, 'runner', {}, 1);
   ok('a softened plea sounds small to a timid leader; the plain one is answered', timidSmall.r === 'refused' && /doesn't sound like much/.test(timidSmall.said) && timidPlain.r === 'accepted', J([timidSmall.r, timidPlain.r]));
   const garbled = ask({ kcal: DAY * 30, temper: 'bold', lead: 'bold' }, 'system', { garbled: true }, 1);
-  ok('a garbled "small teeth problem" brings at most two', garbled.r === 'accepted' && garbled.help.partySize === 2, J(garbled.help && garbled.help.partySize));
+  ok('a garbled "small teeth problem" brings their champion alone', garbled.r === 'accepted' && garbled.help.partySize === 1, J(garbled.help && garbled.help.partySize));
+  const noChamp = ask({ kcal: DAY * 30, temper: 'bold', lead: 'bold', champ: 'Name0 Ash' }, 'system', { garbled: true }, 1);
+  ok('and when the champion is the leader, nobody comes for something small', noChamp.r === 'refused', J(noChamp.r));
   // CONTROL: a trust-only answer (the old rule without its roll) sends help
   // from a village with no food, so check 1 tells the two apart.
   const aa = G.aidAnswerOf; G.aidAnswerOf = () => ({ ok: true, party: 3 });

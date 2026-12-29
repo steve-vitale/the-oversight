@@ -54,7 +54,7 @@
 //   - raid_raises_siege: a RAID crisis (crisis.raiders) resolved 'fought' fires the 'the-siege' crisis kind (progression.js CRISIS_BEATS) — the peaceful-stable run's crisis: wealth drew teeth, teeth were answered. Generic monster-at-the-door aid crises don't qualify. Once per run (fireCrisis dedupes). (code: resolveAidCrisis, 2026-10-11)
 //   - standing_ge_ask: only links with trust >= 35 can be asked; below that the refusal names the number. (code: aidAskVillage)
 //   - mid_crisis_cant_come: a village with its own crisis says so aloud and stays home; foreign crises start and end from what presses on the village (monsters at its door, a raid suffered, hunger in the lean season, the people it lost), never by a roll or on a calendar. (code: aidAskVillage, foreignCrisisTick)
-//   - capped_party_named_face: help is a party of at most 4 led by one of the village's ~3 named faces (consistent across calls); the party marches real day-parts and can stand down aloud if the door goes quiet. (code: aidAskVillage, aidHelpArrived)
+//   - capped_party_named_face: help is the people who would stand for the village (raidSources villageRaidParty), less its leader, led by one of the village's ~3 named faces (consistent across calls); the party marches real day-parts and can stand down aloud if the door goes quiet. (code: aidAskVillage, aidHelpArrived)
 //   - cost_remembered: their foragers leave their fields — trust >= 60 forgives it into trust; otherwise it's aidDebtKcal on the link, repayable aloud via repayAidDebt. (code: aidAskVillage)
 //   - help_fights_blow_by_blow: arrived parties join the crisis fight as real combatants through fieldFight (allyFromStart, real blows, real risk) — never an outcome table; a fallen ally costs trust and forgives debt in blood. (code: aidFight, aidAllyDown)
 //   - office_is_not_god_path: the switchboard is an appointed villager who routes/delays/edits messages — the corruption surface is the point, not a power fantasy. (code: switchboardRoute)
@@ -125,7 +125,6 @@
   // Standing >= the ask. Below this, the refusal names the number.
   var AID_ASK_TRUST = 35;
   // Help parties are capped like yours.
-  var PARTY_CAP = 4;
   // Haven's tile on the 9x9.
   var HAVEN_X = 4, HAVEN_Y = 4;
   // A System favor comes due this many days after it was run up
@@ -785,14 +784,19 @@
 
     // aidAnswerOf(villageId, via, msg, wave) -> {ok, why, party, free, days,
     // need, small}: whether a linked village can and will come (F2, no roll).
-    //   food: not in famine, and their stores (2,000 kcal a head a day) must
-    //     last until the party is home, there and back (aidPartsFor, four
-    //     day-parts a day; at least a day): the foragers are off the fields;
-    //   people: those who would stand for them (raidSources villageRaidParty),
-    //     less their leader, who stays; at most PARTY_CAP go, fewer if fewer
-    //     would; a garbled plea ("a small teeth problem") brings at most two;
+    //   food: not in famine, and their stores (2,000 kcal a head a day, as
+    //     raidSources counts a village's days) must last until the party is
+    //     home, there and back (aidPartsFor; four day-parts a day, game.js
+    //     DAY_PARTS): the foragers are off the fields;
+    //   people: those who would stand for them (raidSources villageRaidParty:
+    //     grown, to goAgeMax, alive, and willing by temperament, its bold, its
+    //     leader and its champion), less their leader, who stays, all of them;
+    //     a plea that sounds small (softened or garbled, "a small teeth
+    //     problem") brings their champion alone, if the champion is not the
+    //     leader;
     //   nerve: a leader below goBold will not send people into a wave 3 or
-    //     more, nor come for a plea that sounds small (softened or garbled).
+    //     more (the old ask's "they know what wave 3 means"), nor come for a
+    //     plea that sounds small.
     aidAnswerOf(villageId, via, msg, wave) {
       msg = msg || {};
       var out = { ok: false, why: null, party: 0, free: 0, days: 0, need: 0, small: !!(msg.softened || msg.garbled) };
@@ -803,20 +807,22 @@
       var day = Math.max(1, ov.population | 0) * 2000;
       out.days = Math.max(0, ov.pantryKcal || 0) / day;
       var parts = via === 'system' ? 1 : via === 'cry' ? 0 : this.aidPartsFor(villageId);
-      out.need = Math.max(1, (2 * parts) / 4);
+      out.need = (2 * parts) / 4;
       if (ov.famine || out.days < out.need) { out.why = 'food'; return out; }
       var stand = [];
       try { stand = this.villageRaidParty ? this.villageRaidParty(ov) : []; } catch (e) { console.warn('[comms] aid stand', e && e.message); }
-      var lead = null;
-      try { var f = this.ensureFaces ? this.ensureFaces(ov) : null; lead = f && f.leader ? String(f.leader.name || '').split(' ')[0] : null; } catch (e) { console.warn('[comms] aid leader', e && e.message); }
-      out.free = stand.filter(function (p) { return !lead || String(p.name || '').split(' ')[0] !== lead; }).length;
+      var lead = null, champ = null;
+      try { var f = this.ensureFaces ? this.ensureFaces(ov) : null; lead = f && f.leader ? String(f.leader.name || '').split(' ')[0] : null; champ = f && f.champion ? String(f.champion.name || '').split(' ')[0] : null; } catch (e) { console.warn('[comms] aid leader', e && e.message); }
+      var go = stand.filter(function (p) { return !lead || String(p.name || '').split(' ')[0] !== lead; });
+      if (out.small) go = go.filter(function (p) { return champ && String(p.name || '').split(' ')[0] === champ; });
+      out.free = go.length;
       if (out.free < 1) { out.why = 'people'; return out; }
       var bold = 0.5;
       try { bold = this.villageLeaderBold ? this.villageLeaderBold(ov) : 0.5; } catch (e) { console.warn('[comms] aid nerve', e && e.message); }
       var goBold = A.goBold != null ? A.goBold : 0.6;
       if (bold < goBold && (wave >= 3 || out.small)) { out.why = 'nerve'; return out; }
       out.ok = true;
-      out.party = Math.min(PARTY_CAP, out.free, msg.garbled ? 2 : PARTY_CAP);
+      out.party = out.free;
       return out;
     },
 

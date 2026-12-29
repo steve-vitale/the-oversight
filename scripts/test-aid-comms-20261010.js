@@ -301,7 +301,10 @@ sec('5. tier 4 — ability cry');
   advance(1);
   ok('cry help arrives next part', Game.aidCrisis().helpAtDoor.length > 0);
   const hp = Game.aidCrisis().helpAtDoor[0];
-  ok('party capped, led by a named face', hp.partySize <= 4 && !!hp.leader && hp.leader !== 'Someone');
+  // F2 (2026-12-29, on purpose): no cap of four; everyone who would stand
+  // for them comes, less their leader (comms aidAnswerOf).
+  const st0 = Game.villageRaidParty(Game.state.otherVillages[0]).length;
+  ok('the party is who would stand, less their leader, led by a named face', hp.partySize >= 1 && hp.partySize <= st0 && !!hp.leader && hp.leader !== 'Someone', JSON.stringify({ n: hp.partySize, st0 }));
 }
 
 // ================= 6. REFUSALS =================
