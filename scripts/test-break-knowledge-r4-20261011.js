@@ -31,44 +31,18 @@
 //   DEAD-CODE(held): every src/js file on disk is loaded in index.html.
 //
 // Usage: node scripts/test-break-knowledge-r4-20261011.js
-//        BEFORE=1 node scripts/test-break-knowledge-r4-20261011.js (pre-fix HEAD: exploit tests must FAIL)
 //        SEED=99 node scripts/test-break-knowledge-r4-20261011.js
-const fs = require('fs');
-const path = require('path');
-const { execSync } = require('child_process');
-const ROOT = path.join(__dirname, '..');
-const BEFORE = !!process.env.BEFORE;
+// SHARED HARNESS (2026-12-29): this test evaluated the game itself, on the
+// real wall clock. Since the real-date season (game.js calendarStart) and the
+// winter sowing gate (gardenSowSeasonGate, Steve: "Garden magic is the only way
+// to cultivate in winter."), a December run lands in the cold and every sow is
+// refused before the lesson. sim-harness.js loadGame freezes the clock on its
+// fixed autumn landing, so the test checks the lesson, not the calendar. The
+// pre-fix BEFORE mode (git HEAD copies in /tmp) went with the old loader: HEAD
+// has carried the fix since 2026-10-11.
+const { loadGame } = require('./sim-harness');
 const SEED = parseInt(process.env.SEED || '20261011', 10);
-
-// game.js, food.js, app.js changed this pass. BEFORE mode evals pre-fix HEAD copies.
-const PRE = ['src/js/game.js', 'src/js/food.js'];
-if (BEFORE) {
-  for (const f of PRE) {
-    execSync(`git show HEAD:${f} > /tmp/bkr4-before-${path.basename(f)}`, { cwd: ROOT });
-  }
-  console.log('MODE: BEFORE (pre-fix files from git HEAD)');
-} else {
-  console.log('MODE: AFTER (fixed worktree code)');
-}
-const srcOf = (f) => BEFORE && PRE.includes(f)
-  ? fs.readFileSync(`/tmp/bkr4-before-${path.basename(f)}`, 'utf8')
-  : fs.readFileSync(path.join(ROOT, f), 'utf8');
-
-function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 1; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-Math.random = mulberry32(SEED); // seeded BEFORE eval: modules capture Math.random at load
-
-global.fetch = (f) => Promise.resolve({ json: () => Promise.resolve(JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'))) });
-global.window = global; // equipment.js touches window at load (browser-only in prod)
-// FULL script list in index.html order, minus DOM-only (app.js/sprites.js/tile-scenes.js/move-anim.js/drama.js)
-const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-const FILES = [...html.matchAll(/<script src="(src\/js\/[^"]+)\?/g)].map(m => m[1])
-  .filter(f => !/app\.js|sprites\.js|tile-scenes\.js|move-anim\.js|drama\.js/.test(f));
-for (const f of FILES) {
-  try { eval(srcOf(f)); }
-  catch (e) { console.error('EVAL FAIL ' + f + ': ' + e.message); process.exit(2); }
-}
-delete global.window; // drop the stub: runtime checks take the sync path without window
-const Game = globalThis.Scattering.Game;
+let Game;
 
 let pass = 0, fail = 0;
 function ok(name, cond, extra) {
@@ -114,11 +88,10 @@ function makePlot() {
 
 }
 const said = [];
-const _say = Game.say.bind(Game);
-Game.say = (...a) => { said.push(a.join(' ')); };
 
 (async () => {
-await Game.init();
+({ Game } = await loadGame({ seed: SEED }));
+Game.say = (...a) => { said.push(a.join(' ')); };
 Game.drama = () => {};
 Game.audioEvent = () => {};
 console.log(`seed=${SEED}`);
@@ -128,6 +101,9 @@ console.log('T1. EXPLOIT: guided sow must not mint free L1 identification');
   freshGame(); said.length = 0;
   const p = pickUnknownGardenable();
   const vid = rigGuide(p.id);
+  // an honest guide here: the wrong lesson is T-wrong's case below
+  // (villagerWrongAbout rolls 12% a person on the game's RNG)
+  Game.state.village.wrongAbout = Object.assign(Game.state.village.wrongAbout || {}, { [vid]: {} });
   giveSeeds(p.id, 3);
   makePlot();
   const opts = Game.sowOptions();
