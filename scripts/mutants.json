@@ -6819,9 +6819,9 @@
   {
    "id": "sickness-risky-water-rolls",
    "area": "food",
-   "why": "risky water goes back to a 30% roll; test-food-sickness-causes.js must see no sickness on the first drink and sickness on the 2nd with Math.random at 0",
+   "why": "risky water goes back to a 30% roll; test-food-sickness-causes.js must see no sickness before the 5th litre and sickness on it with Math.random at 0 (C21: one dose a litre)",
    "file": "src/js/game.js",
-   "find": "if (!this.exposeBody('scholar', 'water', 0.3)) return false;",
+   "find": "if (!this.unboiledDose('scholar', 1)) return false;",
    "replace": "if (!(Math.random() < 0.3)) return false;",
    "checks": [
     {
@@ -26020,8 +26020,8 @@
    "area": "food",
    "why": "Creek water drunk at the cistern carries no body load, unlike a resident's day on the same water. Must be seen by test-cistern-creek.js.",
    "file": "src/js/game.js",
-   "find": "if (cup.litres % this.CISTERN_CUP_L === 0 && this.cisternCupDose('scholar')) {",
-   "replace": "if (false) {",
+   "find": "if (this.unboiledDose('scholar', 1)) { this.waterSickens('the cistern",
+   "replace": "if (false) { this.waterSickens('the cistern",
    "checks": [
     {
      "cmd": "scripts/godpath/test-cistern-creek.js"
@@ -26122,10 +26122,10 @@
   {
    "id": "cistern-cup-bottle-dose",
    "area": "food",
-   "why": "The bearer drinking at the cistern takes a risky bottle's 0.3 a litre instead of a resident's load for the same litres. Must be seen by test-cistern-creek.js.",
+   "why": "The bearer drinking at the cistern takes the old bottle's 0.3 a litre instead of everyone's one dose a litre (C21). Must be seen by test-cistern-creek.js.",
    "file": "src/js/game.js",
-   "find": "this.cisternCupDose('scholar')",
-   "replace": "this.exposeBody('scholar', 'water', 0.3)",
+   "find": "if (this.unboiledDose('scholar', 1)) { this.waterSickens('the cistern",
+   "replace": "if (this.exposeBody('scholar', 'water', 0.3)) { this.waterSickens('the cistern",
    "checks": [
     {
      "cmd": "scripts/godpath/test-cistern-creek.js"
@@ -26135,10 +26135,10 @@
   {
    "id": "cistern-cup-resident-dose",
    "area": "food",
-   "why": "Residents on the creek side are dosed by their own number instead of the shared cup reader (a changed residents' load). Must be seen by test-cistern-creek.js.",
+   "why": "Residents on the creek side are dosed by their own number instead of the one litre reader (unboiledDose, C21). Must be seen by test-cistern-creek.js.",
    "file": "src/js/game.js",
-   "find": "drinksDirty && this.cisternCupDose(vid)",
-   "replace": "drinksDirty && this.exposeBody(vid, 'water', 0.3)",
+   "find": "this.unboiledDose(vid, dirtyL ? (dirtyL[vid] || 0) : this.CISTERN_CUP_L)",
+   "replace": "this.exposeBody(vid, 'water', 0.3)",
    "checks": [
     {
      "cmd": "scripts/godpath/test-cistern-creek.js"
@@ -26148,10 +26148,10 @@
   {
    "id": "cistern-cup-per-litre",
    "area": "food",
-   "why": "Every litre at the cistern is a full day's cup. Must be seen by test-cistern-creek.js.",
+   "why": "The bearer's cup at the cistern goes back to one dose for each 2 L begun, half a litre's dose elsewhere (C21: one dose a litre). Must be seen by test-cistern-creek.js.",
    "file": "src/js/game.js",
-   "find": "if (cup.litres % this.CISTERN_CUP_L === 0 && this.cisternCupDose('scholar')) {",
-   "replace": "if (this.cisternCupDose('scholar')) {",
+   "find": "if (this.unboiledDose('scholar', 1)) { this.waterSickens('the cistern",
+   "replace": "if (n % this.CISTERN_CUP_L === 1 && this.unboiledDose('scholar', 1)) { this.waterSickens('the cistern",
    "checks": [
     {
      "cmd": "scripts/godpath/test-cistern-creek.js"
@@ -27604,23 +27604,10 @@
   {
    "id": "bearer-meal-new-forever",
    "area": "food",
-   "why": "The original body stays new to Haven for the whole run (the old lineage-only gate): a known bearer at trust under 30 is back on 1,000 kcal. Must be seen by test-bearer-meal.js.",
+   "why": "A founder (no arrival day) is new to Haven for the whole run and back on the half ration (C18 moved the gate: everyone starts new). Must be seen by test-bearer-meal.js.",
    "file": "src/js/game.js",
-   "find": "      if (lin.length) return false;\n      return (((this.state.scholar || {}).day) || 0) <= 14;\n",
-   "replace": "      if (lin.length) return false;\n      return true;\n",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-bearer-meal.js"
-    }
-   ]
-  },
-  {
-   "id": "bearer-meal-no-arrival-day",
-   "area": "food",
-   "why": "newGame never records the original body's arrival day, so the clock does not run from the day it joined Haven. Must be seen by test-bearer-meal.js.",
-   "file": "src/js/game.js",
-   "find": "      if (villager && villager.id) { this.state.village.arrivedDay",
-   "replace": "      if (false && villager && villager.id) { this.state.village.arrivedDay",
+   "find": "      // resident who never arrived is not new to Haven (Steve 2026-12-28, C18).\n      return false;",
+   "replace": "      // resident who never arrived is not new to Haven (Steve 2026-12-28, C18).\n      return true;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-bearer-meal.js"
@@ -44768,19 +44755,6 @@
    ]
   },
   {
-   "id": "tribute-national-gain-unnamed",
-   "area": "food",
-   "why": "More grain arrives than a vassal sent and nothing says why; test-tribute-week.js section 15 must see it.",
-   "file": "src/js/hierarchy.js",
-   "find": "                    var _gain = (_amt > _give) ?",
-   "replace": "                    var _gain = false ?",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-tribute-week.js"
-    }
-   ]
-  },
-  {
    "id": "tribute-starving-takes-whole-week",
    "area": "food",
    "why": "A starving master takes the whole week whatever its own stores need; test-tribute-week.js section 16 must see it.",
@@ -47673,10 +47647,10 @@
   {
    "id": "feast-buff-past-dawn",
    "area": "food",
-   "why": "The feast buff runs through the dawn it should end at: the morning's strikes still carry the feast multiplier (test-feast-buff G9/G10, checked against the same hit before the feast; w12 2026-12-27).",
+   "why": "The feast buff runs on past the fight it belonged to: after that fight ends, strikes still carry the feast multiplier (test-feast-buff G9/G10, checked against the same hit before the feast; rewritten at endFeastWithFight for C19, 2026-12-28; was the dawn check, w12 2026-12-27).",
    "file": "src/js/feastBuff.js",
-   "find": "        if (day >= (b.untilDay || 0)) {\n          this.clearFeastBuff(true);",
-   "replace": "        if (day > (b.untilDay || 0)) {\n          this.clearFeastBuff(true);",
+   "find": "        if ((this.state.scholar || {}).feastBuff) this.clearFeastBuff(true);",
+   "replace": "        if (false && (this.state.scholar || {}).feastBuff) this.clearFeastBuff(true);",
    "checks": [
     {
      "cmd": "scripts/test-feast-buff.js"
@@ -54719,6 +54693,175 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-lesser-standin.js"
+    }
+   ]
+  },
+  {
+   "id": "bins-words-classic-button",
+   "area": "food",
+   "why": "a full pantry's counter names the classic Expand storage button again, a control the play loop does not have",
+   "file": "src/js/food.js",
+   "find": "stays on the counter. Bigger bins would take more.",
+   "replace": "stays on the counter. Expand storage to take more.",
+   "checks": [
+    {
+     "cmd": "scripts/test-bins-words.js"
+    }
+   ]
+  },
+  {
+   "id": "clean-one-rule-bearer-old-scale",
+   "area": "food",
+   "why": "the bearer cleans at the old 0.30/0.40 scale again while everyone else keeps 60% (C20: one cleaning rule for everyone)",
+   "file": "src/js/food.js",
+   "find": "return Math.min(cap, (this.cleanBase() + 0.04 * rung) * y);",
+   "replace": "return Math.min(cap, (me ? (this.knowsTechnique('clean') ? 0.40 : 0.30) : this.cleanBase() + 0.04 * rung) * y);",
+   "checks": [
+    {
+     "cmd": "scripts/test-clean-one-rule.js"
+    }
+   ]
+  },
+  {
+   "id": "clean-one-rule-haul-flat",
+   "area": "food",
+   "why": "a hauler's cut is the old flat half again, not their own cleaning (C20)",
+   "file": "src/js/killCarry.js",
+   "find": "const haulYield = (c, it, who) => G.butcherYieldFrac ? G.butcherYieldFrac(it.how, c.animalId, who || '') : 0.6;",
+   "replace": "const haulYield = (c, it, who) => 0.5;",
+   "checks": [
+    {
+     "cmd": "scripts/test-clean-one-rule.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-national-quarter",
+   "area": "food",
+   "why": "the System adds a quarter to a vassal's tribute on the national stage again (C22: tribute arrives as sent)",
+   "file": "src/js/hierarchy.js",
+   "find": "                  var _amt = _give;",
+   "replace": "                  var _amt = Math.round(_give * (self.state.nationalLive ? 1.25 : 1));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "water-bottle-three-doses",
+   "area": "food",
+   "why": "a risky bottle's litre loads three times a litre at the cistern again (C21: one dose per litre for everyone)",
+   "file": "src/js/game.js",
+   "find": "      if (!this.unboiledDose('scholar', 1)) return false;",
+   "replace": "      if (!this.unboiledDose('scholar', 3)) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-water-litre-dose.js"
+    }
+   ]
+  },
+  {
+   "id": "water-resident-village-flag",
+   "area": "food",
+   "why": "a resident is dosed by the village's flag, a cup a day whatever they drank, not their own litres (C21)",
+   "file": "src/js/game.js",
+   "find": "this.unboiledDose(vid, dirtyL ? (dirtyL[vid] || 0) : this.CISTERN_CUP_L)",
+   "replace": "this.unboiledDose(vid, this.CISTERN_CUP_L)",
+   "checks": [
+    {
+     "cmd": "scripts/test-water-litre-dose.js"
+    }
+   ]
+  },
+  {
+   "id": "start-founder-circles",
+   "area": "food",
+   "why": "circles drawn at a new game carry a friendship's +25 affinity again (C18: everyone starts new, all at once)",
+   "file": "src/js/game.js",
+   "find": "      for (const gr of (this.state.village.groups || [])) gr.start = true;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-everyone-starts-new.js"
+    }
+   ]
+  },
+  {
+   "id": "start-bearer-new-14-days",
+   "area": "food",
+   "why": "the original body is new to Haven for its first 14 days beside founders who are not (C18)",
+   "file": "src/js/game.js",
+   "find": "      // resident who never arrived is not new to Haven (Steve 2026-12-28, C18).\n      return false;",
+   "replace": "      // resident who never arrived is not new to Haven (Steve 2026-12-28, C18).\n      return (((this.state.scholar || {}).day) || 0) <= 14;",
+   "checks": [
+    {
+     "cmd": "scripts/test-everyone-starts-new.js"
+    }
+   ]
+  },
+  {
+   "id": "feast-next-fight-tbend-hook",
+   "area": "food",
+   "why": "The fight ends and the feast stays: tbEnd no longer ends FEASTED, so it runs on into later fights (C19). Must be seen by test-feast-buff.js.",
+   "file": "src/js/game.js",
+   "find": "      try { if (this.endFeastWithFight) this.endFeastWithFight(); } catch (e) { console.warn('[feast] end with fight', e); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-feast-buff.js"
+    }
+   ]
+  },
+  {
+   "id": "feast-next-fight-dawns-end-it",
+   "area": "food",
+   "why": "The old window comes back: FEASTED ends at the second dawn after the feast, not with the next fight (C19). Must be seen by test-feast-buff.js.",
+   "file": "src/js/feastBuff.js",
+   "find": "        return !!(b && typeof b === 'object');",
+   "replace": "        return !!(b && typeof b === 'object') && (((this.state.scholar || {}).day || 0) < (b.day || 0) + 2);",
+   "checks": [
+    {
+     "cmd": "scripts/test-feast-buff.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-glaze-press",
+   "area": "instruments",
+   "why": "The bot reads \"Glaze a light first\" and never presses the light (the old bot): on a cold landing no bed is ever under glass by its hand. Must be seen by test-playloop-glaze.js.",
+   "file": "scripts/policies/playloop.js",
+   "find": "    else if (ok('glaze') && glazeWanted(gc)) did = P.gardenDo(build ? 'build' : 'glaze', build ? 'glaze' : undefined) && 'glaze';",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-glaze.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-magic-seed",
+   "area": "instruments",
+   "why": "The bot sows only seeds with no long wait, so the bed under the light stays empty in the cold though the card names a seed worth it with magic. Must be seen by test-playloop-glaze.js.",
+   "file": "scripts/policies/playloop.js",
+   "find": "const sowable = gc => gc.seeds.find(o => !o.notFood && !o.longWait) || magicSeed(gc);",
+   "replace": "const sowable = gc => gc.seeds.find(o => !o.notFood && !o.longWait);",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-glaze.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-magic-seed-step-out",
+   "area": "instruments",
+   "why": "Inside the hall the bot does not step out to sow a seed the card says magic brings on (sowMagic), so the bed under the light stays empty. Must be seen by test-playloop-glaze.js.",
+   "file": "scripts/policies/playloop.js",
+   "find": "(gs.empty && (sowable(gc) || (!process.env.PL_NOGLAZE && gc.sowMagic)))",
+   "replace": "(gs.empty && sowable(gc))",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-glaze.js"
     }
    ]
   }

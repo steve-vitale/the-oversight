@@ -456,17 +456,17 @@ const T = Object.assign({}, T0, { ok: (l, c, e) => T0.ok(l, c, e == null || type
     weekEnd();
     G._linkedVillageWeek = lw;
     T.ok('a vassal\'s week: 2,000 leaves its pantry and reaches Haven\'s shelf; the total is unchanged', !!own && Math.round(own.vs - vs.pantryKcal) === 2000 && shelf() - own.shelf === 2000, { own, vs: vs.pantryKcal, shelf: shelf() });
-    // THE ONE ALLOWED GAIN: on the national stage the System's roads add a
-    // quarter on the way (an authored reward, kept). It is the only food
-    // these dealings create, and the note says so.
+    // TRIBUTE ARRIVES AS SENT (Steve 2026-12-28, C22: "Remove it: tribute
+    // arrives as sent."): on the national stage too, the System adds no
+    // quarter on the road; these dealings create no food.
     vs.pantryKcal = 20000; G.mshipState().links[0].tributePaidWeek = -1; G.mshipState().links[0].arrears = 0; G.mshipState().links[0].history = [];
     G.state.nationalLive = true; own = null;
     G._linkedVillageWeek = function () { const r = lw.apply(this, arguments); own = { vs: vs.pantryKcal, shelf: shelf() }; return r; };
     s.day = 35; G.linkTick(); G._linkedVillageWeek = lw;
     const sent = own ? Math.round(own.vs - vs.pantryKcal) : null, came = own ? shelf() - own.shelf : null;
-    T.ok('national: 2,000 leaves them, 2,500 reaches Haven: the only gain is the named quarter', sent === 2000 && came === 2500, { sent, came });
+    T.ok('national: 2,000 leaves them and 2,000 reaches Haven, as sent', sent === 2000 && came === 2000, { sent, came });
     const hist = JSON.stringify(G.mshipState().links[0].history || []);
-    T.ok('and the record says why more came than was sent', /They sent 2,000 kcal; the System's roads brought 2,500/.test(hist), hist.slice(-300));
+    T.ok('and the record claims no gain on the road', /paid\. The pantry grows\./.test(hist) && !/System's roads|a quarter more/.test(hist), hist.slice(-300));
     G.state.nationalLive = false;
     s.day = 35;
     // The grain cannot be laid in (the deposit fails): it goes back to

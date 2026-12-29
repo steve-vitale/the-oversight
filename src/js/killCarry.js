@@ -18,7 +18,7 @@
 //   - killTell(on) -> remembered on the body: tell Haven when you are back, or keep it to yourself
 //   - killSharesHome(): companions' shares onto the counter, and Haven told, on coming home
 //   - bodyMeatKcal(corpse) -> kcal somebody fetching it would bring home if they took it all
-//   - takeBodyMeat(corpse, roomKg) -> {kcal, kg, unknown, leftKcal}: a hauler's cut, as much as they can carry
+//   - takeBodyMeat(corpse, roomKg, who) -> {kcal, kg, unknown, leftKcal}: a hauler's cut by their own cleaning (butcherYieldFrac), as much as they can carry
 //   - haulNote(vid, o, kg, left) -> what came of an errand, for the fire; haulNews() -> what the fire has to tell tonight
 // rules:
 //   - what_fits: nothing enters a pack past its capacity at the kill; a pack already over it keeps all it holds (code: landKill, canCarry)
@@ -40,7 +40,11 @@
   const units = it => (it.units == null ? 1 : it.units);
   const kg1 = n => Math.round(n * 10) / 10;
   const kgWord = n => (n >= 10 ? Math.round(n) : kg1(n)) + ' kg';
-  const HAUL_YIELD = 0.5; // villager-mapmem.js: what a villager's cutting keeps
+  // What a hauler's cutting keeps (C20, one rule for everyone): food.js
+  // butcherYieldFrac with the hauler's id; an ordinary person's share
+  // (cleanBase) when no one is named.
+  const haulYield = (c, it, who) => G.butcherYieldFrac ? G.butcherYieldFrac(it.how, c.animalId, who || '') : 0.6;
+  const ordinaryYield = () => G.cleanBase ? G.cleanBase() : 0.6;
   const BLADE = /knife|machete|sharpened|blade/i;
   const cfg = () => { const c = G.workFoodCfg ? G.workFoodCfg() : {}; return c.carry || {}; };
   const kcalPerKg = () => Number(cfg().kcalPerKg) || 1000;
@@ -331,11 +335,11 @@
     let n = 0;
     for (const it of (c.items || [])) {
       if (!raw(it) || !fresh(it)) continue;
-      n += it.foodState === 'carcass' ? (it.hiddenKcal || 0) * HAUL_YIELD : (it.kcalEach || 0) * units(it);
+      n += it.foodState === 'carcass' ? (it.hiddenKcal || 0) * ordinaryYield() : (it.kcalEach || 0) * units(it);
     }
     return Math.round(n);
   }
-  function takeBodyMeat(c, roomKg) {
+  function takeBodyMeat(c, roomKg, who) {
     const out = { kcal: 0, kg: 0, unknown: [], leftKcal: 0 };
     let room = Math.max(0, roomKg);
     for (const it of (c.items || [])) {
@@ -350,7 +354,7 @@
         it.units = units(it) - n;
         continue;
       }
-      const gross = it.hiddenKcal || 0;
+      const gross = it.hiddenKcal || 0, HAUL_YIELD = haulYield(c, it, who);
       const net = known ? gross * HAUL_YIELD / kcalPerKg() : (Number(it.kg) || 0.5) * HAUL_YIELD;
       let part = net > 0 ? Math.min(1, room / net) : 1;
       if ((1 - part) * gross < 200) part = 1; // scraps are not a second trip

@@ -123,7 +123,11 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   ok('the game taken leaves the tile', (ht.wildlife.cottontail_rabbit || 0) + (ht.wildlife.white_tailed_deer || 0) === 5 - hunt.takes, before + ' -> ' + JSON.stringify(ht.wildlife));
   ok('bare hands take no deer', (ht.wildlife.white_tailed_deer || 0) === 2 && !/deer/i.test(hunt.what || ''), JSON.stringify(hunt));
   const rabbitKcal = G.data.animals.find(x => x.id === 'cottontail_rabbit').calories;
-  ok('meat is the animals taken, not a roll', hunt.kcal === Math.round(rabbitKcal * W.hunt.meatShare) * hunt.takes, JSON.stringify(hunt));
+  // ONE CLEANING RULE (C20, Steve 2026-12-28): what the cleaning keeps is
+  // food.js butcherYieldFrac for this hunter, never below an ordinary
+  // person's meatShare; a hunter by trade keeps more.
+  const keep = G.butcherYieldFrac('hunted', 'cottontail_rabbit', c);
+  ok('meat is the animals taken, not a roll', keep >= W.hunt.meatShare && hunt.kcal === Math.round(rabbitKcal * keep) * hunt.takes, JSON.stringify(hunt) + ' keep ' + keep);
   // The same hunter by trade, one day short of the same deer: a day's hunting is
   // worked towards now, so without the trail nobody kills one in a day and the
   // check above can't tell bare hands from a spear.

@@ -5,8 +5,8 @@
 //   - confrontStory(vid) -> the unanswered story about you that you know vid carries, or null; confrontRead(vid, g) -> {lean, clears, words}: how confronting them would go, from causes; confrontCfg()
 //   - state (scholar, village, world)
 //   - cisternOffer() -> {home, clean, creek, litres, thirsty, open, canDrink, canFill, why}: what the bearer at Haven could drink from the cistern now; open when clean is out and creek water is in
-//   - drinkCisternCreek() -> the bearer's choice to drink the cistern's unboiled creek water, a resident's body load for the same litres (cisternCupDose); cisternWhy() -> why it is not boiled, in words; riskyWaterDose(source) -> a risky bottle's 0.3 a drink; cisternCupDose(who) -> a day's cup from the creek side, CISTERN_CUP_DOSE (residents and bearer, one reader); waterSickens(source)
-//   - bearerNewToHaven() -> whether the bearer's body is one Haven does not know yet (14 days from arrivedDay, as isNewcomer)
+//   - drinkCisternCreek() -> the bearer's choice to drink the cistern's unboiled creek water, the same dose a litre as anyone (unboiledDose); cisternWhy() -> why it is not boiled, in words; riskyWaterDose(source) -> a risky bottle's litre, the same dose; unboiledDose(who, litres) -> UNBOILED_LITRE_DOSE a litre of unboiled water, for everyone, cup or bottle (one reader); waterSickens(source)
+//   - bearerNewToHaven() -> whether the bearer's body is one Haven does not know yet: only a body that arrived after the start (14 days from arrivedDay, as isNewcomer); a founder never is (everyone starts new, all at once)
 //   - tableNeed(vid, o) -> what one body (resident or bearer) needs from Haven's table today: the one need both hall meals draw
 //   - bearerMealBurn(v) -> what the bearer's hall meal took from the stores last night (body's part plus the abilities' price), for the pantry clocks
 //   - tickAction(n)
@@ -2181,7 +2181,7 @@
           kind = 'old_wound';
           const g = grievances[Math.floor(Math.random() * grievances.length)];
           history = [
-            `{a} and {b} don't speak. It's not new.`,
+            `{a} and {b} won't speak. Their peoples never did.`,
             `Their peoples have history — ${ha} and ${hb}. The kind measured in generations, not arguments.`,
             `Something about ${g}. Ask directly and the conversation ends.`,
           ];
@@ -2417,7 +2417,7 @@
             c.known = true;
             const va = (this.data.villagers || []).find(x => x.id === c.a) || {};
             const vb = (this.data.villagers || []).find(x => x.id === c.b) || {};
-            this.say(`You've started noticing: ${this.displayName(c.a)} and ${this.displayName(c.b)} never speak. It's not new. (Something old lives in Haven.)`);
+            this.say(`You've started noticing: ${this.displayName(c.a)} and ${this.displayName(c.b)} never speak. Their peoples never did. (Something old came to Haven with them.)`);
           }
         }
         if (c.known && c.tension > 40 && Math.random() < 0.10) this.conflictIncident(c);
@@ -2541,10 +2541,10 @@
       // A non-fluent protagonist is an informed choice — the card shows it.
       const villager = playerChar;
       this.state.village.name = 'Haven';
-      // KNOWN WITH TIME (w8 2026-12-24): the original body joins Haven today,
-      // as an arrival does (membership arrivalTick), so the village's
-      // half-ration gate runs on the same 14-day clock (bearerNewToHaven).
-      if (villager && villager.id) { this.state.village.arrivedDay = this.state.village.arrivedDay || {}; this.state.village.arrivedDay[villager.id] = (this.state.scholar && this.state.scholar.day) || 1; }
+      // EVERYONE STARTS NEW (Steve 2026-12-28, C18: "When the game starts,
+      // everyone is supposed to be new."): the original body is a founder like
+      // the other eleven, with no arrival day of its own; only someone who
+      // comes after the start arrives (membership arrivalTick sets arrivedDay).
       // Starting pantry: REAL FOOD, not a number. 3-4 days for the group.
       // Breathing room to learn before the pressure hits. The scarcity comes later.
       const nPpl = 12;
@@ -2792,8 +2792,14 @@
       // Self-guarding: it never throws, and a null return just means the
       // village already had a durable seed or had no grantee.
       if (this.seedArmorWearer) this.seedArmorWearer();
-      // SOCIAL GROUPS: informal circles. Your actions ripple through them.
+      // SOCIAL GROUPS: who fell in together around the fires when they woke.
+      // EVERYONE STARTS NEW (C18, Steve 2026-12-28: "The start of the game
+      // is an instant change for everyone in the world, it happens all at
+      // once."): a circle drawn at the start is strangers who sat together,
+      // not friends, so it carries no liking of its own (pairAffinity skips
+      // a start circle); what they come to feel is made in the run (bonds).
       this.genGroups();
+      for (const gr of (this.state.village.groups || [])) gr.start = true;
       // OLD WOUNDS: deep conflicts between peoples, hidden at first. They simmer.
       const npcIds = this.state.village.roster.filter(id => id !== this.villagerId);
       this.state.village.conflicts = this.genConflicts(npcIds);
@@ -10167,7 +10173,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         try { pantryRoom = Math.max(0, this.pantryCapKcal() - this.pantryKcal()); } catch (e) {}
         if (pantryRoom <= 0) {
           try {
-            this.say(`The pantry is full (${Math.round(this.pantryCapKcal()).toLocaleString()} kcal cap) — your haul stays in your pack. Expand storage to take more.`);
+            this.say(`The pantry is full (${Math.round(this.pantryCapKcal()).toLocaleString()} kcal cap) — your haul stays in your pack. Bigger bins would take more.`);
           } catch (e) {}
         } else {
         for (const item of s.inventory) {
@@ -17602,26 +17608,24 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       s.hydration = Math.min(100, (s.hydration || 0) + 50);
       return null;
     },
-    // riskyWaterDose: one drink from a risky bottle's body load (BODY LOAD,
-    // w5 2026-12-17: 0.3 a drink, the 4th close together sickens; no roll).
-    // drinkWater's. True when it sickened.
+    // riskyWaterDose: one drink from a risky bottle (a litre) is one litre's
+    // dose (unboiledDose, C21). drinkWater's. True when it sickened.
     riskyWaterDose(source, chemical) {
-      if (!this.exposeBody('scholar', 'water', 0.3)) return false;
+      if (!this.unboiledDose('scholar', 1)) return false;
       this.waterSickens(source, chemical);
       return true;
     },
-    // THE CISTERN'S CUP (w8 2026-12-24, the lead: "The same cup should do the
-    // same to anyone"): a day's drinking from the cistern's creek side, up to
-    // the CISTERN_CUP_L a resident drinks (villageDrinks), doses
-    // CISTERN_CUP_DOSE: villageSicknessTick's number for a resident's day on
-    // dirty water (BODY LOAD, w5 2026-12-17), unchanged. One reader for
-    // residents and the bearer. A bottle filled there and drunk later is a
-    // risky bottle (riskyWaterDose, 0.3 a drink), as any bottle is; the gap
-    // between cup and bottle is an open question (docs/OPEN-QUESTIONS.md).
-    CISTERN_CUP_DOSE: 0.10,
+    // ONE DOSE A LITRE (Steve 2026-12-28, C21: "One dose per litre for
+    // everyone, about 0.10, judged by a run."): every litre of unboiled water
+    // anyone drinks, from the cistern's cup or a bottle, bearer or resident,
+    // adds UNBOILED_LITRE_DOSE to their water body load (BODY LOAD, w5
+    // 2026-12-17: a full load sickens; no roll). This replaced the bottle's
+    // 0.3 a drink and the cup's 0.10 a 2 L day. CISTERN_CUP_L is a
+    // resident's day of water when the cistern's own count is missing.
+    UNBOILED_LITRE_DOSE: 0.10,
     CISTERN_CUP_L: 2,
-    cisternCupDose(who) {
-      return this.exposeBody(who, 'water', this.CISTERN_CUP_DOSE);
+    unboiledDose(who, litres) {
+      return this.exposeBody(who, 'water', this.UNBOILED_LITRE_DOSE * (litres == null ? 1 : Math.max(0, Number(litres) || 0)));
     },
     // waterSickens: the bearer's gut rot from unboiled water (-5 health).
     // creekSick is the day it took them and what it cost: Purify can take
@@ -33982,10 +33986,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // was taken over; isNewcomer covers mid-game arrivals via arrivedDay.)
       const pantry = v.pantry || [];
       const trust = v.trust && v.trust[scholar.villagerId] !== undefined ? v.trust[scholar.villagerId] : 10;
-      // KNOWN WITH TIME (w8 2026-12-24, an agent decision applying the
-      // 2026-10-23 entry above): the original body is new for the same 14
-      // days as any arrival, counted from the day it joined Haven
-      // (arrivedDay, isNewcomer), not for the whole run. bearerNewToHaven.
+      // EVERYONE STARTS NEW (Steve 2026-12-28, C18): the original body is a
+      // founder, never new to Haven; a body that arrived after the start is
+      // new for the same 14 days as any arrival (arrivedDay, isNewcomer).
+      // bearerNewToHaven.
       let bodyIsNew = true;
       try { bodyIsNew = this.bearerNewToHaven(); } catch (e) { console.warn('[meal] bearerNewToHaven', e); bodyIsNew = true; }
       // BY NEED (w8 2026-12-24, agent decision on the lead's call): the bearer
@@ -34161,8 +34165,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     },
     // drinkCisternCreek: the bearer's choice to drink unboiled creek water
     // from Haven's cistern, as residents do when clean runs out (villageDrinks:
-    // clean first, then creek). A litre for each 50 short, at a resident's
-    // body load for the same litres (cisternCupDose). One tick.
+    // clean first, then creek). A litre for each 50 short, each litre the
+    // same dose as anyone's (unboiledDose). One tick.
     drinkCisternCreek() {
       const s = this.state.scholar;
       const o = this.cisternOffer();
@@ -34172,15 +34176,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (o.creek < 1) { this.say('The cistern is dry.'); return null; }
       const vw = this.state.village.water;
       let n = 0, sick = false;
-      // A resident's day: each CISTERN_CUP_L begun today is one cup's dose.
-      const day = s.day || 0;
-      const cup = (s.creekCup && s.creekCup.day === day) ? s.creekCup : (s.creekCup = { day, litres: 0 });
       for (let i = 0; i < o.litres; i++) {
         vw.dirty = Math.max(0, (vw.dirty || 0) - 1);
         s.hydration = Math.min(100, (s.hydration || 0) + 50);
         n++;
-        if (cup.litres % this.CISTERN_CUP_L === 0 && this.cisternCupDose('scholar')) { this.waterSickens('the cistern\'s creek water'); sick = true; }
-        cup.litres++;
+        if (this.unboiledDose('scholar', 1)) { this.waterSickens('the cistern\'s creek water'); sick = true; }
       }
       this.say(`You drink ${n}L of unboiled creek water from the cistern.${sick ? ' Stomach cramps within the hour — something\'s wrong in the gut. (-5 health. Boil it next time.)' : ' Nothing turns in your gut yet.'}`);
       this.tickAction(1);
@@ -34900,9 +34900,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     bearerNewToHaven() {
       const v = this.state.village || {}, id = this.villagerId;
       if ((v.arrivedDay || {})[id] != null && typeof this.isNewcomer === 'function') return !!this.isNewcomer(id);
-      const lin = (typeof this.lineage === 'function') ? (this.lineage() || []) : [];
-      if (lin.length) return false;
-      return (((this.state.scholar || {}).day) || 0) <= 14;
+      // A founder (there when the game started, all at once) or a taken-over
+      // resident who never arrived is not new to Haven (Steve 2026-12-28, C18).
+      return false;
     },
     villagerDaysHere(v) {
       // days since the village was founded (arrival proxy for the stranger curve)
@@ -36549,7 +36549,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const menuBit = servedList.slice(0, 3).map(x => `${x.units}× ${x.name}`).join(', ');
       const skippedBit = skipped.length ? ` ${skipped.map(k => `${k.name} ${k.why}`).join('; ')}.` : '';
       // WINDOW WORD (journey-endgame r6 2026-10-12): the surge bit promises
-      // the true buff window from the data lever — never a stale "until dawn".
+      // the true span (the next fight, C19) from feastDawnWord — never a dawn.
       const dawnWord = (typeof this.feastDawnWord === 'function') ? this.feastDawnWord() : 'dawn';
       const surgeBit = surgeSpent ? ` The channeled keepsake feeds the feast — the feast was the weapon, and the surge rides the fire until ${dawnWord}, spent only when the blades are warmed. (FEAST SURGE ×${surgeSpent} armed)` : '';
       const tvBit = televised ? ' 📺' : '';
@@ -37106,7 +37106,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         vw.clean = Math.max(0, (vw.clean || 0) - takeClean); need -= takeClean;
         const takeDirty = Math.min(need, Math.floor(vw.dirty || 0));
         vw.dirty = Math.max(0, (vw.dirty || 0) - takeDirty); need -= takeDirty;
-        if (takeDirty > 0) v.drankDirty = true; // the sickness tick reads this
+        if (takeDirty > 0) { v.drankDirty = true; (v.dirtyLitres = v.dirtyLitres || {})[id] = takeDirty; } // the sickness tick reads this: their own litres (C21)
         if (need > 0) {
           const cur = v.health[id] !== undefined ? v.health[id] : 100;
           v.health[id] = Math.max(0, cur - 5);
@@ -37570,7 +37570,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // DIRTY WATER (Steve 2026-10-08): drankDirty is set by villageDrinks when
       // anyone drinks from the dirty side — the cistern may be empty after.
       const drinksDirty = !!v.drankDirty || ((vw.clean || 0) <= 0 && (vw.dirty || 0) > 0);
-      v.drankDirty = false; // consumed by this tick
+      // THEIR OWN LITRES (C21): what each drank from the creek side today
+      // (villageDrinks); a resident's day (CISTERN_CUP_L) when no count was kept.
+      const dirtyL = v.dirtyLitres || null;
+      v.drankDirty = false; v.dirtyLitres = null; // consumed by this tick
       for (const vid of candidates) {
         let vector = null, severity = 1;
         const hp = (v.health && v.health[vid] !== undefined) ? v.health[vid] : 100;
@@ -37591,7 +37594,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (this.exposeBody(vid, 'wound', healerFor(vid) ? 0 : (hygiene ? 0.075 : 0.15))) { vector = 'wound fever'; severity = 2; }
         } else this.clearBodyLoad(vid, 'wound');
         // DIRTY WATER: each day the dirty side of the cistern is what they drink.
-        if (!vector && !hygiene && drinksDirty && this.cisternCupDose(vid) && !(this.purifyCup && this.purifyCup(vid))) { vector = 'gut rot'; severity = 2; }
+        if (!vector && !hygiene && drinksDirty && this.unboiledDose(vid, dirtyL ? (dirtyL[vid] || 0) : this.CISTERN_CUP_L) && !(this.purifyCup && this.purifyCup(vid))) { vector = 'gut rot'; severity = 2; }
         // TICKS: foragers and explorers in the brush, while ticks are out.
         if (!vector) {
           let out = false;
@@ -52885,6 +52888,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.tele('combat_end', { result: result, php: _ceP ? Math.round(_ceP.hp || 0) : null });
       } catch (e) {}
       f.over = true; f.result = result;
+      // FEASTED IS PART OF THE NEXT FIGHT (C19, Steve 2026-12-28): the fight
+      // is over, whatever its result, so the feast's strength is spent with it.
+      try { if (this.endFeastWithFight) this.endFeastWithFight(); } catch (e) { console.warn('[feast] end with fight', e); }
       try { if (this.noteWhoStood) this.noteWhoStood(f); } catch (e) { console.warn('[stand] note', e); }
       try { S.Godpath?.finishApexHunt(this, f, result); } catch (e) { console.warn('[godpath] hunt outcome', e); }
       try { S.Godpath?.finishWardRescues(this, f, result); } catch (e) { console.warn('[godpath] protection outcome', e); }

@@ -597,14 +597,14 @@
         const hv = this.state.village, went = this.homeLineTrip(vid, hv.px ?? 4, hv.py ?? 4, C.reach); // what they came out for
         let found = 0;
         out.stood = here.rows.length;
-        let share = Number(((this.workFoodCfg() || {}).hunt || {}).meatShare) || 0.6;
-        if (this.npcHasAbility && this.npcHasAbility(vid, 'field_dressing')) share = Math.min(1, share * 1.3);
+        // what their cleaning keeps (C20, food.js butcherYieldFrac): one rule
+        const shareOf = id => this.butcherYieldFrac ? this.butcherYieldFrac('trapped', id, vid) : (Number(((this.workFoodCfg() || {}).hunt || {}).meatShare) || 0.6);
         let room = this.carryRoomKcal ? this.carryRoomKcal(vid) : Infinity;
         for (const r of here.rows) {
           const tr = r.tr; tr.by = vid; tr.walked = d;
           if (tr.held && room >= 200) {
             const an = (this.data.animals || []).find(a => a.id === tr.held.id) || { id: tr.held.id, name: 'animal', calories: tr.held.kcal };
-            const whole = (found += tr.held.kcal * share, tr.held.kcal * share), got = Math.round(Math.min(whole, room)), pit = tr.recipeId === 'pit_trap';
+            const share = shareOf(an.id), whole = (found += tr.held.kcal * share, tr.held.kcal * share), got = Math.round(Math.min(whole, room)), pit = tr.recipeId === 'pit_trap';
             room -= got; out[pit ? 'pitKcal' : 'kcal'] += got; out[pit ? 'pitIds' : 'ids'].push(an.id); if (!pit) out.names.push(an.name);
             if (tr.held.bySkill) out.bySkill++;
             const LM = this.state.village.lineMeat = this.state.village.lineMeat || {}, mm = LM[vid] = LM[vid] || {};

@@ -1095,3 +1095,35 @@ the implementation trimmed outcomes instead of changing decisions.
   - The holdout (27301-27364, 150 days): against BASE, wins 55 to 59, bearer deaths 9 to 8, Havens lost 2 to 1, hungry residents 0.124 to 0.120. S2P1 slipped on bearer deaths and hunger.
   - The cost, named: more of Haven's side die (beam deaths 34 to 42, residents off the card 42 to 50) as they fight and win more. The first bearer alive at day 30 falls 62 to 60 of 64.
   - The goal stays unmet; recorded, not tuned around. Evidence: evidence/2026-12-28/c37-holdout.
+## 2026-12-28 — Cleaning a kill: one rule for everyone (Steve's pick, field lane C20)
+
+- Steve (question UI, 2026-12-28): "One rule for everyone: 60% base, more with skill and gifts."
+- food.js butcherYieldFrac(how, animalId, who, skill): an ordinary person keeps 0.60 (workFood.hunt.meatShare), +0.04 a rung of butchering skill, x their gifts, capped as before. It replaced the bearer's 0.30/0.40, the villager's 0.60 and 0.50 (hauling) and the butcher's 0.40 + 0.04 x skill. The bearer's own cleaning now teaches the bearer's hands as a kill teaches a villager's.
+- Register row: docs/SURVIVAL-LEVERS.md. Holdout: evidence/2026-12-28/field-r11-holdout.
+
+## 2026-12-28 — Unboiled water: one dose a litre for everyone (Steve's pick, field lane C21)
+
+- Steve (question UI, 2026-12-28): "One dose per litre for everyone, about 0.10, judged by a run."
+- game.js unboiledDose(who, litres), UNBOILED_LITRE_DOSE 0.10: the bottle (was 0.3 a drink), the bearer's cup at the cistern (was 0.10 a 2 L day) and a resident's own creek litres (was 0.10 a day for everyone once anyone drank dirty) all read it. This answers the w8 open question on why a bottle loaded six times a cup's litre.
+- Register row: docs/SURVIVAL-LEVERS.md. The judging run: evidence/2026-12-28/field-r11-holdout.
+
+## 2026-12-28 — A vassal's tribute arrives as sent (Steve's pick, field lane C22)
+
+- Steve (question UI, 2026-12-28): "Remove it: tribute arrives as sent."
+- hierarchy.js linkTick: the national x1.25 (_mult) on weekly tribute and called-in arrears is gone; the note no longer names a gain, and refusing the scale no longer costs "polity logistics".
+- Register row: docs/SURVIVAL-LEVERS.md. Holdout: evidence/2026-12-28/field-r11-holdout.
+
+## 2026-12-28 — Everyone starts new, all at once (Steve, field lane C18)
+
+- Steve (question UI, 2026-12-28): "When the game starts, everyone is supposed to be new. This is a widespread error. The start of the game is an instant change for everyone in the world, it happens all at once."
+- The original body is a founder like the other eleven: newGame no longer gives it an arrival day and bearerNewToHaven is false for a body that never arrived, so the 14-day half ration (Steve 2026-10-23, "half ration for new villagers") applies only to someone who comes after the start. Founders were never half-rationed; now nobody is at the start.
+- Circles drawn at newGame are strangers who sat together, not friends: they keep their draws, ripples and fire-group perception but carry no +25 affinity (pairAffinity skips gr.start). An adopted village's circles keep theirs.
+- An old wound between peoples no longer says the two people knew each other ("It's not new." became "Their peoples never did.").
+- Census and what was left: evidence/2026-12-28/field-r11-holdout/README.md; open points in docs/OPEN-QUESTIONS.md.
+
+## 2026-12-28 — The feast buff is part of the next fight (Steve, field lane C19)
+
+- Steve (question UI, 2026-12-28): "Honestly the feasted buff is some of the weakest gameplay we could use. Needlessly complex. Kinda dumb mechanic. Should be a minor part of a social or combat play if anything". The lead: "Go ahead, execute it all."
+- The smallest shrink in place: FEASTED has no window of dawns and no countdown. It is part of the next fight and ends when that fight ends (game.js tbEnd calls feastBuff.js endFeastWithFight). Every promise now reads "until the next fight is over".
+- Kept: the devotion gate, the multiplier, the smoke's draw (a fight the feast brings), the twists. The multiplier's size is asked, not tuned (docs/OPEN-QUESTIONS.md).
+- Ledger: feastSurge closed as decided (native, keep, work C19). Register row: docs/SURVIVAL-LEVERS.md. Holdout: evidence/2026-12-28/field-r11-holdout.

@@ -197,7 +197,9 @@
       if (a === b) return 50;
       let s = 0;
       for (const gr of (this.state.village.groups || [])) {
-        if (gr.members.includes(a) && gr.members.includes(b)) s += 25;
+        // a circle drawn at the start is strangers who sat together, not
+        // friends (C18, everyone starts new: game.js newGame)
+        if (!gr.start && gr.members.includes(a) && gr.members.includes(b)) s += 25;
       }
       for (const c of (this.state.village.conflicts || [])) {
         if ((c.a === a && c.b === b) || (c.a === b && c.b === a)) s -= (c.tension || 10);

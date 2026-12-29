@@ -51,7 +51,7 @@ const T = Object.assign({}, T0, { ok: (l, c, e) => T0.ok(l, c, e == null || type
 
   T.section('1. same need, same stores: the bearer eats as a resident does');
   {
-    setDay(ad + 39, 70); stock();
+    setDay(40, 70); stock();
     const need = G.tableNeed(id);
     T.ok('the bearer\'s need is the body\'s day', need === Math.round(globalThis.Scattering.calories.dailyNeed(s)), need);
     const bearerAte = meal(0);
@@ -71,7 +71,7 @@ const T = Object.assign({}, T0, { ok: (l, c, e) => T0.ok(l, c, e == null || type
 
   T.section('2. injuries and ability prices count, and the price is paid once');
   {
-    setDay(ad + 39, 70); stock();
+    setDay(40, 70); stock();
     const base = G.tableNeed(id);
     s.injuries = [{ id: 'cut' }, { id: 'bruise' }];
     T.ok('two injuries add 300 to the need', G.tableNeed(id) === base + 300, G.tableNeed(id) - base);
@@ -94,7 +94,7 @@ const T = Object.assign({}, T0, { ok: (l, c, e) => T0.ok(l, c, e == null || type
 
   T.section('3. the meal fills the need, never a bank');
   {
-    setDay(ad + 39, 70); stock();
+    setDay(40, 70); stock();
     s.abilities = ['deep_reserves'];
     T.ok('Deep Reserves raises the bank above the need', G.kcalCap() > G.tableNeed(id), { cap: G.kcalCap(), need: G.tableNeed(id) });
     const ate = meal(0);
@@ -104,35 +104,37 @@ const T = Object.assign({}, T0, { ok: (l, c, e) => T0.ok(l, c, e == null || type
 
   T.section('4. the belly counts');
   {
-    setDay(ad + 39, 70); stock();
+    setDay(40, 70); stock();
     const need = G.tableNeed(id);
     T.ok('half a need in the belly: the hall serves the rest', meal(Math.round(need / 2)) === need - Math.round(need / 2));
     T.ok('a full belly draws nothing', meal(need) === 0 && said.some(l => /You're full/.test(l)), said.slice(-1));
   }
 
-  T.section('5. the newcomer\'s half ration, 14 days from joining Haven');
+  T.section('5. everyone starts new: the original body is a founder; only a later arrival is half-rationed');
   {
-    T.ok('newGame records the original body\'s arrival day', ad != null, ad);
-    setDay(ad + 4, 5); stock();
+    // EVERYONE STARTS NEW (Steve 2026-12-28, C18): "When the game starts,
+    // everyone is supposed to be new." The original body is a founder like
+    // the other eleven; the 14-day half ration is for someone who arrives later.
+    T.ok('newGame records no arrival day for the original body (a founder)', ad == null, ad);
+    setDay(5, 5); stock();
     const need = G.tableNeed(id);
-    const ate = meal(0);
-    T.ok('day 5 at trust 5: half the need', ate === Math.round(need * 0.5), { ate, need });
-    T.ok('the line says half ration and the way out', said.some(l => /Half ration/.test(l) && /don't know you yet/.test(l) && /a little longer/.test(l)), said.slice(-2));
-    setDay(ad + 4, 40); stock();
-    T.ok('a newcomer trusted 30 or more eats the whole need', meal(0) === need && !halfLine());
-    setDay(ad + 39, 5); stock();
-    T.ok('day 40 at trust 5: known, the whole need', meal(0) === G.tableNeed(id) && !halfLine(), said.slice(-2));
+    T.ok('day 5 at trust 5: a founder eats the whole need, no half ration', meal(0) === need && !halfLine(), said.slice(-2));
+    v.arrivedDay = v.arrivedDay || {};
     v.arrivedDay[id] = 30;
-    setDay(40, 5); stock();
-    T.ok('joined Haven on day 30: still new on day 40', meal(0) === Math.round(G.tableNeed(id) * 0.5));
+    setDay(34, 5); stock();
+    const ate = meal(0);
+    T.ok('a body that arrived on day 30, day 34 at trust 5: half the need', ate === Math.round(G.tableNeed(id) * 0.5), { ate, need: G.tableNeed(id) });
+    T.ok('the line says half ration and the way out', said.some(l => /Half ration/.test(l) && /don't know you yet/.test(l) && /a little longer/.test(l)), said.slice(-2));
+    setDay(34, 40); stock();
+    T.ok('a newcomer trusted 30 or more eats the whole need', meal(0) === G.tableNeed(id) && !halfLine());
     setDay(44, 5); stock();
     T.ok('and known on day 44', meal(0) === G.tableNeed(id));
-    v.arrivedDay[id] = ad;
+    delete v.arrivedDay[id];
   }
 
   T.section('6. rationing halves the bearer\'s meal as it halves a resident\'s');
   {
-    setDay(ad + 39, 70); stock();
+    setDay(40, 70); stock();
     v.rationing = { until: s.day + 3, votedDay: s.day };
     const need = G.tableNeed(id);
     const ate = meal(0);
@@ -149,7 +151,7 @@ const T = Object.assign({}, T0, { ok: (l, c, e) => T0.ok(l, c, e == null || type
       const tr = (this.state.village.trust || {})[vid]; const t = tr === undefined ? 10 : tr;
       return t < 60 ? 2000 : 2200;
     };
-    setDay(ad + 39, 70); stock();
+    setDay(40, 70); stock();
     s.injuries = [{ id: 'cut' }, { id: 'bruise' }]; s.abilities = ['second_wind'];
     const realNeed = own.call(G, id);
     G.tableNeed = oldShare;
@@ -159,16 +161,22 @@ const T = Object.assign({}, T0, { ok: (l, c, e) => T0.ok(l, c, e == null || type
     s.injuries = []; s.abilities = [];
     const ownNew = G.bearerNewToHaven;
     G.bearerNewToHaven = function () { return (this.lineage() || []).length === 0 || !!this.isNewcomer(this.villagerId); };
-    setDay(ad + 39, 5); stock();
+    setDay(40, 5); stock();
     const kOld = meal(0);
     T.ok('old gate: a day-40 original body at trust 5 is back on half', kOld === Math.round(G.tableNeed(id) * 0.5) && halfLine(), kOld);
+    // the w8 gate (2026-12-24): the original body new for its first 14 days,
+    // apart from the eleven founders beside it
+    G.bearerNewToHaven = function () { return (this.lineage() || []).length === 0 && ((this.state.scholar || {}).day || 0) <= 14; };
+    setDay(5, 5); stock();
+    const kW8 = meal(0);
+    T.ok('w8 gate: a day-5 original body at trust 5 is half-rationed beside the founders', kW8 === Math.round(G.tableNeed(id) * 0.5) && halfLine(), kW8);
     G.bearerNewToHaven = ownNew;
   }
 
   T.section('10. the abilities\' price is served past the fed line and spent that night');
   {
     const dear = G.data.abilities.filter(a => a.metabolic && a.metabolic.daily && a.id !== 'extra_stomach' && a.id !== 'fusion_reactor').sort((a, b) => b.metabolic.daily - a.metabolic.daily).slice(0, 5).map(a => a.id);
-    setDay(ad + 39, 70); stock(); s.injuries = []; s.abilities = dear.slice();
+    setDay(40, 70); stock(); s.injuries = []; s.abilities = dear.slice();
     const price = G.metabolicDaily(), body = G.tableNeed(id) - price;
     T.ok('five dear abilities cost more than the fed line can hold', body + price > G.kcalCap(), { body, price, cap: G.kcalCap() });
     const p0 = G.pantryKcal();
@@ -193,14 +201,14 @@ const T = Object.assign({}, T0, { ok: (l, c, e) => T0.ok(l, c, e == null || type
     T.ok('a night on that meal is not hungry', (s.hungerNights || 0) === hn0, { hn0, hn: s.hungerNights });
     T.ok('the price is not carried: the next meal sets it again, not on top', s.tablePrice === price, s.tablePrice);
     // rationed
-    setDay(ad + 39, 70); stock(); v.rationing = { until: s.day + 3, votedDay: s.day };
+    setDay(40, 70); stock(); v.rationing = { until: s.day + 3, votedDay: s.day };
     const ateR = meal(0);
     T.ok('rationed: half the body\'s part, within one 50-kcal piece (pieces are drawn whole)', Math.abs(ateR - body / 2) <= 50, { ateR, body });
     T.ok('rationed: half the price', s.tablePrice === Math.round(price / 2), { tablePrice: s.tablePrice, price });
     T.ok('rationed: the clocks count half the price, not the whole', v.lastPlayerPrice === Math.round(price / 2), v.lastPlayerPrice);
     delete v.rationing;
     // a night away: nothing from the hall, the price comes out of the belly
-    setDay(ad + 39, 70); stock(); meal(0);
+    setDay(40, 70); stock(); meal(0);
     const away0 = G.pantryInReach; G.pantryInReach = () => false;
     s.hydration = 100; G.endDay(); s = G.state.scholar; v = G.state.village;
     T.ok('the first night out spends what the hall served that day, and nothing is left of it', !(s.tablePrice > 0), s.tablePrice);
@@ -210,7 +218,7 @@ const T = Object.assign({}, T0, { ok: (l, c, e) => T0.ok(l, c, e == null || type
     T.ok('the next night away the price comes out of the belly, so a full bank still runs short', (s.hungerNights || 0) === hnA + 1, { hnA, hn: s.hungerNights });
     G.pantryInReach = away0;
     // CONTROL: without the price part the same Haven-fed bearer goes short
-    setDay(ad + 39, 70); stock(); meal(0);
+    setDay(40, 70); stock(); meal(0);
     s.tablePrice = 0; s.kcal = Math.min(G.kcalCap(), body + price);
     const hnC = s.hungerNights || 0;
     s.hydration = 100; G.endDay(); s = G.state.scholar; v = G.state.village;
@@ -226,7 +234,7 @@ const T = Object.assign({}, T0, { ok: (l, c, e) => T0.ok(l, c, e == null || type
     T.ok('a save round trip keeps arrivedDay', ((v.arrivedDay || {})[G.villagerId]) === 30, (v.arrivedDay || {})[G.villagerId]);
     T.ok('and the gate reads it after loading', G.bearerNewToHaven() === true);
     delete v.arrivedDay[G.villagerId];
-    s.day = 14; T.ok('old save, no arrival day: day 14 still new', G.bearerNewToHaven() === true);
+    s.day = 14; T.ok('no arrival day: a founder, not new on day 14 (C18, everyone starts new)', G.bearerNewToHaven() === false);
     s.day = 15; T.ok('old save, no arrival day: day 15 known', G.bearerNewToHaven() === false);
     const lin = G.lineage();
     lin.push({ name: 'Before', villagerId: 'gen_before', day: 20, cause: 'test' });
