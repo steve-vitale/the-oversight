@@ -646,7 +646,14 @@
       } catch (e) { console.warn('[havenLife] request', e && e.message); }
       let convo = { active: false, transcript: [] };
       try { convo = G.convoUI ? G.convoUI(vid) : convo; } catch (e) { console.warn('[havenLife] convo', e && e.message); }
-      out.push({ id: 'talk', label: convo.active ? 'Go on talking' : (convo.transcript && convo.transcript.length ? 'Talk again' : 'Talk'), sub: convo.active ? '' : '10 kcal', ok: true });
+      // ASKED IS SHOWN (2026-12-28, the national-drop diagnostic): someone
+      // who has something to say to you (a talk request not yet heard: a
+      // link idea, a bond, a warning) says so on their card, not only on the
+      // field's Talk badge. A link idea keeps two days; unseen, it died
+      // unheard (62 of 75 raises in a 4-seed trace).
+      let wants = false;
+      try { const tq = (((G.state.village || {}).talkRequests) || {})[vid]; wants = !!(tq && !tq.delivered); } catch (e) { console.warn('[havenLife] talk request', e && e.message); }
+      out.push({ id: 'talk', label: convo.active ? 'Go on talking' : (convo.transcript && convo.transcript.length ? 'Talk again' : 'Talk'), sub: convo.active ? '' : (wants ? 'They want a word with you · 10 kcal' : '10 kcal'), ok: true });
       // WITH YOU (party.js sendHome, dismissFromParty; agent decision
       // 2026-12-25/26): someone following you or in your party can be sent
       // home to help, with no trust lost, only when their work really goes
