@@ -293,7 +293,9 @@
         this.stripGround(e.t, 1);
         takes++;
         // A take on a neighbour's own ground (within its groundReach, nearer
-        // its fire than this one's or Haven's) is one more slight there.
+        // its fire than this one's or Haven's) costs strainRegard there: the
+        // 2 a take that a neighbour's take on Haven's ground adds to its
+        // commons tension with Haven (game.js noteSharedStrain).
         for (const nb of near) {
           const dn = Math.abs(e.x - nb.x) + Math.abs(e.y - nb.y);
           // Working within sightReach of another fire, they see its smoke and
