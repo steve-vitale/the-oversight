@@ -54408,6 +54408,45 @@
      "cmd": "scripts/test-table-judgment.js"
     }
    ]
+  },
+  {
+   "id": "expedition-weight-before-c47",
+   "area": "villages",
+   "why": "C47 (Steve: villagers \"willing to explore far and really become someone in the world\"): the solo ranging candidate back at 0.55 / 0.28 never reaches the top-3 pool, and no one ranges alone",
+   "file": "src/js/villager-brain.js",
+   "find": "      var w = (prof === 'explorer' ? 2 : 1.2);",
+   "replace": "      var w = (prof === 'explorer' ? 0.55 : 0.28);",
+   "checks": [
+    {
+     "cmd": "scripts/test-expedition-ranging.js"
+    }
+   ]
+  },
+  {
+   "id": "expedition-scored-as-fight",
+   "area": "villages",
+   "why": "C47: a solo ranging trip scored as a fight, not far travel",
+   "file": "src/js/villager-brain.js",
+   "find": "    if (k === 'EXPEDITION') return c.vbrainSrc === 'agency_range' ? { cls: 'far', purpose: null } :",
+   "replace": "    if (k === 'EXPEDITION') return false ? { cls: 'far', purpose: null } :",
+   "checks": [
+    {
+     "cmd": "scripts/test-expedition-ranging.js"
+    }
+   ]
+  },
+  {
+   "id": "expedition-outweighs-hunger",
+   "area": "villages",
+   "why": "C47: a short Haven comes first. A solo ranging trip weighed like urgent food work (w 12) reaches the pool with the pantry empty",
+   "file": "src/js/villager-brain.js",
+   "find": "      var w = (prof === 'explorer' ? 2 : 1.2);",
+   "replace": "      var w = (prof === 'explorer' ? 12 : 12);",
+   "checks": [
+    {
+     "cmd": "scripts/test-expedition-ranging.js"
+    }
+   ]
   }
  ]
 }
