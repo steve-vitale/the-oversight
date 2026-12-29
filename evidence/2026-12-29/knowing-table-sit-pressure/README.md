@@ -66,8 +66,17 @@ Both runs were re-run with long's h4 candidate game (26defc5b7b) and this rule's
   - In 259 game days the seat gathering never reads ok on a day the bot looks at Haven.
   - The day-165 dump already showed "would hear you out" and ready false.
   - The rule would sit on that read (or on its overtime ×2), so the block is not the sit rule.
-  - Why the seat row never reads ready is queued as a read-only trace: SIM-QUEUE line 31k, knowing-out/seat2/run-why.sh, which logs tablePreview().why each day.
-  - Its result goes in a follow-up note.
+  - SIM-QUEUE line 31k, knowing-out/seat2/run-why.sh, ran a read-only trace of tablePreview().why at each evening look. The run reproduces: still waiting at day 259.
+  - From day 85 on, havenStoresAccess() reads 'none' at every look.
+    - The player is not inside Haven.
+    - There is no remote access: integration stage is below 3, or the player is exiled. The trace does not say which.
+  - From day 125, when the Table is set, every look reads "Return to Haven to take your seat." That lasts through day 258.
+    - The row reads "would hear you out" the whole time, so the sit rule would sit at once.
+    - By day 258 the row shows overtime ×6 and standing −30.
+  - The play loop's evening standingRows only presses the seat when its row is ok. Nothing in the bot walks home to sit.
+  - **It waits forever, and the cause is a play-loop gap, not the sit rule.** That is reported, not fixed here.
+    - A fix belongs in the bot's evening (go inside Haven when the seat is held and the row is blocked only by "Return to Haven").
+    - Any such fix needs its own holdout.
 
 ## goals-eval on the branch tip 9d9c35b43f
 
