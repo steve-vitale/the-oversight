@@ -8,7 +8,8 @@
 // 2. a counter that would make a second oath is walked away from;
 // 3. a counter for a first oath on a pantry short of the buffer is walked
 //    away from (the same buffer test as the bot's own proposals).
-// Failing control: WINSEEK_R8=0 accepts the second oath.
+// Failing control: WINSEEK_R8=0 accepts the second oath; since C26
+// (2026-12-28) the game refuses it and the counter waits.
 // Run: node scripts/godpath/test-winseek-counter-oath.js
 'use strict';
 const { execFileSync } = require('child_process');
@@ -46,6 +47,9 @@ async function probe() {
   T.ok('a counter that would make a second oath is walked away from', !!r && r.second.subs.length === 1 && !r.second.pending && r.second.walked === 1, JSON.stringify(r && r.second));
   T.ok('a counter for a first oath on a pantry short of the buffer is walked away from', !!r && r.poor.subs.length === 0 && !r.poor.pending, JSON.stringify(r && r.poor));
   const c = run({ WINSEEK_R8: '0' });
-  T.ok('failing control: with the r8 gates off, a second oath is taken', !!c && c.second.subs.length >= 2, JSON.stringify(c && c.second));
+  // Changed on purpose 2026-12-28 (C26, two masters): the game itself no
+  // longer lets Haven bow to a second master, so with the bot's gate off its
+  // accept is refused and the counter still waits; before C26 it was taken.
+  T.ok('failing control: with the r8 gates off the bot accepts, and the game refuses a second master (C26): still one, the counter waiting', !!c && c.second.subs.length === 1 && c.second.pending && c.second.walked === 0, JSON.stringify(c && c.second));
   T.done();
 })().catch(e => { console.error(e); process.exitCode = 1; });

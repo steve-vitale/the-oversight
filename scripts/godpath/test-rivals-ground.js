@@ -254,6 +254,14 @@ const T = K.reporter('test-rivals-ground');
   }
   const stays = (opts, why) => { setup(opts); for (let k = 0; k <= wait + 1; k++) tick(); T.ok('CONTROL: ' + why, G.isAllied('haven', other.id) && !G.rivalsState().log.some(l => l.kind === 'courted' || l.kind === 'courting')); };
   stays({ tie: 'alliance', opinion: R0.courtOpinion }, 'an ally whose regard is at the line is not courted');
+  // C25 (2026-12-28): the line is where allies' regard really falls. Over 64
+  // play-loop runs an ally's regard of Haven was under 20 on 4 of 1,042
+  // ally-days, so nobody was ever courted; the lowest quarter is under 29.
+  setup({ tie: 'alliance', opinion: 25 });
+  for (let k = 0; k <= wait; k++) tick();
+  T.ok('an ally at regard 25, a cool one in real play, is courted and gone (C25)', R0.courtOpinion === 29 && !G.isAllied('haven', other.id), JSON.stringify({ line: R0.courtOpinion }));
+  { const was = R0.courtOpinion; R0.courtOpinion = 20;
+    try { stays({ tie: 'alliance', opinion: 25 }, 'under the old line of 20 the same ally stayed'); } finally { R0.courtOpinion = was; } }
   stays({ tie: 'alliance', lead: 'hotheaded' }, 'a dominating fire courts no one');
   stays({}, 'a fire with no tie to the ally courts no one');
   // (A yoke is force, not a tie; a yoke holds only under a dominating master,

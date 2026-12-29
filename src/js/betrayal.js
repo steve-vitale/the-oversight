@@ -21,6 +21,7 @@
 //   - caseMatter(c) -> what a case is about, with who it was done to as the one it was done to
 //   - mootPresent(c, id) -> bool: counted at this moot (at the fire when it was counted)
 //   - mootUnheard(c) -> [id]: the accused who are not at Haven as the verdict falls
+//   - mootGone(c) -> [id]: the accused who have left Haven for good; the moot says so, and its ending fits
 //   - weregildPaid(c, payers) -> {paid, left, by, payers} / weregildFrom(id, want) -> kcal / weregildPaidUp(price) / weregildSaid(price) -> line: the price of staying, out of the payers' own food (a villager's store, your pack), once a case; what nobody has falls short and is said
 //   - caseWordTick() / caseStands(c, vid) -> bool / caseHolds(vid) -> bool / caseWentOut(c, vid) -> bool: a villager named in a case hears it from someone at Haven, then chooses to be there for it or to carry on
 //   - caseUntold(c) -> [id] / caseHeard(c) -> bool: the villagers named in a case that nobody has told yet; no moot sits on it until somebody has
@@ -2347,6 +2348,15 @@
     const roster = (this.state.village || {}).roster || [];
     return ((c && c.accused) || []).filter(id => this.isPlayer(id) ? c.mootAbsent : roster.includes(id) && !this.mootHome(id));
   },
+  // mootGone(c) -> [id]: the accused (never you) who have left Haven for good
+  // before the moot sits: off the roster and not dead (a death closes the
+  // case). Steve's pick in the question UI, 2026-12-28, of the lead's option
+  // that such a moot can still be held, honestly: it says they are gone, and
+  // its ending fits that. Nobody is there to hear, pay, sit in a feud or walk.
+  mootGone(c) {
+    const roster = (this.state.village || {}).roster || [];
+    return ((c && c.accused) || []).filter(id => !this.isPlayer(id) && !roster.includes(id));
+  },
   mootWordWait(c, vid, what) {
     const bs = this.betrayalState(), l = bs.unheard = bs.unheard || [];
     let e = l.find(x => x.vid === vid && x.caseId === c.id);
@@ -2795,7 +2805,8 @@
     const num = n => ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][n] || String(n);
     const due = Object.keys(at).sort((a, b) => a - b).map((k, i) => (i ? num(at[k]) : `${this.capFirst(num(at[k]))} more ${at[k] === 1 ? 'is' : 'are'} due back`) + ' ' + this.tripBackWord(+k));
     const unsure = q.accusedOut.some(id => !this.mootHome(id) && !((c.told || {})[id] || {}).seen);
-    return `${q.here} of ${q.living} are here now, you included.` + (due.length ? ` ${due.join(', ')}.` : '')
+    const gone = this.mootGone(c).map(id => `${this.capFirst(this.disp(id))} has left Haven for good: the fire can still try them, but they won't hear it and aren't counted.`);
+    return (gone.length ? gone.join(' ') + ' ' : '') + `${q.here} of ${q.living} are here now, you included.` + (due.length ? ` ${due.join(', ')}.` : '')
       + (out.length ? ` ${out.join(' ')} ${unsure ? "Until somebody has, the moot waits. If they know," : 'Call it now and'} they're judged without being there. They still count, which makes ${q.present}.` : '')
       + ` It takes ${q.need} to bind anyone.` + (q.quorum ? '' : ' With fewer it settles nothing, and comes up again in a few days.') + cost;
   },
@@ -2926,6 +2937,7 @@
       }
     }
     { const roll = this.mootRollCall(c); if (roll) this.say(roll); }
+    for (const id of this.mootGone(c)) this.say(`${this.capFirst(this.disp(id))} is gone from Haven. The moot sits over an empty place at the fire.`);
     if (t.wildDay) {
       // narrate the weather honestly: the room is off today because of
       // fresh blood (trialRoomRaw), and the line says which.
@@ -3040,9 +3052,9 @@
       if (c.trial.playerVoter && playerGuiltyVotes !== undefined) {
         const votedGuilty = playerGuiltyVotes > 0;
         const me = this.villagerId;
-        const unheard = this.mootUnheard(c), others = (c.accused || []).some(id => !unheard.includes(id));
+        const unheard = this.mootUnheard(c), gone = this.mootGone(c), others = (c.accused || []).some(id => !unheard.includes(id) && !gone.includes(id));
         for (const aid of (c.accused || [])) {
-          if (this.isPlayer(aid)) continue;
+          if (this.isPlayer(aid) || gone.includes(aid)) continue;
           if (unheard.includes(aid)) { this.mootWordWait(c, aid, { vote: votedGuilty ? 'guilty' : 'acquit' }); continue; }
           if (votedGuilty) this.recordGrievance(aid, me, 'voted_guilty', 22);
           else { this.bumpTrust(aid, 6); this.remember(aid, 'moot_vote', 'you voted to acquit them at the moot'); }
@@ -3054,7 +3066,7 @@
           if (votedGuilty) { this.bumpTrust(vSide, 6); this.remember(vSide, 'moot_vote', 'you voted guilty at the moot'); }
           else this.recordGrievance(vSide, me, 'voted_acquit', 16);
         }
-        const later = unheard.map(id => this.capFirst(this.disp(id)) + ' will hear of it when they get home.').join(' ');
+        const later = [...unheard.map(id => this.capFirst(this.disp(id)) + ' will hear of it when they get home.'), ...gone.map(id => this.capFirst(this.disp(id)) + " is gone, and won't hear it.")].join(' ');
         if (!others) this.say(`Your "${votedGuilty ? 'guilty' : 'not guilty'}" lands in the count, out loud, in front of everyone who is here. ${later}`);
         else this.say(votedGuilty
           ? `Your "guilty" lands in the count, out loud, in front of everyone. The accused hear exactly who said it.`
@@ -3128,14 +3140,23 @@
     // the flipped weakest bought leniency with testimony — the village honors
     // the deal, and the accomplices face the heavy sentence
     if (c.flipped) return this.resolveCase(c.id, 'exile');
+    // NOBODY TO SENTENCE: every accused has already left for good. They can't
+    // pay, stay, or split a fire, so the verdict says they don't come back in.
+    if ((c.accused || []).length && this.mootGone(c).length === c.accused.length) {
+      const g = this.mootGone(c).map(id => this.capFirst(this.disp(id)));
+      this.say(`The oldest among them stands and speaks to the empty place. "${g.join(' and ')} ${g.length === 1 ? 'has' : 'have'} already gone. If they come back, they don't come in."`);
+      return this.resolveCase(c.id, 'exile');
+    }
     const exileAt = sev >= 4 ? -5 : sev === 3 ? -25 : -40;
     const weregildAt = -10;
-    const cname = (() => { try { return this.whoTag(c.accused[0]); } catch (e) { return 'the accused'; } })();
+    // the one the sentence is spoken to: the first accused still on Haven's roster (mootGone)
+    const lead0 = (c.accused || []).find(id => !this.mootGone(c).includes(id)) || c.accused[0];
+    const cname = (() => { try { return this.whoTag(lead0); } catch (e) { return 'the accused'; } })();
     // whoTag gives 'you' for the player — fine mid-sentence, but these lines
     // START the sentence, so capitalize (was: "you pays. And stays").
     const cnameCap = cname ? cname.charAt(0).toUpperCase() + cname.slice(1) : cname;
     // said to their face, or, when they are out, to the rest
-    const goSay = why => `The oldest among them stands. The fire seems to lean in. "${why}${this.mootUnheard(c).includes(c.accused[0]) ? `Put what's theirs at the gate. ${cnameCap} doesn't come back in.` : `${cnameCap} — take what you can carry and go.`}"`;
+    const goSay = why => `The oldest among them stands. The fire seems to lean in. "${why}${this.mootUnheard(c).includes(lead0) ? `Put what's theirs at the gate. ${cnameCap} doesn't come back in.` : `${cnameCap} — take what you can carry and go.`}"`;
     // CANNIBALISM NORM (crisis leg r24 2026-10-18): canon (docs/CORRUPTION.md)
     // — "Healthy village → exile. Discovered cannibalism fast-tracks the
     // moot; the charge outranks murder." A cannibalism conviction where the
@@ -3159,8 +3180,8 @@
     // a murder conviction always costs at least weregild — the village can't
     // shrug at a killing, even a shaky one
     if (avg < weregildAt || sev >= 4) {
-      const payVerb = this.isPlayer(c.accused[0]) ? 'pay' : 'pays';
-      const stayVerb = this.isPlayer(c.accused[0]) ? 'stay' : 'stays';
+      const payVerb = this.isPlayer(lead0) ? 'pay' : 'pays';
+      const stayVerb = this.isPlayer(lead0) ? 'stay' : 'stays';
       this.say(`The sentence is spoken low, like something heavy set down. "${cnameCap} ${payVerb}. And ${stayVerb} — this time."`);
       return this.resolveCase(c.id, 'weregild');
     }
@@ -3179,7 +3200,8 @@
     // whoever is out hears it when they get home (mootWordTick), not now
     const unheard = this.mootUnheard(c);
     for (const id of unheard) this.mootWordWait(c, id, { path: path === 'exile' && id === c.flipped ? 'spared' : path });
-    const hear = c.accused.filter(a => !unheard.includes(a));
+    const gone = this.mootGone(c);
+    const hear = c.accused.filter(a => !unheard.includes(a) && !gone.includes(a));
     const names = hear.map(a => this.whoTag(a)).join(', ');
     const namesCap = names ? names.charAt(0).toUpperCase() + names.slice(1) : names; // sentence-start, not "you pays"
     if (path === 'exile') {
@@ -3218,6 +3240,7 @@
       // verb agreement: "you" takes "pay", a single third person takes "pays"
       const wergildVerb = (hear.length === 1 && this.isPlayer(hear[0])) || hear.length > 1 ? 'pay' : 'pays';
       for (const id of unheard) this.say(`${this.capFirst(this.disp(id))} isn't here to be told. It waits for them.`);
+      for (const id of gone) this.say(`${this.capFirst(this.disp(id))} is gone: there is nobody to pay it.`);
       if (hear.length) this.say(`Food, work, public apology — ${namesCap} ${wergildVerb} it in the open, where everyone can see. The price of staying.`);
       try {
         // ONE SENTENCE, ONE PRICE, out of the payers' own food (weregildPaid).
@@ -3237,7 +3260,7 @@
       this.say(`No agreement. The village splits — not in houses, in fires. Two circles now, and the space between them.`);
       try {
         v.groups = v.groups || [];
-        const a = c.accused.filter(id => !this.isPlayer(id));
+        const a = c.accused.filter(id => !this.isPlayer(id) && !gone.includes(id));
         const b = this.npcIds().filter(id => !c.accused.includes(id)).slice(0, 4);
         // SCHISM RE-TRIGGER (break-it social r11 2026-10-10): a second
         // schism used to push a second 'feud_a'/'feud_b' — duplicate ids,

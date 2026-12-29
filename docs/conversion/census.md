@@ -11,7 +11,7 @@ Systems: 193. Reached from the play loop: 131. Classic screens only: 8. Engine o
 | abilityActions | `abilityActions.js` | play-loop | 5/8 | 0 |
 | alienPlayers | `alienPlayers.js` | play-loop | 8/111 | 0 |
 | audio-registry | `audio-registry.js` | classic | 0/6 | 1 |
-| betrayal | `betrayal.js` | play-loop | 7/76 | 1 |
+| betrayal | `betrayal.js` | play-loop | 7/77 | 1 |
 | bond-initiation | `bond-initiation.js` | engine | 0/25 | 0 |
 | broadcast | `broadcast.js` | play-loop | 2/9 | 1 |
 | build-version | `build.js` | engine | 0/1 | 0 |
@@ -97,7 +97,7 @@ Systems: 193. Reached from the play loop: 131. Classic screens only: 8. Engine o
 | monsterBehaviors | `monsterBehaviors.js` | engine | 0/2 | 0 |
 | move-anim | `move-anim.js` | play-loop | 2/10 | 7 |
 | naming-rite | `naming-rite.js` | play-loop | 2/6 | 0 |
-| network-campaign | `network-campaign.js` | play-loop | 2/12 | 0 |
+| network-campaign | `network-campaign.js` | play-loop | 2/13 | 0 |
 | night-word | `nightWord.js` | play-loop | 6/10 | 0 |
 | nomad | `nomad.js` | play-loop | 1/8 | 1 |
 | nomad-drive | `nomad-drive.js` | play-loop | 6/24 | 1 |
@@ -136,7 +136,7 @@ Systems: 193. Reached from the play loop: 131. Classic screens only: 8. Engine o
 | regional-audio | `regional-audio.js` | classic | 0/2 | 2 |
 | relay | `relay-ext.js` | play-loop | 13/18 | 0 |
 | relay-dialogue | `relay-dialogue.js` | play-loop | 4/11 | 0 |
-| rivals | `rivals.js` | play-loop | 2/20 | 0 |
+| rivals | `rivals.js` | play-loop | 2/21 | 0 |
 | roads | `roads.js` | play-loop | 2/14 | 0 |
 | runRecords | `records.js` | engine | 0/7 | 0 |
 | safety-nets | `safetynets.js` | play-loop | 10/23 | 0 |
@@ -178,7 +178,7 @@ Systems: 193. Reached from the play loop: 131. Classic screens only: 8. Engine o
 | tools-stashes | `storage.js` | play-loop | 18/43 | 3 |
 | tracks | `tracks.js` | play-loop | 3/40 | 7 |
 | trial-deeds | `trial-deeds.js` | engine | 0/4 | 0 |
-| tributeWeek | `tributeWeek.js` | play-loop | 3/8 | 0 |
+| tributeWeek | `tributeWeek.js` | play-loop | 5/14 | 0 |
 | triggers | `engine/triggers.js` | play-loop | 1/6 | 1 |
 | truth | `truth.js` | engine | 0/13 | 0 |
 | ui | `app.js` | classic | 1/7 | 0 |
@@ -267,7 +267,7 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 |---|---|---|---|
 | abilities.json | abilities | classic | abilityActions.js, alienPlayers.js, app.js, buildarounds.js, challengeOptions.js, comms.js, contests.js, encounters.js, fieldFights.js, foodPower.js, game.js, godhood.js, godpath.js, heldPlaces.js, party-bond.js, party.js, practice-deeds.js, progression.js, safetynets.js, sigW3c.js, skill-teaching.js, spawn-knack.js, table.js, tracks.js, trial-deeds.js, villager-build.js, villager-learning.js, villager-magic.js, villager-roster.js |
 | alienPlayers.json | alienPlayers | engine | alienPlayers.js, game.js |
-| animals.json | animals | play-loop | abilityActions.js, app.js, debug-scenarios.js, encounters.js, fieldStores.js, food.js, foodStore.js, game.js, heldPlaces.js, journeys.js, killCarry.js, perceive.js, placeLore.js, playloop.js, villager-mapmem.js, villager-objectives.js |
+| animals.json | animals | play-loop | abilityActions.js, app.js, debug-scenarios.js, encounters.js, fieldStores.js, food.js, foodStore.js, game.js, heldPlaces.js, journeys.js, killCarry.js, perceive.js, placeLore.js, playloop.js, rivals.js, villager-mapmem.js, villager-objectives.js |
 | arrivalText.json | arrivalText | engine | game.js |
 | background_survivors.json | background_survivors | classic | alienPlayers.js, app.js, betrayal.js, corpses.js, fieldFights.js, food.js, game.js, ledger.js, membership.js, wayfarers.js |
 | biomes.json | biomes | engine | game.js |

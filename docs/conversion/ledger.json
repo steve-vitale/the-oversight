@@ -780,6 +780,164 @@
     "2026-12-28: alienPlayers.js apBeamWeapon, apBeamHit through the original tbDamage, apBeamMost and apBeamResistText on it; BEAM_FLOOR and apBeamResistLevel removed; minds.js apBeamKept without the floor; equipment.js armorOf reads bare-id saved gear; game.js passes a fall's cause. test-beam-armor 10/10, the game before fails it; mutants beam-whole-health, beam-skips-armor, armor-bare-id-ignored and beam-death-cause-lost killed. Old beam tests that asserted the floor or the x0.7 pieces were rewritten to the new rule in the same commit.",
     "2026-12-28: 32-seed check (27101-27132, 150 days, tip vs C45, one collector): bearer deaths unchanged, the same four seeds on the same days, none a beam; Table wins 30 to 29 (27106 stalls short of the Table, alive, at the cap), flagged for review (evidence/2026-12-28/c45-beam-weapon)."
    ]
+  },
+  {
+   "id": "C24",
+   "title": "Rivals' knowledge grows daily on its own",
+   "status": "done",
+   "steve": "They can demand tribute, yoke neighbours, court your allies, and take a Table seat first.",
+   "today": "Done 2026-12-28 (world lane round 6; Steve's pick in the question UI, 2026-12-28, of the lead's option that rivals' knowledge grows daily on its own). Plants already grew daily (w8 2026-12-22); now a rival's hunters learn the animals of their own ground the same way (three looks, rivals.js _rivalGround), and their Explore counts their whole codex as Haven's does (rivalLadder). Holdout 62101-62164, playloop varied, 120 days: a rival first in 52/64 runs (base 48), rung firsts 1 (base 0), rivals reach each rung 1-3 days sooner, Haven unchanged in every pair (evidence/2026-12-28/rivals-knowledge).",
+   "doneWhen": [
+    "A rival's people learn animals as well as plants each day without Haven approaching them (a test proves it)",
+    "Their Explore counts their codex as Haven's codex is counted",
+    "How far rivals then come up the rungs is measured on a 64-seed holdout"
+   ],
+   "sim": "D:/owtmp/goal/world-out/rivals/measure-rivals.js on 62101-62164, base 945a9125a0 vs C24 (evidence/2026-12-28/rivals-knowledge)",
+   "proof": [
+    "scripts/godpath/test-rivals-knowledge.js",
+    "evidence/2026-12-28/rivals-knowledge/README.md"
+   ],
+   "done": [
+    "Hunters' daily looks at animals and the codex-wide Explore breadth. Proof: test-rivals-knowledge.js (failing control: cooks learn no animal), five mutants killed, the 64-seed holdout."
+   ]
+  },
+  {
+   "id": "C26",
+   "title": "Two masters: no paying both",
+   "status": "done",
+   "steve": "They can demand tribute, yoke neighbours, court your allies, and take a Table seat first.",
+   "today": "Done 2026-12-28 (world lane round 6; Steve's pick in the question UI, 2026-12-28, of the lead's proposed form). While Haven serves one master it never pays a second: a second's counter-offer or envoy names the first master, says Haven cannot pay both, and offers refuse, change masters (priced in nights of Haven's food; the first answers by who leads it and how strong it is: a hard master with more people sets its raid resolve, an owed one calls in arrears keeping Haven hardKeepNights, else lets Haven go; no roll) or send word (the first stands if fed, without a grudge and stronger than the second). Haven cannot offer to bow to a second. The play-loop bot sends word, then refuses.",
+   "doneWhen": [
+    "Haven never pays two masters at once (a test proves the counter, the envoy and the proposal refuse it)",
+    "The three answers work as written, without a roll, and the cards say what each costs in nights and who the first master is (phone screenshots at 390x736 and 390x844)"
+   ],
+   "sim": "64-seed holdout 62101-62164, playloop varied, 120 days, C24 vs C26 (evidence/2026-12-28/two-masters)",
+   "proof": [
+    "scripts/godpath/test-two-masters.js",
+    "scripts/screen-truth/k-two-masters.js"
+   ],
+   "done": [
+    "tributeWeek.js second-master answers, hierarchy.js and rivals.js guards, havenLife.js cards, playloop bot. Proof: test-two-masters.js (failing controls), eight mutants killed, k-two-masters at 390x844 and 390x736.",
+    "Holdout (evidence/2026-12-28/two-masters): all 64 pairs identical; 3 runs had a master and none had a second demand, so send word was taken 0 times. No slip."
+   ]
+  },
+  {
+   "id": "C27",
+   "title": "A rival's envoy reads Haven's hunger and its leader's temper",
+   "status": "done",
+   "steve": "They can demand tribute, yoke neighbours, court your allies, and take a Table seat first.",
+   "today": "Done 2026-12-28 (world lane round 6; Steve's pick in the question UI, 2026-12-28, of the lead's option to read Haven's hunger and the rival leader's temper). rivals.js _rivalRefused: from a fed Haven a refusal is an insult (resolve and regard), whoever leads them; from a hungry Haven (famine, or under tributeWeek.hungryNights) the leader's temperament decides (rivals.hungryRefusal: bold waits, hotheaded insult, reckless presses). The evening says which. No roll. No balance holdout: a tribute was asked in 0 of 128 runs of the C24 holdout, so nothing in play-loop runs reaches it.",
+   "doneWhen": [
+    "A refusal from a hungry Haven is read by the rival leader's temper, from a fed Haven as an insult (a test with the fed Haven as control)",
+    "The line on screen says which (phone screenshots at 390x736 and 390x844)"
+   ],
+   "sim": "none needed: the C24 holdout (evidence/2026-12-28/rivals-knowledge) asked tribute in 0 of 128 runs",
+   "proof": [
+    "scripts/godpath/test-rival-envoy-reads.js",
+    "scripts/screen-truth/k-envoy-reads.js"
+   ],
+   "done": [
+    "_envoyHavenHungry and the read refusal. Proof: test-rival-envoy-reads.js, four mutants killed, k-envoy-reads at 390x844 and 390x736."
+   ]
+  },
+  {
+   "id": "C25",
+   "title": "Courting happens in real play",
+   "status": "done",
+   "steve": "They can demand tribute, yoke neighbours, court your allies, and take a Table seat first.",
+   "today": "Done 2026-12-28 (world lane round 6; Steve's pick in the question UI, 2026-12-28, of the lead's option to find the blocking condition and loosen it). Counted on 64 play-loop runs (62101-62164, 120 days, C24): of the three conditions (an ally of Haven; its regard under courtOpinion; a tie to a cooperative fire), the regard line blocked it: allies' regard was under 20 on 4 of 1,042 ally-days (one court in 64 runs), while 16 of the 22 runs with an ally had the tie. courtOpinion is now 29, the lowest quarter of allies' regard of Haven (evidence/2026-12-28/courting).",
+   "doneWhen": [
+    "The blocking condition is counted on 64 runs",
+    "Only that condition is loosened, and courting then happens in real play (64-seed holdout)"
+   ],
+   "sim": "D:/owtmp/goal/world-out/rivals/measure-courts.js on 62101-62164; holdout C27 vs C25 (evidence/2026-12-28/courting)",
+   "proof": [
+    "scripts/godpath/test-rivals-ground.js"
+   ],
+   "done": [
+    "courtOpinion 20 to 29. Proof: test-rivals-ground.js (an ally at 25 courted; under the old line it stays), mutant courting-line-back-to-20 killed, the diagnostic and holdout.",
+    "Holdout (evidence/2026-12-28/courting): courting in 9 runs of 64 (was 1), 8 gained and none lost; one run ended an ally short; run length moved in 5 pairs, 3 up and 2 down. No slip."
+   ]
+  },
+  {
+   "id": "C28",
+   "title": "The Network march can go home and answer again",
+   "status": "done",
+   "steve": "Preserve original game content.",
+   "today": "Done 2026-12-28 (world lane round 6; Steve's pick in the question UI, 2026-12-28, of the lead's option: people go home, mend and answer again; pieces already down stay down). network-campaign.js networkGoHome replaces networkLose: a march sent home, or with too few for its next piece (at dawn or after a fight), goes home; the muster breaks and Haven's own are free; the call can be sounded again and needs 20 blades again; the pieces down stay down and the one it faced keeps its wounds. The key is not lost this way. Every line that said 'there won't be another' or 'the key is lost' now says what is true. No holdout: nothing about food, people or fights changes before a march has begun, and goals-eval at the end of the round is the check.",
+   "doneWhen": [
+    "A begun march that goes home can be called again, and what is down stays down (a test with the march under way as control)",
+    "Its words on screen say so (phone screenshots at 390x736 and 390x844)"
+   ],
+   "sim": "none: goals-eval at the round's end",
+   "proof": [
+    "scripts/godpath/test-network-home.js",
+    "scripts/godpath/test-network-end.js",
+    "scripts/screen-truth/k-network-end.js"
+   ],
+   "done": [
+    "networkGoHome and its words. Proof: test-network-home.js, test-network-end.js and test-overtime-network-20261014.js updated on purpose, four mutants killed, k-network-end at 390x844 and 390x736."
+   ]
+  },
+  {
+   "id": "C29",
+   "title": "A moot over someone who has left Haven can still be held, honestly",
+   "status": "done",
+   "steve": "Preserve original game content.",
+   "today": "Done 2026-12-28 (world lane round 6; Steve's pick in the question UI, 2026-12-28, of the lead's option: the moot can still be held, it says they are gone, and its ending fits that). betrayal.js mootGone: an accused who is not the player and is no longer on Haven's roster. The call says they have left for good, that the fire can still try them but they won't hear it and aren't counted. The moot says it sits over an empty place. They have no grievance and no vote. If everyone accused is gone and the verdict is to send them away, the oldest speaks to the empty place: they have already gone, and if they come back they don't come in. Nobody is told to pack. A weregild over someone gone has nobody to pay it, and is said so. A gone person is not heard of it later and joins no schism. No holdout: moots over the gone change no food, people or fights that were not already gone, and goals-eval at the end of the round is the check.",
+   "doneWhen": [
+    "A moot over someone gone says so when called, while it sits and at its ending, and nothing in it acts on them as if present (a test with the same case and the accused still at Haven as control)",
+    "Its words on screen (phone screenshots at 390x736 and 390x844, called and voted by touch)"
+   ],
+   "sim": "none: goals-eval at the round's end",
+   "proof": [
+    "scripts/godpath/test-moot-over-gone.js",
+    "scripts/screen-truth/w-moot-gone.js"
+   ],
+   "done": [
+    "mootGone and the words of a moot over the gone. Proof: test-moot-over-gone.js (control: the accused still at Haven), four mutants killed, w-moot-gone 9/9 at 390x844 and 390x736."
+   ]
+  },
+  {
+   "id": "C30",
+   "title": "The 11 regions with no fauna get real regional species",
+   "status": "done",
+   "steve": "Preserve original game content.",
+   "today": "Done 2026-12-28 (world lane round 6; Steve's pick in the question UI, 2026-12-28: fill them with real regional species). 57 new species in animals.json (11 of them fish, each with waterAffinity in and creek or wetland), and a fauna block (animals, fish, predators, density and a note of where the species come from) for mesoamerica_caribbean, sa_andes, sa_pampas_patagonia, eu_mediterranean, eurasia_taiga, mena_desert, africa_congo, africa_southern, central_asia_highlands, southeast_asia and oceania, at the playable minimums of docs/WORLD-REGIONS.md (6 game, 2 fish, 1 predator). Existing species are reused only where they really live. Before, these regions did not lack animals in code: with no fauna list, regionAnimalPool answered null, which means every animal in the game, and regionFish answered Virginia's creek chub and bluegill. These regions are still stubs, so no run lands there yet; the new species reach no playable region (every reader that walks all animals, trapTakes and fishWaters, then filters by the tile's wildlife, which comes from the region pool). No holdout, for that reason; goals-eval at the end of the round is the check. Noticed, not changed: the 'Every Footprint' meta (learn every animal) already counted 10 animals no playable region holds; it now counts 67.",
+   "doneWhen": [
+    "Every one of the 11 regions names its own fauna at the playable minimums, read through regionAnimalPool, regionFish and isRegionPredator (a test with the region's fauna removed as control)",
+    "validate-regions passes and test-water-prey passes at seeds default, 7 and 42 with the new fish"
+   ],
+   "sim": "none: goals-eval at the round's end",
+   "proof": [
+    "scripts/godpath/test-region-fauna.js",
+    "scripts/test-water-prey.js",
+    "scripts/validate-regions.js"
+   ],
+   "done": [
+    "57 species and 11 fauna blocks. Proof: test-region-fauna.js (control: the same region with no fauna), mutant c30-andes-fish-on-land killed, validate-regions 0 errors, test-water-prey 459 checks at seeds 20261017, 7 and 42 (its fish census updated on purpose from 17 to 28), the animal, hunt and region checks green, and the 71 full-list tests that read animal data. Three content rules caught new text and it was rewritten: no animal claims to look at you before it has seen you, no child in a simile, each close defense named in its own text."
+   ]
+  },
+  {
+   "id": "C46",
+   "title": "Wave 3 at the Table's lesser seat gets the same stand-in as waves 1 and 2",
+   "status": "done",
+   "steve": "Early sitting should probably be harder.",
+   "today": "Done 2026-12-28 (world lane; Steve's pick in the question UI, 2026-12-28, of the lead's option that wave 3 gets the same kind of stand-in as waves 1 and 2; STEVE-ANSWERS on lead/original-game dc5f3199cb). table.js lesserWaveGaps: wave 3's bar (3 kinds) joins the first waves, so each kind of wave 3 or higher faced beyond its own bar stands in for one missing kind of wave 1, 2 or 3, never the other way; the wave-4 and wave-5 bars still never ease, so the quote above still holds for the late war. lesserShort no longer names wave 3 on its own; tableMissingBars, the night's talk (tableTalk.js) and the reactor and seat-waiting lines (progression.js) read the same rule. The case: seed 27105 (knowing lane, evidence/2026-12-28/knowing-table-losses) met every lesser bar from day 106 except wave 3, 2 of 3, with 5 spare wave-4 kinds and 3 spare wave-5 kinds, and never sat in 240 days.",
+   "doneWhen": [
+    "27105's kinds faced give the lesser seat, and wave 3 short with nothing spare does not (test with the rule of 2026-12-26 as control)",
+    "The Table's seat row shows at the fire for that state and not for the control (phone screenshots at 390x736 and 390x844)",
+    "A 64-seed holdout shows no slip"
+   ],
+   "sim": "evidence/2026-12-28/wave3-standin",
+   "proof": [
+    "scripts/godpath/test-lesser-standin.js",
+    "scripts/screen-truth/w-table-wave3.js"
+   ],
+   "done": [
+    "lesserWaveGaps with wave 3 among the first waves, and every reader. Proof: test-lesser-standin.js (29 pass; on the tree before, 6 fail), mutants c46-wave3-own-bar and c46-talk-wave3-old-rule killed, four existing lesser-standin mutants' finds moved and killed, w-table-wave3 7/7 at 390x844 and 390x736.",
+    "Holdout (evidence/2026-12-28/wave3-standin): 62101-62164, playloop, 150 days, C30 against C46: the lesser seat in 61 runs (was 60), earlier in 4, later in 1, gained in 1, lost in none; wins 59 to 60. No slip."
+   ]
   }
  ],
  "systems": {
@@ -1444,7 +1602,7 @@
    "status": "native",
    "work": "C12",
    "disposition": "keep",
-   "why": "Built for the play loop (rivals.js, docs/PRESSURE-PROPOSAL.md part B; Steve 2026-12-18 'Yes, full rivals'): neighbour villages' people earn Haven's deeds at Haven's rates and the System ranks them on Haven's ladder; word of a rival's rung is Haven news, and a rival's tribute is the 'A rival's envoy' card in the evening asks (havenLife.js). Their people learn by Haven's rules each day (three looks learn a plant of their ground); their food sim's unchanged take from the ground lands on their own ground first and on shared ground only when theirs is bare, as commons strain (contested ground, 2026-12-22); a fire Haven has not approached takes its ground daily; a cooperative rival above Haven courts Haven's ally whose regard has fallen (Haven news, no new card)."
+   "why": "Built for the play loop (rivals.js, docs/PRESSURE-PROPOSAL.md part B; Steve 2026-12-18 'Yes, full rivals'): neighbour villages' people earn Haven's deeds at Haven's rates and the System ranks them on Haven's ladder; word of a rival's rung is Haven news, and a rival's tribute is the 'A rival's envoy' card in the evening asks (havenLife.js). Their people learn by Haven's rules each day, on their own (three looks learn a plant or an animal of their ground, C24 2026-12-28) and Explore counts their whole codex as Haven's; their food sim's unchanged take from the ground lands on their own ground first and on shared ground only when theirs is bare, as commons strain (contested ground, 2026-12-22); a fire Haven has not approached takes its ground daily; a cooperative rival above Haven courts Haven's ally whose regard has fallen (Haven news, no new card). A refusal is read by Haven's hunger and the rival leader's temper (C27). While Haven serves one master a second's demand is answered refuse, change masters or send word, never paid as well (C26)."
   },
   "regional-audio": {
    "status": "infrastructure",
@@ -3032,11 +3190,11 @@
     "wired": "check-wired src/js/network-campaign.js: 18 functions, 0 unwired",
     "work": "C13"
    },
-   "signals:network_lost": {
+   "signals:network_home": {
     "kind": "gate",
-    "why": "Emitted when the coalition falls below its floor; needs the summoned campaign (titans:the_network).",
-    "wired": "check-wired src/js/network-campaign.js: 18 functions, 0 unwired",
-    "work": "C13"
+    "why": "Emitted when a begun march on the Network goes home (sent home, or too few for its next piece; C28 2026-12-28; before, it was network_lost and the key was lost); needs the summoned campaign (titans:the_network).",
+    "wired": "check-wired src/js/network-campaign.js: 0 unwired",
+    "work": "C28"
    },
    "signals:npc_pit": {
     "kind": "gate",

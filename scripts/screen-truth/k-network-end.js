@@ -1,6 +1,8 @@
 // Sending a begun march on the Network home, from the evening at Haven (w14
 // 2026-12-24). PREPARED: the march and its people; the row, both taps and what
-// is said are the game's own. At no point may the screen promise another call.
+// is said are the game's own. Changed on purpose 2026-12-28 (C28): the march
+// goes home, its people mend, and the call can be sounded again; what is down
+// stays down. Before, the key was lost and no other call was promised.
 'use strict';
 const { SCENES } = require('../screen-truth-check.js');
 const setUp = (G) => {
@@ -21,7 +23,7 @@ SCENES['network-end'] = async (P, ok) => {
   if (!(await P.has(ROW))) { await P.tap('[data-pl-line="titan"]'); await P.sheets(); }
   let r = await read();
   await P.shot('network-end-row');
-  ok('before any tap the row says it ends the march and there is no other', /Send the march home/.test(r.row || '') && /ends the march on the Network, and there won’t be another/.test(r.row || ''), r.row);
+  ok('before any tap the row says it sends the march home, what is down stays down, and the call can be sounded again', /Send the march home/.test(r.row || '') && /what is down stays down, and the call can be sounded again/.test(r.row || ''), r.row);
   ok('it is read in full on the one screen', r.over <= 0 && !r.cut, { over: r.over, cut: r.cut });
   await P.tap(ROW); await P.sheets();
   r = await read();
@@ -30,12 +32,12 @@ SCENES['network-end'] = async (P, ok) => {
   await P.tap(ROW); await P.sheets();
   r = await read();
   await P.shot('network-end-over');
-  ok('the second ends it, and the screen says so', r.lost && !r.muster && r.row === null && /The key is lost for this run/.test(r.text), { lost: r.lost, row: r.row, text: r.text.slice(0, 600) });
-  ok('nothing promises another call', !/[Ss]ound the call/.test(r.text), r.text.slice(0, 600));
+  ok('the second sends it home, and the screen says so', !r.lost && !r.muster && r.row === null && /The march goes home/.test(r.text), { lost: r.lost, row: r.row, text: r.text.slice(0, 600) });
+  ok('and that the call can be sounded again, with 20 blades', /sound the call again: it will need 20 blades/.test(r.text) && !/key is lost/i.test(r.text), r.text.slice(0, 600));
   ok('and it still fits', r.over <= 0, r.over);
 };
 // The same march down to four: the morning says it can't go on, a day before it
-// ends. The night is the game's own.
+// goes home. The night is the game's own.
 SCENES['network-end-warned'] = async (P, ok) => {
   await P.prep(setUp);
   await P.prep((G) => { const m = G.state.titans.musters.the_network; m.allies = m.allies.slice(0, 4); m.allies.forEach(a => { a.packKcal = 40000; }); });
@@ -53,11 +55,11 @@ SCENES['network-end-warned'] = async (P, ok) => {
   ok('it fits', r.over <= 0, r.over);
   await P.tap('[data-pl="dawn-cast"]');
   const lines = await P.page.evaluate(() => [...document.querySelectorAll('.pl-dawn p.pl-cast-line, .pl-dawn .pl-word, .pl-dawn .pl-pad p')].map(p => p.textContent));
-  const at = lines.findIndex(t => /can't go on with this few: 4 left/.test(t) && /the march is lost/.test(t));
+  const at = lines.findIndex(t => /can't go on with this few: 4 left/.test(t) && /Tomorrow they go home; what is down stays down/.test(t));
   // First, or right after what the player's own answer to a card just did.
   ok('first light says the march can\'t go on with this few, before anything else the night brought', at === 0 || at === 1, lines.map(t => t.slice(0, 120)));
   ok('and says it once', lines.filter(t => /can't go on with this few/.test(t)).length === 1, lines.length);
   r = await read();
   await P.shot('network-end-warned-read');
-  ok('and it has not ended yet', !r.lost);
+  ok('and it has not gone home yet', !r.lost && (await P.page.evaluate(() => !!Scattering.Game.networkCampaign().started)));
 };

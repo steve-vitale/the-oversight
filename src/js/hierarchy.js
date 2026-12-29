@@ -852,6 +852,9 @@
       if (!ov || !this.knowsVillage(ov)) { this.say('You don\'t know them well enough to propose anything.'); return null; }
       if (this.linkWith(targetId)) { this.say('There is already a link. One organization, one link — tend it.'); return null; }
       if (this.state.pendingCounter) { this.say('There is already an offer on the table — answer it first.'); return 'counter'; }
+      // ONE MASTER (tributeWeek.js): Haven does not offer to bow to a second.
+      var _m2 = (opts.asSubordinate && this.secondMasterRead) ? this.secondMasterRead(targetId) : null;
+      if (_m2) { this.say('Haven already serves ' + _m2.firstName + '. It cannot serve two masters.'); return null; }
       var j = this.judgeLink(targetId, opts);
       var nm = ov.name || 'them';
       var opinion = ov.opinion || 0;
@@ -900,7 +903,10 @@
         ? `They'll take Haven — but the tribute is ${c.tributeKcalPerWeek.toLocaleString()} kcal/week, not ${offered.toLocaleString()}. Take it or leave it.`
         : `They won't bow to Haven. But they'll TAKE Haven — ${c.tributeKcalPerWeek.toLocaleString()} kcal/week, them primary. That's the offer.`;
       this.state.pendingCounter = c;
-      this.say(`⛓️ ${nm} doesn't say no. They say: "${c.terms}" The terms are laid out — accept their terms, sweeten the offer, or walk away.`);
+      var m2 = this.secondMasterRead ? this.secondMasterRead(targetId) : null;
+      this.say(`⛓️ ${nm} doesn't say no. They say: "${c.terms}" ` + (m2
+        ? `Haven already serves ${m2.firstName}: refuse ${nm}, change masters, or send word to ${m2.firstName}.`
+        : 'The terms are laid out — accept their terms, sweeten the offer, or walk away.'));
       try { if (this.ledgerAdd) this.ledgerAdd('hierarchy', 'counter:' + targetId); } catch (e) {}
       return 'counter';
     },
@@ -922,6 +928,26 @@
       if (!c) return null;
       var ov = this._otherVillage(c.targetId);
       var nm = (ov && ov.name) || 'them';
+      // A SECOND MASTER (tributeWeek.js): while Haven serves one fire, a
+      // counter that would take Haven is answered refuse, change masters or
+      // send word to the first. Accepting both, or sweetening into a bow,
+      // is not offered.
+      var m2 = (!c.kind && c.asSubordinate && this.secondMasterRead) ? this.secondMasterRead(c.targetId) : null;
+      if (m2) {
+        if (how === 'change') { this.state.pendingCounter = null; return this.changeMasters(c.targetId, c.tributeKcalPerWeek); }
+        if (how === 'word') {
+          if (c.wordSent) { this.say(m2.firstName + ' has already answered.'); return 'counter'; }
+          c.wordSent = true;
+          var w = this.sendWordToMaster(c.targetId);
+          if (w && w.stands) this.state.pendingCounter = null;
+          return w;
+        }
+        if (how === 'accept' || (how === 'sweeten' && (c.opts || {}).asSubordinate)) {
+          this.say('Haven already serves ' + m2.firstName + '. It cannot pay both: refuse ' + nm + ', change masters, or send word to ' + m2.firstName + '.');
+          return 'counter';
+        }
+        if (how === 'refuse') how = 'walk';
+      }
       if (how === 'accept') {
         this.state.pendingCounter = null;
         if (c.kind === 'covenant' || c.kind === 'trade') {
@@ -2050,6 +2076,8 @@
         this.say(`🗡️ The vassal's gambit: Haven breaks with ${this._ovName(other)}. No more tribute, no more calls — and no more protection. Word will travel: Haven broke faith.${this.ovOpinionExplain ? this.ovOpinionExplain(other) : ''}`);
       } else if (how === 'walked') {
         this.say(`🚶 Haven walks from the table cleanly — no blades, no hard words. The bond ends where it stood, honestly.`);
+      } else if (how === 'changed') {
+        // changing masters (tributeWeek.js changeMasters) says it itself
       } else {
         this.say(`The link with ${this._ovName(other)} is broken (${how || 'severed'}). What was built over weeks comes apart in a sentence.`);
       }

@@ -963,7 +963,7 @@
       if (titanId === 'the_network' && ((titanState().campaigns || {}).network || {}).started) {
         // No call can be sounded for a begun march: say who is on it instead.
         var onIt = Game.campaignSurvivors ? Game.campaignSurvivors(titanId) : 0;
-        Game.say('\uD83D\uDCEF ' + onIt + (onIt === 1 ? ' person is' : ' people are') + ' on the march. Nobody new can join it.' + (Game.networkMarchThin ? Game.networkMarchThin() : ''));
+        Game.say('\uD83D\uDCEF ' + onIt + (onIt === 1 ? ' person is' : ' people are') + ' on the march. Nobody new can join it while it marches; sent home, it can be called again.' + (Game.networkMarchThin ? Game.networkMarchThin() : ''));
       } else if (readiness && readiness.total != null) {
         var rLine = '📯 The call, sounded now, would bring ' + readiness.total + ' blades — ' +
           readiness.alliesProj + ' from allied fires and ' + readiness.havenProj +
@@ -1376,8 +1376,8 @@
           var sure = st.pendingStand === tid;
           acts.push({
             id: 'titan:standdown:' + tid,
-            label: sure ? '\uD83D\uDD4A\uFE0F End the march for good \u2014 tap again' : '\uD83D\uDD4A\uFE0F Send the march home',
-            hint: (sure ? 'Confirm: this' : 'This') + ' ends the march on the Network, and there won\u2019t be another. ' + (alliedN + havenN) + (alliedN + havenN === 1 ? ' person goes' : ' people go') + ' home; the fires that answered lose 5 trust.'
+            label: sure ? '\uD83D\uDD4A\uFE0F Send the march home \u2014 tap again' : '\uD83D\uDD4A\uFE0F Send the march home',
+            hint: (sure ? 'Confirm: this' : 'This') + ' sends the march on the Network home: what is down stays down, and the call can be sounded again. ' + (alliedN + havenN) + (alliedN + havenN === 1 ? ' person goes' : ' people go') + ' home; the fires that answered lose 5 trust.'
           });
         } else if (muster) {
           acts.push({
@@ -1469,7 +1469,7 @@
     var marching = titanId === 'the_network' && ((st.campaigns || {}).network || {}).started;
     if (marching && st.pendingStand !== titanId) {
       st.pendingStand = titanId;
-      Game.say('\uD83D\uDD4A\uFE0F Send them home, and the march on the Network is over. There won\u2019t be another: nobody answers a second call for it. Tap again to do it.');
+      Game.say('\uD83D\uDD4A\uFE0F Send them home, and the march on the Network stops where it stands: the pieces already down stay down, and the call can be sounded again once people have mended. Tap again to do it.');
       return 'confirm';
     }
     delete st.pendingStand;
@@ -1487,7 +1487,7 @@
       if (link) link.trust = Math.max(0, (link.trust || 0) - 5);
     });
     var answered = Object.keys(byVillage).length;
-    var line = '\uD83D\uDD4A\uFE0F THE MUSTER BREAKS \u2014 ' + def.title + ' still stands, unanswered, but the blades go home.';
+    var line = marching ? '\uD83D\uDD4A\uFE0F THE MARCH TURNS FOR HOME \u2014 ' + def.title + ' still stands, and the blades go home to mend.' : '\uD83D\uDD4A\uFE0F THE MUSTER BREAKS \u2014 ' + def.title + ' still stands, unanswered, but the blades go home.';
     if (havenN) line += ' ' + havenN + ' of Haven\u2019s own come' + (havenN === 1 ? 's' : '') + ' home.';
     if (answered) {
       line += ' ' + answered + ' allied fire' + (answered === 1 ? '' : 's') +
@@ -2337,7 +2337,7 @@
     var node = String(tf.campaign || ''), net = node.indexOf('network:') === 0, march = net || node === 'finale_crew' || node === 'finale_opening';
     var lead = f.fighters.find(function (m) { return m.kind === 'monster' && m.alive && !m.fled && Game.tbUnmoved(m); });
     var kept = lead && lead.hp < lead.maxHp ? ' It keeps its wounds' : '';
-    if (net && Game.networkBreaksUp && Game.networkBreaksUp(f)) return 'The march ends here for good: too few blades are left to go on.';
+    if (net && Game.networkBreaksUp && Game.networkBreaksUp(f)) return 'The march goes home from here: too few blades are left to go on. What is down stays down.';
     // The crew is several bodies: who is left, and how hurt, is what you leave.
     if (node === 'finale_crew' && Game.finaleStillToFace) return 'The assault ends. Still to face: ' + Game.finaleStillToFace(f) + '.';
     if (march) return 'The assault ends here.' + (kept ? kept + '; your' : ' Your') + ' blades fall back with you.';

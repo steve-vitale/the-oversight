@@ -816,7 +816,7 @@
           const firstShort = typeof this.lesserWaveGaps === 'function' ? this.lesserWaveGaps(detail).early : true;
           if (firstShort && (detail.w1 | 0) < 4) miss.push('wave-1 monsters faced');
           if (firstShort && (detail.w2 | 0) < 4) miss.push('wave-2 monsters faced');
-          if ((detail.w3 | 0) < 3) miss.push('wave-3 monsters faced');
+          if (firstShort && (detail.w3 | 0) < 3) miss.push('wave-3 monsters faced');
           if ((detail.contestsN | 0) < 2) miss.push('contests survived');
           if ((detail.crisesN | 0) < 2) miss.push('crises weathered');
           const rk = detail.rank || 'village';
@@ -866,7 +866,7 @@
           const firstShort = typeof this.lesserWaveGaps === 'function' ? this.lesserWaveGaps(detail).early : true;
           if (firstShort && (detail.w1 | 0) < 4) miss.push('wave-1 monsters faced');
           if (firstShort && (detail.w2 | 0) < 4) miss.push('wave-2 monsters faced');
-          if ((detail.w3 | 0) < 3) miss.push('wave-3 monsters faced');
+          if (firstShort && (detail.w3 | 0) < 3) miss.push('wave-3 monsters faced');
           if ((detail.contestsN | 0) < 2) miss.push('contests survived');
           if ((detail.crisesN | 0) < 2) miss.push('crises weathered');
           const rk = detail.rank || 'village';
