@@ -1,0 +1,347 @@
+{
+ "schemaVersion": 1,
+ "source": "608f079f733d84b3",
+ "mutant": null,
+ "seeds": [
+  50101,
+  50102,
+  50103,
+  50104,
+  50105,
+  50106,
+  50107,
+  50108,
+  50109,
+  50110,
+  50111,
+  50112,
+  50113,
+  50114,
+  50115,
+  50116,
+  50117,
+  50118,
+  50119,
+  50120,
+  50121,
+  50122,
+  50123,
+  50124,
+  50125,
+  50126,
+  50127,
+  50128,
+  50129,
+  50130,
+  50131,
+  50132,
+  50133,
+  50134,
+  50135,
+  50136,
+  50137,
+  50138,
+  50139,
+  50140,
+  50141,
+  50142,
+  50143,
+  50144,
+  50145,
+  50146,
+  50147,
+  50148,
+  50149,
+  50150,
+  50151,
+  50152,
+  50153,
+  50154,
+  50155,
+  50156,
+  50157,
+  50158,
+  50159,
+  50160,
+  50161,
+  50162,
+  50163,
+  50164
+ ],
+ "days": 90,
+ "policies": [
+  "playloop",
+  "capable"
+ ],
+ "landing": "varied",
+ "node": "v24.13.0",
+ "at": "2026-12-29T15:25:18.934Z",
+ "errors": [],
+ "goals": [
+  {
+   "id": "skills-make-or-break",
+   "steve": "the abilities and skills earned and developed as well as the choices of synergistic ones should make or break the game.",
+   "thresholdBy": "proposed",
+   "ledger": "C15",
+   "perPolicy": {
+    "playloop": {
+     "met": false,
+     "metrics": {
+      "residentDaysLoss": 0.017,
+      "residentDaysLossCut": 0.021,
+      "residentDaysLossOld": -0.027,
+      "wonNone": 53,
+      "wonCut": 41,
+      "windowedPairs": 52,
+      "lostMore": 1,
+      "aliveLoss": 0.156,
+      "lostNone": 2,
+      "lostCut": 3
+     }
+    },
+    "capable": {
+     "met": true,
+     "metrics": {
+      "residentDaysLoss": 0.025,
+      "residentDaysLossCut": 0.032,
+      "residentDaysLossOld": 0.02,
+      "wonNone": 12,
+      "wonCut": 12,
+      "windowedPairs": 14,
+      "lostMore": 5,
+      "aliveLoss": 0.922,
+      "lostNone": 5,
+      "lostCut": 10
+     }
+    }
+   },
+   "met": false
+  }
+ ],
+ "byLanding": {
+  "playloop": {
+   "season": {
+    "wet": {
+     "runs": 13,
+     "lost": 0,
+     "won": 13,
+     "leanRuns": 0,
+     "meanDay": 105
+    },
+    "winter": {
+     "runs": 11,
+     "lost": 2,
+     "won": 7,
+     "leanRuns": 11,
+     "meanDay": 89
+    },
+    "dry_cool": {
+     "runs": 1,
+     "lost": 0,
+     "won": 1,
+     "leanRuns": 1,
+     "meanDay": 99
+    },
+    "spring": {
+     "runs": 6,
+     "lost": 0,
+     "won": 2,
+     "leanRuns": 3,
+     "meanDay": 135
+    },
+    "summer": {
+     "runs": 9,
+     "lost": 0,
+     "won": 9,
+     "leanRuns": 2,
+     "meanDay": 102
+    },
+    "hot": {
+     "runs": 3,
+     "lost": 0,
+     "won": 3,
+     "leanRuns": 3,
+     "meanDay": 120
+    },
+    "dry": {
+     "runs": 8,
+     "lost": 0,
+     "won": 7,
+     "leanRuns": 4,
+     "meanDay": 108
+    },
+    "fall": {
+     "runs": 9,
+     "lost": 0,
+     "won": 8,
+     "leanRuns": 9,
+     "meanDay": 109
+    },
+    "cool": {
+     "runs": 4,
+     "lost": 0,
+     "won": 3,
+     "leanRuns": 3,
+     "meanDay": 112
+    }
+   },
+   "region": {
+    "south_asia": {
+     "runs": 12,
+     "lost": 0,
+     "won": 11,
+     "leanRuns": 6,
+     "meanDay": 110
+    },
+    "eu_temperate": {
+     "runs": 13,
+     "lost": 2,
+     "won": 8,
+     "leanRuns": 12,
+     "meanDay": 106
+    },
+    "africa_sahel_savanna": {
+     "runs": 6,
+     "lost": 0,
+     "won": 5,
+     "leanRuns": 5,
+     "meanDay": 110
+    },
+    "na_eastern_woodlands": {
+     "runs": 9,
+     "lost": 0,
+     "won": 6,
+     "leanRuns": 6,
+     "meanDay": 109
+    },
+    "sa_amazon": {
+     "runs": 11,
+     "lost": 0,
+     "won": 11,
+     "leanRuns": 0,
+     "meanDay": 106
+    },
+    "east_asia": {
+     "runs": 13,
+     "lost": 0,
+     "won": 12,
+     "leanRuns": 7,
+     "meanDay": 102
+    }
+   }
+  },
+  "capable": {
+   "season": {
+    "wet": {
+     "runs": 13,
+     "lost": 0,
+     "won": 2,
+     "leanRuns": 0,
+     "meanDay": 93
+    },
+    "winter": {
+     "runs": 11,
+     "lost": 2,
+     "won": 3,
+     "leanRuns": 11,
+     "meanDay": 76
+    },
+    "dry_cool": {
+     "runs": 1,
+     "lost": 0,
+     "won": 0,
+     "leanRuns": 1,
+     "meanDay": 92
+    },
+    "spring": {
+     "runs": 6,
+     "lost": 1,
+     "won": 1,
+     "leanRuns": 3,
+     "meanDay": 81
+    },
+    "summer": {
+     "runs": 9,
+     "lost": 0,
+     "won": 2,
+     "leanRuns": 2,
+     "meanDay": 96
+    },
+    "hot": {
+     "runs": 3,
+     "lost": 1,
+     "won": 1,
+     "leanRuns": 3,
+     "meanDay": 64
+    },
+    "dry": {
+     "runs": 8,
+     "lost": 1,
+     "won": 1,
+     "leanRuns": 4,
+     "meanDay": 81
+    },
+    "fall": {
+     "runs": 9,
+     "lost": 0,
+     "won": 1,
+     "leanRuns": 9,
+     "meanDay": 93
+    },
+    "cool": {
+     "runs": 4,
+     "lost": 0,
+     "won": 1,
+     "leanRuns": 2,
+     "meanDay": 94
+    }
+   },
+   "region": {
+    "south_asia": {
+     "runs": 12,
+     "lost": 1,
+     "won": 4,
+     "leanRuns": 5,
+     "meanDay": 86
+    },
+    "eu_temperate": {
+     "runs": 13,
+     "lost": 3,
+     "won": 3,
+     "leanRuns": 12,
+     "meanDay": 72
+    },
+    "africa_sahel_savanna": {
+     "runs": 6,
+     "lost": 1,
+     "won": 1,
+     "leanRuns": 5,
+     "meanDay": 77
+    },
+    "na_eastern_woodlands": {
+     "runs": 9,
+     "lost": 0,
+     "won": 1,
+     "leanRuns": 6,
+     "meanDay": 94
+    },
+    "sa_amazon": {
+     "runs": 11,
+     "lost": 0,
+     "won": 0,
+     "leanRuns": 0,
+     "meanDay": 93
+    },
+    "east_asia": {
+     "runs": 13,
+     "lost": 0,
+     "won": 3,
+     "leanRuns": 7,
+     "meanDay": 95
+    }
+   }
+  }
+ },
+ "screenSlips": [],
+ "slipped": []
+}
