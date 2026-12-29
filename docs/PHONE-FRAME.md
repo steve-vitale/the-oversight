@@ -63,7 +63,16 @@ scoped field-layout CSS. The other mobile/desktop styles also serve onboarding,
 tent, history and management views; their old in-flow comments do not define
 the current field layout.
 
-## The play loop owns the phone screen (2026-12-14)
+## The green field is the default again (2026-12-29)
+
+Steve 2026-12-29: "I want the more green look" and "We agreed on a sketch for
+a reason" (docs/godpath/STEVE-ANSWERS.md, the last entry). A new player gets
+the green classic game from its title through its field; the play-loop
+screens below draw only when chosen (localStorage 'oversight.playloop' is
+'on'), until what they do that the green field lacks is ported into it.
+Browser proof: scripts/green-game-browser.js (scene default).
+
+## The play loop owns the phone screen (2026-12-14, no longer the default)
 
 Steve approved the play loop on 2026-12-14. Dawn (the map and what the day is
 for), each place on the route (a painted scene, what you know of it, its
