@@ -1535,3 +1535,9 @@ where the game already has a general rule.
 Wave 3 at the Table's lesser seat: Steve picked "Yes, same as waves 1-2":
 wave 3 gets the same kind of stand-in as waves 1 and 2 (option wording the
 lead's).
+
+## Rival villages (2026-12-29, question UI)
+
+Asked: rivals take a Table seat before Haven in about 85% of runs; a rival's seat waited on wave 5's arrival, but rivals do not face wave creatures the way Haven must. Options offered (lead's wording): keep as is; give rivals their own lairs; let nearby villages fight lairs; slow rivals some other way.
+
+Steve: "Rivals need to play the game like any other village. You keep describing cheap mechanics instead of a living world competing against you."
