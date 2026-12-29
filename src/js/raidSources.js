@@ -435,6 +435,14 @@
         s.intent = +(s.intent * (1 - fade) + dr.push).toFixed(4);
         s.x = dn.x; s.y = dn.y; s.name = dn.name; s.mouths = dr.mouths;
         this._raidStep('d', dn.key, s, d, { name: dn.name, party: dr.mouths, den: dn });
+        // KNOWN (fights lane, lead 2026-12-28): a den the village was told
+        // of (a headliner's claimed ground is announced when it is claimed;
+        // any other den once its tracks were reported) is sign for the win
+        // plan's errand, renewed each day the den stands.
+        if (s.stage >= 1) s.known = true;
+        if ((s.known || String(dn.key).indexOf('claim:') === 0) && typeof this.winPlanVillageKnows === 'function') {
+          this.winPlanVillageKnows({ id: dn.mid, tx: dn.x, ty: dn.y }, 'den');
+        }
       }
       // A den with no head or holder any more is gone: its brood scatters.
       for (const k of Object.keys(R0.dens)) {

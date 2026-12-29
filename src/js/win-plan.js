@@ -65,7 +65,7 @@
 //     wave-5 seek only when no other living holder seeks the same Producer
 //     outside its own party; the rest keep their work (w10 2026-12-27, the
 //     lead's call). Opt-out SEEKONEPARTY=0 exact old.
-//   - winplan_w5first: with no seat yet, when a Producer faced is the only (code: w5seekWants)
+//   - winplan_w5first: with no seat yet, when a Producer faced is the only (code: seatErrand)
 //     term the lesser seat lacks (table.js lesserShort), the same holder
 //     goes to meet one; done once one is faced, or carries on for the
 //     second when the lesser seat opens (w10 2026-12-27, the lead's call
@@ -633,19 +633,25 @@
   // Deed voice: the missing wave-5 deed spoken truthfully in the
   // floor-wait, once per faced-count state (0, then 1) per
   // village — not spam. Counts come from tableSeat detail.w5.
-  function w5seekVoice(self, v, vid, faced, want) {
+  function w5seekVoice(self, v, vid, faced, want, waves) {
     try {
       want = want === 1 ? 1 : 2;
+      var wk = (waves || [5]).join(',');
       var stamp = v.w5seekVoice || {};
-      if (stamp.faced === faced && (stamp.want || 2) === want) return false;
-      v.w5seekVoice = { faced: faced, want: want };
+      if (stamp.faced === faced && (stamp.want || 2) === want && (stamp.waves || '5') === wk) return false;
+      v.w5seekVoice = { faced: faced, want: want, waves: wk };
       if (typeof self.say !== 'function') return false;
       var name = beatName(self, vid);
       var h = 0; var key = String(vid) + ':' + faced;
       for (var i = 0; i < key.length; i++) h = ((h * 31) + key.charCodeAt(i)) >>> 0;
       // FIRST PRODUCER: no seat yet, and a Producer faced is all the
       // ledger still wants for the lesser one.
-      var lines = want === 1 ? [
+      // SEAT ERRAND: the ledger still lacks other kinds of the late war
+      // (the holder knows the ledger; the kinds are not named).
+      var lines = (want === 1 && wk !== '5') ? [
+        name + ': "The ledger still wants kinds of the late war we have never faced. I\'m going out to meet them \u2014 meeting counts, even if we run."',
+        '"We are short of beasts we have never stood in front of," ' + name + ' says. "I\'m going out to be seen by them \u2014 if they run us off, that still counts."',
+      ] : want === 1 ? [
         (tableSet(self) ? name + ': "The table won\'t give us even the lesser seat until we\'ve faced a Producer. Everything else it asks, we have. I\'m going out to meet one \u2014 meeting counts, even if we run."' : name + ': "The ledger still wants a Producer faced. Everything else it asks, we have. I\'m going out to meet one \u2014 meeting counts, even if we run."'),
         (tableSet(self) ? '"One thing stands between us and a seat," ' + name + ' says. "We have never faced a Producer. I\'m going out to be seen by one \u2014 if it runs us off, that still counts."' : '"One thing is missing from the ledger," ' + name + ' says. "We have never faced a Producer. I\'m going out to be seen by one \u2014 if it runs us off, that still counts."'),
       ] : faced === 0 ? [
@@ -660,7 +666,7 @@
       return true;
     } catch (e) { return false; }
   }
-  // w5seekWants(self, seat) -> how many different Producers the village
+  // (Was w5seekWants, folded into seatErrand below.) How many different Producers the village
   // is short of for the seat it is waiting on, or 0. A lesser seat wants
   // two for the full one. FIRST PRODUCER (w10 2026-12-27, the lead's
   // call (a)): with no seat yet, when a Producer faced is the only term
@@ -671,13 +677,60 @@
   function w5seekFirstOn() {
     try { return !(typeof process !== 'undefined' && process.env && process.env.W5SEEK_FIRST === '0'); } catch (e) { return true; }
   }
-  function w5seekWants(self, seat) {
-    if (!seat || !seat.detail || seat.detail.w5 == null) return 0;
-    if (seat.seat === 'lesser') return 2;
-    if (seat.seat !== 'none' || !w5seekFirstOn() || typeof self.lesserShort !== 'function') return 0;
-    var short = [];
-    try { short = self.lesserShort(seat.detail) || []; } catch (e) { warnWP('lesser short', e); return 0; }
-    return (short.length === 1 && short[0] === 'w5') ? 1 : 0;
+  // SEAT ERRAND (C49, the lead 2026-12-29): one errand rule reads the
+  // seat's missing list (table.js lesserShort).
+  // seatNeedWaves: the late-war waves whose kinds the seat still needs. A
+  // lesser seat needs a second Producer for the full one. With no seat
+  // yet, the wave legs the lesser seat lacks (w3, w4, w5); with none of
+  // them lacked, a second Producer for the full seat.
+  function seatShort(self, seat) {
+    if (!seat || !seat.detail || seat.seat !== 'none' || typeof self.lesserShort !== 'function') return null;
+    try { return self.lesserShort(seat.detail) || []; } catch (e) { warnWP('lesser short', e); return null; }
+  }
+  function seatNeedWaves(self, seat) {
+    if (!seat || !seat.detail || seat.detail.w5 == null || seat.seat === 'full') return [];
+    var two = (seat.detail.w5 | 0) < 2 ? [5] : [];
+    if (seat.seat === 'lesser') return two;
+    var short = seatShort(self, seat) || [];
+    var waves = [];
+    for (var i = 0; i < short.length; i++) { var m = /^w([345])$/.exec(short[i]); if (m) waves.push(+m[1]); }
+    return waves.length ? waves.sort() : two;
+  }
+  // seatErrand -> {want, waves}: what the errand goes out for. A lesser
+  // seat: a second Producer (want 2). No seat yet: when a Producer faced is
+  // the only term the lesser seat lacks (FIRST PRODUCER, w10), want 1; and
+  // once the Producer leg is met, while every term still lacked is a wave-3
+  // or wave-4 kind, the errand keeps going after those (want 1). Any other
+  // term short (crises, contests, scale...): nothing to go out for.
+  function seatErrand(self, seat) {
+    var none = { want: 0, waves: [] };
+    if (!seat || !seat.detail || seat.detail.w5 == null) return none;
+    if (seat.seat === 'lesser') return (seat.detail.w5 | 0) < 2 ? { want: 2, waves: [5] } : none;
+    if (seat.seat !== 'none' || !w5seekFirstOn()) return none;
+    var short = seatShort(self, seat);
+    if (!short || !short.length) return none;
+    if (short.length === 1 && short[0] === 'w5') return { want: 1, waves: [5] };
+    if (short.indexOf('w5') !== -1) return none;
+    var waves = [];
+    for (var i = 0; i < short.length; i++) {
+      var m = /^w([34])$/.exec(short[i]);
+      if (!m) return none;
+      waves.push(+m[1]);
+    }
+    return { want: 1, waves: waves.sort() };
+  }
+  // A kind the seat still needs: its wave is in seatNeedWaves and the
+  // village has not faced it (deedState wavesFaced). Sign for any other
+  // kind is no reason to walk (C49, the lead 2026-12-29). Pure read.
+  function seatLacksKind(self, mid) {
+    try {
+      var w = monsterWaveOf(self, mid);
+      if (!(w >= 3 && w <= 5)) return false;
+      var d = self.deedState ? self.deedState() : null;
+      if (((d && d.wavesFaced) || {})[mid] != null) return false;
+      var seat = self.tableSeat ? self.tableSeat() : null;
+      return seatNeedWaves(self, seat).indexOf(w) !== -1;
+    } catch (e) { warnWP('seat lacks kind', e); return false; }
   }
   // ONE PARTY PER PRODUCER (w10 2026-12-27, the lead's call; agent decision,
   // not Steve's words): a holder takes a wave-5 seek only when no other
@@ -715,24 +768,33 @@
       var seat = null;
       try { seat = self.tableSeat ? self.tableSeat() : null; } catch (e) {}
       var faced = (seat && seat.detail && seat.detail.w5 != null) ? (seat.detail.w5 | 0) : null;
-      var want = w5seekWants(self, seat);
-      // A first-Producer seek is done once one is faced, unless the lesser
-      // seat it opened now wants the second (then it carries on as before).
-      if (plan.w5seek && faced != null && (faced >= 2 || (plan.w5first && faced >= 1 && want !== 2))) {
+      var er = seatErrand(self, seat);
+      var want = er.want;
+      // SEAT ERRAND: the seek stands down only when the seat lacks no
+      // kind it can seek; meeting the Producer while a wave-3 or wave-4
+      // kind is still lacked keeps it going after those.
+      // A first seek, or one past two Producers, ends when nothing is left
+      // to go out for; an initial stamp keeps seeking a second Producer.
+      if (plan.w5seek && faced != null && !want && (faced >= 2 || (plan.w5first && faced >= 1))) {
         plan.w5seek = false;
         plan.w5first = false;
+        plan.seekWaves = null;
         if (plan.stage === 'hunt' || plan.stage === 'party') plan.stage = 'standing';
         bump(self, 'w5seekStanddowns');
         return false;
       }
-      if (!want || faced == null || faced >= want) return false;
+      if (plan.w5seek && !want) plan.seekWaves = seatNeedWaves(self, seat);
+      if (!want || faced == null) return false;
+      if (er.waves.indexOf(5) !== -1 && faced >= want) return false;
       var uw = 0;
       try { uw = self.unlockedWave ? self.unlockedWave() : 0; } catch (e) {}
       if ((uw | 0) < 5) return false;
       if (plan.stage === 'table') return false;
-      var target = w5seekHeardTarget(self, vid);
+      var target = er.waves.indexOf(5) !== -1 ? w5seekHeardTarget(self, vid) : null;
       if (plan.w5seek && (plan.needWave | 0) === 5 && (plan.target || null) === target) {
-        w5seekVoice(self, v, vid, faced, want);
+        plan.seekWaves = er.waves.slice();
+        plan.w5first = want === 1;
+        w5seekVoice(self, v, vid, faced, want, er.waves);
         return false;
       }
       if (seekonepartyOn() && otherSeekParty(self, v, vid, plan, target)) {
@@ -742,6 +804,7 @@
       plan.needWave = 5;
       plan.w5seek = true;
       plan.w5first = want === 1;
+      plan.seekWaves = er.waves.slice();
       plan.target = target;
       plan.node = null;
       plan.party = [];
@@ -750,7 +813,7 @@
       plan.stage = (g.armed && g.armored) ? 'party' : 'gear';
       bump(self, 'w5seekRetargets');
       if (want === 1) bump(self, 'w5seekFirstRetargets');
-      w5seekVoice(self, v, vid, faced, want);
+      w5seekVoice(self, v, vid, faced, want, er.waves);
       return true;
     } catch (e) { return false; }
   }
@@ -1847,8 +1910,9 @@
       var seat = null;
       try { seat = self.tableSeat ? self.tableSeat() : null; } catch (e) {}
       var faced = (seat && seat.detail && seat.detail.w5 != null) ? (seat.detail.w5 | 0) : null;
-      var want = w5seekWants(self, seat);
-      if (!want || faced == null || faced >= want) return false;
+      var er = seatErrand(self, seat);
+      if (!er.want || faced == null) return false;
+      if (er.waves.indexOf(5) !== -1 && faced >= er.want) return false;
       var uw = 0;
       try { uw = self.unlockedWave ? self.unlockedWave() : 0; } catch (e) {}
       if ((uw | 0) < 5) return false;
@@ -1928,7 +1992,8 @@
       }
       plan.needWave = 5;
       plan.w5seek = true;
-      plan.target = w5seekHeardTarget(self, succ);
+      plan.seekWaves = er.waves.slice();
+      plan.target = er.waves.indexOf(5) !== -1 ? w5seekHeardTarget(self, succ) : null;
       plan.node = null;
       plan.party = [];
       plan.holdSinceDay = -1;
@@ -2012,6 +2077,7 @@
       try { seat = self.tableSeat ? self.tableSeat() : null; } catch (e) {}
       var faced = (seat && seat.detail && seat.detail.w5 != null) ? (seat.detail.w5 | 0) : null;
       if (faced == null || faced >= 2) return false;
+      var er = { waves: seatNeedWaves(self, seat) };
       var uw = 0;
       try { uw = self.unlockedWave ? self.unlockedWave() : 0; } catch (e) {}
       if ((uw | 0) < 5) return false;
@@ -2066,7 +2132,8 @@
       }
       plan.needWave = 5;
       plan.w5seek = true;
-      plan.target = w5seekHeardTarget(self, succ);
+      plan.seekWaves = er.waves.slice();
+      plan.target = er.waves.indexOf(5) !== -1 ? w5seekHeardTarget(self, succ) : null;
       plan.node = null;
       plan.party = [];
       plan.holdSinceDay = -1;
@@ -2365,7 +2432,8 @@
   function meetSignNote(self, mid, vid, kind, allies, place, seen) {
     try {
       if (!meetsupplyOn() || !mid || !vid) return null;
-      if (monsterWaveOf(self, mid) !== 5) return null;
+      // C49: sign is kept for a kind the seat still lacks (was: Producers).
+      if (!seatLacksKind(self, mid)) return null;
       // Scholar contact: only under SIGNSCHOLAR, only the
       // scholar themself tells it (no ally substitution —
       // the pending tbEnd path already proved survival),
@@ -2393,9 +2461,23 @@
       if (!v) return null;
       v.meetSigns = v.meetSigns || [];
       var day = (place && place.day != null) ? place.day : meetDay(self);
+      // KNOWN (fights lane, lead 2026-12-28): what the village already knows
+      // of a Producer (at the door, within reach of the yard, a den) is one
+      // account of one place: a later sighting of it there makes that sign
+      // as old as the later sighting; it never makes a second sign.
+      if (place && place.known) {
+        for (var q = 0; q < v.meetSigns.length; q++) {
+          var kq = v.meetSigns[q];
+          if (kq && kq.known && kq.mid === mid && kq.kind === (kind || 'met') && kq.x === node.nx && kq.y === node.ny) {
+            if (day > kq.day) { kq.day = day; kq.source = teller; kq.told = signTellerAtHaven(self, teller); }
+            return kq;
+          }
+        }
+      }
       for (var j = 0; j < v.meetSigns.length; j++) {
         var e = v.meetSigns[j];
-        if (e && e.mid === mid && e.day === day && e.source === teller && e.x === node.nx && e.y === node.ny) {
+        // A field account is its own sign, never folded into a known one.
+        if (e && !e.known && e.mid === mid && e.day === day && e.source === teller && e.x === node.nx && e.y === node.ny) {
           if (seen) e.seen = signSeenWorse(e.seen, seen);
           return e;
         }
@@ -2404,6 +2486,7 @@
       // SIGNSEEN (w13, lead 2026-12-24): what the witnesses saw.
       if (seen) sign.seen = seen;
       if (isScholar) sign.scholar = true;
+      if (place && place.known) { sign.known = true; bump(self, 'meetSignsKnown'); }
       // HEARD (w13, lead 2026-12-24): told only once its teller is back at
       // Haven (winPlanTellerHome); a fight on Haven ground is told at once.
       sign.told = signTellerAtHaven(self, teller);
@@ -2499,7 +2582,8 @@
       var v = self.state && self.state.village;
       // HEARD (w13, lead 2026-12-24): a party aims only at a sign it could
       // know of: told at Haven, or seen by one of its own.
-      var signs = ((v && v.meetSigns) || []).filter(function (sg) { return signHeardBy(sg, members); });
+      // C49: sign for a kind the seat no longer lacks is no reason to walk.
+      var signs = ((v && v.meetSigns) || []).filter(function (sg) { return signHeardBy(sg, members) && seatLacksKind(self, sg.mid); });
       if (!signs.length) return null;
       var day = meetDay(self);
       var sorted = signs.slice().sort(function (a, b) {
@@ -2570,7 +2654,7 @@
           var list = members || [vid];
           for (var i = 0; i < list.length; i++) {
             var ex = a && a.exped && a.exped[list[i]];
-            if (ex) ex.meetSign = { mid: sg.mid, x: sg.x, y: sg.y, day: sg.day, source: sg.source, holder: vid, metW5: false };
+            if (ex) ex.meetSign = { mid: sg.mid, wave: monsterWaveOf(self, sg.mid) || 5, x: sg.x, y: sg.y, day: sg.day, source: sg.source, holder: vid, metW5: false };
           }
         } catch (e) {}
         bump(self, 'meetDirectedLaunches');
@@ -3690,16 +3774,42 @@
         return n;
       } catch (e) { warnWP('teller home', e); return 0; }
     },
-    winPlanNoteSighting(mid, vid, kind, allies, seen) {
+    // KNOWN (fights lane, lead 2026-12-28): what the village already knows
+    // about a Producer counts as sign for the errand, through the same
+    // sighting path as a field contact. m is the monster as the village saw
+    // it (at the door, within reach of the yard, on its den); kind names
+    // how it is known. The teller is someone at Haven who lives to tell it
+    // (roster order); nobody home tells nobody. Producers only.
+    winPlanVillageKnows(m, kind, at) {
+      try {
+        if (!m || !m.id || !seatLacksKind(this, m.id)) return null;
+        var x = at && at.x != null ? at.x : m.tx, y = at && at.y != null ? at.y : m.ty;
+        if (x == null || y == null) return null;
+        var v = (this.state && this.state.village) || {};
+        var teller = null;
+        var roster = v.roster || [];
+        for (var i = 0; i < roster.length; i++) {
+          var id = roster[i];
+          if (!id || id === this.villagerId) continue;
+          if (signTellerAtHaven(this, id)) { teller = id; break; }
+        }
+        if (!teller) return null;
+        var day = at && at.day != null ? at.day : meetDay(this);
+        return this.winPlanNoteSighting(m.id, teller, kind, null, null, { x: x, y: y, day: day, known: true });
+      } catch (e) { warnWP('village knows', e); return null; }
+    },
+    winPlanNoteSighting(mid, vid, kind, allies, seen, place) {
       try {
         // MEETSUPPLY: a perceived Producer contact also leaves
         // sign (place/source/day) for deed hunts. Independent
         // of PLANRESEED; a no-op unless MEETSUPPLY+W5SEEK.
-        try { meetSignNote(this, mid, vid, kind, allies, null, seen || null); } catch (e) {}
+        // place: where and when it was known (KNOWN); a field contact
+        // leaves it out and is placed where its teller stands.
+        try { meetSignNote(this, mid, vid, kind, allies, place || null, seen || null); } catch (e) {}
         // SEEKCONTACT: a perceived wave-4 contact also leaves
         // sign for the dawn-ask trio hunt. No-op unless
         // SEEKCONTACT+VETASK.
-        try { seekSignNote(this, mid, vid, kind, allies); } catch (e) {}
+        try { seekSignNote(this, mid, vid, kind, allies, place || null); } catch (e) {}
         if (!planreseedOn()) return null;
         if (!mid) return null;
         var day = 0;
@@ -5036,7 +5146,7 @@
         // outmatched avoid + trick-withhold below, which otherwise
         // make every pair give a Producer room and never face it.
         // Solo or unarmed still falls through to the old avoid.
-        if (w5seekOn() && plan && plan.w5seek && wave === 5 &&
+        if (w5seekOn() && plan && plan.w5seek && seatLacksKind(this, mdef.id) &&
             (plan.stage === 'hunt' || plan.stage === 'standing') &&
             party.length >= 2 && allArmed) {
           bump(this, 'seekContacts');

@@ -931,7 +931,9 @@
           var _node = this.npcNode ? this.npcNode(vid) : null;
           var _day = ((this.state || {}).scholar || {}).day || 0;
           if (_node && Math.abs(_node.nx - _ms.x) <= 1 && Math.abs(_node.ny - _ms.y) <= 1 && _day - _ms.day <= 14) {
-            var _w5 = pool.filter(function (x) { return x && (x.wave | 0) === 5; });
+            // C49: the sign's own wave (a wave-3 or wave-4 kind the seat lacks, or a Producer).
+            var _sw = (_ms.wave | 0) || 5;
+            var _w5 = pool.filter(function (x) { return x && (x.wave | 0) === _sw; });
             if (_w5.length && R() < 0.50) {
               m = pick(_w5);
               try {
@@ -1092,8 +1094,9 @@
       // MEETSUPPLY: a directed party that meets a Producer
       // anywhere on the trip does not claim an empty return.
       try {
-        if ((m.wave | 0) === 5 && st.exped) {
-          var _holder = st.exped[vid] && st.exped[vid].meetSign && st.exped[vid].meetSign.holder;
+        var _msw = st.exped && st.exped[vid] && st.exped[vid].meetSign;
+        if (_msw && (m.wave | 0) === ((_msw.wave | 0) || 5) && st.exped) {
+          var _holder = _msw.holder;
           if (_holder) for (var _k in st.exped) {
             var _e2 = st.exped[_k];
             if (_e2 && _e2.meetSign && _e2.meetSign.holder === _holder) _e2.meetSign.metW5 = true;

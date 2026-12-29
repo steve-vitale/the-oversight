@@ -25240,8 +25240,8 @@
    "area": "brain",
    "why": "A party judged a walk by an account nobody had brought home.",
    "file": "src/js/win-plan.js",
-   "find": "      var signs = ((v && v.meetSigns) || []).filter(function (sg) { return signHeardBy(sg, members); });",
-   "replace": "      var signs = ((v && v.meetSigns) || []).filter(function (sg) { return true; });",
+   "find": "      var signs = ((v && v.meetSigns) || []).filter(function (sg) { return signHeardBy(sg, members) && seatLacksKind(self, sg.mid); });",
+   "replace": "      var signs = ((v && v.meetSigns) || []).filter(function (sg) { return seatLacksKind(self, sg.mid); });",
    "checks": [
     {
      "cmd": "scripts/test-signjudge.js"
@@ -25331,8 +25331,8 @@
    "area": "brain",
    "why": "A party at Haven walked to a sign only someone still out there had seen.",
    "file": "src/js/win-plan.js",
-   "find": ".filter(function (sg) { return signHeardBy(sg, members); });",
-   "replace": ".filter(function (sg) { return true; });",
+   "find": "{ return signHeardBy(sg, members) && seatLacksKind(self, sg.mid); });",
+   "replace": "{ return (signHeardBy(sg, members) || true) && seatLacksKind(self, sg.mid); });",
    "checks": [
     {
      "cmd": "scripts/test-signjudge.js"
@@ -46368,8 +46368,8 @@
    "area": "brain",
    "why": "The first-Producer seek fires only when a Producer faced is the one term the lesser seat lacks; firing whenever w5 is among the short terms sends holders out for a seat a Producer cannot buy",
    "file": "src/js/win-plan.js",
-   "find": "    return (short.length === 1 && short[0] === 'w5') ? 1 : 0;",
-   "replace": "    return short.indexOf('w5') >= 0 ? 1 : 0;",
+   "find": "    if (short.indexOf('w5') !== -1) return none;",
+   "replace": "    if (short.indexOf('w5') !== -1) return { want: 1, waves: [5] };",
    "checks": [
     {
      "cmd": "scripts/godpath/test-w5seek-first.js"
@@ -46381,8 +46381,8 @@
    "area": "brain",
    "why": "The first-Producer seek is on by default (W5SEEK_FIRST=0 is the old rule); flipping the switch leaves the lesser seat's first Producer unsought",
    "file": "src/js/win-plan.js",
-   "find": "    if (seat.seat !== 'none' || !w5seekFirstOn() || typeof self.lesserShort !== 'function') return 0;",
-   "replace": "    if (seat.seat !== 'none' || w5seekFirstOn() || typeof self.lesserShort !== 'function') return 0;",
+   "find": "    if (seat.seat !== 'none' || !w5seekFirstOn()) return none;",
+   "replace": "    if (seat.seat !== 'none' || w5seekFirstOn()) return none;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-w5seek-first.js"
@@ -46394,8 +46394,8 @@
    "area": "brain",
    "why": "A first-Producer seek is done once one Producer is faced unless the lesser seat it opened wants the second; without the stand-down the holder hunts wave 5 for nothing",
    "file": "src/js/win-plan.js",
-   "find": "(faced >= 2 || (plan.w5first && faced >= 1 && want !== 2))",
-   "replace": "(faced >= 2)",
+   "find": "      if (plan.w5seek && faced != null && !want && (faced >= 2 || (plan.w5first && faced >= 1))) {",
+   "replace": "      if (plan.w5seek && faced != null && !want && faced >= 2) {",
    "checks": [
     {
      "cmd": "scripts/godpath/test-w5seek-first.js"
@@ -55174,6 +55174,162 @@
    "checks": [
     {
      "cmd": "scripts/test-expedition-ranging.js"
+    }
+   ]
+  },
+  {
+   "id": "producer-known-scouts-untold",
+   "area": "brain",
+   "why": "C49: a Producer the scouts see within reach of Haven is sign for the errand; without the muster hook the seekers range blind",
+   "file": "src/js/shelter.js",
+   "find": "    if (threat && threat.monster && typeof this.winPlanVillageKnows === 'function') this.winPlanVillageKnows(threat.monster, 'near-haven');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-producer-known-sign.js"
+    }
+   ]
+  },
+  {
+   "id": "producer-known-den-untold",
+   "area": "brain",
+   "why": "C49: an announced den is sign and holds while the den stands; without the den hook it is never sign",
+   "file": "src/js/raidSources.js",
+   "find": "          this.winPlanVillageKnows({ id: dn.mid, tx: dn.x, ty: dn.y }, 'den');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-producer-known-sign.js"
+    }
+   ]
+  },
+  {
+   "id": "producer-known-never-younger",
+   "area": "brain",
+   "why": "C49: a later sighting of the same place makes the one sign as young as that sighting (a standing den holds); frozen at the first day it ages out while the beast is still there",
+   "file": "src/js/win-plan.js",
+   "find": "            if (day > kq.day) { kq.day = day; kq.source = teller; kq.told = signTellerAtHaven(self, teller); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-producer-known-sign.js"
+    }
+   ]
+  },
+  {
+   "id": "producer-known-raid-untold",
+   "area": "brain",
+   "why": "C49: a Producer raider at Haven's door is known there; without the raid hook it is not",
+   "file": "src/js/havenGrowth.js",
+   "find": "          if (typeof this.winPlanVillageKnows === 'function') for (const m of raiders) this.winPlanVillageKnows(m, 'door');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-producer-known-sign.js"
+    }
+   ]
+  },
+  {
+   "id": "producer-known-folds-fight",
+   "area": "brain",
+   "why": "C49: a fight is its own account; folded into a known sign, its witnesses would age forward with later sightings",
+   "file": "src/js/win-plan.js",
+   "find": "        if (e && !e.known && e.mid === mid && e.day === day",
+   "replace": "        if (e && e.mid === mid && e.day === day",
+   "checks": [
+    {
+     "cmd": "scripts/test-producer-known-sign.js"
+    }
+   ]
+  },
+  {
+   "id": "seat-errand-producer-only",
+   "area": "brain",
+   "why": "C49: once the Producer leg is met, the errand keeps going after the wave-3 and wave-4 kinds the seat lacks; without it they are never sought",
+   "file": "src/js/win-plan.js",
+   "find": "      var m = /^w([34])$/.exec(short[i]);",
+   "replace": "      var m = /^w()$/.exec(short[i]);",
+   "checks": [
+    {
+     "cmd": "scripts/test-producer-known-sign.js"
+    }
+   ]
+  },
+  {
+   "id": "seat-errand-stands-down-on-producer",
+   "area": "brain",
+   "why": "C49: once the Producer is faced the plan keeps seeking while the seat lacks a wave-3 or wave-4 kind; standing down at the first Producer leaves those legs unsought",
+   "file": "src/js/win-plan.js",
+   "find": "      if (plan.w5seek && faced != null && !want && (faced >= 2 || (plan.w5first && faced >= 1))) {",
+   "replace": "      if (plan.w5seek && faced != null && (!want || er.waves.indexOf(5) === -1) && (faced >= 2 || (plan.w5first && faced >= 1))) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-producer-known-sign.js"
+    }
+   ]
+  },
+  {
+   "id": "seat-aim-walks-faced-kind",
+   "area": "brain",
+   "why": "C49: sign for a kind the seat no longer lacks is no reason to walk",
+   "file": "src/js/win-plan.js",
+   "find": "return signHeardBy(sg, members) && seatLacksKind(self, sg.mid); });",
+   "replace": "return signHeardBy(sg, members); });",
+   "checks": [
+    {
+     "cmd": "scripts/test-producer-known-sign.js"
+    }
+   ]
+  },
+  {
+   "id": "seat-lacks-ignores-faced",
+   "area": "brain",
+   "why": "C49: a kind already faced is not lacked, even while its wave leg is short",
+   "file": "src/js/win-plan.js",
+   "find": "      if (((d && d.wavesFaced) || {})[mid] != null) return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-producer-known-sign.js"
+    }
+   ]
+  },
+  {
+   "id": "seat-ground-producer-only",
+   "area": "brain",
+   "why": "C49: sign ground holds the sign's own wave, not always Producers",
+   "file": "src/js/villager-agency.js",
+   "find": "            var _sw = (_ms.wave | 0) || 5;",
+   "replace": "            var _sw = 5;",
+   "checks": [
+    {
+     "cmd": "scripts/test-producer-known-sign.js"
+    }
+   ]
+  },
+  {
+   "id": "seat-gate-producer-only",
+   "area": "brain",
+   "why": "C49: the errand walks in to face any kind the seat lacks, and not a Producer it no longer lacks",
+   "file": "src/js/win-plan.js",
+   "find": "plan.w5seek && seatLacksKind(this, mdef.id) &&",
+   "replace": "plan.w5seek && (mdef.wave | 0) === 5 &&",
+   "checks": [
+    {
+     "cmd": "scripts/test-producer-known-sign.js"
+    }
+   ]
+  },
+  {
+   "id": "seat-need-producer-only",
+   "area": "brain",
+   "why": "C49: sign is kept for any late-war kind the seat lacks (wave 3, 4 or 5), not only Producers",
+   "file": "src/js/win-plan.js",
+   "find": "    return waves.length ? waves.sort() : two;",
+   "replace": "    return two;",
+   "checks": [
+    {
+     "cmd": "scripts/test-producer-known-sign.js"
     }
    ]
   }
