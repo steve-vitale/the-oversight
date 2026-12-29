@@ -4334,17 +4334,32 @@
    ]
   },
   {
-   "id": "far-linked-week-kinder",
-   "area": "food",
-   "why": "a linked village's light week ignores the year",
+   "id": "p2-linked-week-runs-ahead",
+   "why": "a linked village's week lives days that have not come yet (the old light week jumped 7 ahead)",
+   "mustKill": "The lead 2026-12-29: fold _linkedVillageWeek into the same rule, general rule beats special case; every village lives each night (P1).",
    "file": "src/js/game.js",
-   "find": "var land = this.farLandFactor(v.day || 0);",
-   "replace": "var land = 1;",
+   "find": "this._villageLiveTo(v, (((this.state.scholar || {}).day) | 0) - 1);\n      } catch (e) { console.warn('[villages] linked week '",
+   "replace": "this._villageLiveTo(v, (((this.state.scholar || {}).day) | 0) + 6);\n      } catch (e) { console.warn('[villages] linked week '",
    "checks": [
     {
      "cmd": "scripts/godpath/test-far-season.js"
     }
-   ]
+   ],
+   "area": "food"
+  },
+  {
+   "id": "p2-linked-week-not-lived",
+   "why": "a linked village's week is not lived by the daily rule (its days are skipped)",
+   "mustKill": "The lead 2026-12-29: fold _linkedVillageWeek into the same rule, general rule beats special case.",
+   "file": "src/js/game.js",
+   "find": "this._villageLiveTo(v, (((this.state.scholar || {}).day) | 0) - 1);\n      } catch (e) { console.warn('[villages] linked week '",
+   "replace": "v.day = (((this.state.scholar || {}).day) | 0) - 1;\n      } catch (e) { console.warn('[villages] linked week '",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-far-season.js"
+    }
+   ],
+   "area": "food"
   },
   {
    "id": "refusal-grant-gate-gone",
