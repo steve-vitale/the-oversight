@@ -173,7 +173,7 @@ function synthBetrayal(Game, vid) {
   }
 
   // T7. tbEnd RESULT-STRING CENSUS: every string ever passed to tbEnd must be
-  // handled (won/lost/fled/routed + betrayal trio) or end cleanly (calmed).
+  // handled (won/lost/fled/routed + betrayal trio + raid_won) or end cleanly (calmed).
   {
     const files = ['text.js', 'game.js', 'party.js', 'encounters.js', 'abilityActions.js', 'app.js', 'debug-scenarios.js'];
     const found = new Set();
@@ -186,7 +186,10 @@ function synthBetrayal(Game, vid) {
       const re2 = /tbEnd\([^)]*\?\s*'([a-z_]+)'\s*:\s*'([a-z_]+)'/g;
       while ((m = re2.exec(src))) { found.add(m[1]); found.add(m[2]); }
     }
-    const handled = new Set(['won', 'lost', 'fled', 'routed', 'calmed', 'betrayal_won', 'betrayal_routed', 'betrayal_yielded']);
+    // raid_won (331b96b6c3, a raid answered with a fight is fought on the
+    // board): party.js's tbEnd wrapper ends every raid result but fled/lost
+    // in its f.raid branch (raidFightDone), so it is handled, not stray.
+    const handled = new Set(['won', 'lost', 'fled', 'routed', 'calmed', 'betrayal_won', 'betrayal_routed', 'betrayal_yielded', 'raid_won']);
     const unhandled = [...found].filter(x => !handled.has(x));
     ok('T7a all tbEnd strings handled-or-clean', unhandled.length === 0,
       'found=[' + [...found].sort().join(',') + '] unhandled=[' + unhandled.join(',') + ']');
