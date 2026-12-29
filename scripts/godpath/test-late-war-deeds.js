@@ -110,7 +110,14 @@ const K = require('./lib'), T = K.reporter('late-war-deeds');
     G._formLink(ovs[0].id, {}, null);
     const link = G.linkWith(ovs[0].id);
     link.trust = trust; link.aidDebtKcal = 0;
-    return ovs[0];
+    // F2 (2026-12-29, on purpose): a village answers from what it is (comms
+    // aidAnswerOf). This one has its people, five days of food and a bold
+    // leader, so a late wave is answered and the deed is what is tested.
+    const o = ovs[0];
+    if (!Array.isArray(o.roster) || !o.roster.length) G.genVillageRoster(o);
+    o.pantryKcal = Math.max(1, o.population | 0) * 2000 * 5; o.famine = false;
+    G.ensureFaces(o).leaderTemper = 'bold';
+    return o;
   }
   function runCrisis(wave, trust, opts) {
     opts = opts || {};

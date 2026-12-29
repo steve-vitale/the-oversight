@@ -20,6 +20,7 @@
 //   - aidDistance(villageId)
 //   - aidPartsFor(villageId)
 //   - aidAskVillage(villageId, via, msg)
+//   - aidAnswerOf(villageId, via, msg, wave) -> {ok, why, party, free, days, need, small}: whether a linked village can and will come, from its stores against the days its people are away, the people who would stand less its leader, and its leader's nerve (F2; no roll)
 //   - aidFaceFor(villageId)
 //   - aidHelpArrived(help)
 //   - repayAidDebt(linkId)
@@ -46,7 +47,7 @@
 //   - runner_road_danger: the runner can be hurt or die on the road, and only from what is on it: the runner walks the shortest road that keeps a tile from every monster; when none does, they must pass the nearest one and meet it in a played fight (fieldFight), dying, breaking away hurt and late, or getting through. No roll decides it (Steve 2026-12-17: "very few things in this should be dice driven"). The card says the road is dangerous, and names the thing at the door when the road must pass it. When the beacon's attention has made the road hot (attracted >= 2) nobody volunteers — said aloud. (code: aidRunnerRoad, aidSendRunner; havenLife.js aid ask)
 //   - between_runner_army_lean: Between ARMY scale — aidPartsFor / aidSendRunner honor Game.betweenRunnerLeanFor so an ascended Between holder leans travel day-parts between camps (floor 1); does not re-label Voice Be Heard broadcast or retune Phase Out (code: aidPartsFor, aidSendRunner, godverbs.js betweenRunnerLeanFor; OVE-152)
 //   - signal_is_indiscriminate: the beacon asks every linked village, but hostile known villages see it too (opinion -5, remembered), and the smoke draws company — crisis.attracted grows, arrives as real pack members in the fight (packBonus), and fleeing is blocked while it holds. (code: aidSignalFire)
-//   - system_relay_garbled: needs integration stage 2+; the call is enthusiastic and mistranslated (party size drifts, wrong-threat comedy said aloud, occasional wrong address); the System takes a cut — a favor owed, narrated aloud and collected later as a played demand. (code: aidSystemRelay)
+//   - system_relay_garbled: needs integration stage 2+; the call is enthusiastic and mistranslated (what they heard is small, so at most two come and a timid leader stays home; wrong-threat comedy said aloud; the shout reaches a known stranger nearer Haven than every linked fire); the System takes a cut — a favor owed, narrated aloud and collected later as a played demand. (code: aidSystemRelay)
 //   - cry_is_build_gated: war_cry's bellow (and kin) punch through — targeted, same-part muster, honest message; gated on actually having the ability. (code: aidCry)
 //   - refusals_aloud_fast: aidAskVillage always speaks — acceptance, refusal, or no-link — never silent waiting. (code: aidAskVillage)
 //   - raid_raises_crisis: raids raise the crisis reactively (havenGrowth.js havenRaidTick) — the "monster at your door" beat the chain was built for; raiseAidCrisis had no organic caller (0/120 runs). Lingering raiders are the persistent threat; the crisis resolves 'fought' when the treeline is clear, 'moved-on' on the 6-day valve (lingering cleared). (code: commsTick, 2026-10-10)
@@ -612,8 +613,11 @@
         self.say('What ' + _vname(self, other) + ' hears: "SMALL TEETH PROBLEM AT HAVEN. SEND HELP. (ENTHUSIASM INCLUDED.)"');
         self.aidAskVillage(other, 'system', { garbled: true });
       });
-      // Wrong address: the System is enthusiastic, not precise.
-      if (R() < 0.2) {
+      // Wrong address: the System is enthusiastic, not precise. It shouts,
+      // and the shout carries to whoever is nearer Haven than the fire it
+      // was meant for (F2: the nearest known stranger closer than every
+      // linked fire hears it; was a 0.2 roll and a random stranger).
+      {
         var strangers = [];
         var ovs = [];
         try { ovs = this.state.otherVillages || []; } catch (e) {}
@@ -624,8 +628,20 @@
           try { lk = !!this.linkWith(ov.id); kn = this.knowsVillage(ov); } catch (e) {}
           if (!lk && kn) strangers.push(ov);
         }
-        if (strangers.length) {
-          var sv = strangers[Math.floor(R() * strangers.length)];
+        var hxy = null, near = function (o) { return Math.max(Math.abs((o.x || 0) - hxy.x), Math.abs((o.y || 0) - hxy.y)); };
+        try { hxy = this.havenNodeXY ? this.havenNodeXY() : null; } catch (e) { console.warn('[comms] relay haven', e && e.message); }
+        var sv = null;
+        if (hxy && strangers.length) {
+          var linkedNear = Infinity;
+          for (var li = 0; li < links.length; li++) {
+            var lo = null;
+            try { lo = this._otherVillage(_otherId(this, links[li])); } catch (e) { console.warn('[comms] relay link', e && e.message); }
+            if (lo && lo.x != null) linkedNear = Math.min(linkedNear, near(lo));
+          }
+          strangers = strangers.filter(function (o) { return o.x != null && near(o) < linkedNear; }).sort(function (a, b) { return near(a) - near(b) || String(a.id).localeCompare(String(b.id)); });
+          sv = strangers[0] || null;
+        }
+        if (sv) {
           this.say('The System also told ' + (sv.name || 'a strange fire') + ' — wrong address, wrong version. They heard "Haven is having a FESTIVAL."');
           try { this._nudgeOpinion(sv.id, -3); } catch (e) {}
         }
@@ -720,23 +736,24 @@
       }
       var crisis = this.aidCrisis();
       var wave = crisis ? (crisis.wave || 1) : 1;
-      var score = (link.trust || 0) + R() * 24 - 12;
-      if (via === 'signal') score -= 5;          // smoke asks smell of panic
-      if (msg.softened) score -= 12;            // the holder softened the plea
-      if (wave >= 3) score -= 10;               // they know what wave 3 means
-      if (score < 45) {
-        var reasons = [
-          '"Our foragers can\'t leave the fields — not for this," says ' + sp + '.',
-          '"' + vn + ' has its own mouths," says ' + sp + '. "We\'re sorry. Truly."',
-          'says ' + sp + ', not meeting the plea\'s eyes: "We don\'t believe the teeth are that big. Come back when they are."',
-        ];
-        this.say(reasons[Math.floor(R() * reasons.length)] + ' (Refused — the ask didn\'t carry.)');
-        try { this._linkNote(link, 'aid', 'Refused Haven\'s call (' + via + '): the ask didn\'t carry.'); } catch (e) {}
+      // THEY ANSWER FROM WHAT THEY ARE (F2, Steve 2026-12-29: "Rivals need to
+      // play the game like any other village."): aidAnswerOf reads their
+      // stores against the days the party is gone, the people they could
+      // send, and their leader's nerve for what the plea says is at the door.
+      // Was: trust + a roll of 24, less 5 for smoke, 12 softened, 10 at wave 3.
+      var ans = this.aidAnswerOf(villageId, via, msg, wave);
+      if (!ans.ok) {
+        var why = {
+          food: '"' + vn + ' has its own mouths," says ' + sp + '. "Our stores won\'t last until our people are home. We\'re sorry. Truly."',
+          people: '"Our foragers can\'t leave the fields — there is nobody else to keep them," says ' + sp + '.',
+          nerve: 'says ' + sp + ', not meeting the plea\'s eyes: "' + (ans.small ? 'It doesn\'t sound like much. Come back when it is."' : 'We know what comes at that size. We won\'t send our people into it."'),
+        };
+        this.say(why[ans.why] + ' (Refused — ' + (ans.why === 'food' ? 'their stores' : ans.why === 'people' ? 'nobody to send' : 'their leader\'s call') + '.)');
+        try { this._linkNote(link, 'aid', 'Refused Haven\'s call (' + via + '): ' + ans.why + '.'); } catch (e) {}
         return 'refused';
       }
       // ACCEPTED: a capped party, led by a named face, marches real day-parts.
-      var partySize = Math.min(PARTY_CAP, 2 + Math.floor((link.trust || 0) / 40));
-      if (msg.garbled) partySize = Math.max(1, Math.min(PARTY_CAP, partySize + [-1, 0, 1, 2][Math.floor(R() * 4)]));
+      var partySize = ans.party;
       var leader = this.aidFaceFor(villageId);
       var faces = [leader.name];
       try {
@@ -764,6 +781,43 @@
       }
       if (msg.garbled) this.say('(What they heard was the System\'s version. ' + leader.name + ' is bringing ' + partySize + ' — for "a small teeth problem." We\'ll see.)');
       return 'accepted';
+    },
+
+    // aidAnswerOf(villageId, via, msg, wave) -> {ok, why, party, free, days,
+    // need, small}: whether a linked village can and will come (F2, no roll).
+    //   food: not in famine, and their stores (2,000 kcal a head a day) must
+    //     last until the party is home, there and back (aidPartsFor, four
+    //     day-parts a day; at least a day): the foragers are off the fields;
+    //   people: those who would stand for them (raidSources villageRaidParty),
+    //     less their leader, who stays; at most PARTY_CAP go, fewer if fewer
+    //     would; a garbled plea ("a small teeth problem") brings at most two;
+    //   nerve: a leader below goBold will not send people into a wave 3 or
+    //     more, nor come for a plea that sounds small (softened or garbled).
+    aidAnswerOf(villageId, via, msg, wave) {
+      msg = msg || {};
+      var out = { ok: false, why: null, party: 0, free: 0, days: 0, need: 0, small: !!(msg.softened || msg.garbled) };
+      var ov = null;
+      try { ov = this._otherVillage(villageId); } catch (e) { console.warn('[comms] aid village', e && e.message); }
+      if (!ov) { out.why = 'people'; return out; }
+      var A = ((this.data.migration || {}).raids) || {};
+      var day = Math.max(1, ov.population | 0) * 2000;
+      out.days = Math.max(0, ov.pantryKcal || 0) / day;
+      var parts = via === 'system' ? 1 : via === 'cry' ? 0 : this.aidPartsFor(villageId);
+      out.need = Math.max(1, (2 * parts) / 4);
+      if (ov.famine || out.days < out.need) { out.why = 'food'; return out; }
+      var stand = [];
+      try { stand = this.villageRaidParty ? this.villageRaidParty(ov) : []; } catch (e) { console.warn('[comms] aid stand', e && e.message); }
+      var lead = null;
+      try { var f = this.ensureFaces ? this.ensureFaces(ov) : null; lead = f && f.leader ? String(f.leader.name || '').split(' ')[0] : null; } catch (e) { console.warn('[comms] aid leader', e && e.message); }
+      out.free = stand.filter(function (p) { return !lead || String(p.name || '').split(' ')[0] !== lead; }).length;
+      if (out.free < 1) { out.why = 'people'; return out; }
+      var bold = 0.5;
+      try { bold = this.villageLeaderBold ? this.villageLeaderBold(ov) : 0.5; } catch (e) { console.warn('[comms] aid nerve', e && e.message); }
+      var goBold = A.goBold != null ? A.goBold : 0.6;
+      if (bold < goBold && (wave >= 3 || out.small)) { out.why = 'nerve'; return out; }
+      out.ok = true;
+      out.party = Math.min(PARTY_CAP, out.free, msg.garbled ? 2 : PARTY_CAP);
+      return out;
     },
 
     // aidFaceFor: one of the village's ~3 named faces — consistent across
@@ -1364,12 +1418,16 @@
       var honest = 0, temp = 'steady';
       try { honest = (this.repOf(holder) || {}).honest || 0; } catch (e) {}
       try { temp = this.npcTemper(holder); } catch (e) {}
-      var r = R(), r2 = R();
+      // THE HANDS ARE A PERSON (F2, no roll): an honest holder puts a plea for
+      // help first; a scheming one (honest -10 or less) softens what makes
+      // Haven look weak (a plea, a refusal coming home) and sits on the rest;
+      // a cautious one holds a refusal back until the road is right.
+      // Was: rolls of 15%, 35%/25%, 8%/4% and 25%.
+      var bad = msg.kind === 'aid-call' || (msg.kind === 'return-news' && msg.accepted === false);
       var decision = 'routed';
-      if (honest >= 10) { if (r < 0.15) decision = 'priority'; }
-      else if (honest <= -10) { if (r < 0.35) decision = 'edited'; else if (r < 0.60) decision = 'delayed'; }
-      else { if (r < 0.08) decision = 'delayed'; else if (r < 0.12) decision = 'edited'; }
-      if (decision === 'routed' && temp === 'cautious' && msg.kind === 'return-news' && msg.accepted === false && r2 < 0.25) decision = 'delayed';
+      if (honest >= 10) { if (msg.kind === 'aid-call') decision = 'priority'; }
+      else if (honest <= -10) decision = bad ? 'edited' : 'delayed';
+      if (decision === 'routed' && temp === 'cautious' && msg.kind === 'return-news' && msg.accepted === false) decision = 'delayed';
       var day = _day(this);
       if (decision === 'priority') {
         sw.routed++;
@@ -1389,7 +1447,7 @@
         if (msg.kind === 'return-news') msg.softenedNews = true;
         sw.log.push({ day: day, kind: msg.kind, decision: 'edited', note: 'softened' });
         try { if (this.leadShift) this.leadShift('fracture', 1); } catch (e) {}
-        if (r2 < 0.5) {
+        if (msg.kind === 'aid-call') {
           this.say('📡 The message came back wrong — softened, sanded down, somebody\'s hand in it. ' + hn + ' won\'t meet your eyes. (It\'s in the relay log, if you look.)');
         } else {
           this.say('📡 ' + hn + ' "chooses the words carefully." (The relay log will tell you what that cost — later.)');
@@ -1446,7 +1504,10 @@
       }
       var honest = 0;
       try { honest = (this.repOf(sw.holderId) || {}).honest || 0; } catch (e) {}
-      var admits = honest < 0 || R() < 0.4;
+      // A known schemer owns it, and anyone owns a single softened line;
+      // several, from hands the village thought clean, are denied (F2; was a
+      // 0.4 roll).
+      var admits = honest < 0 || sw.edited === 1;
       if (admits) {
         this.say(hn + ' doesn\'t deny it. "' + (sw.edited === 1 ? 'One message' : sw.edited <= 4 ? 'A few messages' : 'Many messages') + '. I chose the words. Some words shouldn\'t travel raw — you\'d know that if you\'d ever carried them." The fire is very quiet.');
       } else {

@@ -23,7 +23,7 @@ Systems: 193. Reached from the play loop: 131. Classic screens only: 8. Engine o
 | challenge | `challengeOptions.js` | play-loop | 2/19 | 0 |
 | codex-people | `codex-people.js` | play-loop | 1/12 | 0 |
 | combat-engine | `engine/combat.js` | play-loop | 2/13 | 0 |
-| comms | `comms.js` | play-loop | 12/38 | 0 |
+| comms | `comms.js` | play-loop | 12/39 | 0 |
 | companion-score | `companion-score.js` | engine | 0/2 | 0 |
 | contest-engine | `contestEngine.js` | engine | 0/4 | 0 |
 | contests | `contests.js` | play-loop | 2/65 | 1 |
@@ -298,7 +298,7 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | ladder-capstones.json | ladderCapstones | engine | game.js, ladder.js |
 | lifeseeds.json | lifeseeds | engine | game.js, lifeseed.js |
 | locations.json | locations | classic | app.js, game.js |
-| migration.json | migration | engine | game.js, havenGrowth.js, havenWork.js, membership.js, raidFight.js, raidSources.js, rivals.js, scatter.js, shelter.js, tributeWeek.js, villageAgency.js, villagePressure.js |
+| migration.json | migration | engine | comms.js, game.js, havenGrowth.js, havenWork.js, membership.js, raidFight.js, raidSources.js, rivals.js, scatter.js, shelter.js, tributeWeek.js, villageAgency.js, villagePressure.js |
 | monsterBehaviors.json | monsterBehaviors | engine | game.js |
 | monsters.json | monsters | play-loop | app.js, comms.js, contestEngine.js, contests.js, corpses.js, debug-scenarios.js, feel.js, fightChoices.js, finale-campaign.js, food.js, game.js, godpath.js, havenGrowth.js, havenWork.js, heldPlaces.js, landmarks.js, overtime.js, pantheon.js, party-formal.js, party.js, playloop.js, progression.js, records.js, roads.js, seenWord.js, shelter.js, standoff.js, table.js, tableTalk.js, titans.js, villagePressure.js, villager-agency.js, villager-mapmem.js, waveLedger.js, win-plan.js |
 | nameCultures.json | nameCultures | engine | game.js |
