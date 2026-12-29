@@ -17,7 +17,7 @@
 //      unmet carry, the front that falls; each side remembers
 //   6. the raided raid back, through their own drive
 //   7. working near another fire teaches them it is there; a take on its
-//      own ground costs its regard
+//      own ground costs its regard; Haven's fire is learned the same way (R11)
 //   8. toward Haven, the top of the warning ladder sends an envoy instead
 //      of the raid when the drive says ask
 //   9. the road is read from those deeds; old slights fade
@@ -157,6 +157,23 @@ const T = K.reporter('test-fires-between');
   T.ok('working within sightReach of its fire, they see its smoke: seen-nearby', G.villageKnowsVillage(A.id, near.id) && (G.villageLoreEntry('village:' + A.id, near.id) || {}).how === 'seen-nearby');
   T.ok('a take on its own ground costs its regard (strainRegard a take)', G.villageRegard(near.id, A.id) <= -RC.strainRegard, String(G.villageRegard(near.id, A.id)));
   near.x = keep[0]; near.y = keep[1];
+
+  T.section('7b. near Haven\'s fire (R11: Haven is learned the same way)');
+  {
+    const keepA = [A.x, A.y];
+    A.x = 4; A.y = 7;
+    const snapT = []; for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) { const t = G.tileAt(x, y); if (t) snapT.push([t, t.stock]); }
+    const setOnly = (sx, sy) => { for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) { const t = G.tileAt(x, y); if (t && t.type !== 'haven') t.stock = (x === sx && y === sy) ? 5 : 0; } };
+    const lh = G.villageLoreOf('village:' + A.id); delete lh.haven;
+    setOnly(4, 8);
+    G.rivalStrip(A, 1);
+    T.ok('CONTROL: working their ground three tiles from Haven, they do not see it', !G.villageKnowsVillage(A.id, 'haven'));
+    setOnly(4, 6);
+    G.rivalStrip(A, 1);
+    T.ok('working within sightReach of Haven\'s fire, they see its smoke: seen-nearby', G.villageKnowsVillage(A.id, 'haven') && (G.villageLoreEntry('village:' + A.id, 'haven') || {}).how === 'seen-nearby');
+    for (const [t, st] of snapT) t.stock = st;
+    A.x = keepA[0]; A.y = keepA[1];
+  }
 
   T.section('8. toward Haven: asked before taken');
   reset();

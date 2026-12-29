@@ -45,7 +45,7 @@
 //   - _rivalGround(ov, r, work, day): what their people work they learn (plants by foraging, the land's animals by hunting); the ground itself is taken in their own day (simVillageDay)
 //   - _rivalProfile(ov) -> knowledgeProfile: what they know (made as the catch-up sim makes it)
 //   - _rivalGroundTypes(ov) -> {tileType: true}: the ground they work
-//   - rivalStrip(ov, n) -> {takes, shared}: a neighbour's take of its ground, own ground first, shared ground as commons strain; a take within sightReach of another fire teaches them it is there, a take on its own ground costs strainRegard of its regard
+//   - rivalStrip(ov, n, take) -> {takes, shared}: a neighbour's take of its ground (take: a person's trip there), own ground first, shared ground as commons strain; a take within sightReach of another fire, Haven's too, teaches them it is there, a take on its own ground costs strainRegard of its regard
 //   - _rivalOwnTile(ov, x, y) -> bool: their own ground (nearer their fire than Haven)
 //   - _rivalHavenXY() -> [x, y]: where Haven's fire is (the commons' centre)
 //   - _rivalStripCell(t): a picked grid cell, as depleteRandomTile keeps the grid
@@ -296,6 +296,13 @@
         if (!e) break;
         if (take) take(e); else this.stripGround(e.t, 1);
         takes++;
+        // HAVEN BY SIGHT (R11, the lead 2026-12-29: "a village learns of
+        // Haven the same way it learns of any fire (its people working
+        // within 2 tiles of it), plus the existing ways"): one rule for
+        // every fire, Haven's too.
+        if (Math.abs(e.x - H[0]) + Math.abs(e.y - H[1]) <= num(C.sightReach, 2) && !(this.villageKnowsVillage && this.villageKnowsVillage(ov.id, 'haven'))) {
+          try { if (this.recordVillageLore) this.recordVillageLore('village:' + ov.id, 'haven', { how: 'seen-nearby' }); } catch (er) { warn('sight haven', er); }
+        }
         // A take on a neighbour's own ground (within its groundReach, nearer
         // its fire than this one's or Haven's) costs strainRegard there: the
         // 2 a take that a neighbour's take on Haven's ground adds to its
