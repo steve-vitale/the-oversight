@@ -61,10 +61,9 @@
   var R = Math.random;
 
   var MEM_CAP = 12;
-  // VILLAGER BUTCHER YIELD (Steve 2026-10-13, overruling the 0.35): food is
-  // the wall, so this is a wall lever, not a number to pre-nerf. Villagers
-  // are practiced hands — 0.50, above known-clean 0.40. Sim loops tune it.
-  var HAUL_YIELD = 0.50;
+  // VILLAGER BUTCHER YIELD: one rule for everyone now (Steve 2026-12-28,
+  // C20), food.js butcherYieldFrac with the hauler's id (killCarry.js
+  // takeBodyMeat), in place of the old flat 0.50.
   // HAUL NEED GATE (design call 2026-10-13): don't walk miles for meat the
   // village doesn't need. FORAGE gates at 4000; haul is opportunistic, so
   // the bar is a little higher — but personal hunger always qualifies.
@@ -507,7 +506,7 @@
       var had = 0;
       var ex = this.agencyState ? (this.agencyState().exped || {})[vid] : null;
       ((ex && ex.meat) || []).forEach(function (m) { had += Number(m && m.kg) || 0; });
-      var got = this.takeBodyMeat(corpse, this.carryRoomOf(vid) - had);
+      var got = this.takeBodyMeat(corpse, this.carryRoomOf(vid) - had, vid);
       if (!(got.kcal > 0) && !got.unknown.length) return null;
       var out = { kcal: got.kcal, unknown: got.unknown, kg: got.kg, label: got.unknown.length ? 'strange meat' : 'meat' };
       if (got.leftKcal >= MIN_LOAD_KCAL) { // they still know where it lies
@@ -565,7 +564,7 @@
       // tested), but transport is not consumption: it arrives as "unknown
       // flesh" and the cautious-test loop (testMonsterMeat) reveals it.
       // WHAT ONE BACK CARRIES (killCarry.js takeBodyMeat): the rest stays.
-      var got = this.takeBodyMeat(corpse, this.carryRoomOf(vid));
+      var got = this.takeBodyMeat(corpse, this.carryRoomOf(vid), vid);
       var strange = got.unknown.length > 0;
       o.haulUnknown = strange ? got.unknown : null;
       o.haulKcal = got.kcal;

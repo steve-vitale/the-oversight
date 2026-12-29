@@ -545,7 +545,17 @@ const BASELINE = {
   // So the pin now sits at the average, not at the top of the range. Tolerance
   // stays 25%; nothing loosened. One seed's count still moves by more than the
   // bar when any draw before it goes, so expect this again.
-  kinds: { LEAVE: 1, WATER: 59, EAT: 20, VISIT: 50, FORAGE: 8, SEEK: 19, HUNT: 17 },
+  // Re-pinned 2026-12-28 (field lane C18, everyone starts new, on purpose:
+  // Steve "When the game starts, everyone is supposed to be new."): the
+  // original body eats as a founder from day 1 and circles drawn at the start
+  // carry no friendship. HUNT 17 -> 24 and SEEK 19 -> 27 leave the bar; WATER
+  // 65, EAT 21, FORAGE 7, LEAVE 1 stay inside; maxTrust 76, entries 88,
+  // trustedOpen 10. Parted on this same tree: the circles change alone gives
+  // HUNT 19, SEEK 17, FORAGE 12; the founder's meal alone gives HUNT 16, SEEK
+  // 25; agent/goal-field 3f43a1474c (before C18) gives HUNT 18, SEEK 17. Burning
+  // 0 to 11 draws after setup moves nothing on either tree. Only the failing
+  // kinds move; tolerance stays 25%; nothing loosened.
+  kinds: { LEAVE: 1, WATER: 59, EAT: 20, VISIT: 50, FORAGE: 8, SEEK: 27, HUNT: 24 },
 
 
 };

@@ -163,13 +163,14 @@ function coalition(n) {
   T.ok('the dead stay dead (one per node: 20 - 8 = 12 blades reach the heart)', beforeHeart === 12, 'had ' + beforeHeart);
   T.ok('networkFallen set, pieces gone, tele network_fallen', pg.networkFallen === true && !Game.worldMonsters().some(m => m.networkNode) && K.teleEvents(Game, 'network_fallen').length === 1);
 
-  // a spent coalition loses the key
+  // a spent coalition goes home (changed on purpose 2026-12-28, C28: it used
+  // to lose the key for the run; now its people mend and can be called again)
   const c = Game.networkCampaign();
   Object.assign(c, { summoned: true, started: true, idx: 0, cleared: [], lost: false, done: false });
   const savedFallen = pg.networkFallen; pg.networkFallen = false;
   st.musters.the_network = coalition(5);
   Game._networkTest.resolve({ node: nodes[0].id, result: 'lost', allies: [{ vid: 'tb0', villageId: 'tv0', name: 'Blade 0', alive: false }] });
-  T.ok('a loss below the floor (4 < 5) loses the key for the run', c.lost === true && pg.networkLost === true && !pg.networkFallen);
+  T.ok('a loss below the floor (4 < 5) sends the march home: the key is not lost, the call can be sounded again (C28)', !c.lost && !pg.networkLost && !c.started && !pg.networkFallen && !st.musters.the_network);
   pg.networkFallen = savedFallen; pg.networkLost = false;
 
   T.section('5. THE HOSTS');

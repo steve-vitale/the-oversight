@@ -10,7 +10,7 @@
   },
   "now": {
    "classic-only": 0,
-   "partial": 1,
+   "partial": 0,
    "unwired": 0,
    "openWork": 5
   },
@@ -68,7 +68,7 @@
    "title": "Food is the limiter: real items carried home and processed there",
    "status": "in-progress",
    "steve": "We can't get away from having actual items that add weight and go in an inventory, to be processed back at home. Food should be one of the biggest limiters to success and survival of a haven. Everyone has to eat. Places that find a great food solution gain quite a bit of power whether they are physical or magic build.",
-   "today": "The engine already has it: items with weight in the pack, carcasses whose kcal stay hidden until cleaned at home (foodCarcass), unknown food to test, spoilage, cooking and preserving (cooking.json, recipes.json), the pantry, gardens, feasts, and food-powered abilities (foodPower.js). The play loop carries hauls home and processes them at the counter and in the garden with the classic verbs. Food does not yet visibly become power: abilities are used only in classic fights (C11) and growth is C13. placeLore now measures what came into the pack, a carcass by its weight. Audit (evidence/2026-12-15/paths-audit): the median sowable crop gives 16 kcal a bed a day after 30+ days; bots sowed 238 beds over 16 runs for 5 harvests; long crops (muscadine 365 days, sassafras 730) are sown in runs that end first; only the assigned keeper casts garden magic. Open after the garden revamp (2026-12-15): against the pre-revamp game it slips skills-make-or-break, abilities-make-or-break and run-length (-8.5 days on 32 holdout seeds), and every Haven now scatters by day 90 (evidence/2026-12-15/goals-eval/README.md); half the run-length drop is the ripe-bed rule feeding a pantry that already reads full (Q26). The revamp waits on its own branch. 2026-12-15: villagers who share by temperament carry their day's food home and eat from the pantry (the pot; test-food-pot.js, six mutants): the pantry share of villager meals rose from 1-6% to 31-74%. Goals eval (evidence/2026-12-15/goals-eval/asm90): food-limits and food-solution-power met for both bots. The seasonal cliff (Q34) remains. 2026-12-16 (agent decisions on Q25-Q29, Q34; branch agent/w9): kept food goes into villagers' own stores (foodStore.js), the pot keeps its kinds, a trampled bed is set back, Feed it deepens held abilities, skills and tracks from food above the plenty line (play loop evening card), and the bots put food by for winter. Goals eval (evidence/2026-12-16/food): run-length slipped for capable (91.5 to 78.4 days), so it is not merged. 2026-12-18 (w12, Steve 2026-12-17 on the relief package: \"Sound like they aren't actually needed\"): no relief option makes food. The emergency hunt that stocked roster x 4,000 kcal at once asks the best hunters onto the ordinary hunt duty; the rally works food duties twice instead of +50% from nothing; a rationing vote halves the draw, not the body's need (test-relief-hunt.js, 7 mutants). On 32 non-goal seeds relief went from +148,542 kcal a run to -3,947; pantry at day 90 30.1k to 13.0k; starvation deaths 17 to 21; Havens lost 11 both (evidence/2026-12-17/evening-deeds). 2026-12-28 (field lane, evidence/2026-12-28/field-c14-screen): one play-loop screening on 16 non-goal seeds, 90 days: gardens-worth-it met (garden 40,802 kcal a work-day against foraging 8,406, ratio 4.85), food-limits not met (resident-days gain 0.095 of 0.10, 1 run saved of 2), food-solution-power not met (-0.059 of 0.30). The first and fourth done-when lines are met on the play loop; the second and third are not, so C14 is not done. 2026-12-28 round 4 (field lane, evidence/2026-12-28/field-food-limits): the w11 bisect that named w11-pods (79220c7506) as the first food-limits miss scored with the retired whole-run arithmetic; re-read with the current windowed rule its saved runs give 0.094 before it and 0.104 (met) at it, and commits that do not touch food swing the gain 0.048 to 0.150, so 16 seeds cannot name a first miss. The blind spot (a won run gets no credit after its win) is real, but carrying a won Haven's people forward changes no verdict (0.084 at w11-pods, 0.011 at step 123, 0.095 on the field screen), so no scoring fault is proven and the rule, pass mark and seeds stay. The measure is not at fault; the game is: Havens nobody keeps from hunger reach the Table as often as fed ones (step 123: 14 of 16 against 13; the screen: 15 against 14), so food barely limits the win. Next: bisect steps 92-123 (0.101 to -0.015) on non-goal seeds with the current rule. food-solution-power is abilities and builds at work: it is left to the fights lane (C15). 2026-12-28 round 6 (field lane, evidence/2026-12-28/field-food-limits, section Round 6): the bisect of steps 92-123 on non-goal seeds 71001-71016 (current windowed rule) puts the first miss at step 106, ca3b3e9b76 (w8 bearer meal by need): gain 0.199 to -0.008, hungry Havens' wins 6 to 12 of 16. Before it the original body ate a 1,000 kcal half ration all run (bodyIsNew never cleared), so the fed arm mostly fed a starving bearer; step 106 fixed that bug (Steve 2026-10-23: half ration for new villagers). With it gone no none-arm run had one low-pantry day, pantries ended at a median of 169k (step 105) to 693k kcal (step 106), Hoarder's interest stocked about a third of all food where held, and the bearer eats first (villageMeal before villageEats), so resident hunger (the needs meter, with full bins) never reaches the walk to the Table. A fix is a balance call over supply (forage, the pantry cap, Hoarder's interest, an ability: C15), the bearer's place at the table and how resident hunger bears on progress: left to the lead. 2026-12-28 round 7 (field lane, read-only, evidence/2026-12-28/field-food-ledger): the food ledger of the 11 runs with no Hoarder holder (71001-71016, none arm, play loop, 90 days) puts 48% of all food in from the garden (most of it beds the bearer harvests) and 34% from residents' own food trips; about 1.8 times what Haven eats comes in, and the bins reach the cap at a median of day 25. Out: residents' meals 58%, packed for trips 13%, spoilage 10%, the bearer 7%, raids 4%. The original's strong consequences of hunger (walking out, keepers sharing, scattering, desperation) all wait on a Haven whose bins run short: one empty night in 11 runs. The personal hunger meter reads high on 25% of resident-days even fed (work ticks, whole-piece rounding) and refuses abilities at 80, but no work output, trust or leaving reads it. Lever choice left to the lead. 2026-12-28 round 8 (field lane, evidence/2026-12-28/field-garden-split): the whole-piece rounding defect is fixed at pantryDraw (1614c05805; a resident short by a crumb takes a smaller piece that fits; scripts/test-pantry-crumbs.js, mutant pantry-crumb-stops-draw). The meter barely moved (over 70 on 24.3% of resident-days, 80+ on 14.0%): work ticks, not crumbs. The garden split over 16 runs (32,015k kcal at harvest): magic-tended beds give 99.997%, ordinary beds 0.003% at 312 kcal per work-day against 26,006 for magic beds and 7,240 for foraging, so the canon 'little for the labour' holds and no ordinary-bed change is needed. 66.6% comes from beds tended by one resident holding cornucopia, green_thumb and green_whisper; keepers harvest 52.3%. Winter's 2.1% is all magic. 2026-12-28 round 9 (field lane, read-only, evidence/2026-12-28/field-surplus): what a surplus buys. The bins hold 100k kcal or more on 806 of 1,012 run-days (16 non-goal runs) and 7.1M kcal spoils, eight times what Feed it spends (0.84M); feasts 0.76M, link tending 0.53M, aid and begs about 0.1M. Haven tiers stop at 1 on stone and wood, never food; housing is rarely full (28 run-days); applications read people-nights (61 accepted, 77 refused). The gap: Feed it, the engine's food-solution-to-power channel, feeds at most pantryPerNight = 1 resident a night, its plenty line reads fresh food only, and with a hard season ahead the put-by alone must hold 20 days (never seen). Counterfactual pantryPerNight 99 on the same seeds: feedings 414 to 2,206, 4.6M kcal into growth, levels per villager 3.99 to 4.65, spoilage 7.2M to 6.0M, wins 11 and 11, hunger 12.3% to 12.5%. Proposed to the lead, not applied. 2026-12-28 round 10 (field lane, the lead's approval): Feed it has no flat one-a-night count. villageFeedTick feeds every resident whose own gate allows it while the plenty line holds (tracks.json feed.pantryPerNight removed; scripts/test-feed-ability.js claim 6 with an old-code control; mutant food-feed-one-a-night). 64-seed holdout 72001-72064: wins 46 to 50, deaths 148 to 146, hungry resident-days 12.4% to 11.5%, spoilage 17.4M to 13.3M kcal, levels per villager 4.02 to 4.79; goals-eval exits 0 with no confirmed slip (evidence/2026-12-28/field-feed-nightly). The fresh-only plenty line and the winter put-by are unchanged. Bigger bins (same round): the play loop already has them. The evening Stores panel's 'Build bigger bins' row (havenLife.js 'storage' -> foodStore.js startStorageBuild, people's hands) raises the same pantryCapKcal and storageTier as the classic expandStorage, and works by trusted touch at 390x736 and 390x844 (evidence/2026-12-28/field-bins). expandStorage was not wired as a second way. The counter's 'Expand storage to take more' (food.js putAwayFinished) names the classic button; rewording it is proposed to the lead.",
+   "today": "The engine already has it: items with weight in the pack, carcasses whose kcal stay hidden until cleaned at home (foodCarcass), unknown food to test, spoilage, cooking and preserving (cooking.json, recipes.json), the pantry, gardens, feasts, and food-powered abilities (foodPower.js). The play loop carries hauls home and processes them at the counter and in the garden with the classic verbs. Food does not yet visibly become power: abilities are used only in classic fights (C11) and growth is C13. placeLore now measures what came into the pack, a carcass by its weight. Audit (evidence/2026-12-15/paths-audit): the median sowable crop gives 16 kcal a bed a day after 30+ days; bots sowed 238 beds over 16 runs for 5 harvests; long crops (muscadine 365 days, sassafras 730) are sown in runs that end first; only the assigned keeper casts garden magic. Open after the garden revamp (2026-12-15): against the pre-revamp game it slips skills-make-or-break, abilities-make-or-break and run-length (-8.5 days on 32 holdout seeds), and every Haven now scatters by day 90 (evidence/2026-12-15/goals-eval/README.md); half the run-length drop is the ripe-bed rule feeding a pantry that already reads full (Q26). The revamp waits on its own branch. 2026-12-15: villagers who share by temperament carry their day's food home and eat from the pantry (the pot; test-food-pot.js, six mutants): the pantry share of villager meals rose from 1-6% to 31-74%. Goals eval (evidence/2026-12-15/goals-eval/asm90): food-limits and food-solution-power met for both bots. The seasonal cliff (Q34) remains. 2026-12-16 (agent decisions on Q25-Q29, Q34; branch agent/w9): kept food goes into villagers' own stores (foodStore.js), the pot keeps its kinds, a trampled bed is set back, Feed it deepens held abilities, skills and tracks from food above the plenty line (play loop evening card), and the bots put food by for winter. Goals eval (evidence/2026-12-16/food): run-length slipped for capable (91.5 to 78.4 days), so it is not merged. 2026-12-18 (w12, Steve 2026-12-17 on the relief package: \"Sound like they aren't actually needed\"): no relief option makes food. The emergency hunt that stocked roster x 4,000 kcal at once asks the best hunters onto the ordinary hunt duty; the rally works food duties twice instead of +50% from nothing; a rationing vote halves the draw, not the body's need (test-relief-hunt.js, 7 mutants). On 32 non-goal seeds relief went from +148,542 kcal a run to -3,947; pantry at day 90 30.1k to 13.0k; starvation deaths 17 to 21; Havens lost 11 both (evidence/2026-12-17/evening-deeds). 2026-12-28 (field lane, evidence/2026-12-28/field-c14-screen): one play-loop screening on 16 non-goal seeds, 90 days: gardens-worth-it met (garden 40,802 kcal a work-day against foraging 8,406, ratio 4.85), food-limits not met (resident-days gain 0.095 of 0.10, 1 run saved of 2), food-solution-power not met (-0.059 of 0.30). The first and fourth done-when lines are met on the play loop; the second and third are not, so C14 is not done. 2026-12-28 round 4 (field lane, evidence/2026-12-28/field-food-limits): the w11 bisect that named w11-pods (79220c7506) as the first food-limits miss scored with the retired whole-run arithmetic; re-read with the current windowed rule its saved runs give 0.094 before it and 0.104 (met) at it, and commits that do not touch food swing the gain 0.048 to 0.150, so 16 seeds cannot name a first miss. The blind spot (a won run gets no credit after its win) is real, but carrying a won Haven's people forward changes no verdict (0.084 at w11-pods, 0.011 at step 123, 0.095 on the field screen), so no scoring fault is proven and the rule, pass mark and seeds stay. The measure is not at fault; the game is: Havens nobody keeps from hunger reach the Table as often as fed ones (step 123: 14 of 16 against 13; the screen: 15 against 14), so food barely limits the win. Next: bisect steps 92-123 (0.101 to -0.015) on non-goal seeds with the current rule. food-solution-power is abilities and builds at work: it is left to the fights lane (C15). 2026-12-28 round 6 (field lane, evidence/2026-12-28/field-food-limits, section Round 6): the bisect of steps 92-123 on non-goal seeds 71001-71016 (current windowed rule) puts the first miss at step 106, ca3b3e9b76 (w8 bearer meal by need): gain 0.199 to -0.008, hungry Havens' wins 6 to 12 of 16. Before it the original body ate a 1,000 kcal half ration all run (bodyIsNew never cleared), so the fed arm mostly fed a starving bearer; step 106 fixed that bug (Steve 2026-10-23: half ration for new villagers). With it gone no none-arm run had one low-pantry day, pantries ended at a median of 169k (step 105) to 693k kcal (step 106), Hoarder's interest stocked about a third of all food where held, and the bearer eats first (villageMeal before villageEats), so resident hunger (the needs meter, with full bins) never reaches the walk to the Table. A fix is a balance call over supply (forage, the pantry cap, Hoarder's interest, an ability: C15), the bearer's place at the table and how resident hunger bears on progress: left to the lead. 2026-12-28 round 7 (field lane, read-only, evidence/2026-12-28/field-food-ledger): the food ledger of the 11 runs with no Hoarder holder (71001-71016, none arm, play loop, 90 days) puts 48% of all food in from the garden (most of it beds the bearer harvests) and 34% from residents' own food trips; about 1.8 times what Haven eats comes in, and the bins reach the cap at a median of day 25. Out: residents' meals 58%, packed for trips 13%, spoilage 10%, the bearer 7%, raids 4%. The original's strong consequences of hunger (walking out, keepers sharing, scattering, desperation) all wait on a Haven whose bins run short: one empty night in 11 runs. The personal hunger meter reads high on 25% of resident-days even fed (work ticks, whole-piece rounding) and refuses abilities at 80, but no work output, trust or leaving reads it. Lever choice left to the lead. 2026-12-28 round 8 (field lane, evidence/2026-12-28/field-garden-split): the whole-piece rounding defect is fixed at pantryDraw (1614c05805; a resident short by a crumb takes a smaller piece that fits; scripts/test-pantry-crumbs.js, mutant pantry-crumb-stops-draw). The meter barely moved (over 70 on 24.3% of resident-days, 80+ on 14.0%): work ticks, not crumbs. The garden split over 16 runs (32,015k kcal at harvest): magic-tended beds give 99.997%, ordinary beds 0.003% at 312 kcal per work-day against 26,006 for magic beds and 7,240 for foraging, so the canon 'little for the labour' holds and no ordinary-bed change is needed. 66.6% comes from beds tended by one resident holding cornucopia, green_thumb and green_whisper; keepers harvest 52.3%. Winter's 2.1% is all magic. 2026-12-28 round 9 (field lane, read-only, evidence/2026-12-28/field-surplus): what a surplus buys. The bins hold 100k kcal or more on 806 of 1,012 run-days (16 non-goal runs) and 7.1M kcal spoils, eight times what Feed it spends (0.84M); feasts 0.76M, link tending 0.53M, aid and begs about 0.1M. Haven tiers stop at 1 on stone and wood, never food; housing is rarely full (28 run-days); applications read people-nights (61 accepted, 77 refused). The gap: Feed it, the engine's food-solution-to-power channel, feeds at most pantryPerNight = 1 resident a night, its plenty line reads fresh food only, and with a hard season ahead the put-by alone must hold 20 days (never seen). Counterfactual pantryPerNight 99 on the same seeds: feedings 414 to 2,206, 4.6M kcal into growth, levels per villager 3.99 to 4.65, spoilage 7.2M to 6.0M, wins 11 and 11, hunger 12.3% to 12.5%. Proposed to the lead, not applied. 2026-12-28 round 10 (field lane, the lead's approval): Feed it has no flat one-a-night count. villageFeedTick feeds every resident whose own gate allows it while the plenty line holds (tracks.json feed.pantryPerNight removed; scripts/test-feed-ability.js claim 6 with an old-code control; mutant food-feed-one-a-night). 64-seed holdout 72001-72064: wins 46 to 50, deaths 148 to 146, hungry resident-days 12.4% to 11.5%, spoilage 17.4M to 13.3M kcal, levels per villager 4.02 to 4.79; goals-eval exits 0 with no confirmed slip (evidence/2026-12-28/field-feed-nightly). The fresh-only plenty line and the winter put-by are unchanged. Bigger bins (same round): the play loop already has them. The evening Stores panel's 'Build bigger bins' row (havenLife.js 'storage' -> foodStore.js startStorageBuild, people's hands) raises the same pantryCapKcal and storageTier as the classic expandStorage, and works by trusted touch at 390x736 and 390x844 (evidence/2026-12-28/field-bins). expandStorage was not wired as a second way. The counter's 'Expand storage to take more' (food.js putAwayFinished) names the classic button; rewording it is proposed to the lead. 2026-12-28 round 11: a full pantry's refusal now says 'Bigger bins would take more.' (counter putAwayFinished, pack donateToPantry, return-home haul), naming a way that exists in either view (scripts/test-bins-words.js, mutant bins-words-classic-button).",
    "doneWhen": [
     "Coming home, the play loop shows what you carry and lets you process it (clean, test, cook, preserve, store) with the existing verbs",
     "A haven's food solution (gardens, preserving, hunting grounds, magic) visibly turns into power for physical and magic builds",
@@ -104,7 +104,8 @@
     "evidence/2026-12-28/field-garden-split/README.md",
     "evidence/2026-12-28/field-surplus/README.md",
     "evidence/2026-12-28/field-feed-nightly/README.md",
-    "evidence/2026-12-28/field-bins/README.md"
+    "evidence/2026-12-28/field-bins/README.md",
+    "scripts/test-bins-words.js"
    ]
   },
   {
@@ -782,6 +783,359 @@
    ]
   },
   {
+   "id": "C24",
+   "title": "Rivals' knowledge grows daily on its own",
+   "status": "done",
+   "steve": "They can demand tribute, yoke neighbours, court your allies, and take a Table seat first.",
+   "today": "Done 2026-12-28 (world lane round 6; Steve's pick in the question UI, 2026-12-28, of the lead's option that rivals' knowledge grows daily on its own). Plants already grew daily (w8 2026-12-22); now a rival's hunters learn the animals of their own ground the same way (three looks, rivals.js _rivalGround), and their Explore counts their whole codex as Haven's does (rivalLadder). Holdout 62101-62164, playloop varied, 120 days: a rival first in 52/64 runs (base 48), rung firsts 1 (base 0), rivals reach each rung 1-3 days sooner, Haven unchanged in every pair (evidence/2026-12-28/rivals-knowledge).",
+   "doneWhen": [
+    "A rival's people learn animals as well as plants each day without Haven approaching them (a test proves it)",
+    "Their Explore counts their codex as Haven's codex is counted",
+    "How far rivals then come up the rungs is measured on a 64-seed holdout"
+   ],
+   "sim": "D:/owtmp/goal/world-out/rivals/measure-rivals.js on 62101-62164, base 945a9125a0 vs C24 (evidence/2026-12-28/rivals-knowledge)",
+   "proof": [
+    "scripts/godpath/test-rivals-knowledge.js",
+    "evidence/2026-12-28/rivals-knowledge/README.md"
+   ],
+   "done": [
+    "Hunters' daily looks at animals and the codex-wide Explore breadth. Proof: test-rivals-knowledge.js (failing control: cooks learn no animal), five mutants killed, the 64-seed holdout."
+   ]
+  },
+  {
+   "id": "C26",
+   "title": "Two masters: no paying both",
+   "status": "done",
+   "steve": "They can demand tribute, yoke neighbours, court your allies, and take a Table seat first.",
+   "today": "Done 2026-12-28 (world lane round 6; Steve's pick in the question UI, 2026-12-28, of the lead's proposed form). While Haven serves one master it never pays a second: a second's counter-offer or envoy names the first master, says Haven cannot pay both, and offers refuse, change masters (priced in nights of Haven's food; the first answers by who leads it and how strong it is: a hard master with more people sets its raid resolve, an owed one calls in arrears keeping Haven hardKeepNights, else lets Haven go; no roll) or send word (the first stands if fed, without a grudge and stronger than the second). Haven cannot offer to bow to a second. The play-loop bot sends word, then refuses.",
+   "doneWhen": [
+    "Haven never pays two masters at once (a test proves the counter, the envoy and the proposal refuse it)",
+    "The three answers work as written, without a roll, and the cards say what each costs in nights and who the first master is (phone screenshots at 390x736 and 390x844)"
+   ],
+   "sim": "64-seed holdout 62101-62164, playloop varied, 120 days, C24 vs C26 (evidence/2026-12-28/two-masters)",
+   "proof": [
+    "scripts/godpath/test-two-masters.js",
+    "scripts/screen-truth/k-two-masters.js"
+   ],
+   "done": [
+    "tributeWeek.js second-master answers, hierarchy.js and rivals.js guards, havenLife.js cards, playloop bot. Proof: test-two-masters.js (failing controls), eight mutants killed, k-two-masters at 390x844 and 390x736.",
+    "Holdout (evidence/2026-12-28/two-masters): all 64 pairs identical; 3 runs had a master and none had a second demand, so send word was taken 0 times. No slip."
+   ]
+  },
+  {
+   "id": "C27",
+   "title": "A rival's envoy reads Haven's hunger and its leader's temper",
+   "status": "done",
+   "steve": "They can demand tribute, yoke neighbours, court your allies, and take a Table seat first.",
+   "today": "Done 2026-12-28 (world lane round 6; Steve's pick in the question UI, 2026-12-28, of the lead's option to read Haven's hunger and the rival leader's temper). rivals.js _rivalRefused: from a fed Haven a refusal is an insult (resolve and regard), whoever leads them; from a hungry Haven (famine, or under tributeWeek.hungryNights) the leader's temperament decides (rivals.hungryRefusal: bold waits, hotheaded insult, reckless presses). The evening says which. No roll. No balance holdout: a tribute was asked in 0 of 128 runs of the C24 holdout, so nothing in play-loop runs reaches it.",
+   "doneWhen": [
+    "A refusal from a hungry Haven is read by the rival leader's temper, from a fed Haven as an insult (a test with the fed Haven as control)",
+    "The line on screen says which (phone screenshots at 390x736 and 390x844)"
+   ],
+   "sim": "none needed: the C24 holdout (evidence/2026-12-28/rivals-knowledge) asked tribute in 0 of 128 runs",
+   "proof": [
+    "scripts/godpath/test-rival-envoy-reads.js",
+    "scripts/screen-truth/k-envoy-reads.js"
+   ],
+   "done": [
+    "_envoyHavenHungry and the read refusal. Proof: test-rival-envoy-reads.js, four mutants killed, k-envoy-reads at 390x844 and 390x736."
+   ]
+  },
+  {
+   "id": "C25",
+   "title": "Courting happens in real play",
+   "status": "done",
+   "steve": "They can demand tribute, yoke neighbours, court your allies, and take a Table seat first.",
+   "today": "Done 2026-12-28 (world lane round 6; Steve's pick in the question UI, 2026-12-28, of the lead's option to find the blocking condition and loosen it). Counted on 64 play-loop runs (62101-62164, 120 days, C24): of the three conditions (an ally of Haven; its regard under courtOpinion; a tie to a cooperative fire), the regard line blocked it: allies' regard was under 20 on 4 of 1,042 ally-days (one court in 64 runs), while 16 of the 22 runs with an ally had the tie. courtOpinion is now 29, the lowest quarter of allies' regard of Haven (evidence/2026-12-28/courting).",
+   "doneWhen": [
+    "The blocking condition is counted on 64 runs",
+    "Only that condition is loosened, and courting then happens in real play (64-seed holdout)"
+   ],
+   "sim": "D:/owtmp/goal/world-out/rivals/measure-courts.js on 62101-62164; holdout C27 vs C25 (evidence/2026-12-28/courting)",
+   "proof": [
+    "scripts/godpath/test-rivals-ground.js"
+   ],
+   "done": [
+    "courtOpinion 20 to 29. Proof: test-rivals-ground.js (an ally at 25 courted; under the old line it stays), mutant courting-line-back-to-20 killed, the diagnostic and holdout.",
+    "Holdout (evidence/2026-12-28/courting): courting in 9 runs of 64 (was 1), 8 gained and none lost; one run ended an ally short; run length moved in 5 pairs, 3 up and 2 down. No slip."
+   ]
+  },
+  {
+   "id": "C28",
+   "title": "The Network march can go home and answer again",
+   "status": "done",
+   "steve": "Preserve original game content.",
+   "today": "Done 2026-12-28 (world lane round 6; Steve's pick in the question UI, 2026-12-28, of the lead's option: people go home, mend and answer again; pieces already down stay down). network-campaign.js networkGoHome replaces networkLose: a march sent home, or with too few for its next piece (at dawn or after a fight), goes home; the muster breaks and Haven's own are free; the call can be sounded again and needs 20 blades again; the pieces down stay down and the one it faced keeps its wounds. The key is not lost this way. Every line that said 'there won't be another' or 'the key is lost' now says what is true. No holdout: nothing about food, people or fights changes before a march has begun, and goals-eval at the end of the round is the check.",
+   "doneWhen": [
+    "A begun march that goes home can be called again, and what is down stays down (a test with the march under way as control)",
+    "Its words on screen say so (phone screenshots at 390x736 and 390x844)"
+   ],
+   "sim": "none: goals-eval at the round's end",
+   "proof": [
+    "scripts/godpath/test-network-home.js",
+    "scripts/godpath/test-network-end.js",
+    "scripts/screen-truth/k-network-end.js"
+   ],
+   "done": [
+    "networkGoHome and its words. Proof: test-network-home.js, test-network-end.js and test-overtime-network-20261014.js updated on purpose, four mutants killed, k-network-end at 390x844 and 390x736."
+   ]
+  },
+  {
+   "id": "C29",
+   "title": "A moot over someone who has left Haven can still be held, honestly",
+   "status": "done",
+   "steve": "Preserve original game content.",
+   "today": "Done 2026-12-28 (world lane round 6; Steve's pick in the question UI, 2026-12-28, of the lead's option: the moot can still be held, it says they are gone, and its ending fits that). betrayal.js mootGone: an accused who is not the player and is no longer on Haven's roster. The call says they have left for good, that the fire can still try them but they won't hear it and aren't counted. The moot says it sits over an empty place. They have no grievance and no vote. If everyone accused is gone and the verdict is to send them away, the oldest speaks to the empty place: they have already gone, and if they come back they don't come in. Nobody is told to pack. A weregild over someone gone has nobody to pay it, and is said so. A gone person is not heard of it later and joins no schism. No holdout: moots over the gone change no food, people or fights that were not already gone, and goals-eval at the end of the round is the check.",
+   "doneWhen": [
+    "A moot over someone gone says so when called, while it sits and at its ending, and nothing in it acts on them as if present (a test with the same case and the accused still at Haven as control)",
+    "Its words on screen (phone screenshots at 390x736 and 390x844, called and voted by touch)"
+   ],
+   "sim": "none: goals-eval at the round's end",
+   "proof": [
+    "scripts/godpath/test-moot-over-gone.js",
+    "scripts/screen-truth/w-moot-gone.js"
+   ],
+   "done": [
+    "mootGone and the words of a moot over the gone. Proof: test-moot-over-gone.js (control: the accused still at Haven), four mutants killed, w-moot-gone 9/9 at 390x844 and 390x736."
+   ]
+  },
+  {
+   "id": "C30",
+   "title": "The 11 regions with no fauna get real regional species",
+   "status": "done",
+   "steve": "Preserve original game content.",
+   "today": "Done 2026-12-28 (world lane round 6; Steve's pick in the question UI, 2026-12-28: fill them with real regional species). 57 new species in animals.json (11 of them fish, each with waterAffinity in and creek or wetland), and a fauna block (animals, fish, predators, density and a note of where the species come from) for mesoamerica_caribbean, sa_andes, sa_pampas_patagonia, eu_mediterranean, eurasia_taiga, mena_desert, africa_congo, africa_southern, central_asia_highlands, southeast_asia and oceania, at the playable minimums of docs/WORLD-REGIONS.md (6 game, 2 fish, 1 predator). Existing species are reused only where they really live. Before, these regions did not lack animals in code: with no fauna list, regionAnimalPool answered null, which means every animal in the game, and regionFish answered Virginia's creek chub and bluegill. These regions are still stubs, so no run lands there yet; the new species reach no playable region (every reader that walks all animals, trapTakes and fishWaters, then filters by the tile's wildlife, which comes from the region pool). No holdout, for that reason; goals-eval at the end of the round is the check. Noticed, not changed: the 'Every Footprint' meta (learn every animal) already counted 10 animals no playable region holds; it now counts 67.",
+   "doneWhen": [
+    "Every one of the 11 regions names its own fauna at the playable minimums, read through regionAnimalPool, regionFish and isRegionPredator (a test with the region's fauna removed as control)",
+    "validate-regions passes and test-water-prey passes at seeds default, 7 and 42 with the new fish"
+   ],
+   "sim": "none: goals-eval at the round's end",
+   "proof": [
+    "scripts/godpath/test-region-fauna.js",
+    "scripts/test-water-prey.js",
+    "scripts/validate-regions.js"
+   ],
+   "done": [
+    "57 species and 11 fauna blocks. Proof: test-region-fauna.js (control: the same region with no fauna), mutant c30-andes-fish-on-land killed, validate-regions 0 errors, test-water-prey 459 checks at seeds 20261017, 7 and 42 (its fish census updated on purpose from 17 to 28), the animal, hunt and region checks green, and the 71 full-list tests that read animal data. Three content rules caught new text and it was rewritten: no animal claims to look at you before it has seen you, no child in a simile, each close defense named in its own text."
+   ]
+  },
+  {
+   "id": "C46",
+   "title": "Wave 3 at the Table's lesser seat gets the same stand-in as waves 1 and 2",
+   "status": "done",
+   "steve": "Early sitting should probably be harder.",
+   "today": "Done 2026-12-28 (world lane; Steve's pick in the question UI, 2026-12-28, of the lead's option that wave 3 gets the same kind of stand-in as waves 1 and 2; STEVE-ANSWERS on lead/original-game dc5f3199cb). table.js lesserWaveGaps: wave 3's bar (3 kinds) joins the first waves, so each kind of wave 3 or higher faced beyond its own bar stands in for one missing kind of wave 1, 2 or 3, never the other way; the wave-4 and wave-5 bars still never ease, so the quote above still holds for the late war. lesserShort no longer names wave 3 on its own; tableMissingBars, the night's talk (tableTalk.js) and the reactor and seat-waiting lines (progression.js) read the same rule. The case: seed 27105 (knowing lane, evidence/2026-12-28/knowing-table-losses) met every lesser bar from day 106 except wave 3, 2 of 3, with 5 spare wave-4 kinds and 3 spare wave-5 kinds, and never sat in 240 days.",
+   "doneWhen": [
+    "27105's kinds faced give the lesser seat, and wave 3 short with nothing spare does not (test with the rule of 2026-12-26 as control)",
+    "The Table's seat row shows at the fire for that state and not for the control (phone screenshots at 390x736 and 390x844)",
+    "A 64-seed holdout shows no slip"
+   ],
+   "sim": "evidence/2026-12-28/wave3-standin",
+   "proof": [
+    "scripts/godpath/test-lesser-standin.js",
+    "scripts/screen-truth/w-table-wave3.js"
+   ],
+   "done": [
+    "lesserWaveGaps with wave 3 among the first waves, and every reader. Proof: test-lesser-standin.js (29 pass; on the tree before, 6 fail), mutants c46-wave3-own-bar and c46-talk-wave3-old-rule killed, four existing lesser-standin mutants' finds moved and killed, w-table-wave3 7/7 at 390x844 and 390x736.",
+    "Holdout (evidence/2026-12-28/wave3-standin): 62101-62164, playloop, 150 days, C30 against C46: the lesser seat in 61 runs (was 60), earlier in 4, later in 1, gained in 1, lost in none; wins 59 to 60. No slip."
+   ]
+  },
+  {
+   "id": "C20",
+   "title": "Cleaning a kill: one rule for everyone",
+   "status": "done",
+   "steve": "One rule for everyone: 60% base, more with skill and gifts.",
+   "today": "2026-12-28 (field lane, round 11): food.js butcherYieldFrac is the one rule: an ordinary person keeps workFood.hunt.meatShare (0.60), +0.04 a rung of butchering skill (specialistSkill), x their gifts (the bearer's modTarget, a villager's magicTarget and Field Dressing's card value), capped at 0.95 (0.75 for fat animals). The bearer's knife, the butcher asked, a villager's hunt and trap line and a hauler's cut all read it; the bearer's cleaning counts as practice. scripts/test-clean-one-rule.js (old-code control fails 9 of 13), mutants clean-one-rule-bearer-old-scale and clean-one-rule-haul-flat. The 64-seed holdout is pending (evidence/2026-12-28/field-r11-holdout). Still open (2026-12-29): under the old bot C20 made Haven 4-5% smaller (fewer plenty-driven arrivals, garden -29.9M); the bot never glazed a light. SIM-QUEUE line 18 runs the base and C20 roots under the new glaze bot; C20 passes only if they are within noise on mean size, arrivals a run-day, plenty days and garden kcal, else the cleaning paths are traced before merge. Done (2026-12-29): SIM-QUEUE line 18 (evidence/2026-12-29/field-glaze-holdout) ran the base and C20 roots under the new glaze bot on 64 fresh seeds: within noise on mean size (t -0.41), joins a run-day (t -0.11), plenty days (t 0.31) and garden kcal (t -0.42), the lead's pass rule. The 4-5% smaller Haven under the old bot was the bot never glazing a light.",
+   "doneWhen": [
+    "Every path that cleans a kill reads butcherYieldFrac with the cleaner (a test proves the bearer, a villager, the butcher and a hauler agree)",
+    "A 64-seed non-goal holdout against the old rule is read and recorded in the survival lever register"
+   ],
+   "sim": "goals-probe playloop, 90 days, non-goal seeds 73001-73064, baseline vs candidate (evidence/2026-12-28/field-r11-holdout)",
+   "sources": [
+    "src/js/food.js",
+    "src/js/foodStore.js",
+    "src/js/killCarry.js"
+   ],
+   "proof": [
+    "scripts/test-clean-one-rule.js"
+   ]
+  },
+  {
+   "id": "C21",
+   "title": "Water: one dose a litre for everyone",
+   "status": "done",
+   "steve": "One dose per litre for everyone, about 0.10, judged by a run.",
+   "today": "2026-12-28 (field lane, round 11): game.js unboiledDose(who, litres) adds 0.10 a litre of unboiled water to the water body load, for the bearer's bottle (was 0.3 a drink), the bearer's cup at the cistern (was 0.10 a 2 L day) and each resident's own creek litres (was 0.10 a day for every candidate once anyone drank dirty). scripts/test-water-litre-dose.js (old-code control fails 7 of 10), mutants water-bottle-three-doses and water-resident-village-flag; five older water mutants moved to the new call sites. The judging run is pending (evidence/2026-12-28/field-r11-holdout). Done (2026-12-29): the 64-seed holdout and its read are in evidence/2026-12-28/field-r11-holdout (README, summary.json.gz) and the register; goals-eval on 44bb016024 (--par 6, goals-eval.txt.gz there) confirmed no goal slipping. The five wins lost at C21 lived to day 90 without winning.",
+   "doneWhen": [
+    "A litre of unboiled water loads the same for the bearer and a resident, cup or bottle (a test proves it)",
+    "A 64-seed non-goal run judges 0.10 against the old doses and the register records it"
+   ],
+   "sim": "goals-probe playloop, 90 days, non-goal seeds 73001-73064, baseline vs candidate (evidence/2026-12-28/field-r11-holdout)",
+   "sources": [
+    "src/js/game.js"
+   ],
+   "proof": [
+    "scripts/test-water-litre-dose.js"
+   ]
+  },
+  {
+   "id": "C22",
+   "title": "Vassal tribute arrives as sent",
+   "status": "done",
+   "steve": "Remove it: tribute arrives as sent.",
+   "today": "2026-12-28 (field lane, round 11): hierarchy.js linkTick no longer multiplies a vassal's weekly tribute or called-in arrears by 1.25 on the national stage; the note names no gain and refuseTheScale no longer lists polity logistics as a cost. scripts/godpath/test-tribute-week.js (old-code control fails 2), mutant tribute-national-quarter. The 64-seed holdout is pending (evidence/2026-12-28/field-r11-holdout). Done (2026-12-29): the 64-seed holdout and its read are in evidence/2026-12-28/field-r11-holdout (README, summary.json.gz) and the register; goals-eval on 44bb016024 (--par 6, goals-eval.txt.gz there) confirmed no goal slipping. Measured together with C18.",
+   "doneWhen": [
+    "A national vassal's 2,000 kcal arrives as 2,000 (a test proves it)",
+    "A 64-seed non-goal holdout is read and recorded in the survival lever register"
+   ],
+   "sim": "goals-probe playloop, 90 days, non-goal seeds 73001-73064, baseline vs candidate (evidence/2026-12-28/field-r11-holdout)",
+   "sources": [
+    "src/js/hierarchy.js"
+   ],
+   "proof": [
+    "scripts/godpath/test-tribute-week.js"
+   ]
+  },
+  {
+   "id": "C18",
+   "title": "Everyone starts new, all at once",
+   "status": "done",
+   "steve": "When the game starts, everyone is supposed to be new. This is a widespread error. The start of the game is an instant change for everyone in the world, it happens all at once.",
+   "today": "2026-12-28 (field lane, round 11). Census of day-0 rules (file:line in evidence/2026-12-28/field-r11-holdout/README.md). Applied: the original body is a founder (newGame sets no arrivedDay; bearerNewToHaven false for a body that never arrived), so it is not half-rationed at the start; circles drawn at the start carry no +25 affinity (gr.start, betrayal.js pairAffinity); an old wound no longer says the two knew each other. Left, in docs/OPEN-QUESTIONS.md: founders knowing the nearest water on day 0 (the lead's w12 decision), starting trust and the leave bar, a later villager arrival's meal. scripts/test-everyone-starts-new.js (old-code control fails 6 of 10), test-bearer-meal section 5, mutants start-founder-circles and start-bearer-new-14-days. The 64-seed holdout is pending. Done (2026-12-29): the 64-seed holdout and its read are in evidence/2026-12-28/field-r11-holdout (README, summary.json.gz) and the register; goals-eval on 44bb016024 (--par 6, goals-eval.txt.gz there) confirmed no goal slipping. Two holdout runs scatter in the first week (the founder bearer eats its whole need); asked in OPEN-QUESTIONS, not tuned.",
+   "doneWhen": [
+    "No rule treats one person as already known on day 0 while the others are new (a test proves the meal, the circles and newcomer status), or the exception is asked in OPEN-QUESTIONS",
+    "A 64-seed non-goal holdout is read and recorded in the survival lever register"
+   ],
+   "sim": "goals-probe playloop, 90 days, non-goal seeds 73001-73064, baseline vs candidate (evidence/2026-12-28/field-r11-holdout)",
+   "sources": [
+    "src/js/game.js",
+    "src/js/betrayal.js"
+   ],
+   "proof": [
+    "scripts/test-everyone-starts-new.js",
+    "scripts/godpath/test-bearer-meal.js"
+   ]
+  },
+  {
+   "id": "C19",
+   "title": "The feast buff is a small part of the next fight",
+   "status": "done",
+   "steve": "Honestly the feasted buff is some of the weakest gameplay we could use. Needlessly complex. Kinda dumb mechanic. Should be a minor part of a social or combat play if anything",
+   "today": "2026-12-28 (field lane, round 11; Steve via the lead: \"Go ahead, execute it all.\"). The smallest in-place shrink: FEASTED has no window of dawns and no countdown. It is part of the next fight, however far off, and game.js tbEnd ends it when that fight ends, whatever the result (feastBuff.js endFeastWithFight). Every promise reads \"until the next fight is over\" (feastDawnWord, used by the grant, the arm message, the feast broadcast and the report panel); feastedLine says \"for the next fight\". The devotion gate, the multiplier, the smoke's draw and the twists are unchanged; whether the multiplier should also shrink is asked in docs/OPEN-QUESTIONS.md. scripts/test-feast-buff.js (old-code control fails 6), mutants feast-next-fight-tbend-hook and feast-next-fight-dawns-end-it. The 64-seed holdout is pending (evidence/2026-12-28/field-r11-holdout). Done (2026-12-29): the 64-seed holdout and its read are in evidence/2026-12-28/field-r11-holdout (README, summary.json.gz) and the register; goals-eval on 44bb016024 (--par 6, goals-eval.txt.gz there) confirmed no goal slipping.",
+   "doneWhen": [
+    "No clock or countdown runs FEASTED: the next fight carries it and its end clears it (a test proves days alone never end it and a fight's end always does)",
+    "feastSurge is closed in the ledger as decided",
+    "A 64-seed non-goal holdout is read and recorded in the survival lever register"
+   ],
+   "sim": "goals-probe playloop, 90 days, non-goal seeds 73001-73064, baseline vs candidate (evidence/2026-12-28/field-r11-holdout)",
+   "sources": [
+    "src/js/feastBuff.js",
+    "src/js/game.js",
+    "src/data/feast-surge.json"
+   ],
+   "proof": [
+    "scripts/test-feast-buff.js"
+   ]
+  },
+  {
+   "id": "C31",
+   "title": "Human skills are free for everyone",
+   "status": "done",
+   "steve": "Free for everyone. Only abilities eat.",
+   "today": "Done (2026-12-28).",
+   "doneWhen": [
+    "The bearer pays no food for a human skill (Field Medicine, Dead Aim, Haymaker, Ambush, Hogtie and the rest) and is not refused one under 500 kcal; abilities still eat and are still refused",
+    "A test with a failing control and a killed mutant; a 64-seed holdout reported"
+   ],
+   "sim": "64-seed holdout on lane long's own seeds under SIM-LOCK.",
+   "proof": [
+    "scripts/godpath/test-skills-free.js",
+    "scripts/mutants.json",
+    "evidence/2026-12-28/long-villager-parity/README.md"
+   ],
+   "done": [
+    "The bearer pays no food for a human skill and is not refused one hungry; abilities still eat and are still refused (foodPower.js abilityKcalCost/foodPowerGate/useKcalFor; 31 skill prices out of abilities.json). Mutants skill-priced-like-a-gift, skill-refused-hungry killed. 64 holdout seeds 63101-63164 (playloop, 120 days; with the Talk row fix 5aa1da37b1/26defc5b7b): wins 55 to 53, national 0.875 to 0.828 (watch; 0.672 before the fix: villagers' link ideas died unheard), global 21 to 32, player deaths 0.172 to 0.156, hunger and reserve unchanged; villager deepens 1,753 to 4,269, villager evolutions 1,660 to 1,865."
+   ]
+  },
+  {
+   "id": "C32",
+   "title": "A villager's deeds are practice for every skill, on the bearer's thresholds",
+   "status": "done",
+   "steve": "Yes, count their deeds as practice, on the bearer's thresholds.",
+   "today": "Done (2026-12-28).",
+   "doneWhen": [
+    "Fighting counts for the combat skills; a scouting trip for pathfinder; a ruin search for old_world_cache; reading someone in a talk for read_people; the rest of fieldcraft, social and care by doing the thing, through npcSkillUse / personSkillUse",
+    "A test with a failing control and a killed mutant; a 64-seed holdout reports the evolutions that reach villagers"
+   ],
+   "sim": "64-seed holdout on lane long's own seeds under SIM-LOCK.",
+   "proof": [
+    "scripts/godpath/test-deed-practice.js",
+    "scripts/mutants.json",
+    "evidence/2026-12-28/long-villager-parity/README.md"
+   ],
+   "done": [
+    "A villager's deed is a day's use of each skill it practises, on the bearer's thresholds (tracks.js creditDeed/deedPractice, tracks.json practice, the ruin-search hooks). Mutants villager-deeds-not-practice, ruin-search-not-practice killed. Evolutions new to villagers: investigation mind_reader 43, cold_case 29; social confessor 14 to 45, kingmaker 13 to 40; craft smoke_prophet 23 to 102. 64 holdout seeds 63101-63164 (playloop, 120 days; with the Talk row fix 5aa1da37b1/26defc5b7b): wins 55 to 53, national 0.875 to 0.828 (watch; 0.672 before the fix: villagers' link ideas died unheard), global 21 to 32, player deaths 0.172 to 0.156, hunger and reserve unchanged; villager deepens 1,753 to 4,269, villager evolutions 1,660 to 1,865."
+   ]
+  },
+  {
+   "id": "C33",
+   "title": "Crowd Favorite for a villager",
+   "status": "done",
+   "steve": "A villager's audience is the people who know and watch them.",
+   "today": "Done (2026-12-28).",
+   "doneWhen": [
+    "A villager holding Crowd Favorite plays to the people at Haven who know and watch them",
+    "A test with a failing control and a killed mutant"
+   ],
+   "sim": "None beyond the test.",
+   "proof": [
+    "scripts/godpath/test-crowd-favorite-villager.js",
+    "scripts/mutants.json"
+   ],
+   "done": [
+    "A villager holding Crowd Favorite plays to the people at Haven who know them (buildarounds.js socialMult(game, who) and crowdOf: those at Haven with a warm tie, pairAffinity above 0; one formula with the bearer's fans): their Live Broadcast emboldens allies longer and their Cheese Wheel hits harder, each saying Haven is watching (godpath.js VERBS.broadcast, kit_cheese). Mutants villager-crowd-unseen, villager-broadcast-plays-to-nobody, villager-cheese-no-crowd killed."
+   ]
+  },
+  {
+   "id": "C34",
+   "title": "Residents learn Seed Saving",
+   "status": "done",
+   "steve": "From the bearer or each other, working beside someone who knows it.",
+   "today": "Done (2026-12-28).",
+   "doneWhen": [
+    "A resident learns Seed Saving working beside the bearer or a resident who knows it, the way they learn other things",
+    "A test with a failing control and a killed mutant"
+   ],
+   "sim": "None beyond the test.",
+   "proof": [
+    "scripts/godpath/test-seed-saving-learned.js",
+    "scripts/mutants.json"
+   ],
+   "done": [
+    "A resident learns Seed Saving working the garden beside someone who knows it, the bearer or a resident (gardenCultivation.js gardenSeedLesson, from the keeper's turn and the bearer's gardenDo bed work; knowsSeedSaving reads village.seedSavers): the lesson comes as other lessons do, by lessonPull through the cause tally, one a learner a day, no roll. They then hold seed back from a harvest like any knower. Mutants resident-seed-saving-forgotten, keeper-teaches-no-seed, bearer-teaches-no-seed killed."
+   ]
+  },
+  {
+   "id": "C35",
+   "title": "A lead good at a kind of work teaches it faster side by side",
+   "status": "done",
+   "steve": "Yes: they learn faster side by side; no flat output bonus.",
+   "today": "Done (2026-12-28).",
+   "doneWhen": [
+    "People working beside a lead who is good at that kind of work learn it faster; no flat output bonus",
+    "A test with a failing control and a killed mutant; a 64-seed holdout reported"
+   ],
+   "sim": "64-seed holdout on lane long's own seeds under SIM-LOCK.",
+   "proof": [
+    "scripts/godpath/test-lead-teaches-beside.js",
+    "scripts/mutants.json",
+    "evidence/2026-12-28/long-villager-parity/README.md"
+   ],
+   "done": [
+    "Days beside a teacher count at the teacher's level in the skill (villager-learning.js lessonPull); no output bonus. Mutant lead-side-days-flat killed. 64 holdout seeds 63101-63164 (playloop, 120 days; with the Talk row fix 5aa1da37b1/26defc5b7b): wins 55 to 53, national 0.875 to 0.828 (watch; 0.672 before the fix: villagers' link ideas died unheard), global 21 to 32, player deaths 0.172 to 0.156, hunger and reserve unchanged; villager deepens 1,753 to 4,269, villager evolutions 1,660 to 1,865."
+   ]
+  },
+  {
    "id": "C47",
    "title": "Villagers range far alone again: the solo expedition back on the errand scale",
    "status": "in-progress",
@@ -1045,10 +1399,10 @@
    "why": "Save safety: keeps the save before the current one in the phone's larger store, so it takes no room from the save itself. Runs under any screen (engine/state.js calls it at each save)."
   },
   "feastSurge": {
-   "status": "partial",
-   "work": "C14",
-   "disposition": "convert",
-   "why": "Partial (field lane, 2026-12-28). The feast's buff runs in the engine whatever the screen (grantFeastBuff from the play loop's feast, the feasted strike and ability multipliers), and its draw is met in the play loop: the scavenger the feast's smoke brings is faced (faceFeastDraw) or driven off by the watch (driveOffFeastDraw) on the trouble card (journeys troubleRead; scripts/test-trouble-playloop.js). Still classic-only: the feasted countdown line (feastedLine, feastDawnWord) in the classic status bar."
+   "status": "native",
+   "work": "C19",
+   "disposition": "keep",
+   "why": "Closed as decided (field lane C19, 2026-12-28, on Steve's answer: \"Should be a minor part of a social or combat play if anything.\"). The feast's strength is now part of the next fight and nothing else: no window, no countdown, ended by tbEnd. The play loop reaches all of it: the play loop's feast grants it (grantFeastBuff), the next fight reads it, and the smoke's draw is faced or driven off on the trouble card (journeys troubleRead; scripts/test-trouble-playloop.js). The classic countdown line it had is gone; feastedLine now says only \"for the next fight\"."
   },
   "feel": {
    "status": "infrastructure",
@@ -1466,7 +1820,7 @@
    "status": "native",
    "work": "C12",
    "disposition": "keep",
-   "why": "Built for the play loop (rivals.js, docs/PRESSURE-PROPOSAL.md part B; Steve 2026-12-18 'Yes, full rivals'): neighbour villages' people earn Haven's deeds at Haven's rates and the System ranks them on Haven's ladder; word of a rival's rung is Haven news, and a rival's tribute is the 'A rival's envoy' card in the evening asks (havenLife.js). Their people learn by Haven's rules each day (three looks learn a plant of their ground); their food sim's unchanged take from the ground lands on their own ground first and on shared ground only when theirs is bare, as commons strain (contested ground, 2026-12-22); a fire Haven has not approached takes its ground daily; a cooperative rival above Haven courts Haven's ally whose regard has fallen (Haven news, no new card)."
+   "why": "Built for the play loop (rivals.js, docs/PRESSURE-PROPOSAL.md part B; Steve 2026-12-18 'Yes, full rivals'): neighbour villages' people earn Haven's deeds at Haven's rates and the System ranks them on Haven's ladder; word of a rival's rung is Haven news, and a rival's tribute is the 'A rival's envoy' card in the evening asks (havenLife.js). Their people learn by Haven's rules each day, on their own (three looks learn a plant or an animal of their ground, C24 2026-12-28) and Explore counts their whole codex as Haven's; their food sim's unchanged take from the ground lands on their own ground first and on shared ground only when theirs is bare, as commons strain (contested ground, 2026-12-22); a fire Haven has not approached takes its ground daily; a cooperative rival above Haven courts Haven's ally whose regard has fallen (Haven news, no new card). A refusal is read by Haven's hunger and the rival leader's temper (C27). While Haven serves one master a second's demand is answered refuse, change masters or send word, never paid as well (C26)."
   },
   "regional-audio": {
    "status": "infrastructure",
@@ -3054,11 +3408,11 @@
     "wired": "check-wired src/js/network-campaign.js: 18 functions, 0 unwired",
     "work": "C13"
    },
-   "signals:network_lost": {
+   "signals:network_home": {
     "kind": "gate",
-    "why": "Emitted when the coalition falls below its floor; needs the summoned campaign (titans:the_network).",
-    "wired": "check-wired src/js/network-campaign.js: 18 functions, 0 unwired",
-    "work": "C13"
+    "why": "Emitted when a begun march on the Network goes home (sent home, or too few for its next piece; C28 2026-12-28; before, it was network_lost and the key was lost); needs the summoned campaign (titans:the_network).",
+    "wired": "check-wired src/js/network-campaign.js: 0 unwired",
+    "work": "C28"
    },
    "signals:npc_pit": {
     "kind": "gate",

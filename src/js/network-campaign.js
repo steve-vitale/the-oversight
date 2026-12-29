@@ -1,6 +1,6 @@
 // @ontology
 // system: network-campaign
-// description: THE NETWORK — the key to the best human ending (Steve 2026-10-14: "Something else on the scale of titan class but even bigger. Something that has to be fought across the entire map ... Should be almost impossible to get."). Summoned when Overtime reaches the_network.keyTier AND the herald, nielsen and finale are all slain. The broadcast given a body: one piece in each 3x3 sector of the 9x9 map (4 masts, 4 limbs, the heart in the middle), fought in data order with ONE coalition by the finale's march rules — 20 blades to start, upkeep 1000 kcal/blade/day, the dead stay dead, camp between nodes, no new blades once the march begins. A loss pauses the march if the coalition still fields the floor; below it the key is lost for the run. The heart falling sets pg.networkFallen (the key), which adds THE HOSTS to every Table path.
+// description: THE NETWORK — the key to the best human ending (Steve 2026-10-14: "Something else on the scale of titan class but even bigger. Something that has to be fought across the entire map ... Should be almost impossible to get."). Summoned when Overtime reaches the_network.keyTier AND the herald, nielsen and finale are all slain. The broadcast given a body: one piece in each 3x3 sector of the 9x9 map (4 masts, 4 limbs, the heart in the middle), fought in data order with ONE coalition by the finale's march rules — 20 blades to start, upkeep 1000 kcal/blade/day, the dead stay dead, camp between nodes, no new blades while a march is under way. A loss pauses the march if the coalition still fields the floor. A march that is sent home, or has too few for its next piece, goes home: its people mend, the call can be sounded again, and the pieces already down stay down (Steve's pick in the question UI, 2026-12-28). The heart falling sets pg.networkFallen (the key), which adds THE HOSTS to every Table path.
 // provides:
 //   - networkNodes() -> the node list (titans.json the_network.campaign.nodes)
 //   - networkCampaign() -> campaign state {summoned, started, idx, cleared, lost, done, tiles}
@@ -12,15 +12,17 @@
 //   - networkRestorePieces() -> respawns any summoned, uncleared piece missing from the world (wanderWorldMonsters wrap)
 //   - networkMarchCheck() -> each dawn: warns as a begun march nears too few for its next piece, says so the first morning it is, ends it the next; true when it ended it
 //   - networkMarchThin() -> what a begun march is already too few for (its next piece, or the heart), else ''
-//   - networkMarchLost(how, n) -> ends the march; how 'home' when the bearer sent them back (titans.js titanStandDown)
+//   - networkMarchLost(how, n) -> the march goes home (networkGoHome); how 'home' when the bearer sent them back (titans.js titanStandDown)
+//   - networkGoHome(how, n) -> text: a begun march goes home; pieces down stay down, the next call can be sounded
 //   - _networkTest (test hooks)
 // rules:
 //   - one_node_per_sector: the 9x9 map is 9 sectors; each holds exactly one piece (code: networkNodeTile)
 //   - march_in_order: only the current node can be fought; others refuse aloud (code: startCombat wrap)
-//   - one_coalition: soundTitanCall for the network refuses once the march starts (code: soundTitanCall wrap)
+//   - one_coalition: soundTitanCall for the network refuses while a march is under way (code: soundTitanCall wrap)
+//   - home_and_again: a march that goes home is not lost: its people mend, the call can be sounded again (20 blades again), and the pieces already down stay down, with their wounds (code: networkGoHome)
 //   - dead_stay_dead: campaignGrieve removes the fallen from the muster after every node (code: networkResolve)
-//   - coalition_must_survive: a loss leaving fewer than floor blades ends the campaign; the key is lost (code: networkResolve)
-//   - never_stuck: a begun march that can't field its next piece ends there and then, or the morning after it is told so, however it lost its people; it is never left standing with nobody able to join (code: networkMarchCheck, needNow)
+//   - coalition_must_survive: a loss leaving fewer than floor blades sends the march home (code: networkResolve)
+//   - never_stuck: a begun march that can't field its next piece goes home there and then, or the morning after it is told so, however it lost its people; it is never left standing with nobody able to join (code: networkMarchCheck, needNow)
 //   - wild_is_not_a_node: a mast or limb that walks the map (wildFromWave) is fought like any monster; only the piece that carries a networkNode is the march's (code: wildPiece)
 //   - pieces_hold_their_ground: network pieces never wander and do not crowd the roaming cap (code: wanderWorldMonsters / worldMonsterCap wraps)
 // consumes:
@@ -170,7 +172,11 @@
   // they say they can't go on; the next, they go (w14 2026-12-24). Returns true
   // when it ended it.
   function morning(text) {
-    Game.say(text);
+    // A march going home is a line that must show (comms.js mustShowSaid):
+    // its words no longer say "lost", which missWeight read before (C28).
+    // It weighs what "the march is lost" weighed (missWeight 4: a loss).
+    if (Game.mustShowSaid) Game.mustShowSaid('march', () => Game.say(text)); else Game.say(text);
+    for (const e of (Game.log || []).slice(-3)) if (e && typeof e === 'object' && e.missWhy === 'march') e.missFloor = Math.max(e.missFloor | 0, 4);
     // On first light's own line, not among what was said overnight as well.
     if (!Game.nightNote) return;
     Game.nightNote('march', text, { thisDawn: true });
@@ -183,29 +189,36 @@
     const was = c.dawnCount == null ? Infinity : c.dawnCount;
     c.dawnCount = n;
     if (n < need) {
-      if (!n || c.breaksUp) { morning(networkLose(n, 'dawn')); return true; }
+      if (!n || c.breaksUp) { morning(networkGoHome('dawn', n)); return true; }
       c.breaksUp = true;
-      morning(`📡 The march on the Network can't go on with this few: ${n} left, and ${(current() || {}).title || 'the next piece'} needs ${need}. Nobody new can join it. Tomorrow they go home, and the march is lost.`);
+      morning(`📡 The march on the Network can't go on with this few: ${n} left, and ${(current() || {}).title || 'the next piece'} needs ${need}. Nobody new can join it while it marches. Tomorrow they go home; what is down stays down.`);
       return false;
     }
-    if (n < was && (n - need <= 2 || (n < heart && was >= heart))) morning(`📡 The march on the Network is down to ${n}. ${(current() || {}).title || 'The next piece'} needs ${need}; with fewer, the march is lost.${networkMarchThin()}`);
+    if (n < was && (n - need <= 2 || (n < heart && was >= heart))) morning(`📡 The march on the Network is down to ${n}. ${(current() || {}).title || 'The next piece'} needs ${need}; with fewer, the march goes home.${networkMarchThin()}`);
     return false;
   }
-  // networkLose(n, how): the one end of a march that did not win. how 'home':
-  // the bearer sent them back; 'dawn': the morning says it (the text is returned);
-  // else too few are left for the next piece.
-  function networkLose(n, how) {
-    const pg = Game.progState();
+  // networkGoHome(how, n): a begun march goes home (Steve's pick in the
+  // question UI, 2026-12-28, of the lead's option: people go home, mend and
+  // answer again; pieces already down stay down). It replaced networkLose,
+  // which lost the key for the run. The
+  // muster breaks and Haven's own are released; the march is no longer under
+  // way, so the call can be sounded again and needs its full blades again.
+  // What the march took stays taken: the cleared pieces, the next piece in
+  // order, the wounds it left on the one it faced. how 'home': the bearer
+  // sent them back; 'dawn': too few to go on (the text is returned for first
+  // light); else a fight left too few. The key is not lost.
+  function networkGoHome(how, n) {
     const c = camp();
-    c.lost = true; pg.networkLost = true;
+    c.started = false; c.breaksUp = false; c.dawnCount = null;
+    c.homeCount = (c.homeCount | 0) + 1;
     tst().musters[NET] = null;
     try { if (Game.titanReleaseCommitted) Game.titanReleaseCommitted(NET); } catch (e) { console.warn('network release', e); }
-    removePieces();
-    const home = how === 'home', cur = current();
-    const text = `${home ? '📡 The march is over.' : `💀 The coalition is spent — ${n} blades left, ${cur && cur.piece === 'heart' ? 'the heart' : 'the march'} needs ${needNow()}.`} The Network stays on the air. The pieces fold back into the sky. The key is lost for this run.`;
+    const cur = current(), down = (c.cleared || []).length;
+    const why = how === 'home' ? '📡 The march goes home.' : `📡 ${n} left: too few for ${cur && cur.piece === 'heart' ? 'the heart, which needs ' + needNow() : (cur ? cur.title : 'the next piece') + ', which needs ' + needNow()}. The march goes home.`;
+    const text = `${why} ${down ? `${down} of ${nodes().length} pieces are down and stay down` : 'Nothing is down yet'}; ${cur ? cur.title : 'the next piece'} waits where it stands. Mend, and sound the call again: it will need ${(def() || {}).minAllies || 20} blades.`;
     if (how !== 'dawn') Game.say(text);
-    try { if (Game.recordMoment) Game.recordMoment(home ? 'The march on the Network was sent home. The show goes on.' : 'The Network broke the coalition. The show goes on.'); } catch (e) { console.warn('network moment', e); }
-    try { Game.tele('network_lost', { node: (current() || {}).id || null }); } catch (e) { console.warn('network tele', e); }
+    try { if (Game.recordMoment) Game.recordMoment(how === 'home' ? 'The march on the Network was sent home. It can be called again.' : 'The march on the Network went home to mend.'); } catch (e) { console.warn('network moment', e); }
+    try { Game.tele('network_home', { node: (cur || {}).id || null, how: how || 'fight', down }); } catch (e) { console.warn('network tele', e); }
     return text;
   }
 
@@ -215,6 +228,17 @@
     const dead = ((f && f.fighters) || []).filter(x => x.kind === 'ally' && !x.alive).length;
     return survivors() - dead < needNow();
   };
+
+  function keepWounds(c, node, snap) {
+    try {
+      if (!snap.wounds) return '';
+      c.wounds = c.wounds || {};
+      const w = snap.wounds;
+      c.wounds[node.id] = w;
+      const left = (w.escorts || []).length;
+      return ` It keeps its wounds: ${w.piece} of ${w.pieceMax} left${(node.escorts || []).length ? (left ? `, its escort still stands` : `, its escort is dead`) : ''}.`;
+    } catch (e) { console.warn('network wounds', e); return ''; }
+  }
 
   function networkResolve(snap) {
     const c = camp();
@@ -228,7 +252,7 @@
       c.cleared.push(node.id);
       c.idx++;
       if (node.piece === 'heart' || c.idx >= nodes().length) { networkFall(); return; }
-      if (n < needNow()) { Game.say(`🏕️ ${node.title} is down (${c.idx}/${nodes().length}).`); networkLose(n); return; }
+      if (n < needNow()) { Game.say(`🏕️ ${node.title} is down (${c.idx}/${nodes().length}).`); networkGoHome('fight', n); return; }
       try { if (Game.campaignCamp) Game.campaignCamp(NET); } catch (e) { console.warn('network camp', e); }
       const nx = current();
       const t = nx ? c.tiles[nx.id] : null;
@@ -236,7 +260,7 @@
       try { if (Game.recordMoment) Game.recordMoment(`The Network: ${node.title} fell (${n} blades left).`); } catch (e) { console.warn('network moment', e); }
       return;
     }
-    if (n < needNow()) { networkLose(n); return; }
+    if (n < needNow()) { keepWounds(c, node, snap); networkGoHome('fight', n); return; }
     // THE DEAD STAY DEAD, ON BOTH SIDES (endgame-reach 2026-11-14): the node
     // keeps what the assault cost it. Before, a piece that was not beaten
     // went back to full strength (and its escort was a fresh monster each
@@ -244,17 +268,8 @@
     // HP against a coalition that lands about 500 before it must fall back
     // (23 real mast fights, none won). Now the march is the war of attrition
     // its own text describes: "every piece you take is gone for good".
-    let kept = '';
-    try {
-      if (snap.wounds) {
-        c.wounds = c.wounds || {};
-        const w = snap.wounds;
-        c.wounds[node.id] = w;
-        const left = (w.escorts || []).length;
-        kept = ` It keeps its wounds: ${w.piece} of ${w.pieceMax} left${(node.escorts || []).length ? (left ? `, its escort still stands` : `, its escort is dead`) : ''}.`;
-      }
-    } catch (e) { console.warn('network wounds', e); }
-    Game.say(`💀 ${node.title} holds. The coalition falls back in good order — the dead stay dead.${kept} (${n} blades. Re-face it when ready. No new fires will answer.)${networkMarchThin()}`);
+    const kept = keepWounds(c, node, snap);
+    Game.say(`💀 ${node.title} holds. The coalition falls back in good order — the dead stay dead.${kept} (${n} blades. Re-face it when ready. No new fires answer while it marches.)${networkMarchThin()}`);
   }
 
   // applyWounds(game, node): a re-faced node starts where the last assault
@@ -384,7 +399,7 @@
     const orig = Game.soundTitanCall;
     const w = function (titanId) {
       if (titanId === NET && camp().started) {
-        this.say('📯 The call goes out — and nobody new answers. The march against the Network is the one you started with.');
+        this.say('📯 The call goes out — and nobody new answers. The march under way against the Network is the one you started with; send it home to call again.');
         return null;
       }
       return orig.apply(this, arguments);
@@ -426,7 +441,8 @@
     networkSummon,
     networkMarchCheck,
     networkMarchThin,
-    networkMarchLost(how, n) { networkLose(n == null ? survivors() : n, how); },
+    networkMarchLost(how, n) { networkGoHome(how, n == null ? survivors() : n); },
+    networkGoHome(how, n) { return networkGoHome(how, n == null ? survivors() : n); },
     networkStatus() {
       const c = camp();
       if (!c.summoned) return null;
@@ -434,7 +450,7 @@
       if (c.lost) return '📡 The Network stays on the air. The key is lost.';
       const cur = current();
       const t = cur ? c.tiles[cur.id] : null;
-      return `📡 THE NETWORK — node ${c.idx + 1}/${nodes().length}: ${cur ? cur.title : '?'}${t ? ` (${where(t)})` : ''}${c.started ? ` · ${survivors()} blades` : ''}.`;
+      return `📡 THE NETWORK — node ${c.idx + 1}/${nodes().length}: ${cur ? cur.title : '?'}${t ? ` (${where(t)})` : ''}${c.started ? ` · ${survivors()} blades` : (c.cleared || []).length ? ' · the march went home; call it again' : ''}.`;
     },
   });
   Game._networkTest = { resolve: networkResolve, survivors, fall: networkFall, restorePieces: networkRestorePieces };

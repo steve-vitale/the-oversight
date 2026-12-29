@@ -1,0 +1,10 @@
+ok - both arms ran
+FAIL - none arm: someone holds a human skill on every sampled day — {"sampleDays":40,"residentDays":801,"end":{"codex":18,"background":0,"evolutions":0,"npcSkills":206,"npcLv":26,"npcXp":69,"npcEvo":6,"playerKnows":18,"npcKnows":24,"learned":0,"afterLearn":18,"deepened":34}}
+ok - none arm: the bearer keeps Codex skills and villagers keep theirs
+FAIL - skills arm: nobody holds a human skill on any sampled day — {"sampleDays":40,"residentDays":875,"end":{"codex":23,"background":0,"evolutions":0,"npcSkills":7,"npcLv":1,"npcXp":3,"npcEvo":0,"playerKnows":23,"npcKnows":7,"learned":0,"afterLearn":23,"deepened":2}}
+FAIL - skills arm: the bearer has no Codex skill, background skill or skill evolution — {"codex":23,"background":0,"evolutions":0,"npcSkills":7,"npcLv":1,"npcXp":3,"npcEvo":0,"playerKnows":23,"npcKnows":7,"learned":0,"afterLearn":23,"deepened":2}
+FAIL - skills arm: no villager holds a skill, a level by use or what one turned into, and none deepened — {"codex":23,"background":0,"evolutions":0,"npcSkills":7,"npcLv":1,"npcXp":3,"npcEvo":0,"playerKnows":23,"npcKnows":7,"learned":0,"afterLearn":23,"deepened":2}
+FAIL - skills arm: asking whether the bearer or a villager knows a skill hears no — {"codex":23,"background":0,"evolutions":0,"npcSkills":7,"npcLv":1,"npcXp":3,"npcEvo":0,"playerKnows":23,"npcKnows":7,"learned":0,"afterLearn":23,"deepened":2}
+FAIL - skills arm: a skill offered in the day is not learned — {"codex":23,"background":0,"evolutions":0,"npcSkills":7,"npcLv":1,"npcXp":3,"npcEvo":0,"playerKnows":23,"npcKnows":7,"learned":0,"afterLearn":23,"deepened":2}
+
+2 passed, 6 failed

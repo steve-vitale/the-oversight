@@ -10,6 +10,9 @@ const historical=process.argv.includes('--historical'),base='aed1e64d1f5b3cfc6d7
   K.newRun(G);const s=G.state.scholar;G.map.px=4;G.map.py=4;G.location='haven';G.dayPart=0;
   s.insideHaven=true;s.mx=4;s.my=5;s.day=2;s.dayTicks=0;s.kcal=2000;
   const person=G.villagePeople()[0];person._src.formerOccupation='Veterinarian and chef';
+  // the bearer's own hands are the same plain hands in every chain (C20: the
+  // cleaning reads the cleaner's trade and practice, the bearer's too)
+  {const body=G.getPerson(G.villagerId);if(body){body.formerOccupation='Librarian';body.occupation='Librarian';delete body.occupationId;body.foodXp={};body.foodXpRemainder={};}}
   assert(G.specialistsHere('butcher').some(p=>p.id===person.id),'declared prepared veterinarian must be actually eligible');
   if(clean)G.learnTechnique('clean','prepared');if(cook)G.learnTechnique('cook','prepared');G.learnTechnique('preserve','prepared');
   s.equipped=s.equipped||{};s.equipped.melee={itemId:'stone_knife',name:'Stone knife',weaponTier:1,damage:8};
@@ -34,7 +37,7 @@ const historical=process.argv.includes('--historical'),base='aed1e64d1f5b3cfc6d7
  }
  if(historical){const old=chain();assert.equal(old.item.kcalEach,35);assert.match(old.item.prep,/raw meat/);console.log('HISTORICAL actual specialist clean → perfect cook → test:35 kcal, cooked item described as raw.');return;}
  const known=chain({known:true}),unknown=chain();
- assert.equal(known.item.kcalEach,182,'actual master butcher retains52% of350, perfect cook retains the cleaned portion');
+ assert.equal(known.item.kcalEach,252,'actual master butcher retains 72% of 350 (C20 one cleaning rule: 0.60 + 0.04 x 3), perfect cook retains the cleaned portion');
  assert.deepEqual(unknown.physical,known.physical,'knowledge order cannot erase paid specialist/fire results');
  assert.equal(unknown.hidden.kcalEach,0);assert.equal(unknown.hidden.edible,false,'physical result must remain unavailable as food until learned');
  assert.equal(unknown.testTicks,32,'cautious protocol retains actual time');

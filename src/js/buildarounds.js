@@ -12,7 +12,7 @@
 //   - onDayTick (code: BA.onDayTick)
 //   - damageMult (code: BA.damageMult)
 //   - dodgeBonus (code: BA.dodgeBonus)
-//   - socialMult (code: BA.socialMult)
+//   - socialMult (code: BA.socialMult(game, who): the bearer's fans, a villager's crowd at Haven, BA.crowdOf)
 //   - forageMult (code: BA.forageMult)
 //   - unleash (code: BA.unleash)
 //   - mark (code: BA.mark)
@@ -478,15 +478,30 @@
       } catch (e) { return 0; }
     },
 
-    // CROWD FAVORITE (socialite): fans → social multiplier.
-    socialMult: function (game) {
+    // CROWD FAVORITE (socialite): fans → social multiplier. socialMult(game,
+    // who): the bearer's audience is their fans; a villager's (Steve
+    // 2026-12-28, question UI: "A villager's audience is the people who know
+    // and watch them.") is the people at Haven who know them (crowdOf). One
+    // formula for both.
+    socialMult: function (game, who) {
       try {
-        if (!game.hasAbility || !game.hasAbility('crowd_favorite')) return 1;
+        const npc = !!who && who !== game.villagerId;
+        if (npc ? !(game.npcHasAbility && game.npcHasAbility(who, 'crowd_favorite')) : (!game.hasAbility || !game.hasAbility('crowd_favorite'))) return 1;
         let fans = 0;
-        try { fans = (game.state.scholar.fans || 0); } catch (e) {}
-        const div = 10 / assemblyMult(game, 'socialite');
+        if (npc) fans = BA.crowdOf(game, who).length;
+        else { try { fans = (game.state.scholar.fans || 0); } catch (e) { console.warn('[buildarounds] fans', e); } }
+        const div = 10 / assemblyMult(game, 'socialite', npc ? who : undefined);
         return 1 + fans / div;
-      } catch (e) { return 1; }
+      } catch (e) { console.warn('[buildarounds] socialMult', e); return 1; }
+    },
+    // crowdOf(game, vid): who at Haven knows and watches this villager: the
+    // people there (campPeopleIds('haven'), the bearer when home) with a warm
+    // tie to them (pairAffinity above 0: a shared group or a bond).
+    crowdOf: function (game, vid) {
+      try {
+        const here = game.campPeopleIds ? game.campPeopleIds('haven') : [];
+        return here.filter(id => id && id !== vid && game.pairAffinity && game.pairAffinity(vid, id) > 0);
+      } catch (e) { console.warn('[buildarounds] crowdOf', e); return []; }
     },
 
     // HOARDER'S INTEREST (miser): pantry generates interest.

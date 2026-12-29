@@ -9,8 +9,17 @@
 // Env: SEED, POLICY (capable | playloop), DAYS, ARM, OUT.
 // ARM is a counterfactual applied at every upkeep and daily hook:
 //   none       the game as it is
-//   skills     every human skill removed (player background skills, the
-//              skill lane, villagers' npcSkills)
+//   skills     every human skill removed, the bearer's and every villager's:
+//              background skills, the skill lane, the Codex skills, the
+//              bearer's skill evolutions, villagers' npcSkills with their
+//              levels and XP by use and what their skills turned into
+//              (npcSkillEvo), trap knowledge from an old job (knowsSnare,
+//              knowsPit); nobody learns one in the day and every read of a
+//              skill answers no (skillsArmReads). The first version removed
+//              only background skills, the lane and npcSkills: the bearer
+//              kept every Codex skill (2026-12-29, long lane, Steve's
+//              "remove every human skill" via change-scoring-when-justified).
+//              skillDays counts the sampled days on which anyone held one.
 //   abilities  every System ability removed (player and villagers)
 //   fed        nobody is hungry: residents' hunger 0, player kcal topped up,
 //              each villager's day covers their need, the pantry never bare
@@ -365,8 +374,12 @@ async function probe({ seed, policyName, days, arm }) {
       for (const k of Object.keys(v.npcSynergies || {})) v.npcSynergies[k] = [];
     } else if (arm === 'skills') {
       G.state.scholar.backgroundAbilities = [];
+      G.state.scholar.skillEvolutions = [];
+      if (G.state.codex) G.state.codex.skills = {};
       G.skillLaneEntries = () => [];
       for (const k of Object.keys(v.npcSkills || {})) v.npcSkills[k] = [];
+      v.npcSkillLv = {}; v.npcSkillXp = {}; v.npcSkillEvo = {};
+      for (const id of residents()) { const vp = G.vpOf ? G.vpOf(id) : null; if (vp) { vp.knowsSnare = false; vp.knowsPit = false; } }
     } else if (arm === 'fed') {
       for (const id of residents()) { if (id === G.villagerId) continue; const n = G.npcNeeds(id); if (n) n.hunger = 0; }
       G.state.scholar.kcal = Math.max(G.state.scholar.kcal || 0, 2000);
@@ -383,11 +396,20 @@ async function probe({ seed, policyName, days, arm }) {
       v.gardenKeeper = null;
     }
   };
+  // In the skills arm no skill is learned in the day and every read says no.
+  if (arm === 'skills') skillsArmReads(G);
+  const anySkill = () => {
+    const v = v0(), s = G.state.scholar || {};
+    if ((s.backgroundAbilities || []).length || (s.skillEvolutions || []).length || Object.keys(((G.state.codex || {}).skills) || {}).length) return true;
+    if (Object.values(v.npcSkills || {}).some(l => (l || []).length) || Object.values(v.npcSkillEvo || {}).some(m => Object.keys(m || {}).length)) return true;
+    return residents().some(id => { const vp = G.vpOf ? G.vpOf(id) : null; return !!(vp && (vp.knowsSnare || vp.knowsPit)); });
+  };
   const levelsOf = (vid) => { const g = ((v0().npcXp || {})[vid] || {}).granted || {}; let n = 0; for (const x of Object.values(g)) n += typeof x === 'number' ? x : (Array.isArray(x) ? x.length : 1); return n; };
   const ablOf = (vid) => ((v0().npcAbilities || {})[vid] || []).map(a => a && (a.id || a));
   const sample = () => {
     const v = v0();
     A.sampleDays++;
+    try { if (anySkill()) A.skillDays = (A.skillDays || 0) + 1; } catch (e) { warn('skill sample', e); }
     // Synergies in force on the day (the synergies arm must read 0): the
     // bearer's active ones and every villager's found ones.
     try { const n = (G.state.scholar.activeSynergies || []).length + Object.values(v.npcSynergies || {}).reduce((t, l) => t + (l || []).length, 0); if (n) A.synergyDays = (A.synergyDays || 0) + 1; A.synergyMax = Math.max(A.synergyMax || 0, n); } catch (e) { warn('synergy sample', e); }
@@ -471,7 +493,7 @@ async function probe({ seed, policyName, days, arm }) {
     putBy: (() => { const a = ((G.state.havenLifeLog || {}).answers) || {}; return { told: a['putby:putby'] || 0, later: a['putby:later'] || 0, called: !!((G.state.village || {}).putByCall) }; })(),
     foodAnswers: Object.values(food.answered).reduce((a, b) => a + b, 0), foodAnswered: food.answered, foodPromises: food.promises, foodFlow: food.flow, foodLapsed: food.lapsed, foodBooks: Object.assign({ redirects: v.throttleRedirects || 0 }, A.books),
     humanDeaths: human.length, deathCauses: count(e => e.type === 'death' && (e.player || e.kind === 'villager' || e.kind === 'person' || e.kind === 'player'), e => String(e.cause || '?')),
-    hungry: A.hungry, residentDays: A.residentDays, lowPantryDays: A.lowPantryDays, sampleDays: A.sampleDays, synergyDays: A.synergyDays || 0, synergyMax: A.synergyMax || 0, residentsByDay: A.residentsByDay,
+    hungry: A.hungry, residentDays: A.residentDays, lowPantryDays: A.lowPantryDays, sampleDays: A.sampleDays, synergyDays: A.synergyDays || 0, skillDays: A.skillDays || 0, synergyMax: A.synergyMax || 0, residentsByDay: A.residentsByDay,
     start, leanDays: A.leanDays,
     pantryEnd: Math.round(G.pantryKcal ? G.pantryKcal() : 0), fedKcal: A.fedKcal,
     pantryShare: { mean: A.sampleDays ? +(A.pantryShareSum / A.sampleDays).toFixed(4) : 0, max: +A.pantryShareMax.toFixed(4) }, plentyDays: A.plentyDays, maxHungryDays: A.maxHungryDays,
@@ -507,4 +529,16 @@ if (require.main === module) {
     .then(out => { const s = JSON.stringify(out); if (process.env.OUT) fs.writeFileSync(process.env.OUT, s); else process.stdout.write(s + '\n'); })
     .catch(e => { console.error(e && e.stack || e); process.exit(1); });
 }
-module.exports = { probe, runOutcome, ARMS, POLICY_ARMS, honorsArm, readPressure, npcUses, watchFood, FED };
+// skillsArmReads(G): the skills arm's reads. Nobody learns a human skill
+// (learnSkill, npcLearnSkill),
+// and whatever asks whether someone knows one hears no, the bearer or a
+// villager (knowledgeSkillsOf, npcKnowsSkill, villagerKnowsSnare).
+function skillsArmReads(G) {
+  G.learnSkill = () => false;
+  G.npcLearnSkill = () => false;
+  G.knowledgeSkillsOf = () => ({});
+  G.npcKnowsSkill = () => false;
+  if (G.villagerKnowsSnare) G.villagerKnowsSnare = () => false;
+}
+
+module.exports = { skillsArmReads, probe, runOutcome, ARMS, POLICY_ARMS, honorsArm, readPressure, npcUses, watchFood, FED };

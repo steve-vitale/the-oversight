@@ -3,7 +3,8 @@
 // (Worker B, 2026-10-10, Steve: "Okay build carefully").
 //
 // Replaces the retired on-strike feastBurn trigger: a feast grants FEASTED
-// until dawn via Game.grantFeastBuff; strikes AND ability resolutions read
+// for the next fight via Game.grantFeastBuff (C19 2026-12-28: no window of
+// dawns, no countdown; the fight's end clears it); strikes AND ability resolutions read
 // the feasted multiplier. The devotion arming (scholar.prog.feastSurge) is
 // the gate; feastSurgeUsed marks only on real combat use.
 //
@@ -16,8 +17,9 @@
 //   G6 ability twist: war_cry.bellow feasted extends stun (+1 round)
 //   G7 heal twist: field_medicine feasted grants +50% bonus, honest number
 //   G8 camp ability while feasted marks NOTHING (no combat use)
-//   G9 expiry at dawn: effects gone, fade said once, buff deleted
-//   G10 save/load mid-buff is clean; post-dawn load has no phantom buff
+//   G9 days pass and the buff holds; the fight's end clears it: effects
+//      gone, the spent line said once, buff deleted (C19)
+//   G10 save/load mid-buff is clean; after the fight a load has no phantom
 //   G11 re-feast after combat use refused (devotion spent)
 //
 // Run: node scripts/test-feast-buff.js            (SEED env override)
@@ -110,10 +112,9 @@ function arm(Game, surge) {
     arm(Game, 1.5);
     let r = Game.grantFeastBuff({ quality: 0, served: [], guests: ['a', 'b', 'c'], daypart: 1 });
     ok(r.granted && Math.abs(r.mult - 1.8) < 1e-9, 'q0: 1.2 x 1.5 = 1.8', 'got ' + r.mult);
-    // WINDOW (longsim winpath r3 2026-10-12): the lever is durationNights
-    // dawns (2), not one — read it like the grant does, never hardcode.
-    const _nights = Math.max(1, ((Game.feastSurgeCfg && Game.feastSurgeCfg().durationNights) || 1));
-    ok(r.untilDay === (s.day || 0) + _nights && r.untilPart === 0, 'expiry = durationNights-th dawn (absolute)', JSON.stringify({ untilDay: r.untilDay, untilPart: r.untilPart }));
+    // NEXT FIGHT (C19, Steve 2026-12-28, design changed on purpose): the
+    // buff carries no dawn and no countdown (was: the 2nd dawn, durationNights).
+    ok(r.untilDay === undefined && s.feastBuff && !('untilDay' in s.feastBuff) && !('untilPart' in s.feastBuff), 'no window: the buff carries no dawn (C19)', JSON.stringify(s.feastBuff));
     Game.clearFeastBuff(false);
     arm(Game, 1.5);
     r = Game.grantFeastBuff({ quality: 1, served: [], guests: [], daypart: 1 });
@@ -152,7 +153,7 @@ function arm(Game, surge) {
     const r2 = Game.grantFeastBuff({ quality: 2, served: [], guests: [], daypart: 1 });
     ok(r2.granted && r2.refreshed === true, 'second grant while feasted refreshes');
     ok(Math.abs(r2.mult - 2.25) < 1e-9, 'refresh takes the BETTER quality (2.25), not stacked (1.8x2.25=4.05)', 'got ' + r2.mult);
-    ok(r2.untilDay === r1.untilDay, 'expiry extends to next dawn (same absolute dawn)', 'r1=' + r1.untilDay + ' r2=' + r2.untilDay);
+    ok(!('untilDay' in s.feastBuff), 'refresh adds no window: still the next fight\'s (C19)', JSON.stringify(s.feastBuff));
     ok(Game.feastedMult() < 3, 'single live buff object (no stacking)', 'mult=' + Game.feastedMult());
     // lower-quality re-feast keeps the better one
     const r3 = Game.grantFeastBuff({ quality: 0, served: [], guests: [], daypart: 1 });
@@ -209,7 +210,7 @@ function arm(Game, surge) {
     ok(mnum != null && parseInt(mnum, 10) === dealt, 'strike line states what LANDED (uplifted)', 'line=' + mnum + ' dealt=' + dealt);
     ok(s.prog.feastSurgeUsed === true, 'feastSurgeUsed marked on real combat use');
     ok(!s.prog.feastSurge, 'devotion arming consumed by the use');
-    ok(s.feastBuff && s.feastBuff.used === true, 'buff flagged used (keeps running till dawn)');
+    ok(s.feastBuff && s.feastBuff.used === true, 'buff flagged used (keeps running through this fight)');
     Game.tbfight = null;
   }
 
@@ -290,37 +291,41 @@ function arm(Game, surge) {
     ok(Game.feastedActive() && !s.feastBuff.used, 'buff still live and unused');
   }
 
-  // ============ G9: expiry at dawn ============
-  console.log('\n[G9] expiry at dawn removes all effects');
+  // ============ G9: the fight's end ends it ============
+  console.log('\n[G9] days do not end the buff; the fight\'s end removes all effects');
   {
     await setupGame(Game);
     const s = Game.state.scholar;
     arm(Game, 1.5);
     // The same hit before any feast: the food power's own overcharge (a
     // well-fed bearer, foodPower.js 'OVERCHARGED ×1.25') is not the feast's
-    // and stays. After dawn the hit must land exactly as it did here.
+    // and stays. After the fight the hit must land exactly as it did here.
     const base9 = (() => { const k = synthFight(Game, 'hushwolf', 500); const d = Game.tbDamage(k, 10, 'you', null, { quiet: true }); Game.tbfight = null; return d; })();
     const g = Game.grantFeastBuff({ quality: 2, served: [], guests: [], daypart: 2 });
-    ok(Game.feastedActive(), 'buff live before dawn');
-    s.day = g.untilDay; // dawn arrives
+    ok(Game.feastedActive(), 'buff live after the feast');
+    s.day = (s.day || 0) + 5; // five dawns pass with no fight
+    ok(Game.feastedActive() && Game.feastedLine().indexOf('for the next fight') >= 0, 'five dawns later the buff still waits for the next fight', Game.feastedLine());
+    synthFight(Game, 'hushwolf', 500);
     said.length = 0;
-    ok(!Game.feastedActive(), 'feastedActive() false at dawn');
-    ok(said.filter(x => x.indexOf('fades') >= 0).length === 1, 'fade line said exactly once');
+    Game.tbEnd('fled'); // the next fight ends, whatever its result
+    Game.tbfight = null;
+    ok(!Game.feastedActive(), 'feastedActive() false once the fight ends');
+    ok(said.filter(x => x.indexOf('is spent') >= 0).length === 1, 'spent line said exactly once');
     ok(!s.feastBuff, 'buff state deleted');
-    ok(Game.feastedLine() === '', 'countdown line empty');
+    ok(Game.feastedLine() === '', 'status line empty');
     ok(Game.feastedMult() === 1, 'mult back to 1');
     ok(!Game.feastedActive(), 'second check: no repeat fade line');
-    ok(said.filter(x => x.indexOf('fades') >= 0).length === 1, 'still exactly one fade line (no spam)');
+    ok(said.filter(x => x.indexOf('is spent') >= 0).length === 1, 'still exactly one spent line (no spam)');
     // strikes normal again
     const mk = synthFight(Game, 'hushwolf', 500);
     said.length = 0;
     const dealt = Game.tbDamage(mk, 10, 'you', null, { quiet: true });
-    ok(dealt === base9 && !said.some(x => x.indexOf('FEASTED') === 0), 'post-dawn strikes unmodified', 'got ' + dealt + ' before the feast ' + base9 + ' ' + said.join(' | '));
+    ok(dealt === base9 && !said.some(x => x.indexOf('FEASTED') === 0), 'strikes after the fight unmodified', 'got ' + dealt + ' before the feast ' + base9 + ' ' + said.join(' | '));
     Game.tbfight = null;
   }
 
   // ============ G10: save/load mid-buff is clean ============
-  console.log('\n[G10] save/load mid-buff clean; no phantom buff after dawn');
+  console.log('\n[G10] save/load mid-buff clean; no phantom buff after the fight');
   {
     await setupGame(Game);
     const s = Game.state.scholar;
@@ -333,17 +338,20 @@ function arm(Game, surge) {
     const key = saves[0].key;
     ok(Game.load(key) === true, 'Continue loads');
     const s2 = Game.state.scholar;
-    ok(Game.feastedActive(), 'buff still live after Continue (dawn has not come)');
+    ok(Game.feastedActive(), 'buff still live after Continue (no fight has ended)');
     ok(Math.abs(Game.feastedMult() - g.mult) < 1e-9, 'same multiplier after load', 'got ' + Game.feastedMult());
-    ok(s2.feastBuff.untilDay === g.untilDay, 'same absolute expiry after load');
-    ok(Game.feastedLine().indexOf('×' + g.mult) >= 0, 'countdown line survives the load');
-    // now let dawn pass, save, load -> no phantom buff
-    s2.day = g.untilDay;
+    ok(Game.feastedLine().indexOf('×' + g.mult) >= 0, 'status line survives the load');
+    // days pass, then a fight ends, save, load -> no phantom buff
+    s2.day = (s2.day || 0) + 3;
+    ok(Game.feastedActive(), 'days alone do not end it after a load');
+    synthFight(Game, 'hushwolf', 500);
+    Game.tbEnd('won');
+    Game.tbfight = null;
     Game.save();
     const key2 = S.state.listSaves()[0].key;
     ok(Game.load(key2) === true, 'second Continue loads');
     const s3 = Game.state.scholar;
-    ok(!Game.feastedActive(), 'no phantom buff after dawn-crossing load');
+    ok(!Game.feastedActive(), 'no phantom buff after the fight and a load');
     ok(!s3.feastBuff, 'buff state absent after load');
     const mk = synthFight(Game, 'hushwolf', 500);
     said.length = 0;

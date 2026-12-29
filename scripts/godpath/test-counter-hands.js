@@ -59,7 +59,7 @@ const K = require('./lib'), T = K.reporter('counter hands');
   G.tickAction(PART - (G.state.scholar.dayTicks % PART));
   const last = G.state.village.counterHandsLast || {};
   T.ok('wired: the part turning (advancePart, resolveAssignments) ran the hands', last.day === 10 && last.hands === 1, JSON.stringify(last));
-  T.ok('the carcass is cleaned at A\'s skill: 52% of the gross in portions, the hide and bone on the counter', G.prepStash().some(it => it.foodState === 'cleaned' && it.plantId === 'meat_white_tailed_deer' && it.kcalEach * it.units > 10300 && it.kcalEach * it.units < 10500) && G.prepStash().some(it => it.material === 'hide'), JSON.stringify(kinds()));
+  T.ok('the carcass is cleaned at A\'s skill: 72% of the gross in portions (C20 one cleaning rule: 0.60 + 0.04 x 3), the hide and bone on the counter', G.prepStash().some(it => it.foodState === 'cleaned' && it.plantId === 'meat_white_tailed_deer' && it.kcalEach * it.units > 14300 && it.kcalEach * it.units < 14500) && G.prepStash().some(it => it.material === 'hide'), JSON.stringify(kinds()));
   const shelled = (G.state.village.pantry || []).find(it => it.plantId === 'hickory_nut');
   T.ok('the nuts are shelled at the counter\'s 75%, then shelved as finished food', shelled && shelled.foodState === 'shelled' && shelled.kcalEach === 150 && !G.prepStash().some(it => it.plantId === 'hickory_nut'), JSON.stringify(shelled));
   T.ok('the finished batch went onto the pantry shelves too (68 + 900 kcal)', G.pantryKcal() === pantry0 + 68 + 900 && !G.prepStash().some(it => it.name === 'Stinging Nettle'), (G.pantryKcal() - pantry0) + ' kcal');

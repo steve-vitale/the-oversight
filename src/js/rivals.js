@@ -24,9 +24,10 @@
 //   - rivalsDaily(): every village's people work their day; ranks, firsts, tribute and yokes follow
 //   - rivalFirsts() -> [{village, name, what: 'rung'|'seat', stage, day}]: the rungs and seats a rival took before Haven
 //   - rivalDemands() -> [{villageId, name, kcal, day, until}]: tribute a rival is asking of Haven (the tribute ask)
-//   - answerRivalDemand(villageId, how) -> {ok, why}: pay | refuse
+//   - answerRivalDemand(villageId, how) -> {ok, why}: pay | refuse; while Haven serves another master refuse | change | word (tributeWeek.js)
+//   - _envoyHavenHungry() -> bool: what a rival's envoy sees of Haven's shelves (famine, or under tributeWeek.hungryNights)
 //   - rivalCreditFight(ov, personId, deed): a rival's person fought (raid defence, strikes); same fight deeds as Haven's
-//   - _rivalGround(ov, r, work, day): what their people work they learn; an unapproached fire takes its ground daily (stripUnapproached)
+//   - _rivalGround(ov, r, work, day): what their people work they learn (plants by foraging, the land's animals by hunting); an unapproached fire takes its ground daily (stripUnapproached)
 //   - _rivalProfile(ov) -> knowledgeProfile: what they know (made as the catch-up sim makes it)
 //   - _rivalGroundTypes(ov) -> {tileType: true}: the ground they work
 //   - rivalStrip(ov, n) -> {takes, shared}: a neighbour's take of its ground, own ground first, shared ground as commons strain
@@ -40,6 +41,7 @@
 // rules:
 //   - parity: a rival's people earn the same deeds at the same rates and caps as Haven's; the ladder thresholds and cap are Haven's own
 //   - no_roll: what each person does is their temperament, their village's hunger and its road
+//   - a_refusal_is_read: the envoy reads Haven's shelves and its own leader's temper before a refusal does anything (hungryRefusal)
 //   - if_you_dont_know_it_doesnt_show: word of a rival's rung reaches Haven only for a village Haven knows; a rival that does not know Haven asks nothing of it
 //   - the_table_is_haven_s_to_lose: a rival seat is recorded and said; it never closes Haven's own Table
 // consumes:
@@ -173,6 +175,33 @@
             ov.codex.plants = ov.codex.plants || {};
             ov.codex.plants[pl.id] = { level: 1, identifiedDay: d };
             plants.splice(plants.indexOf(pl), 1);
+            r.learned = (r.learned || 0) + 1;
+          }
+        }
+      }
+      // THEIR HUNTERS learn the beasts of their land the same way (Steve's
+      // pick in the question UI, 2026-12-28: their knowledge grows daily on
+      // its own; the option's wording is the lead's): each hunt
+      // is a look at an animal of this land (regionAnimalPool) that lives on
+      // their ground and that they do not know; looksToLearn looks learn it
+      // at level 1 in their codex, as a kill teaches Haven. Nothing is taken
+      // from the land (their ranging already feeds them).
+      if (work.hunts > 0) {
+        const ground = this._rivalGroundTypes(ov);
+        let pool = null;
+        try { pool = this.regionAnimalPool ? this.regionAnimalPool() : null; } catch (e) { warn('animal pool', e); }
+        ov.codex = ov.codex || { plants: {} };
+        ov.codex.animals = ov.codex.animals || {};
+        const knownA = ov.codex.animals;
+        const beasts = (this.data.animals || []).filter(a => a && (!pool || pool.has(a.id)) && !(num((knownA[a.id] || {}).level, 0) >= 1) && (a.biomes || []).some(t => ground[t]));
+        r.hunted = r.hunted || {};
+        for (let i = 0; i < work.hunts && beasts.length; i++) {
+          const a = beasts.find(b => r.hunted[b.id]) || beasts[0];
+          r.hunted[a.id] = (r.hunted[a.id] || 0) + 1;
+          if (r.hunted[a.id] >= num(C.looksToLearn, 3)) {
+            delete r.hunted[a.id];
+            knownA[a.id] = { level: 1, learnedDay: d };
+            beasts.splice(beasts.indexOf(a), 1);
             r.learned = (r.learned || 0) + 1;
           }
         }
@@ -390,6 +419,13 @@
         if (!cat || typeof cat !== 'object' || Array.isArray(cat)) continue;
         for (const e of Object.values(cat)) if (e && typeof e === 'object' && num(e.level, 0) >= 1) breadth++;
       }
+      // The rest of their codex counts as Haven's does (progression.js
+      // codexBreadth): the animals they know, their recipes and their
+      // techniques. Their plants are the profile's, counted above.
+      const cx = ov.codex || {};
+      for (const e of Object.values(cx.animals || {})) if (e && num(e.level, 0) >= 1) breadth++;
+      for (const e of Object.values(cx.recipes || {})) if (e && (e.known || num(e.level, 0) >= 1)) breadth++;
+      breadth += Object.keys(cx.techniques || {}).length;
       const pacts = this._rivalPacts(ov);
       const tracks = {
         fight: Math.floor(sum.combat / num(C.fightPerXp, 12)),
@@ -426,6 +462,21 @@
       if (!q || q.answered || d > q.until) return { ok: false, why: 'No such demand.' };
       const ov = (this.state.otherVillages || []).find(o => o && o.id === villageId);
       if (!ov) return { ok: false, why: 'They are gone.' };
+      // A SECOND MASTER (tributeWeek.js): while Haven serves another fire the
+      // envoy is answered refuse, change masters or send word to the first;
+      // paying both is not offered.
+      const m2 = this.secondMasterRead ? this.secondMasterRead(villageId) : null;
+      if (m2) {
+        if (how === 'pay') return { ok: false, why: `Haven already serves ${m2.firstName}. It cannot pay both.` };
+        if (how === 'change') { q.answered = 'changed'; q.answeredDay = d; R.log.push({ day: d, kind: 'tribute-changed', village: ov.id, from: m2.first }); return this.changeMasters(villageId, q.kcal); }
+        if (how === 'word') {
+          if (q.wordSent) return { ok: false, why: `${m2.firstName} has already answered.` };
+          q.wordSent = true;
+          const w = this.sendWordToMaster(villageId);
+          if (w && w.stands) { q.answered = 'word'; q.answeredDay = d; R.log.push({ day: d, kind: 'tribute-warned-off', village: ov.id, by: m2.first }); }
+          return w;
+        }
+      }
       q.answered = how; q.answeredDay = d;
       if (how === 'pay') {
         let have = 0;
@@ -443,21 +494,55 @@
       return { ok: true, refused: true };
     },
 
+    // What the envoy sees of Haven: its shelves, as a master's wagons see
+    // them (tributeWeek.js masterRead): Haven in famine, or under
+    // tributeWeek.hungryNights of food. Read only.
+    _envoyHavenHungry() {
+      const v = this.state.village || {};
+      if (v.famine) return true;
+      let nights = 999;
+      try { nights = this.pantryDaysEstimate ? this.pantryDaysEstimate() : 999; } catch (e) { warn('envoy nights', e); }
+      const TW = ((this.data && this.data.migration) || {}).tributeWeek || {};
+      return nights < num(TW.hungryNights, 3);
+    },
+
+    // A REFUSAL, READ (Steve's pick in the question UI, 2026-12-28; the
+    // option's wording is the lead's: "Read Haven's hunger and the rival
+    // leader's temper"). Before it answers, the envoy reads Haven's shelves
+    // and its own leader. From a fed Haven a refusal is an insult, whoever
+    // leads them: their resolve to come for Haven grows through the warned
+    // raid ladder (raidSources.js), never at once, and their regard falls.
+    // From a hungry Haven it is what their leader makes of it
+    // (rivals.hungryRefusal by temperament): 'wait' (nothing on the shelves
+    // to take yet; they ask again in their own time), 'insult' (all the
+    // same), 'press' (weakness, not an insult: resolve grows, regard holds).
+    // No roll.
     _rivalRefused(ov, q) {
-      const R = this.rivalsState(), d = today(this);
+      const R = this.rivalsState(), d = today(this), C = cfg();
       q.answered = q.answered || 'refuse';
-      R.log.push({ day: d, kind: 'tribute-refused', village: ov.id, kcal: q.kcal });
-      // A refusal is an insult: their resolve to come for Haven grows,
-      // through the warned raid ladder (raidSources.js), never at once.
-      try {
-        const RS = this.raidState ? this.raidState() : null;
-        if (RS) {
-          const s = RS.villages[ov.id] = RS.villages[ov.id] || { intent: 0, stage: 0, stageDay: 0, lastRaid: -999 };
-          s.intent = +(num(s.intent, 0) + num(cfg().refuseIntent, 0.3)).toFixed(4);
-        }
-      } catch (e) { warn('refuse intent', e); }
-      try { if (this._nudgeOpinion) this._nudgeOpinion(ov.id, -num(cfg().refuseOpinion, 6), 'tribute refused'); } catch (e) { warn('refuse opinion', e); }
-      try { this.sayHavenNews(`Haven sends ${ov.name}'s envoy home empty-handed. They will remember it.`, 'rival'); } catch (e) { warn('refuse news', e); }
+      const hungry = this._envoyHavenHungry();
+      let temper = null;
+      try { temper = this.villageLeaderTemper ? this.villageLeaderTemper(ov) : null; } catch (e) { warn('refuse temper', e); }
+      const HR = C.hungryRefusal || {};
+      const read = hungry ? (HR[temper] || HR._default || 'insult') : 'insult';
+      R.log.push({ day: d, kind: 'tribute-refused', village: ov.id, kcal: q.kcal, havenHungry: hungry, temper, read });
+      if (read === 'insult' || read === 'press') {
+        try {
+          const RS = this.raidState ? this.raidState() : null;
+          if (RS) {
+            const s = RS.villages[ov.id] = RS.villages[ov.id] || { intent: 0, stage: 0, stageDay: 0, lastRaid: -999 };
+            s.intent = +(num(s.intent, 0) + num(C.refuseIntent, 0.3)).toFixed(4);
+          }
+        } catch (e) { warn('refuse intent', e); }
+      }
+      if (read === 'insult') {
+        try { if (this._nudgeOpinion) this._nudgeOpinion(ov.id, -num(C.refuseOpinion, 6), 'tribute refused'); } catch (e) { warn('refuse opinion', e); }
+      }
+      let line = `Haven sends ${ov.name}'s envoy home empty-handed. They will remember it.`;
+      if (hungry && read === 'wait') line = `${ov.name}'s envoy has seen Haven's shelves, and goes home with nothing to say: there is nothing here to take yet. Their leader will ask again.`;
+      else if (hungry && read === 'press') line = `${ov.name}'s envoy has seen Haven's bare shelves. Their leader will hear of a weak Haven, not an insult, and that is worse.`;
+      else if (hungry) line = `${ov.name}'s envoy has seen how little Haven has. Their leader will take the refusal as an insult all the same.`;
+      try { this.sayHavenNews(line, 'rival'); } catch (e) { warn('refuse news', e); }
     },
 
     rivalsDaily() {
@@ -475,7 +560,7 @@
           // THEIR DAY'S WORK: one deed each, the deed's own XP, at most its
           // per-day cap (the same caps as Haven's people, tracks.json).
           const per = num(C.deedsPerDay, 1);
-          const work = { looks: 0 };
+          const work = { looks: 0, hunts: 0 };
           for (const p of adults(ov)) {
             const deed = this.rivalWork(ov, p, r.road);
             const dd = D[deed];
@@ -485,6 +570,7 @@
             x[dd.track] = (x[dd.track] || 0) + times * num(dd.n, 1);
             if (deed === 'discovery') r.disc = (r.disc || 0) + times;
             if (deed === 'foraging' || deed === 'discovery') work.looks += times;
+            if (deed === 'hunting') work.hunts = (work.hunts || 0) + times;
           }
           // THEIR GROUND (contested): the work is done on real tiles.
           this._rivalGround(ov, r, work, d);

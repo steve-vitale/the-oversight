@@ -136,8 +136,7 @@
         "context": "explore",
         "name": "Line Up Clean Shot",
         "cost": {
-          "time_min": 20,
-          "kcal": 15
+          "time_min": 20
         },
         "effect": "Take extra time lining up the shot. Your next hunting strike lands more reliably \u2014 and when it lands, it's clean: the animal doesn't suffer."
       }
@@ -174,8 +173,7 @@
         "context": "camp",
         "name": "Field Dress",
         "cost": {
-          "time_min": 30,
-          "kcal": 40
+          "time_min": 30
         },
         "effect": "Break down a carcass into usable meat plus hide, sinew, bone. Your Field Dressing skill wastes less of the carcass \u2014 this is the deliberate work of breaking it down."
       }
@@ -395,9 +393,6 @@
       ]
     },
     "modifiers": [],
-    "metabolic": {
-      "daily": 50
-    },
     "actions": [
       {
         "id": "track",
@@ -436,9 +431,6 @@
       ]
     },
     "modifiers": [],
-    "metabolic": {
-      "daily": 50
-    },
     "deepening": {
       "2": "Trust builds 3x (was 2x).",
       "3": "Villagers tell you secrets unprompted."
@@ -463,9 +455,6 @@
       ]
     },
     "modifiers": [],
-    "metabolic": {
-      "daily": 50
-    },
     "deepening": {
       "2": "No water needed for cooking.",
       "3": "+25% kcal (was +10%)."
@@ -491,9 +480,6 @@
       ]
     },
     "modifiers": [],
-    "metabolic": {
-      "daily": 25
-    },
     "deepening": {
       "2": "Giving is your signature now.",
       "3": "Your generosity is famous: donations return threefold in loyalty."
@@ -517,9 +503,6 @@
       ]
     },
     "modifiers": [],
-    "metabolic": {
-      "daily": 50
-    },
     "deepening": {
       "2": "Ruins give up their secrets to you.",
       "3": "You find what others missed: picked ruins still hide one more thing."
@@ -672,9 +655,6 @@
       ]
     },
     "modifiers": [],
-    "metabolic": {
-      "daily": 75
-    },
     "actions": [
       {
         "id": "steal_pantry",
@@ -1249,9 +1229,6 @@
         "value": 1.5
       }
     ],
-    "metabolic": {
-      "daily": 75
-    },
     "deepening": {
       "2": "Your bait is legend.",
       "3": "Master of the tainted trap: the bait takes only what you meant it to."
@@ -1328,9 +1305,6 @@
       ]
     },
     "modifiers": [],
-    "metabolic": {
-      "daily": 75
-    },
     "actions": [
       {
         "id": "rob_grave",
@@ -1474,9 +1448,6 @@
       ]
     },
     "modifiers": [],
-    "metabolic": {
-      "daily": 25
-    },
     "deepening": {
       "2": "Rot is just slow food.",
       "3": "The cycle obeys: your compost grows miracles."
@@ -1581,9 +1552,6 @@
       ]
     },
     "modifiers": [],
-    "metabolic": {
-      "daily": 75
-    },
     "actions": [
       {
         "target": "self",
@@ -1591,8 +1559,7 @@
         "context": "combat",
         "name": "Dead Aim",
         "cost": {
-          "turn": true,
-          "kcal": 50
+          "turn": true
         },
         "effect": "One perfect shot. 3x damage, ignores armor. You cannot move this turn."
       }
@@ -1654,9 +1621,6 @@
       ]
     },
     "modifiers": [],
-    "metabolic": {
-      "daily": 50
-    },
     "deepening": {
       "2": "People are open letters.",
       "3": "You read souls: one glance tells you who they are."
@@ -1691,9 +1655,6 @@
         "scale": "level"
       }
     ],
-    "metabolic": {
-      "daily": 50
-    },
     "actions": [
       {
         "id": "mediate_dispute",
@@ -1775,17 +1736,13 @@
         "value": 2
       }
     ],
-    "metabolic": {
-      "daily": 75
-    },
     "actions": [
       {
         "id": "stage_injury",
         "context": "explore",
         "name": "Stage Injury",
         "cost": {
-          "time_min": 30,
-          "kcal": 20
+          "time_min": 30
         },
         "effect": "Stage a fake injury to lure monsters into your traps. They fall for it. Every time. Next trap is guaranteed to trigger."
       }
@@ -1969,9 +1926,6 @@
         "value": 0.9
       }
     ],
-    "metabolic": {
-      "daily": 0
-    },
     "deepening": {
       "2": "Every road is home.",
       "3": "The world provides: you never arrive empty-handed."
@@ -1996,9 +1950,6 @@
       ]
     },
     "modifiers": [],
-    "metabolic": {
-      "daily": 40
-    },
     "deepening": {
       "2": "Water is home.",
       "3": "You are the river: currents carry you where you will."
@@ -2068,7 +2019,6 @@
   },
   {
     "id": "field_medicine",
-    "legacyCost": { "kcal": 100 },
     "role": "support",
     "slotRole": "sustain",
     "name": "Field Medicine",
@@ -2533,8 +2483,7 @@
         "context": "explore",
         "name": "Stalk",
         "cost": {
-          "time_min": 15,
-          "kcal": 30
+          "time_min": 15
         },
         "effect": "Move to adjacent tile unseen. Animals don't flee. Once per approach."
       }
@@ -2571,8 +2520,7 @@
         "context": "explore",
         "name": "Follow fleeing prey",
         "cost": {
-          "time_min": 20,
-          "kcal": 25
+          "time_min": 20
         },
         "effect": "Locate the current animal after it bolts. Reveals its direction and distance; does not move you."
       }
@@ -2626,8 +2574,7 @@
         "context": "explore",
         "name": "Lay in Wait",
         "cost": {
-          "time_min": 30,
-          "kcal": 20
+          "time_min": 30
         },
         "effect": "Set an ambush at your location. Next animal encounter starts with you hidden."
       }
@@ -2905,8 +2852,7 @@
         "context": "combat",
         "name": "Haymaker",
         "cost": {
-          "turn": true,
-          "kcal": 40
+          "turn": true
         },
         "effect": "A massive swing: 2.5x damage, but -30% accuracy. If it misses, you're off-balance (enemies get +hit next turn)."
       }
@@ -2984,14 +2930,14 @@
     "subclass": "beastmaster"
   },
   {
-    "description": "Days ago the plants started leaning toward you. You know which ones are thirsty, which are sick, which are hiding something good. You don’t know how you know. Cultivate growing Haven beds: 200 kcal, once per bed each day. Higher levels accelerate growth further.",
+    "description": "Days ago the plants started leaning toward you. You know which ones are thirsty, which are sick, which are hiding something good. You don\u2019t know how you know. Cultivate growing Haven beds: 200 kcal, once per bed each day. Higher levels accelerate growth further.",
     "id": "green_whisper",
     "role": "enabler",
     "slotRole": "wildcard",
     "knackOrigins": [
       "food"
     ],
-    "memory": "{kin} watched you press your palm to dry soil at {place} and find water underneath. ‘How?’ they asked. You didn’t have an answer. You still don’t.",
+    "memory": "{kin} watched you press your palm to dry soil at {place} and find water underneath. \u2018How?\u2019 they asked. You didn\u2019t have an answer. You still don\u2019t.",
     "modifiers": [
       {
         "op": "add",
@@ -3377,7 +3323,7 @@
           "kcal": 80
         },
         "context": "combat",
-        "desc": "Hit a monster for 25–35 damage. Cannot miss. Once a day."
+        "desc": "Hit a monster for 25\u201335 damage. Cannot miss. Once a day."
       }
     ],
     "deepening": {
@@ -3411,7 +3357,7 @@
           "kcal": 60
         },
         "context": "combat",
-        "desc": "Birds attack a monster for three rounds: 8–12 damage each round, with a 20% chance to blind."
+        "desc": "Birds attack a monster for three rounds: 8\u201312 damage each round, with a 20% chance to blind."
       }
     ],
     "deepening": {
@@ -3445,8 +3391,7 @@
         "id": "string",
         "name": "String Tripwire",
         "cost": {
-          "turn": true,
-          "kcal": 40
+          "turn": true
         },
         "context": "combat",
         "desc": "The next monster that moves is stunned for one round and cannot move on its next turn."
@@ -3549,9 +3494,6 @@
       ]
     },
     "modifiers": [],
-    "metabolic": {
-      "daily": 30
-    },
     "actions": [
       {
         "target": "foe",
@@ -3562,8 +3504,7 @@
         "context": "combat",
         "name": "Shoulder Check",
         "cost": {
-          "turn": true,
-          "kcal": 30
+          "turn": true
         },
         "effect": "Shove a controlled (stunned/rooted/bound/blinded/hesitating) size-1 monster 2 tiles directly away from you. Slamming it into another fighter deals collision to both."
       }
@@ -3597,9 +3538,6 @@
       ]
     },
     "modifiers": [],
-    "metabolic": {
-      "daily": 40
-    },
     "actions": [
       {
         "target": "foe",
@@ -3610,8 +3548,7 @@
         "context": "combat",
         "name": "Hogtie",
         "cost": {
-          "turn": true,
-          "kcal": 40
+          "turn": true
         },
         "effect": "Use one rope to bind a stunned, rooted, bound, blinded or hesitating monster. Stops movement and new special-attack wind-ups for three rounds; repeated binds last two rounds, then one. It can still attack."
       }
@@ -3645,9 +3582,6 @@
       ]
     },
     "modifiers": [],
-    "metabolic": {
-      "daily": 20
-    },
     "actions": [
       {
         "target": "foe",
@@ -3657,8 +3591,7 @@
         "context": "combat",
         "name": "Come Get Some",
         "cost": {
-          "turn": true,
-          "kcal": 20
+          "turn": true
         },
         "effect": "Target a blinded monster within 3 tiles: it lurches toward your position on its next move. Reposition the threat without touching it."
       }
@@ -4218,7 +4151,7 @@
     "unlock": {
       "type": "system_offer"
     },
-    "description": "Use magic to restore 12–18 HP to yourself or an adjacent ally. Healing bonuses can increase this.",
+    "description": "Use magic to restore 12\u201318 HP to yourself or an adjacent ally. Healing bonuses can increase this.",
     "flavor": "Not medicine. Magic with a receipt. The receipt is lunch.",
     "modifiers": [],
     "metabolic": {
@@ -4510,7 +4443,7 @@
     "unlock": {
       "type": "system_offer"
     },
-    "description": "Reveal every monster’s intended move for three rounds. Uses no combat action; once per fight.",
+    "description": "Reveal every monster\u2019s intended move for three rounds. Uses no combat action; once per fight.",
     "flavor": "The future is a rerun. You've just seen the episode.",
     "modifiers": [],
     "metabolic": {

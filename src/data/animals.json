@@ -4418,5 +4418,2563 @@
     "scientific": "Anguilla japonica",
     "tell": "a purposeful ripple along the creek bottom after dark.",
     "unknown": "a snake-shaped ripple in the night creek"
+  },
+  {
+    "id": "ocellated_turkey",
+    "name": "Ocellated Turkey",
+    "scientific": "Meleagris ocellata",
+    "activity": "diurnal",
+    "behavior": "wary",
+    "biomes": [
+      "forest_floor",
+      "meadow"
+    ],
+    "calories": 6000,
+    "difficulty": "medium",
+    "fleeDifficulty": "medium",
+    "common": true,
+    "emoji": "\ud83e\udd83",
+    "method": [
+      "bow",
+      "snare",
+      "trap"
+    ],
+    "butcher": {
+      "bone": 1,
+      "feather": 2
+    },
+    "regions": [
+      "mexico",
+      "guatemala"
+    ],
+    "description": "a bronze-green turkey with blue eye-spotted tail feathers",
+    "unknown": "a big jewelled bird scratching at the forest edge",
+    "behaviorDesc": "Forages in small groups in clearings at the forest edge and runs before it flies. Roosts high at night.",
+    "huntText": "The flock stops scratching. One head comes up, blue and studded with orange knobs, and they all run for the trees.",
+    "killText": "About {kcal} kcal — dark rich meat and a bag of feathers worth keeping.",
+    "tell": "leaf litter freshly scratched in a fan at the clearing edge.",
+    "diseaseVector": "Wild fowl — cook through.",
+    "knowledgeLevels": {
+      "1": "Ocellated turkey. Bronze-green, eye-spotted tail. Runs first, flies second.",
+      "2": "Parts: meat (dark, rich), feathers (fletching), bones.",
+      "3": "Uses: they roost in the same tall trees each night — find the roost and wait below at dusk.",
+      "4": "Mastery: a snare line across the path they walk to the clearing at dawn; a bow from the roost tree at last light."
+    }
+  },
+  {
+    "id": "green_iguana",
+    "name": "Green Iguana",
+    "scientific": "Iguana iguana",
+    "activity": "diurnal",
+    "behavior": "arboreal",
+    "biomes": [
+      "grove",
+      "creek"
+    ],
+    "calories": 2500,
+    "difficulty": "medium",
+    "fleeDifficulty": "medium",
+    "common": true,
+    "emoji": "\ud83e\udd8e",
+    "method": [
+      "hands",
+      "snare",
+      "trap"
+    ],
+    "butcher": {
+      "bone": 1,
+      "hide": 1
+    },
+    "closeDefense": "bite",
+    "regions": [
+      "mexico",
+      "guatemala",
+      "cuba",
+      "jamaica",
+      "haiti",
+      "venezuela"
+    ],
+    "description": "a big green lizard with a crest of spines and a banded tail",
+    "unknown": "a long green lizard basking on a branch over the water",
+    "behaviorDesc": "Basks on branches over water and drops into it when disturbed. Lashes with its tail when caught.",
+    "huntText": "It watches from the branch, then lets go and drops into the water with a smack.",
+    "killText": "About {kcal} kcal — pale meat the coast calls tree chicken, and a skin worth tanning.",
+    "tell": "a wet streak on the bank where something heavy slid into the water.",
+    "diseaseVector": "Reptiles carry salmonella. Wash your hands and cook it through.",
+    "knowledgeLevels": {
+      "1": "Green iguana. Big green lizard of the riverside trees.",
+      "2": "Parts: meat (pale, mild), hide, eggs in season.",
+      "3": "Uses: they bask in the morning sun on branches over water; a noose on a pole takes one before it drops.",
+      "4": "Mastery: the tail whips, the claws rake and it will bite — hold it behind the head. A cold morning slows them; that is the hour."
+    }
+  },
+  {
+    "activity": "both",
+    "behavior": "ambush",
+    "biomes": [
+      "creek",
+      "wetland"
+    ],
+    "butcher": {
+      "bone": 1
+    },
+    "common": true,
+    "difficulty": "medium",
+    "fleeDifficulty": "medium",
+    "emoji": "\ud83d\udc1f",
+    "diseaseVector": "Raw freshwater fish can carry parasites. Cook it.",
+    "method": [
+      "line",
+      "hands"
+    ],
+    "waterAffinity": "in",
+    "id": "common_snook",
+    "name": "Common Snook",
+    "scientific": "Centropomus undecimalis",
+    "calories": 3000,
+    "regions": [
+      "mexico",
+      "cuba",
+      "jamaica",
+      "venezuela"
+    ],
+    "description": "a long silver fish with a black stripe down its side",
+    "unknown": "a long silver fish holding still beside the roots",
+    "behaviorDesc": "Lies in ambush along mangrove roots and river mouths and strikes at whatever the current brings.",
+    "huntText": "A silver bar under the roots, nose into the current. It turns and is gone.",
+    "killText": "About {kcal} kcal — firm white fillets, the coast's best fish.",
+    "tell": "baitfish scattering along the root line, and a swirl behind them.",
+    "knowledgeLevels": {
+      "1": "Snook. Long, silver, black side stripe. Good eating.",
+      "2": "Parts: meat (firm white fillets). The skin tastes of soap; take it off.",
+      "3": "Uses: a line with live bait along the roots on a falling tide.",
+      "4": "Mastery: they face the current at the river mouth. Cast up-current and let it drift to them; the sharp gill cover cuts a line, so land them fast."
+    }
+  },
+  {
+    "activity": "both",
+    "behavior": "aquatic",
+    "biomes": [
+      "creek",
+      "wetland"
+    ],
+    "butcher": {
+      "bone": 1
+    },
+    "common": true,
+    "difficulty": "easy",
+    "fleeDifficulty": "medium",
+    "emoji": "\ud83d\udc1f",
+    "diseaseVector": "Raw freshwater fish can carry parasites. Cook it.",
+    "method": [
+      "line",
+      "hands"
+    ],
+    "waterAffinity": "in",
+    "id": "mayan_cichlid",
+    "name": "Mayan Cichlid",
+    "scientific": "Mayaheros urophthalmus",
+    "calories": 500,
+    "regions": [
+      "mexico",
+      "guatemala"
+    ],
+    "description": "a banded olive fish with a red-ringed eyespot on its tail",
+    "unknown": "a banded fish guarding a cleared patch of bottom",
+    "behaviorDesc": "Guards its brood in the shallows and stands its ground rather than flee.",
+    "huntText": "A banded fish hangs over its patch of cleared bottom and will not move off it.",
+    "killText": "About {kcal} kcal — sweet white meat, small bones.",
+    "tell": "a ring of cleared sand in the shallows, a fish circling over it.",
+    "knowledgeLevels": {
+      "1": "Mayan cichlid. Banded olive fish, eyespot on the tail.",
+      "2": "Parts: meat (white, sweet), small bones.",
+      "3": "Uses: a line in the shallows near the brood; it bites at anything that comes close.",
+      "4": "Mastery: a guarding parent will not leave its young. Where there is one cleared patch there are ten; work them along the bank."
+    }
+  },
+  {
+    "id": "vicuna",
+    "name": "Vicuña",
+    "scientific": "Vicugna vicugna",
+    "activity": "diurnal",
+    "behavior": "sentinel",
+    "herd": true,
+    "biomes": [
+      "meadow"
+    ],
+    "calories": 14000,
+    "difficulty": "hard",
+    "fleeDifficulty": "hard",
+    "common": true,
+    "emoji": "\ud83e\udd99",
+    "method": [
+      "bow",
+      "snare"
+    ],
+    "butcher": {
+      "bone": 3,
+      "hide": 2
+    },
+    "regions": [
+      "peru",
+      "bolivia",
+      "chile",
+      "ecuador"
+    ],
+    "description": "a slender tawny camel of the high grassland, white underneath",
+    "unknown": "a slim tawny animal on the high grass, long neck up",
+    "behaviorDesc": "Grazes in family bands on the high puna. A male stands watch and whistles the band away at the first sign of you.",
+    "huntText": "A high whistle, and the band is running, heads level, along the slope.",
+    "killText": "About {kcal} kcal — lean dark meat, and the finest wool there is.",
+    "tell": "neat piles of dung where the band comes back to the same spot.",
+    "diseaseVector": "Cook through; gut quickly.",
+    "knowledgeLevels": {
+      "1": "Vicuña. Small wild camel of the high grassland. Fast, watchful.",
+      "2": "Parts: meat (lean), hide with fine wool, bones.",
+      "3": "Uses: the old way was the chaccu — many people drive a band into a funnel of rope and stakes.",
+      "4": "Mastery: the watching male is the alarm. Come from above, out of the wind, and the band does not see you; they always run along the slope, not up it."
+    }
+  },
+  {
+    "id": "guanaco",
+    "name": "Guanaco",
+    "scientific": "Lama guanicoe",
+    "activity": "diurnal",
+    "behavior": "sentinel",
+    "herd": true,
+    "biomes": [
+      "meadow",
+      "thicket"
+    ],
+    "calories": 30000,
+    "difficulty": "hard",
+    "fleeDifficulty": "hard",
+    "common": true,
+    "emoji": "\ud83e\udd99",
+    "method": [
+      "bow",
+      "spear",
+      "snare"
+    ],
+    "butcher": {
+      "bone": 4,
+      "hide": 3
+    },
+    "closeDefense": "bite",
+    "regions": [
+      "argentina",
+      "chile",
+      "peru",
+      "bolivia"
+    ],
+    "description": "a tall cinnamon-brown wild llama with a grey face",
+    "unknown": "a tall brown animal like a long-necked deer, watching",
+    "behaviorDesc": "Lives in herds with a watchful male who neighs a warning. Bites and spits when cornered.",
+    "huntText": "The male screams a warning. The herd is off at a rocking gallop, and he follows last, looking back.",
+    "killText": "About {kcal} kcal of lean red meat, a thick hide and a lot of bone.",
+    "tell": "communal dung piles at the edge of the grazing ground.",
+    "diseaseVector": "Cook through; gut quickly.",
+    "knowledgeLevels": {
+      "1": "Guanaco. Wild llama of the dry grass and the mountain slopes.",
+      "2": "Parts: meat (lean, red), hide (warm robes), sinew, bones.",
+      "3": "Uses: the people of the plains hunted them with bolas and ambush at water. They come back to the same dung piles.",
+      "4": "Mastery: the herd male always runs last and looks back; that moment is the shot. Ambush the water at midday heat."
+    }
+  },
+  {
+    "id": "taruca",
+    "name": "Taruca",
+    "scientific": "Hippocamelus antisensis",
+    "activity": "crepuscular",
+    "behavior": "wary",
+    "biomes": [
+      "thicket",
+      "meadow"
+    ],
+    "calories": 20000,
+    "difficulty": "hard",
+    "fleeDifficulty": "medium",
+    "common": false,
+    "emoji": "\ud83e\udd8c",
+    "method": [
+      "bow",
+      "snare"
+    ],
+    "butcher": {
+      "bone": 3,
+      "hide": 2,
+      "antler": 1
+    },
+    "closeDefense": "antlers",
+    "regions": [
+      "peru",
+      "bolivia",
+      "chile"
+    ],
+    "description": "a stocky sandy-grey deer of the high rocky slopes",
+    "unknown": "a thick-set grey deer among the rocks",
+    "behaviorDesc": "Keeps to rocky slopes near water and grazes at dawn and dusk. Freezes before it runs.",
+    "huntText": "It stands so still among the rocks that you nearly walk past, then it bounds uphill.",
+    "killText": "About {kcal} kcal — venison, a hide and an antler.",
+    "tell": "a narrow trail between boulders down to a spring, worn smooth.",
+    "diseaseVector": "Cook through.",
+    "knowledgeLevels": {
+      "1": "Taruca. Andean deer of the rocky slopes.",
+      "2": "Parts: meat (venison), hide, antler, bones.",
+      "3": "Uses: they come down to water at dusk along the same narrow trails.",
+      "4": "Mastery: it freezes first and trusts its colour. Do not stop when it freezes; walk on as if past it, then turn."
+    }
+  },
+  {
+    "id": "mountain_viscacha",
+    "name": "Mountain Viscacha",
+    "scientific": "Lagidium viscacia",
+    "activity": "diurnal",
+    "behavior": "sentinel_mob",
+    "biomes": [
+      "thicket",
+      "trail_edge"
+    ],
+    "calories": 1500,
+    "difficulty": "medium",
+    "fleeDifficulty": "medium",
+    "common": true,
+    "emoji": "\ud83d\udc07",
+    "method": [
+      "snare",
+      "trap",
+      "bow"
+    ],
+    "butcher": {
+      "bone": 1,
+      "hide": 1
+    },
+    "regions": [
+      "peru",
+      "bolivia",
+      "chile",
+      "argentina"
+    ],
+    "description": "a grey rabbit-like rodent with a long curled tail, sunning on the rocks",
+    "unknown": "a grey long-eared animal sunning on a ledge",
+    "behaviorDesc": "Colonies sun themselves on rock ledges in the morning and whistle each other into the cracks.",
+    "huntText": "One whistles and the whole ledge empties into the cracks.",
+    "killText": "About {kcal} kcal — mild meat and a soft grey pelt.",
+    "tell": "droppings and urine stains on a sunny rock face.",
+    "diseaseVector": "Rodent — cook through, watch for fleas.",
+    "knowledgeLevels": {
+      "1": "Mountain viscacha. Grey rock-dwelling rodent, rabbit ears, curled tail.",
+      "2": "Parts: meat, soft pelt.",
+      "3": "Uses: snares at the mouths of the rock cracks they bolt into.",
+      "4": "Mastery: they sun on the same ledges every morning. Be in place before the sun reaches the rock."
+    }
+  },
+  {
+    "id": "montane_guinea_pig",
+    "name": "Montane Guinea Pig",
+    "scientific": "Cavia tschudii",
+    "activity": "crepuscular",
+    "behavior": "skittish",
+    "biomes": [
+      "meadow",
+      "thicket"
+    ],
+    "calories": 700,
+    "difficulty": "easy",
+    "fleeDifficulty": "easy",
+    "common": true,
+    "emoji": "\ud83d\udc39",
+    "method": [
+      "snare",
+      "trap",
+      "hands"
+    ],
+    "butcher": {
+      "bone": 1
+    },
+    "regions": [
+      "peru",
+      "bolivia",
+      "chile",
+      "ecuador"
+    ],
+    "description": "a small wild cavy, brown and tailless",
+    "unknown": "a small brown tailless rodent darting in the grass",
+    "behaviorDesc": "Runs in tunnels it wears through the grass and keeps to them.",
+    "huntText": "A rustle in the grass tunnel, and it is gone along it.",
+    "killText": "About {kcal} kcal — the wild cousin of the cuy, roasted whole in the mountains.",
+    "tell": "little runways worn through the tussock grass.",
+    "diseaseVector": "Cook through.",
+    "knowledgeLevels": {
+      "1": "Wild guinea pig. Small brown tailless rodent.",
+      "2": "Parts: meat (rich, a little like rabbit).",
+      "3": "Uses: they never leave their runways; a noose in the runway takes them.",
+      "4": "Mastery: set a line of snares along one runway at dusk and walk the end of it."
+    }
+  },
+  {
+    "id": "culpeo",
+    "name": "Culpeo",
+    "scientific": "Lycalopex culpaeus",
+    "activity": "nocturnal",
+    "behavior": "cunning",
+    "biomes": [
+      "thicket",
+      "meadow",
+      "trail_edge"
+    ],
+    "calories": 4000,
+    "difficulty": "hard",
+    "fleeDifficulty": "medium",
+    "common": true,
+    "emoji": "\ud83e\udd8a",
+    "method": [
+      "trap",
+      "snare",
+      "bow"
+    ],
+    "butcher": {
+      "bone": 1,
+      "hide": 1
+    },
+    "closeDefense": "bite",
+    "regions": [
+      "peru",
+      "bolivia",
+      "chile",
+      "ecuador",
+      "argentina"
+    ],
+    "description": "a big red-grey fox with a black-tipped tail",
+    "unknown": "a reddish fox trotting the trail at dusk, unafraid",
+    "behaviorDesc": "A bold fox of the mountains and the dry south, curious about people and their food.",
+    "huntText": "It stops on the trail and looks back at you for longer than a fox should.",
+    "killText": "About {kcal} kcal of strong meat and a good pelt.",
+    "tell": "droppings left on top of a stone in the middle of the trail.",
+    "diseaseVector": "Carnivore — cook through; watch for rabies.",
+    "knowledgeLevels": {
+      "1": "Culpeo. Big fox of the Andes and the south.",
+      "2": "Parts: pelt, strong meat.",
+      "3": "Uses: it comes to food left out; a trap by a carcass takes it.",
+      "4": "Mastery: it marks the same stones on its rounds. Cornered, it bites. Set where it marks, downwind, and leave no scent of your own."
+    }
+  },
+  {
+    "id": "puma",
+    "name": "Puma",
+    "scientific": "Puma concolor",
+    "activity": "crepuscular",
+    "behavior": "stalker",
+    "biomes": [
+      "thicket",
+      "forest_floor",
+      "meadow"
+    ],
+    "calories": 25000,
+    "difficulty": "deadly",
+    "fleeDifficulty": "dangerous",
+    "common": false,
+    "emoji": "\ud83d\udc06",
+    "method": [
+      "spear",
+      "bow"
+    ],
+    "butcher": {
+      "bone": 4,
+      "hide": 2,
+      "teeth": 1
+    },
+    "closeDefense": "claws",
+    "regions": [
+      "peru",
+      "bolivia",
+      "chile",
+      "ecuador",
+      "argentina",
+      "colombia"
+    ],
+    "description": "a tawny long-tailed cat, low and silent",
+    "unknown": "a long tawny cat, low to the ground, watching",
+    "behaviorDesc": "Stalks from cover and kills from behind. Rarely seen until it chooses to be.",
+    "huntText": "You feel watched, and then you see it on the rock above, tail tip twitching.",
+    "killText": "About {kcal} kcal. A puma. Nobody here will believe how close it was.",
+    "tell": "a kill dragged under a bush and covered with leaves and dirt.",
+    "diseaseVector": "Apex predator — cook through; trichinella in big cats.",
+    "knowledgeLevels": {
+      "1": "Puma. Mountain lion. The apex here. Avoid.",
+      "2": "Parts: hide, claws and teeth, tough meat.",
+      "3": "Uses: hunt only in defence. Face it, stand tall, never run, never turn your back.",
+      "4": "Mastery: it caches its kills and comes back to them. Never walk up on a covered carcass; that is how people die."
+    }
+  },
+  {
+    "activity": "both",
+    "behavior": "wary",
+    "biomes": [
+      "creek"
+    ],
+    "butcher": {
+      "bone": 1
+    },
+    "common": true,
+    "difficulty": "medium",
+    "fleeDifficulty": "medium",
+    "emoji": "\ud83d\udc1f",
+    "diseaseVector": "Raw freshwater fish can carry parasites. Cook it.",
+    "method": [
+      "line",
+      "hands"
+    ],
+    "waterAffinity": "in",
+    "id": "rainbow_trout",
+    "name": "Rainbow Trout",
+    "scientific": "Oncorhynchus mykiss",
+    "calories": 1200,
+    "regions": [
+      "peru",
+      "bolivia",
+      "chile",
+      "argentina",
+      "ecuador"
+    ],
+    "description": "a speckled trout with a pink band down its side",
+    "unknown": "a speckled fish holding in the fast water behind a stone",
+    "behaviorDesc": "Brought to the cold mountain streams long ago, and now wild in them. Holds in the current and spooks at shadows.",
+    "huntText": "It holds behind a stone in the current. Your shadow touches the water and it is gone.",
+    "killText": "About {kcal} kcal — pink, rich flesh.",
+    "tell": "rings on the pool at evening where it rises to insects.",
+    "knowledgeLevels": {
+      "1": "Rainbow trout. Speckled, pink side band. Cold streams.",
+      "2": "Parts: meat (pink, rich).",
+      "3": "Uses: a line with a grub drifted down to the stone it holds behind.",
+      "4": "Mastery: keep your shadow off the water and come from downstream; it faces up-current and cannot see behind."
+    }
+  },
+  {
+    "activity": "both",
+    "behavior": "aquatic",
+    "biomes": [
+      "creek",
+      "wetland"
+    ],
+    "butcher": {
+      "bone": 1
+    },
+    "common": true,
+    "difficulty": "easy",
+    "fleeDifficulty": "medium",
+    "emoji": "\ud83d\udc1f",
+    "diseaseVector": "Raw freshwater fish can carry parasites. Cook it.",
+    "method": [
+      "line",
+      "hands"
+    ],
+    "waterAffinity": "in",
+    "id": "carachi",
+    "name": "Carachi",
+    "scientific": "Orestias agassizii",
+    "calories": 200,
+    "regions": [
+      "peru",
+      "bolivia"
+    ],
+    "description": "a small dull killifish of the high lakes",
+    "unknown": "small grey fish shoaling in the reeds",
+    "behaviorDesc": "Shoals in the reeds of the high lakes and streams.",
+    "huntText": "A shoal of little grey fish turns as one in the reeds.",
+    "killText": "About {kcal} kcal — small, but they come many at a time.",
+    "tell": "a shoal flickering at the edge of the reeds.",
+    "knowledgeLevels": {
+      "1": "Carachi. Small grey fish of the high lakes.",
+      "2": "Parts: eaten whole, fried or in soup.",
+      "3": "Uses: a basket or a cloth in the reeds takes many at once.",
+      "4": "Mastery: they crowd the warm shallows at midday. Corner the shoal against the reeds."
+    }
+  },
+  {
+    "id": "greater_rhea",
+    "name": "Greater Rhea",
+    "scientific": "Rhea americana",
+    "activity": "diurnal",
+    "behavior": "flock",
+    "herd": true,
+    "biomes": [
+      "meadow"
+    ],
+    "calories": 15000,
+    "difficulty": "hard",
+    "fleeDifficulty": "hard",
+    "common": true,
+    "emoji": "\ud83d\udc26",
+    "method": [
+      "bow",
+      "snare",
+      "chase"
+    ],
+    "butcher": {
+      "bone": 3,
+      "feather": 3,
+      "fat": 1
+    },
+    "regions": [
+      "argentina",
+      "uruguay",
+      "paraguay"
+    ],
+    "description": "a tall grey flightless bird, like a small ostrich",
+    "unknown": "a tall grey bird running in zigzags across the grass",
+    "behaviorDesc": "Grazes in flocks on the open grass and runs in zigzags, wings out, when chased.",
+    "huntText": "The flock bolts, wings half open, swerving left and right across the grass.",
+    "killText": "About {kcal} kcal of dark meat, fat and feathers. The eggs are a meal for a family.",
+    "tell": "three-toed tracks in a line across the dust.",
+    "diseaseVector": "Cook through.",
+    "knowledgeLevels": {
+      "1": "Rhea. Big flightless bird of the pampas.",
+      "2": "Parts: meat (dark), fat, feathers, eggs in spring.",
+      "3": "Uses: the gauchos used bolas; it swerves, so do not chase straight behind it.",
+      "4": "Mastery: it always swerves; cut across the arc, not along it. The males sit on the nest and will not leave it."
+    }
+  },
+  {
+    "id": "pampas_deer",
+    "name": "Pampas Deer",
+    "scientific": "Ozotoceros bezoarticus",
+    "activity": "diurnal",
+    "behavior": "wary",
+    "biomes": [
+      "meadow"
+    ],
+    "calories": 14000,
+    "difficulty": "hard",
+    "fleeDifficulty": "medium",
+    "common": false,
+    "emoji": "\ud83e\udd8c",
+    "method": [
+      "bow",
+      "snare"
+    ],
+    "butcher": {
+      "bone": 3,
+      "hide": 2,
+      "antler": 1
+    },
+    "closeDefense": "antlers",
+    "regions": [
+      "argentina",
+      "uruguay",
+      "paraguay"
+    ],
+    "description": "a small sandy deer with a white throat",
+    "unknown": "a small sandy deer in the long grass",
+    "behaviorDesc": "Feeds in the open grass and crouches in it to hide. The bucks smell strong enough to find downwind.",
+    "huntText": "It rises out of the grass almost under your feet and bounds away, white tail up.",
+    "killText": "About {kcal} kcal — venison and a soft hide.",
+    "tell": "a sharp, garlic-like smell on the wind.",
+    "diseaseVector": "Cook through.",
+    "knowledgeLevels": {
+      "1": "Pampas deer. Small sandy deer of the grassland.",
+      "2": "Parts: venison, hide, antler.",
+      "3": "Uses: it hides by crouching, so walk the grass in a line with others.",
+      "4": "Mastery: the buck's smell carries a long way downwind; follow it in from downwind."
+    }
+  },
+  {
+    "id": "plains_viscacha",
+    "name": "Plains Viscacha",
+    "scientific": "Lagostomus maximus",
+    "activity": "nocturnal",
+    "behavior": "burrowing",
+    "biomes": [
+      "meadow",
+      "trail_edge"
+    ],
+    "calories": 3500,
+    "difficulty": "easy",
+    "fleeDifficulty": "easy",
+    "common": true,
+    "emoji": "\ud83d\udc2d",
+    "method": [
+      "snare",
+      "trap",
+      "stick"
+    ],
+    "butcher": {
+      "bone": 1,
+      "hide": 1
+    },
+    "regions": [
+      "argentina",
+      "uruguay",
+      "paraguay"
+    ],
+    "description": "a big grey burrowing rodent with a black-and-white striped face",
+    "unknown": "a heavy grey rodent at a burrow mouth at dusk",
+    "behaviorDesc": "Lives in big warrens it heaps with sticks and bones. Comes out at night to graze.",
+    "huntText": "A striped face at the burrow mouth, a grunt, and it drops back inside.",
+    "killText": "About {kcal} kcal — mild, fatty meat; the plains ate it often.",
+    "tell": "a warren heaped with sticks, bones and dung at the entrances.",
+    "diseaseVector": "Rodent — cook through.",
+    "knowledgeLevels": {
+      "1": "Plains viscacha. Big grey burrowing rodent, striped face.",
+      "2": "Parts: meat (fatty), pelt.",
+      "3": "Uses: snares at the warren mouths at dusk.",
+      "4": "Mastery: they collect anything you drop and pile it at the entrance. A warren is always occupied; set every mouth."
+    }
+  },
+  {
+    "id": "large_hairy_armadillo",
+    "name": "Large Hairy Armadillo",
+    "scientific": "Chaetophractus villosus",
+    "activity": "nocturnal",
+    "behavior": "armored",
+    "biomes": [
+      "meadow",
+      "thicket"
+    ],
+    "calories": 3000,
+    "difficulty": "easy",
+    "fleeDifficulty": "easy",
+    "common": true,
+    "emoji": "\ud83d\udee1️",
+    "method": [
+      "hands",
+      "stick",
+      "trap"
+    ],
+    "butcher": {
+      "shell": 1,
+      "bone": 1,
+      "fat": 1
+    },
+    "regions": [
+      "argentina",
+      "uruguay",
+      "paraguay"
+    ],
+    "description": "a hairy, banded armadillo, digging",
+    "unknown": "a small armoured animal digging hard, hair between its bands",
+    "behaviorDesc": "Digs for grubs and carrion at night and digs itself in when caught in the open.",
+    "huntText": "It hears you and starts to dig itself in, fast.",
+    "killText": "About {kcal} kcal — roasted in its shell, as the plains people do.",
+    "tell": "small conical holes dug all over the grass.",
+    "diseaseVector": "Cook through; armadillos can carry leprosy.",
+    "knowledgeLevels": {
+      "1": "Hairy armadillo. Banded shell, hair between the bands.",
+      "2": "Parts: meat (rich, fatty), shell (bowls).",
+      "3": "Uses: catch it before it digs in; grab the tail.",
+      "4": "Mastery: once half dug in it braces with its bands; pull by the back legs, not the tail."
+    }
+  },
+  {
+    "id": "patagonian_mara",
+    "name": "Patagonian Mara",
+    "scientific": "Dolichotis patagonum",
+    "activity": "diurnal",
+    "behavior": "skittish",
+    "biomes": [
+      "meadow",
+      "thicket"
+    ],
+    "calories": 4000,
+    "difficulty": "medium",
+    "fleeDifficulty": "hard",
+    "common": true,
+    "emoji": "\ud83d\udc07",
+    "method": [
+      "snare",
+      "bow",
+      "trap"
+    ],
+    "butcher": {
+      "bone": 1,
+      "hide": 1
+    },
+    "regions": [
+      "argentina"
+    ],
+    "description": "a long-legged rodent like a small deer with a hare's face",
+    "unknown": "a long-legged animal like a hare on stilts",
+    "behaviorDesc": "Pairs graze the dry scrub and bound away in long leaps.",
+    "huntText": "The pair bound away in long stiff leaps across the scrub.",
+    "killText": "About {kcal} kcal — lean, pale meat.",
+    "tell": "a pair of animals that always graze side by side.",
+    "diseaseVector": "Cook through.",
+    "knowledgeLevels": {
+      "1": "Mara. Long-legged rodent of the dry scrub.",
+      "2": "Parts: meat (lean), hide.",
+      "3": "Uses: they keep to pairs and come back to shared burrows; snares at the burrow.",
+      "4": "Mastery: where one is, its mate is close. Take the second as it waits for the first."
+    }
+  },
+  {
+    "activity": "both",
+    "behavior": "aquatic",
+    "biomes": [
+      "creek",
+      "wetland"
+    ],
+    "butcher": {
+      "bone": 1
+    },
+    "common": true,
+    "difficulty": "easy",
+    "fleeDifficulty": "medium",
+    "emoji": "\ud83d\udc1f",
+    "diseaseVector": "Raw freshwater fish can carry parasites. Cook it.",
+    "method": [
+      "line",
+      "hands"
+    ],
+    "waterAffinity": "in",
+    "id": "pejerrey",
+    "name": "Pejerrey",
+    "scientific": "Odontesthes bonariensis",
+    "calories": 600,
+    "regions": [
+      "argentina",
+      "uruguay",
+      "chile"
+    ],
+    "description": "a slim silver fish with a bright side stripe",
+    "unknown": "slim silver fish schooling near the surface",
+    "behaviorDesc": "Schools near the surface of the lagoons and slow rivers.",
+    "huntText": "A school of slim silver fish dimples the surface and slides off.",
+    "killText": "About {kcal} kcal — delicate white meat, a pampas favourite.",
+    "tell": "little dimples across the calm surface of the lagoon.",
+    "knowledgeLevels": {
+      "1": "Pejerrey. Slim silver fish of the lagoons.",
+      "2": "Parts: meat (white, delicate).",
+      "3": "Uses: a light line near the surface in the morning.",
+      "4": "Mastery: they rise on still mornings; fish the calm side of the lagoon, out of the wind."
+    }
+  },
+  {
+    "id": "european_rabbit",
+    "name": "European Rabbit",
+    "scientific": "Oryctolagus cuniculus",
+    "activity": "crepuscular",
+    "behavior": "skittish",
+    "biomes": [
+      "meadow",
+      "thicket",
+      "trail_edge"
+    ],
+    "calories": 1200,
+    "difficulty": "easy",
+    "fleeDifficulty": "medium",
+    "common": true,
+    "emoji": "\ud83d\udc07",
+    "method": [
+      "snare",
+      "trap",
+      "chase"
+    ],
+    "butcher": {
+      "bone": 1,
+      "hide": 1
+    },
+    "regions": [
+      "spain",
+      "italy",
+      "morocco",
+      "greece",
+      "australia",
+      "new zealand"
+    ],
+    "description": "a grey-brown rabbit, close to its warren",
+    "unknown": "a small grey rabbit at the edge of the scrub",
+    "behaviorDesc": "Lives in warrens and feeds near them at dawn and dusk. Thumps a warning and bolts underground.",
+    "huntText": "A thump, a flash of white tail, and it is down the hole.",
+    "killText": "About {kcal} kcal — lean meat; rabbit alone will starve you, so eat fat with it.",
+    "tell": "droppings in heaps, and holes in a bank under the scrub.",
+    "diseaseVector": "Cook through; tularemia in sick rabbits. Do not eat a slow one.",
+    "knowledgeLevels": {
+      "1": "Rabbit. Grey-brown, lives in warrens.",
+      "2": "Parts: meat (lean), pelt.",
+      "3": "Uses: snares on the runs between warren and grazing.",
+      "4": "Mastery: rabbit is so lean that a diet of it starves you. Eat it with fat or roots. Ferret the warren, net the holes."
+    }
+  },
+  {
+    "id": "red_legged_partridge",
+    "name": "Red-legged Partridge",
+    "scientific": "Alectoris rufa",
+    "activity": "diurnal",
+    "behavior": "flusher",
+    "biomes": [
+      "meadow",
+      "thicket",
+      "trail_edge"
+    ],
+    "calories": 900,
+    "difficulty": "medium",
+    "fleeDifficulty": "medium",
+    "common": true,
+    "emoji": "\ud83d\udc26",
+    "method": [
+      "snare",
+      "bow",
+      "trap"
+    ],
+    "butcher": {
+      "feather": 1
+    },
+    "regions": [
+      "spain",
+      "italy",
+      "greece",
+      "turkey"
+    ],
+    "description": "a plump grey-brown partridge with red legs and a barred flank",
+    "unknown": "a plump bird running ahead of you through the scrub",
+    "behaviorDesc": "Runs ahead through the scrub in coveys and flushes all at once when pressed.",
+    "huntText": "They run ahead of you, then burst up together on whirring wings.",
+    "killText": "About {kcal} kcal — a plump bird, good roasted.",
+    "tell": "dust baths in the dry earth at the path's edge.",
+    "diseaseVector": "Cook through.",
+    "knowledgeLevels": {
+      "1": "Red-legged partridge. Plump scrub bird, red legs.",
+      "2": "Parts: meat, feathers.",
+      "3": "Uses: they run before they fly; a snare line across their walk to water.",
+      "4": "Mastery: coveys call at dawn from the same rises. They walk to water at the same hour each day."
+    }
+  },
+  {
+    "activity": "nocturnal",
+    "behavior": "drifter",
+    "biomes": [
+      "creek",
+      "wetland"
+    ],
+    "butcher": {
+      "bone": 1
+    },
+    "common": true,
+    "difficulty": "medium",
+    "fleeDifficulty": "medium",
+    "emoji": "\ud83d\udc1f",
+    "diseaseVector": "Never eat eel raw: its blood is poisonous until cooked.",
+    "method": [
+      "line",
+      "hands"
+    ],
+    "waterAffinity": "in",
+    "id": "european_eel",
+    "name": "European Eel",
+    "scientific": "Anguilla anguilla",
+    "calories": 1500,
+    "regions": [
+      "spain",
+      "italy",
+      "greece",
+      "turkey",
+      "morocco"
+    ],
+    "description": "a long dark snake-like fish",
+    "unknown": "something long and dark sliding under the bank",
+    "behaviorDesc": "Hides under banks and stones by day and hunts the bottom at night.",
+    "huntText": "Something long slides out from under the bank and back again.",
+    "killText": "About {kcal} kcal — fat, rich meat, best smoked.",
+    "tell": "a slick trail in the mud at the water's edge at dawn.",
+    "knowledgeLevels": {
+      "1": "Eel. Long, dark, snake-like fish.",
+      "2": "Parts: meat (very fatty), skin.",
+      "3": "Uses: a baited line on the bottom at night, or a basket trap under the bank.",
+      "4": "Mastery: eel blood is toxic raw; always cook it. They run on dark rainy nights; that is the night to set the traps."
+    }
+  },
+  {
+    "id": "reindeer",
+    "name": "Reindeer",
+    "scientific": "Rangifer tarandus",
+    "activity": "both",
+    "behavior": "social",
+    "herd": true,
+    "biomes": [
+      "meadow",
+      "forest_floor",
+      "wetland"
+    ],
+    "calories": 45000,
+    "difficulty": "hard",
+    "fleeDifficulty": "medium",
+    "common": true,
+    "emoji": "\ud83e\udd8c",
+    "method": [
+      "bow",
+      "spear",
+      "snare"
+    ],
+    "butcher": {
+      "bone": 4,
+      "hide": 3,
+      "antler": 2,
+      "fat": 1
+    },
+    "closeDefense": "antlers",
+    "regions": [
+      "russia",
+      "sweden",
+      "norway",
+      "finland",
+      "siberia",
+      "taiga"
+    ],
+    "description": "a grey-brown deer with broad antlers and big feet",
+    "unknown": "a herd of antlered deer moving through the trees together",
+    "behaviorDesc": "Moves in herds through the forest and the open bogs, digging for lichen. Clicks as it walks.",
+    "huntText": "A clicking of hooves, and the herd turns away through the trees as one animal.",
+    "killText": "About {kcal} kcal — meat, fat, marrow, a warm hide and antler. The north lives on this.",
+    "tell": "snow or moss dug away in patches where they fed on lichen.",
+    "diseaseVector": "Cook through; liver flukes in the north.",
+    "knowledgeLevels": {
+      "1": "Reindeer. Herd deer of the north.",
+      "2": "Parts: meat, fat, marrow, hide (the warmest), antler, sinew.",
+      "3": "Uses: they keep to the same routes; ambush at a river crossing or a narrow pass.",
+      "4": "Mastery: the herd follows a lead animal; turn the leader and the herd turns. Every part of it is used."
+    }
+  },
+  {
+    "id": "mountain_hare",
+    "name": "Mountain Hare",
+    "scientific": "Lepus timidus",
+    "activity": "nocturnal",
+    "behavior": "camouflaged",
+    "biomes": [
+      "thicket",
+      "forest_floor",
+      "meadow"
+    ],
+    "calories": 2500,
+    "difficulty": "medium",
+    "fleeDifficulty": "medium",
+    "common": true,
+    "emoji": "\ud83d\udc07",
+    "method": [
+      "snare",
+      "trap",
+      "bow"
+    ],
+    "butcher": {
+      "bone": 1,
+      "hide": 1
+    },
+    "regions": [
+      "russia",
+      "sweden",
+      "norway",
+      "finland",
+      "siberia",
+      "taiga"
+    ],
+    "description": "a big hare, brown in summer and white in winter",
+    "unknown": "a hare that sits so still it looks like a stone",
+    "behaviorDesc": "Lies up in a form by day and trusts its colour. Runs in wide circles when flushed.",
+    "huntText": "It sits tight until you are nearly on it, then goes in long bounds.",
+    "killText": "About {kcal} kcal — dark gamey meat and a warm pelt.",
+    "tell": "a flattened form in the grass under a bush, still warm.",
+    "diseaseVector": "Cook through; tularemia in sick hares.",
+    "knowledgeLevels": {
+      "1": "Mountain hare. Big northern hare, turns white in winter.",
+      "2": "Parts: meat (dark), pelt.",
+      "3": "Uses: snares on the runs through the willow scrub.",
+      "4": "Mastery: a flushed hare runs a wide circle back to where it started. Wait there."
+    }
+  },
+  {
+    "id": "western_capercaillie",
+    "name": "Capercaillie",
+    "scientific": "Tetrao urogallus",
+    "activity": "diurnal",
+    "behavior": "still",
+    "biomes": [
+      "forest_floor",
+      "grove"
+    ],
+    "calories": 3000,
+    "difficulty": "medium",
+    "fleeDifficulty": "medium",
+    "common": true,
+    "emoji": "\ud83d\udc13",
+    "method": [
+      "snare",
+      "bow",
+      "trap"
+    ],
+    "butcher": {
+      "feather": 2,
+      "bone": 1
+    },
+    "regions": [
+      "russia",
+      "sweden",
+      "norway",
+      "finland",
+      "siberia",
+      "taiga"
+    ],
+    "description": "a huge black forest grouse with a fanned tail",
+    "unknown": "a big black bird bursting up from the pines",
+    "behaviorDesc": "Feeds on pine needles in the old forest. Bursts up with a crash of wings when walked up on.",
+    "huntText": "A crash of wings, and something the size of a turkey is away through the pines.",
+    "killText": "About {kcal} kcal — dark meat that tastes of pine.",
+    "tell": "droppings full of pine needles under the old trees.",
+    "diseaseVector": "Cook through.",
+    "knowledgeLevels": {
+      "1": "Capercaillie. Huge black grouse of the pine forest.",
+      "2": "Parts: meat (dark, piney), feathers.",
+      "3": "Uses: in spring the cocks display at dawn on the same ground and do not hear you while they sing.",
+      "4": "Mastery: the cock's song has a moment of deafness at its end; move only then."
+    }
+  },
+  {
+    "id": "brown_bear",
+    "name": "Brown Bear",
+    "scientific": "Ursus arctos",
+    "activity": "both",
+    "behavior": "dangerous",
+    "biomes": [
+      "forest_floor",
+      "grove",
+      "creek"
+    ],
+    "calories": 90000,
+    "difficulty": "deadly",
+    "fleeDifficulty": "dangerous",
+    "common": false,
+    "emoji": "\ud83d\udc3b",
+    "method": [
+      "spear"
+    ],
+    "butcher": {
+      "bone": 6,
+      "fat": 4,
+      "hide": 3,
+      "teeth": 1
+    },
+    "closeDefense": "claws",
+    "regions": [
+      "russia",
+      "sweden",
+      "norway",
+      "finland",
+      "siberia",
+      "taiga",
+      "turkey",
+      "mongolia",
+      "kazakhstan",
+      "kyrgyzstan"
+    ],
+    "description": "a huge brown bear with a hump on its shoulders",
+    "unknown": "a massive humped shape among the trees",
+    "behaviorDesc": "The master of the northern forest. Fishes the rivers, digs out roots and takes what it wants.",
+    "huntText": "It rises on its hind legs to look at you. It is taller than the door of any house you had.",
+    "killText": "About {kcal} kcal of meat and fat, a hide to sleep under. The forest will be quieter now.",
+    "tell": "a tree stripped of bark higher than you can reach, and claw marks.",
+    "diseaseVector": "Trichinella in bear meat. Cook it all the way through, always.",
+    "knowledgeLevels": {
+      "1": "Brown bear. The great bear of the north. Avoid.",
+      "2": "Parts: meat, fat (huge), hide, claws, teeth.",
+      "3": "Uses: hunt only in defence or with many spears. Make noise in thick cover so you never surprise one.",
+      "4": "Mastery: never come between a bear and its food or its young. Its meat carries trichinella; cook it to grey."
+    }
+  },
+  {
+    "id": "striped_hyena",
+    "name": "Striped Hyena",
+    "scientific": "Hyaena hyaena",
+    "activity": "nocturnal",
+    "behavior": "opportunist",
+    "biomes": [
+      "thicket",
+      "meadow",
+      "trail_edge"
+    ],
+    "calories": 18000,
+    "difficulty": "hard",
+    "fleeDifficulty": "dangerous",
+    "common": false,
+    "emoji": "\ud83d\udc3a",
+    "method": [
+      "spear",
+      "trap"
+    ],
+    "butcher": {
+      "bone": 3,
+      "hide": 2,
+      "teeth": 1
+    },
+    "closeDefense": "bite",
+    "regions": [
+      "egypt",
+      "iran",
+      "iraq",
+      "israel",
+      "palestine",
+      "saudi arabia",
+      "middle east",
+      "jordan",
+      "morocco",
+      "turkey"
+    ],
+    "description": "a shaggy grey hyena with black stripes and a crest of mane",
+    "unknown": "a shaggy striped animal sloping away in the dark",
+    "behaviorDesc": "Scavenges by night, alone, and bites through bone. Raises its mane to look twice its size.",
+    "huntText": "Its mane goes up along its back and it looks twice as big, then it slopes away.",
+    "killText": "About {kcal} kcal, tough and strong. Some here will not eat it; hunger decides.",
+    "tell": "cracked bones dragged off from a carcass, and white droppings full of bone.",
+    "diseaseVector": "Scavenger — cook through; never eat one that looked sick.",
+    "knowledgeLevels": {
+      "1": "Striped hyena. Shaggy night scavenger.",
+      "2": "Parts: tough meat, hide, teeth.",
+      "3": "Uses: it comes to carcasses and to your stores at night; guard both.",
+      "4": "Mastery: alone it is cautious, and fire and noise turn it. It will take what you leave out, so leave nothing."
+    }
+  },
+  {
+    "id": "houbara_bustard",
+    "name": "Houbara Bustard",
+    "scientific": "Chlamydotis undulata",
+    "activity": "crepuscular",
+    "behavior": "camouflaged",
+    "biomes": [
+      "meadow",
+      "trail_edge"
+    ],
+    "calories": 3000,
+    "difficulty": "hard",
+    "fleeDifficulty": "medium",
+    "common": true,
+    "emoji": "\ud83d\udc26",
+    "method": [
+      "bow",
+      "snare",
+      "trap"
+    ],
+    "butcher": {
+      "feather": 2,
+      "bone": 1
+    },
+    "regions": [
+      "egypt",
+      "iran",
+      "iraq",
+      "saudi arabia",
+      "middle east",
+      "jordan",
+      "morocco"
+    ],
+    "description": "a sandy long-necked ground bird with black plumes down its neck",
+    "unknown": "a sandy bird crouched flat on the stony ground",
+    "behaviorDesc": "Walks the stony desert at dawn and dusk and crouches flat when it sees you.",
+    "huntText": "It flattens itself to the stones and you lose it, then it runs.",
+    "killText": "About {kcal} kcal — the desert's prized bird.",
+    "tell": "neat three-toed tracks between the desert bushes.",
+    "diseaseVector": "Cook through.",
+    "knowledgeLevels": {
+      "1": "Houbara. Sandy desert bustard.",
+      "2": "Parts: meat, feathers.",
+      "3": "Uses: it trusts its colour and crouches; snares around the bushes where it feeds.",
+      "4": "Mastery: it feeds at first light and last light; watch the ground, not the sky."
+    }
+  },
+  {
+    "id": "chukar_partridge",
+    "name": "Chukar Partridge",
+    "scientific": "Alectoris chukar",
+    "activity": "diurnal",
+    "behavior": "flusher",
+    "biomes": [
+      "thicket",
+      "trail_edge",
+      "meadow"
+    ],
+    "calories": 800,
+    "difficulty": "medium",
+    "fleeDifficulty": "medium",
+    "common": true,
+    "emoji": "\ud83d\udc26",
+    "method": [
+      "snare",
+      "bow",
+      "trap"
+    ],
+    "butcher": {
+      "feather": 1
+    },
+    "regions": [
+      "iran",
+      "iraq",
+      "turkey",
+      "israel",
+      "middle east",
+      "kazakhstan",
+      "kyrgyzstan",
+      "nepal",
+      "tibet"
+    ],
+    "description": "a grey partridge with a black necklace and barred flanks",
+    "unknown": "a partridge calling chuk-chuk from the rocky slope",
+    "behaviorDesc": "Coveys run uphill over rocks and fly downhill when pressed. They call their own name.",
+    "huntText": "They run uphill over the rocks calling chuk-chuk, then sail down past you.",
+    "killText": "About {kcal} kcal — a plump hill bird.",
+    "tell": "the chuk-chuk call from the same slope every morning.",
+    "diseaseVector": "Cook through.",
+    "knowledgeLevels": {
+      "1": "Chukar. Grey hill partridge with a black necklace.",
+      "2": "Parts: meat, feathers.",
+      "3": "Uses: they must drink; snares at the spring.",
+      "4": "Mastery: they run uphill and fly downhill. Come from above and they must fly past you."
+    }
+  },
+  {
+    "id": "blue_duiker",
+    "name": "Blue Duiker",
+    "scientific": "Philantomba monticola",
+    "activity": "diurnal",
+    "behavior": "skittish",
+    "biomes": [
+      "forest_floor",
+      "thicket"
+    ],
+    "calories": 3000,
+    "difficulty": "medium",
+    "fleeDifficulty": "medium",
+    "common": true,
+    "emoji": "\ud83e\udd8c",
+    "method": [
+      "snare",
+      "trap",
+      "bow"
+    ],
+    "butcher": {
+      "bone": 1,
+      "hide": 1
+    },
+    "regions": [
+      "congo",
+      "cameroon",
+      "gabon",
+      "kinshasa"
+    ],
+    "description": "a tiny blue-grey forest antelope",
+    "unknown": "a tiny antelope ducking into the undergrowth",
+    "behaviorDesc": "Pairs keep to a small patch of forest floor and dive into cover at the first sound.",
+    "huntText": "It ducks under the leaves and is gone; its name means the diver.",
+    "killText": "About {kcal} kcal — the meat most of the forest's people eat.",
+    "tell": "tiny neat hoof prints and fallen fruit nibbled at the edges.",
+    "diseaseVector": "Cook through. Never handle bushmeat with cuts on your hands.",
+    "knowledgeLevels": {
+      "1": "Blue duiker. Tiny forest antelope.",
+      "2": "Parts: meat, hide.",
+      "3": "Uses: snares on the paths they keep under fruiting trees.",
+      "4": "Mastery: they come to the same fruit trees every day. Snare the path, not the tree."
+    }
+  },
+  {
+    "id": "red_river_hog",
+    "name": "Red River Hog",
+    "scientific": "Potamochoerus porcus",
+    "activity": "nocturnal",
+    "behavior": "bold",
+    "herd": true,
+    "biomes": [
+      "forest_floor",
+      "wetland",
+      "thicket"
+    ],
+    "calories": 22000,
+    "difficulty": "medium",
+    "fleeDifficulty": "medium",
+    "common": true,
+    "emoji": "\ud83d\udc17",
+    "method": [
+      "spear",
+      "snare",
+      "trap"
+    ],
+    "butcher": {
+      "bone": 3,
+      "fat": 2,
+      "hide": 1,
+      "tusk": 1
+    },
+    "closeDefense": "tusks",
+    "regions": [
+      "congo",
+      "cameroon",
+      "gabon",
+      "kinshasa"
+    ],
+    "description": "a bright red forest pig with white-tufted ears",
+    "unknown": "a red pig rooting in the dark with long tufted ears",
+    "behaviorDesc": "Sounders root through the forest at night and raid gardens. The boar defends them.",
+    "huntText": "Grunts in the dark, a crash, and the sounder is away, the boar turning to face you.",
+    "killText": "About {kcal} kcal of pork and fat. The gardens will be safer.",
+    "tell": "the forest floor turned over in long furrows.",
+    "diseaseVector": "Wild pig — cook through.",
+    "knowledgeLevels": {
+      "1": "Red river hog. Red forest pig with tufted ears.",
+      "2": "Parts: meat, fat, hide, tusks.",
+      "3": "Uses: they raid gardens at night; a snare at the gap in the fence.",
+      "4": "Mastery: the boar turns to fight while the sounder runs. Never stand in its way; take one at the edge."
+    }
+  },
+  {
+    "id": "brush_tailed_porcupine",
+    "name": "Brush-tailed Porcupine",
+    "scientific": "Atherurus africanus",
+    "activity": "nocturnal",
+    "behavior": "quilled",
+    "biomes": [
+      "forest_floor",
+      "thicket"
+    ],
+    "calories": 2500,
+    "difficulty": "easy",
+    "fleeDifficulty": "easy",
+    "common": true,
+    "emoji": "\ud83e\udd94",
+    "method": [
+      "snare",
+      "trap",
+      "stick"
+    ],
+    "butcher": {
+      "bone": 1,
+      "quill": 1
+    },
+    "closeDefense": "quills",
+    "regions": [
+      "congo",
+      "cameroon",
+      "gabon",
+      "kinshasa"
+    ],
+    "description": "a long-bodied porcupine with a rattling tuft at its tail",
+    "unknown": "something spiny rattling its tail in the dark",
+    "behaviorDesc": "Shelters by day in holes and hollow logs, several together, and rattles its tail when threatened.",
+    "huntText": "A dry rattle from the dark, and quills raised.",
+    "killText": "About {kcal} kcal — one of the forest's favourite meats.",
+    "tell": "a hollow log with dropped quills at its mouth.",
+    "diseaseVector": "Cook through; mind the quills when you clean it.",
+    "knowledgeLevels": {
+      "1": "Brush-tailed porcupine. Long spiny forest rodent.",
+      "2": "Parts: meat (prized), quills.",
+      "3": "Uses: snares at the mouths of the logs and holes they sleep in.",
+      "4": "Mastery: they share a den; one den is several animals. Set every exit before dusk."
+    }
+  },
+  {
+    "id": "giant_pouched_rat",
+    "name": "Giant Pouched Rat",
+    "scientific": "Cricetomys gambianus",
+    "activity": "nocturnal",
+    "behavior": "forager",
+    "biomes": [
+      "forest_floor",
+      "thicket",
+      "meadow"
+    ],
+    "calories": 1200,
+    "difficulty": "easy",
+    "fleeDifficulty": "easy",
+    "common": true,
+    "emoji": "\ud83d\udc00",
+    "method": [
+      "snare",
+      "trap",
+      "hands"
+    ],
+    "butcher": {
+      "bone": 1
+    },
+    "regions": [
+      "congo",
+      "cameroon",
+      "gabon",
+      "kinshasa",
+      "ghana",
+      "nigeria"
+    ],
+    "description": "a big slow rat with cheek pouches and a white-tipped tail",
+    "unknown": "a big rat waddling along with stuffed cheeks",
+    "behaviorDesc": "Gathers food in its cheek pouches at night and stores it in its burrow.",
+    "huntText": "A big rat waddles off with its cheeks full, in no hurry.",
+    "killText": "About {kcal} kcal — eaten across the forest, smoked or in stew.",
+    "tell": "a burrow with nut shells piled at the entrance.",
+    "diseaseVector": "Rodent — cook through; never handle sick ones.",
+    "knowledgeLevels": {
+      "1": "Giant pouched rat. Big slow rat with cheek pouches.",
+      "2": "Parts: meat.",
+      "3": "Uses: a trap baited with nuts or palm fruit near the burrow.",
+      "4": "Mastery: it hoards in its burrow; dig the burrow and you take the rat and its larder."
+    }
+  },
+  {
+    "id": "greater_cane_rat",
+    "name": "Greater Cane Rat",
+    "scientific": "Thryonomys swinderianus",
+    "activity": "nocturnal",
+    "behavior": "skittish",
+    "biomes": [
+      "wetland",
+      "meadow",
+      "thicket"
+    ],
+    "calories": 3500,
+    "difficulty": "easy",
+    "fleeDifficulty": "medium",
+    "common": true,
+    "emoji": "\ud83d\udc00",
+    "method": [
+      "snare",
+      "trap",
+      "chase"
+    ],
+    "butcher": {
+      "bone": 1,
+      "hide": 1
+    },
+    "regions": [
+      "congo",
+      "cameroon",
+      "gabon",
+      "kinshasa",
+      "ghana",
+      "nigeria",
+      "south africa",
+      "zimbabwe",
+      "botswana"
+    ],
+    "description": "a heavy bristle-furred rodent of the reed beds",
+    "unknown": "a heavy rodent crashing off through the reeds",
+    "behaviorDesc": "Lives in reed beds and tall grass by water and wears runways through them.",
+    "huntText": "Something heavy crashes off through the reeds along its runway.",
+    "killText": "About {kcal} kcal — the grasscutter, the best bushmeat many people know.",
+    "tell": "grass stems cut cleanly at an angle beside a runway.",
+    "diseaseVector": "Cook through.",
+    "knowledgeLevels": {
+      "1": "Cane rat. Heavy rodent of the reed beds.",
+      "2": "Parts: meat (prized), hide.",
+      "3": "Uses: snares in the runways through the reeds.",
+      "4": "Mastery: they cut grass at an angle as they feed; fresh cut stems mean they are in the bed now. Drive the bed toward a snared runway."
+    }
+  },
+  {
+    "id": "leopard",
+    "name": "Leopard",
+    "scientific": "Panthera pardus",
+    "activity": "nocturnal",
+    "behavior": "ambush",
+    "biomes": [
+      "forest_floor",
+      "grove",
+      "thicket"
+    ],
+    "calories": 20000,
+    "difficulty": "deadly",
+    "fleeDifficulty": "dangerous",
+    "common": false,
+    "emoji": "\ud83d\udc06",
+    "method": [
+      "spear",
+      "trap"
+    ],
+    "butcher": {
+      "bone": 3,
+      "hide": 2,
+      "teeth": 1
+    },
+    "closeDefense": "claws",
+    "regions": [
+      "congo",
+      "cameroon",
+      "gabon",
+      "kinshasa",
+      "south africa",
+      "zimbabwe",
+      "botswana",
+      "namibia"
+    ],
+    "description": "a spotted cat, heavy-shouldered, at home in the trees",
+    "unknown": "spotted shadows on a branch, and a tail hanging down",
+    "behaviorDesc": "Hunts at night by ambush and hauls its kills up into trees. The most hidden of the big cats.",
+    "huntText": "A tail hangs from the branch above the path. Then it is not there.",
+    "killText": "About {kcal} kcal. A leopard. Its hide will be talked about at every fire.",
+    "tell": "a carcass wedged in the fork of a tree, out of reach.",
+    "diseaseVector": "Apex predator — cook through.",
+    "knowledgeLevels": {
+      "1": "Leopard. Spotted cat of the trees. Avoid.",
+      "2": "Parts: hide, claws, teeth.",
+      "3": "Uses: hunt only in defence. It takes dogs and goats at night; keep them in.",
+      "4": "Mastery: it watches paths from above. Look up, not around, where the forest closes over a trail."
+    }
+  },
+  {
+    "id": "springbok",
+    "name": "Springbok",
+    "scientific": "Antidorcas marsupialis",
+    "activity": "crepuscular",
+    "behavior": "skittish",
+    "herd": true,
+    "biomes": [
+      "meadow"
+    ],
+    "calories": 16000,
+    "difficulty": "hard",
+    "fleeDifficulty": "hard",
+    "common": true,
+    "emoji": "\ud83d\udc10",
+    "method": [
+      "bow",
+      "snare",
+      "spear"
+    ],
+    "butcher": {
+      "bone": 3,
+      "hide": 2,
+      "horn": 1
+    },
+    "closeDefense": "horns",
+    "regions": [
+      "south africa",
+      "botswana",
+      "namibia",
+      "cape town"
+    ],
+    "description": "a cinnamon and white gazelle with a dark band along its flank",
+    "unknown": "a herd of small antelope leaping straight up in the air",
+    "behaviorDesc": "Herds graze the dry plains and pronk, leaping stiff-legged straight up, when alarmed.",
+    "huntText": "One leaps straight up, back arched, then another, and the herd is away.",
+    "killText": "About {kcal} kcal of lean meat and a fine hide.",
+    "tell": "a whole herd stopped, heads up, one animal pronking.",
+    "diseaseVector": "Cook through; gut quickly in heat.",
+    "knowledgeLevels": {
+      "1": "Springbok. Gazelle of the dry south. Pronks when alarmed.",
+      "2": "Parts: meat (lean), hide, horns.",
+      "3": "Uses: they need little water but graze fresh growth after rain; follow the rain.",
+      "4": "Mastery: a pronking herd has seen you. Wait until they settle; come in low from downwind at dusk."
+    }
+  },
+  {
+    "id": "common_duiker",
+    "name": "Common Duiker",
+    "scientific": "Sylvicapra grimmia",
+    "activity": "crepuscular",
+    "behavior": "wary",
+    "biomes": [
+      "thicket",
+      "meadow",
+      "grove"
+    ],
+    "calories": 9000,
+    "difficulty": "medium",
+    "fleeDifficulty": "medium",
+    "common": true,
+    "emoji": "\ud83e\udd8c",
+    "method": [
+      "snare",
+      "bow",
+      "trap"
+    ],
+    "butcher": {
+      "bone": 2,
+      "hide": 1,
+      "horn": 1
+    },
+    "regions": [
+      "south africa",
+      "zimbabwe",
+      "botswana",
+      "namibia",
+      "cape town"
+    ],
+    "description": "a small grey-brown antelope with short spike horns",
+    "unknown": "a small antelope diving into the bush",
+    "behaviorDesc": "Lives alone in the bush, browsing at dawn and dusk, and dives into cover in a zigzag.",
+    "huntText": "It dives into the bush in a zigzag, head low.",
+    "killText": "About {kcal} kcal — good venison.",
+    "tell": "browsed leaves at knee height along the bush edge.",
+    "diseaseVector": "Cook through.",
+    "knowledgeLevels": {
+      "1": "Common duiker. Small bush antelope.",
+      "2": "Parts: meat, hide, small horns.",
+      "3": "Uses: snares on the paths it uses into the bush.",
+      "4": "Mastery: it lies up in the same thicket; it bolts out the side away from you, so put someone there."
+    }
+  },
+  {
+    "activity": "both",
+    "behavior": "aquatic",
+    "biomes": [
+      "creek",
+      "wetland"
+    ],
+    "butcher": {
+      "bone": 1
+    },
+    "common": true,
+    "difficulty": "easy",
+    "fleeDifficulty": "medium",
+    "emoji": "\ud83d\udc1f",
+    "diseaseVector": "Raw freshwater fish can carry parasites. Cook it.",
+    "method": [
+      "line",
+      "hands"
+    ],
+    "waterAffinity": "in",
+    "id": "mozambique_tilapia",
+    "name": "Mozambique Tilapia",
+    "scientific": "Oreochromis mossambicus",
+    "calories": 600,
+    "regions": [
+      "south africa",
+      "zimbabwe",
+      "botswana",
+      "namibia"
+    ],
+    "description": "a deep-bodied grey-olive fish",
+    "unknown": "a grey fish over a cleared nest in the shallows",
+    "behaviorDesc": "Nests in the shallows; the mother carries the young in her mouth.",
+    "huntText": "Grey fish circle cleared nests in the warm shallows.",
+    "killText": "About {kcal} kcal — clean white meat.",
+    "tell": "cleared hollows in the sand of the shallows.",
+    "knowledgeLevels": {
+      "1": "Mozambique tilapia. Deep-bodied grey fish.",
+      "2": "Parts: meat (white).",
+      "3": "Uses: a line or a basket in the warm shallows near the nests.",
+      "4": "Mastery: they crowd the warm water; fish the sunny side of the pool in the afternoon."
+    }
+  },
+  {
+    "id": "siberian_ibex",
+    "name": "Siberian Ibex",
+    "scientific": "Capra sibirica",
+    "activity": "diurnal",
+    "behavior": "sentinel",
+    "herd": true,
+    "biomes": [
+      "thicket",
+      "trail_edge"
+    ],
+    "calories": 30000,
+    "difficulty": "hard",
+    "fleeDifficulty": "very_hard",
+    "common": true,
+    "emoji": "\ud83d\udc10",
+    "method": [
+      "bow",
+      "snare"
+    ],
+    "butcher": {
+      "bone": 4,
+      "hide": 2,
+      "horn": 2
+    },
+    "closeDefense": "horns",
+    "regions": [
+      "mongolia",
+      "kazakhstan",
+      "kyrgyzstan",
+      "tibet",
+      "nepal"
+    ],
+    "description": "a stocky wild goat with huge backswept ridged horns",
+    "unknown": "goats on a cliff face where nothing should stand",
+    "behaviorDesc": "Grazes the meadows below cliffs and climbs where nothing can follow at the first alarm.",
+    "huntText": "A sentry whistles. The herd goes up a cliff you could not climb with a rope.",
+    "killText": "About {kcal} kcal of meat, a hide and those horns.",
+    "tell": "droppings on ledges and a path worn along the cliff foot.",
+    "diseaseVector": "Cook through.",
+    "knowledgeLevels": {
+      "1": "Ibex. Wild goat of the high cliffs.",
+      "2": "Parts: meat, hide, horns, sinew.",
+      "3": "Uses: they come down to graze and drink in the evening; wait at the foot of the cliff.",
+      "4": "Mastery: they flee upward; come from above and they have nowhere to go but past you."
+    }
+  },
+  {
+    "id": "argali",
+    "name": "Argali",
+    "scientific": "Ovis ammon",
+    "activity": "diurnal",
+    "behavior": "wary",
+    "herd": true,
+    "biomes": [
+      "meadow"
+    ],
+    "calories": 50000,
+    "difficulty": "hard",
+    "fleeDifficulty": "hard",
+    "common": false,
+    "emoji": "\ud83d\udc0f",
+    "method": [
+      "bow",
+      "spear"
+    ],
+    "butcher": {
+      "bone": 5,
+      "hide": 3,
+      "horn": 2,
+      "fat": 1
+    },
+    "closeDefense": "horns",
+    "regions": [
+      "mongolia",
+      "kazakhstan",
+      "kyrgyzstan",
+      "tibet"
+    ],
+    "description": "the great wild sheep, with heavy spiralled horns",
+    "unknown": "big sheep with spiral horns grazing the open slope",
+    "behaviorDesc": "Grazes the open slopes in herds and relies on its eyes and its speed, not on cliffs.",
+    "huntText": "The herd sees you a long way off and trots away over the ridge.",
+    "killText": "About {kcal} kcal — a feast for a village, and horns no one forgets.",
+    "tell": "a ridge where the grass is cropped short and tracks cross it.",
+    "diseaseVector": "Cook through.",
+    "knowledgeLevels": {
+      "1": "Argali. Great wild sheep, spiral horns.",
+      "2": "Parts: meat, fat, hide, horns.",
+      "3": "Uses: it sees far in the open; stalk from behind the ridge line.",
+      "4": "Mastery: it watches the open, not the ridge above it. Come over the top downwind and close."
+    }
+  },
+  {
+    "id": "tolai_hare",
+    "name": "Tolai Hare",
+    "scientific": "Lepus tolai",
+    "activity": "nocturnal",
+    "behavior": "skittish",
+    "biomes": [
+      "meadow",
+      "thicket",
+      "trail_edge"
+    ],
+    "calories": 2000,
+    "difficulty": "medium",
+    "fleeDifficulty": "medium",
+    "common": true,
+    "emoji": "\ud83d\udc07",
+    "method": [
+      "snare",
+      "trap",
+      "bow"
+    ],
+    "butcher": {
+      "bone": 1,
+      "hide": 1
+    },
+    "regions": [
+      "mongolia",
+      "kazakhstan",
+      "kyrgyzstan",
+      "steppe"
+    ],
+    "description": "a sandy steppe hare with long black-tipped ears",
+    "unknown": "a sandy hare sitting up in the steppe grass",
+    "behaviorDesc": "Lies up in a scrape in the steppe by day and runs far when flushed.",
+    "huntText": "It explodes out of its scrape and runs, ears flat.",
+    "killText": "About {kcal} kcal — gamey dark meat.",
+    "tell": "a shallow scrape in the grass, the shape of a hare.",
+    "diseaseVector": "Cook through; tularemia in sick hares.",
+    "knowledgeLevels": {
+      "1": "Tolai hare. Sandy steppe hare.",
+      "2": "Parts: meat, pelt.",
+      "3": "Uses: snares on its runs between scrub patches.",
+      "4": "Mastery: it runs a loop back to its scrape; wait where it started."
+    }
+  },
+  {
+    "id": "himalayan_marmot",
+    "name": "Himalayan Marmot",
+    "scientific": "Marmota himalayana",
+    "activity": "diurnal",
+    "behavior": "sentinel",
+    "biomes": [
+      "meadow",
+      "trail_edge"
+    ],
+    "calories": 5000,
+    "difficulty": "medium",
+    "fleeDifficulty": "easy",
+    "common": true,
+    "emoji": "\ud83e\uddab",
+    "method": [
+      "snare",
+      "trap",
+      "bow"
+    ],
+    "butcher": {
+      "bone": 1,
+      "fat": 2,
+      "hide": 1
+    },
+    "regions": [
+      "tibet",
+      "nepal",
+      "mongolia",
+      "kyrgyzstan"
+    ],
+    "description": "a fat golden-brown marmot standing up by its burrow",
+    "unknown": "a fat rodent standing upright on a mound, whistling",
+    "behaviorDesc": "Colonies graze around their burrows and whistle a warning at anything that moves.",
+    "huntText": "A shrill whistle, and every marmot on the slope drops into its hole.",
+    "killText": "About {kcal} kcal, much of it fat. Before winter there is more.",
+    "tell": "mounds of earth at burrow mouths across the meadow.",
+    "diseaseVector": "Marmots can carry plague. Never touch a sick or dead one; cook through.",
+    "knowledgeLevels": {
+      "1": "Marmot. Fat burrowing rodent of the high meadows.",
+      "2": "Parts: meat, fat (a lot), pelt.",
+      "3": "Uses: snares at the burrow mouths; they come out with the sun.",
+      "4": "Mastery: they carry plague. A marmot that does not run is sick; leave it, and never handle the dead ones."
+    }
+  },
+  {
+    "id": "snow_leopard",
+    "name": "Snow Leopard",
+    "scientific": "Panthera uncia",
+    "activity": "crepuscular",
+    "behavior": "stealthy",
+    "biomes": [
+      "thicket",
+      "trail_edge"
+    ],
+    "calories": 18000,
+    "difficulty": "deadly",
+    "fleeDifficulty": "dangerous",
+    "common": false,
+    "emoji": "\ud83d\udc06",
+    "method": [
+      "spear"
+    ],
+    "butcher": {
+      "bone": 3,
+      "hide": 2,
+      "teeth": 1
+    },
+    "closeDefense": "claws",
+    "regions": [
+      "tibet",
+      "nepal",
+      "mongolia",
+      "kyrgyzstan",
+      "kazakhstan"
+    ],
+    "description": "a smoky grey cat with dark rosettes and a long thick tail",
+    "unknown": "a grey cat on the rocks, almost invisible",
+    "behaviorDesc": "Hunts ibex and sheep on the cliffs at dawn and dusk. Seen only when it moves.",
+    "huntText": "A rock moves. It was not a rock.",
+    "killText": "About {kcal} kcal. Its pelt is a thing people will walk a long way to see.",
+    "tell": "scrapes in the gravel along a ridge and a strong musky smell.",
+    "diseaseVector": "Apex predator — cook through.",
+    "knowledgeLevels": {
+      "1": "Snow leopard. Grey ghost cat of the high cliffs. Avoid.",
+      "2": "Parts: hide, claws, teeth.",
+      "3": "Uses: it takes the herders' animals; it rarely attacks people. Hunt only in defence.",
+      "4": "Mastery: it follows the ibex; where the herd grazes below cliffs, it is above them."
+    }
+  },
+  {
+    "id": "sambar_deer",
+    "name": "Sambar",
+    "scientific": "Rusa unicolor",
+    "activity": "nocturnal",
+    "behavior": "wary",
+    "biomes": [
+      "forest_floor",
+      "wetland",
+      "thicket"
+    ],
+    "calories": 60000,
+    "difficulty": "hard",
+    "fleeDifficulty": "medium",
+    "common": true,
+    "emoji": "\ud83e\udd8c",
+    "method": [
+      "bow",
+      "spear",
+      "snare"
+    ],
+    "butcher": {
+      "bone": 5,
+      "hide": 3,
+      "antler": 2
+    },
+    "closeDefense": "antlers",
+    "regions": [
+      "thailand",
+      "vietnam",
+      "malaysia",
+      "indonesia",
+      "philippines"
+    ],
+    "description": "a big dark-brown deer with a shaggy mane and heavy antlers",
+    "unknown": "a big dark deer at the water's edge at night",
+    "behaviorDesc": "Feeds at night along forest streams and wallows in mud. Barks a loud alarm.",
+    "huntText": "A loud bark in the dark, and something big crashes away.",
+    "killText": "About {kcal} kcal — a great deal of venison, and a heavy hide.",
+    "tell": "a mud wallow by the stream, and bark rubbed from saplings.",
+    "diseaseVector": "Cook through.",
+    "knowledgeLevels": {
+      "1": "Sambar. Big dark deer of the forest streams.",
+      "2": "Parts: venison, hide, antler.",
+      "3": "Uses: it comes to the same wallows and streams at night.",
+      "4": "Mastery: its bark means it has seen you; it will not come back that night. Wait at the wallow before dark."
+    }
+  },
+  {
+    "id": "red_junglefowl",
+    "name": "Red Junglefowl",
+    "scientific": "Gallus gallus",
+    "activity": "diurnal",
+    "behavior": "flusher",
+    "biomes": [
+      "thicket",
+      "forest_floor",
+      "trail_edge"
+    ],
+    "calories": 800,
+    "difficulty": "medium",
+    "fleeDifficulty": "medium",
+    "common": true,
+    "emoji": "\ud83d\udc13",
+    "method": [
+      "snare",
+      "trap",
+      "bow"
+    ],
+    "butcher": {
+      "feather": 1
+    },
+    "closeDefense": "spurs",
+    "regions": [
+      "thailand",
+      "vietnam",
+      "malaysia",
+      "indonesia",
+      "philippines",
+      "india"
+    ],
+    "description": "a wild chicken, red and gold, with a long dark tail",
+    "unknown": "a red and gold rooster crowing from the undergrowth",
+    "behaviorDesc": "The wild chicken. Scratches the forest edge in small flocks and crows at dawn.",
+    "huntText": "A rooster crows from the scrub, and when you get there they have run.",
+    "killText": "About {kcal} kcal — chicken, lean and tough.",
+    "tell": "crowing at dawn from the same thicket every day.",
+    "diseaseVector": "Cook through.",
+    "knowledgeLevels": {
+      "1": "Red junglefowl. The wild chicken.",
+      "2": "Parts: meat, feathers.",
+      "3": "Uses: the roosters answer a crow; a snare where they come to fight.",
+      "4": "Mastery: a rooster defends his ground against any other rooster, with his spurs. Crow like one and he walks into the snare."
+    }
+  },
+  {
+    "id": "lesser_mouse_deer",
+    "name": "Lesser Mouse-deer",
+    "scientific": "Tragulus kanchil",
+    "activity": "nocturnal",
+    "behavior": "skittish",
+    "biomes": [
+      "forest_floor",
+      "thicket"
+    ],
+    "calories": 800,
+    "difficulty": "easy",
+    "fleeDifficulty": "medium",
+    "common": true,
+    "emoji": "\ud83e\udd8c",
+    "method": [
+      "snare",
+      "trap"
+    ],
+    "butcher": {
+      "bone": 1
+    },
+    "regions": [
+      "thailand",
+      "vietnam",
+      "malaysia",
+      "indonesia"
+    ],
+    "description": "a tiny deer the size of a rabbit, on pencil-thin legs",
+    "unknown": "a tiny animal like a deer the size of a cat",
+    "behaviorDesc": "Slips through the undergrowth along its own tunnels and drums its feet when afraid.",
+    "huntText": "A drumming of tiny hooves, and it is gone through the undergrowth.",
+    "killText": "About {kcal} kcal — small, tender meat.",
+    "tell": "tiny tunnels through the undergrowth at ankle height.",
+    "diseaseVector": "Cook through.",
+    "knowledgeLevels": {
+      "1": "Mouse-deer. Tiny deer of the forest floor.",
+      "2": "Parts: meat.",
+      "3": "Uses: snares in the low tunnels it wears through the undergrowth.",
+      "4": "Mastery: it keeps to its tunnels; a snare in a tunnel is a mouse-deer by morning."
+    }
+  },
+  {
+    "id": "indochinese_tiger",
+    "name": "Indochinese Tiger",
+    "scientific": "Panthera tigris corbetti",
+    "activity": "nocturnal",
+    "behavior": "ambush",
+    "biomes": [
+      "forest_floor",
+      "thicket"
+    ],
+    "calories": 70000,
+    "difficulty": "deadly",
+    "fleeDifficulty": "dangerous",
+    "common": false,
+    "emoji": "\ud83d\udc05",
+    "method": [
+      "spear"
+    ],
+    "butcher": {
+      "bone": 5,
+      "hide": 3,
+      "teeth": 1,
+      "fat": 1
+    },
+    "closeDefense": "claws",
+    "regions": [
+      "thailand",
+      "vietnam",
+      "malaysia"
+    ],
+    "description": "a tiger, darker and smaller than the ones of the plains",
+    "unknown": "orange and black stripes moving in the green",
+    "behaviorDesc": "Hunts the forest alone at night from ambush. The forest goes silent ahead of it.",
+    "huntText": "The forest goes silent. Then, very close, a cough.",
+    "killText": "About {kcal} kcal. You killed a tiger. Every story told about you starts here.",
+    "tell": "pugmarks in the mud of the trail, as wide as your hand.",
+    "diseaseVector": "Apex predator — cook through; trichinella in big cats.",
+    "knowledgeLevels": {
+      "1": "Tiger. The forest's apex. Avoid.",
+      "2": "Parts: hide, claws, teeth, tough meat.",
+      "3": "Uses: hunt only in defence, with many spears. It attacks from behind.",
+      "4": "Mastery: it ambushes from behind; the old trick is a mask on the back of the head. Never walk the forest alone at dusk."
+    }
+  },
+  {
+    "activity": "both",
+    "behavior": "ambush",
+    "biomes": [
+      "creek",
+      "wetland"
+    ],
+    "butcher": {
+      "bone": 1
+    },
+    "common": true,
+    "difficulty": "medium",
+    "fleeDifficulty": "medium",
+    "emoji": "\ud83d\udc1f",
+    "diseaseVector": "Raw freshwater fish can carry parasites. Cook it.",
+    "method": [
+      "line",
+      "hands"
+    ],
+    "waterAffinity": "in",
+    "id": "striped_snakehead",
+    "name": "Striped Snakehead",
+    "scientific": "Channa striata",
+    "calories": 1500,
+    "regions": [
+      "thailand",
+      "vietnam",
+      "malaysia",
+      "indonesia",
+      "philippines"
+    ],
+    "description": "a long dark fish with a snake-like head",
+    "unknown": "a dark fish lying still at the surface among weeds",
+    "behaviorDesc": "Lies in ambush in still weedy water and gulps air at the surface. Survives in mud when ponds dry.",
+    "huntText": "A dark head breaks the surface to gulp air, and sinks back into the weeds.",
+    "killText": "About {kcal} kcal — firm white meat, a staple of the rice country.",
+    "tell": "bubbles rising where it gulps air among the weeds.",
+    "knowledgeLevels": {
+      "1": "Snakehead. Long dark fish of still water.",
+      "2": "Parts: meat (firm, white).",
+      "3": "Uses: a line with a frog or a small fish in weedy water.",
+      "4": "Mastery: it breathes air; when the paddies dry it lies in the mud, and you can dig it out."
+    }
+  },
+  {
+    "activity": "nocturnal",
+    "behavior": "drifter",
+    "biomes": [
+      "creek",
+      "wetland"
+    ],
+    "butcher": {
+      "bone": 1
+    },
+    "common": true,
+    "difficulty": "easy",
+    "fleeDifficulty": "medium",
+    "emoji": "\ud83d\udc1f",
+    "diseaseVector": "Raw freshwater fish can carry parasites. Cook it.",
+    "method": [
+      "line",
+      "hands"
+    ],
+    "waterAffinity": "in",
+    "id": "walking_catfish",
+    "name": "Walking Catfish",
+    "scientific": "Clarias batrachus",
+    "calories": 800,
+    "regions": [
+      "thailand",
+      "vietnam",
+      "malaysia",
+      "indonesia",
+      "philippines"
+    ],
+    "description": "an eel-like whiskered catfish",
+    "unknown": "a whiskered fish wriggling in shallow mud",
+    "behaviorDesc": "Lives in muddy ponds and ditches and can wriggle across wet ground to new water.",
+    "huntText": "Something whiskered wriggles through the mud of the shallows.",
+    "killText": "About {kcal} kcal — rich meat, often grilled.",
+    "tell": "wriggle marks across wet mud between two pools.",
+    "knowledgeLevels": {
+      "1": "Walking catfish. Eel-like whiskered catfish.",
+      "2": "Parts: meat (rich). Mind the spines at the fins.",
+      "3": "Uses: a line on the bottom at night, or hands in the shallow mud.",
+      "4": "Mastery: after rain it crosses wet ground between pools; that is the night to look for it."
+    }
+  },
+  {
+    "id": "eastern_grey_kangaroo",
+    "name": "Eastern Grey Kangaroo",
+    "scientific": "Macropus giganteus",
+    "activity": "crepuscular",
+    "behavior": "wary",
+    "herd": true,
+    "biomes": [
+      "meadow",
+      "grove"
+    ],
+    "calories": 25000,
+    "difficulty": "hard",
+    "fleeDifficulty": "hard",
+    "common": true,
+    "emoji": "\ud83e\udd98",
+    "method": [
+      "bow",
+      "spear",
+      "snare"
+    ],
+    "butcher": {
+      "bone": 3,
+      "hide": 2
+    },
+    "regions": [
+      "australia"
+    ],
+    "description": "a big grey kangaroo, sitting up on its tail",
+    "unknown": "big grey animals sitting up on their tails in the grass",
+    "behaviorDesc": "Mobs graze the grassy woodland at dawn and dusk and bound off when alarmed. A big male boxes and kicks.",
+    "huntText": "The mob sits up, then thumps away in long bounds, tails swinging.",
+    "killText": "About {kcal} kcal of lean red meat and a hide.",
+    "tell": "grass flattened in rests under the trees, and big hind-foot tracks.",
+    "diseaseVector": "Cook through.",
+    "knowledgeLevels": {
+      "1": "Grey kangaroo. Big grazer of the grassy woodland.",
+      "2": "Parts: meat (lean, red), hide, tail (rich), sinew.",
+      "3": "Uses: they graze at dawn and dusk and rest under trees in the heat.",
+      "4": "Mastery: a cornered male kicks with both feet and can open you up. Never step in close; they tire in long chases, so keep them moving."
+    }
+  },
+  {
+    "id": "common_brushtail_possum",
+    "name": "Brushtail Possum",
+    "scientific": "Trichosurus vulpecula",
+    "activity": "nocturnal",
+    "behavior": "arboreal",
+    "biomes": [
+      "grove",
+      "forest_floor"
+    ],
+    "calories": 2000,
+    "difficulty": "easy",
+    "fleeDifficulty": "medium",
+    "common": true,
+    "emoji": "\ud83d\udc3e",
+    "method": [
+      "trap",
+      "snare",
+      "hands"
+    ],
+    "butcher": {
+      "bone": 1,
+      "hide": 1
+    },
+    "regions": [
+      "australia",
+      "new zealand"
+    ],
+    "description": "a silver-grey tree-dweller with a bushy tail and big eyes",
+    "unknown": "big eyes shining in a tree at night",
+    "behaviorDesc": "Sleeps in hollow trees and feeds on leaves at night. Hisses and screeches.",
+    "huntText": "Two eyes in the torchlight, a hiss, and it climbs higher.",
+    "killText": "About {kcal} kcal — dark meat, and a fur to keep you warm.",
+    "tell": "scratches up the bark of a tree with a hollow in it.",
+    "diseaseVector": "Cook through.",
+    "knowledgeLevels": {
+      "1": "Brushtail possum. Silver-grey tree dweller.",
+      "2": "Parts: meat (dark), fur.",
+      "3": "Uses: a trap at the foot of the den tree, baited with fruit.",
+      "4": "Mastery: it comes down the same trunk every night; the scratched one. Set there."
+    }
+  },
+  {
+    "id": "emu",
+    "name": "Emu",
+    "scientific": "Dromaius novaehollandiae",
+    "activity": "diurnal",
+    "behavior": "curious",
+    "biomes": [
+      "meadow",
+      "thicket"
+    ],
+    "calories": 25000,
+    "difficulty": "hard",
+    "fleeDifficulty": "hard",
+    "common": true,
+    "emoji": "\ud83d\udc26",
+    "method": [
+      "spear",
+      "snare",
+      "bow"
+    ],
+    "butcher": {
+      "bone": 3,
+      "fat": 3,
+      "feather": 2
+    },
+    "regions": [
+      "australia"
+    ],
+    "description": "a huge shaggy brown flightless bird",
+    "unknown": "a tall shaggy bird walking toward you to look",
+    "behaviorDesc": "Wanders the open country after rain and food. Curious enough to come and look at something strange.",
+    "huntText": "It comes closer to look at you, head tilted, then wheels and runs.",
+    "killText": "About {kcal} kcal of meat and a great deal of fat; the oil was medicine.",
+    "tell": "big three-toed tracks, and droppings full of seeds.",
+    "diseaseVector": "Cook through.",
+    "knowledgeLevels": {
+      "1": "Emu. Huge flightless bird of the open country.",
+      "2": "Parts: meat, fat (oil), feathers, eggs.",
+      "3": "Uses: it is curious; a waving cloth brings it closer to see.",
+      "4": "Mastery: the old hunters drew emus in with curiosity and waited at water. It kicks hard; keep away from the legs."
+    }
+  },
+  {
+    "id": "common_wombat",
+    "name": "Common Wombat",
+    "scientific": "Vombatus ursinus",
+    "activity": "nocturnal",
+    "behavior": "burrowing",
+    "biomes": [
+      "forest_floor",
+      "thicket",
+      "meadow"
+    ],
+    "calories": 12000,
+    "difficulty": "easy",
+    "fleeDifficulty": "medium",
+    "common": true,
+    "emoji": "\ud83d\udc3b",
+    "method": [
+      "trap",
+      "spear",
+      "snare"
+    ],
+    "butcher": {
+      "bone": 2,
+      "hide": 2,
+      "fat": 1
+    },
+    "regions": [
+      "australia"
+    ],
+    "description": "a heavy, short-legged burrower like a small bear",
+    "unknown": "a heavy round animal trundling along a track at night",
+    "behaviorDesc": "Digs big burrows and trundles out at night to graze. Charges and blocks its burrow with its hard rump.",
+    "huntText": "It trundles off faster than it looks, and dives into a burrow rump first.",
+    "killText": "About {kcal} kcal — heavy meat and a tough hide.",
+    "tell": "cube-shaped droppings left on top of stones and logs.",
+    "diseaseVector": "Cook through; mange in sick wombats.",
+    "knowledgeLevels": {
+      "1": "Wombat. Heavy burrower.",
+      "2": "Parts: meat, hide (very tough), fat.",
+      "3": "Uses: it walks the same tracks from its burrow each night.",
+      "4": "Mastery: in its burrow its rump is a shield; take it on the track, not at the hole."
+    }
+  },
+  {
+    "id": "australian_brush_turkey",
+    "name": "Australian Brush-turkey",
+    "scientific": "Alectura lathami",
+    "activity": "diurnal",
+    "behavior": "architect",
+    "biomes": [
+      "forest_floor",
+      "thicket"
+    ],
+    "calories": 2500,
+    "difficulty": "easy",
+    "fleeDifficulty": "medium",
+    "common": true,
+    "emoji": "\ud83e\udd83",
+    "method": [
+      "snare",
+      "trap",
+      "bow"
+    ],
+    "butcher": {
+      "feather": 1,
+      "bone": 1
+    },
+    "regions": [
+      "australia"
+    ],
+    "description": "a black bird with a bare red head and a yellow wattle",
+    "unknown": "a black bird raking leaves into a huge heap",
+    "behaviorDesc": "The male rakes leaves into a great mound that hatches the eggs by its heat, and guards it.",
+    "huntText": "It stops raking and runs a few steps, then flaps up into a low branch.",
+    "killText": "About {kcal} kcal — and the mound holds eggs.",
+    "tell": "a mound of raked leaves as high as your waist.",
+    "diseaseVector": "Cook through.",
+    "knowledgeLevels": {
+      "1": "Brush-turkey. Black mound-building bird.",
+      "2": "Parts: meat, eggs from the mound.",
+      "3": "Uses: the male never leaves his mound for long; a snare beside it.",
+      "4": "Mastery: dig the mound carefully for eggs; the male will come back to fix the damage."
+    }
+  },
+  {
+    "id": "dingo",
+    "name": "Dingo",
+    "scientific": "Canis familiaris dingo",
+    "activity": "crepuscular",
+    "behavior": "pack",
+    "biomes": [
+      "meadow",
+      "thicket",
+      "forest_floor"
+    ],
+    "calories": 9000,
+    "difficulty": "hard",
+    "fleeDifficulty": "dangerous",
+    "common": false,
+    "emoji": "\ud83d\udc3a",
+    "method": [
+      "spear",
+      "trap"
+    ],
+    "butcher": {
+      "bone": 2,
+      "hide": 1,
+      "teeth": 1
+    },
+    "closeDefense": "bite",
+    "regions": [
+      "australia"
+    ],
+    "description": "a lean ginger wild dog with a white-tipped tail",
+    "unknown": "a ginger dog watching from the scrub, then another",
+    "behaviorDesc": "Hunts in packs at dawn and dusk and follows people at a distance, waiting for weakness.",
+    "huntText": "A howl, answered from two sides. They are already around you.",
+    "killText": "About {kcal} kcal — lean and tough.",
+    "tell": "howling at dusk from more than one direction.",
+    "diseaseVector": "Carnivore — cook through; hydatid worms in wild dogs.",
+    "knowledgeLevels": {
+      "1": "Dingo. Wild dog, hunts in packs. Avoid at dusk.",
+      "2": "Parts: hide, teeth, lean meat.",
+      "3": "Uses: keep fire and keep together; they take the straggler.",
+      "4": "Mastery: a pack tests before it attacks. Turn and face them, stand together, and they look for easier prey."
+    }
+  },
+  {
+    "activity": "both",
+    "behavior": "ambush",
+    "biomes": [
+      "creek",
+      "wetland"
+    ],
+    "butcher": {
+      "bone": 1
+    },
+    "common": true,
+    "difficulty": "hard",
+    "fleeDifficulty": "medium",
+    "emoji": "\ud83d\udc1f",
+    "diseaseVector": "Raw freshwater fish can carry parasites. Cook it.",
+    "method": [
+      "line",
+      "hands"
+    ],
+    "waterAffinity": "in",
+    "id": "murray_cod",
+    "name": "Murray Cod",
+    "scientific": "Maccullochella peelii",
+    "calories": 8000,
+    "regions": [
+      "australia"
+    ],
+    "description": "a huge green mottled freshwater cod",
+    "unknown": "a huge mottled fish lying under a fallen log",
+    "behaviorDesc": "Lies in ambush under fallen timber in the slow rivers and grows very large.",
+    "huntText": "Under the sunken log, something huge and mottled is watching.",
+    "killText": "About {kcal} kcal — a fish to feed a village.",
+    "tell": "a sunken log in a deep slow bend, and a swirl beside it.",
+    "knowledgeLevels": {
+      "1": "Murray cod. Huge freshwater cod.",
+      "2": "Parts: meat (white, rich).",
+      "3": "Uses: a heavy line with a big bait beside sunken timber.",
+      "4": "Mastery: each big cod owns one snag; find the snag and it will be there."
+    }
+  },
+  {
+    "activity": "both",
+    "behavior": "aquatic",
+    "biomes": [
+      "creek",
+      "wetland"
+    ],
+    "butcher": {
+      "bone": 1
+    },
+    "common": true,
+    "difficulty": "easy",
+    "fleeDifficulty": "medium",
+    "emoji": "\ud83d\udc1f",
+    "diseaseVector": "Raw freshwater fish can carry parasites. Cook it.",
+    "method": [
+      "line",
+      "hands"
+    ],
+    "waterAffinity": "in",
+    "id": "golden_perch",
+    "name": "Golden Perch",
+    "scientific": "Macquaria ambigua",
+    "calories": 1500,
+    "regions": [
+      "australia"
+    ],
+    "description": "a deep golden-bronze perch",
+    "unknown": "a golden fish turning in the murky water",
+    "behaviorDesc": "Lives in the warm, slow, murky rivers and runs upstream after floods.",
+    "huntText": "A gold flank turns in the murky water and is gone.",
+    "killText": "About {kcal} kcal — firm, sweet white meat.",
+    "tell": "fish running upstream after a rise in the river.",
+    "knowledgeLevels": {
+      "1": "Golden perch. Gold-bronze river perch.",
+      "2": "Parts: meat (white, sweet).",
+      "3": "Uses: a line with a grub or a shrimp on the bottom.",
+      "4": "Mastery: after the river rises they run upstream; fish the shallows below a riffle."
+    }
   }
 ]
