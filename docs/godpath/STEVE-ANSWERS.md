@@ -1545,3 +1545,23 @@ Steve: "Rivals need to play the game like any other village. You keep describing
 Steve, same day (chat): "Where else have you removed something we've basically already simulated in favor of a cheaper mechanic to satisfy some bullshit you probably invented in the first place? Rivalry should be a product of fate for villages who happen to be near eachother with conflicting needs or personalities etc. not pre programmed conflict."
 
 Lead's actions on it (not Steve's words): C48 reverted (c3bb331fa5); the rivals-matter band (an agent decision of 2026-12-24) stops being a gate and is read as information only; a census of cheap stand-ins is under way.
+
+## The green look, and fixing the old game (2026-12-29, chat and question UI)
+
+Steve, verbatim (chat, 2026-12-29), on the live build of 2026-12-27:
+
+> "What I'm seeing from 12/27 still looks like half a new gane slapped onto
+> old. Not like the sketches you were sending me."
+
+Shown the 2026-12-14 play-loop sketches (Dawn, Journey, Haven evening) as the
+form the current build follows, Steve answered (question UI):
+
+> "The sketch you are showing looks like the older version. I want the more
+> green look. What happened to our whole thread where we were fixing the old
+> game"
+
+Lead's note (not Steve's words): the 2026-12-28 reading recorded above ("the
+play-loop screens are the way in") was wrong. Since then every lane carried
+the original game's depth into the grey play-loop screens and the world
+simulation; the green original game itself got no access or simplification
+work.
