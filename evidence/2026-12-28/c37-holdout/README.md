@@ -87,3 +87,12 @@ synergies-make-or-break is not met by any grid arm. At 16 seeds the goal cannot 
 - The run record does not say whether one person holds both legs, and it does not record offers. "Found" by one person cannot be counted from it.
 - What stops them is that one person must walk two fight paths. The legs are in the village, but in different people.
 - A per-person probe is the next step if wanted. It was not run.
+
+## goals-eval on the tip with C45 and C37 (7229f0b770; SIM-QUEUE line 5b)
+
+- Command: `node scripts/goals-eval.js --par 4` (16 goal seeds, both bots, 90 days, varied landing; confirmation on 64 seeds). The report is goals-report.json.gz.
+- Four goals were missed on the screen and met in the baseline: food-limits (capable and playloop), food-solution-power (playloop) and skills-make-or-break (capable).
+- None is a confirmed slip:
+  - three were met on the confirmation seeds;
+  - food-limits (playloop) was missed there, but it is inside the interval (met in 27.9% of resamples), the same as on field's feed-nightly tip earlier today.
+- synergies-make-or-break is not met, as recorded above.
