@@ -1622,7 +1622,9 @@
 
     // _raidLineFight: each of Haven's line against one of theirs, one at a
     // time. A foe already met (foe.hp, from the board) fights with what is left.
-    _raidLineFight(v, foes, muster) {
+    _raidLineFight(v, foes, muster, o) {
+      // o (raidSources.js strikeMeet, F1): {cause, cornered}; the defence's own call passes none.
+      var cause = (o && o.cause) || 'raid-defense', cornered = !(o && o.cornered === false);
       var RD = ((((this.data.migration || {}).raids) || {}).raider) || {};
       var dead = [], wounded = [], fled = [], theirDead = 0, theirFled = 0, standing = foes.length;
       var fallenFoes = [];
@@ -1648,15 +1650,21 @@
         var hm = { id: 'raider_human', hp: Math.round((foe.hp || most) * hard), maxHp: Math.round(most * hard), tx: 0, ty: 0, human: true };
         var allies = line.filter(function (x) { return x !== vid; }).slice(0, 1);
         var rec = null;
-        try { rec = this.fieldFight(vid, mdef, hm, { allies: allies.length, allyVids: allies, cornered: true }); } catch (e) { console.warn('[villageAgency] raid fight', e && e.message); }
+        try { rec = this.fieldFight(vid, mdef, hm, { allies: allies.length, allyVids: allies, cornered: cornered, allyCause: cause }); } catch (e) { console.warn('[villageAgency] raid fight', e && e.message); }
         if (!rec || !rec.outcome) continue;
-        try { this.hurtVillager(vid, rec.vTaken, 'raid-defense', rec, { killerId: foe.id || null, killerName: foe.name || null }); } catch (e) { console.warn('[villageAgency] raid hurt', e && e.message); }
+        try { this.hurtVillager(vid, rec.vTaken, cause, rec, { killerId: foe.id || null, killerName: foe.name || null }); } catch (e) { console.warn('[villageAgency] raid hurt', e && e.message); }
         // Their people fought too: the same fight deeds as Haven's (rivals.js).
         try { if (this.rivalCreditFight && v && foe.id && rec.outcome !== 'vKill') this.rivalCreditFight(v, foe.id, rec.outcome === 'vDie' ? 'fight_won' : 'fight_survived'); } catch (e) { console.warn('[villageAgency] raid rival deed', e && e.message); }
         if (rec.outcome === 'vKill') { theirDead++; standing--; if (foe.id) fallenFoes.push(foe.id); }
         else if (rec.outcome === 'mFlee') { theirFled++; standing--; }
         else if (rec.outcome === 'vDie') { dead.push(vid); line = line.filter(function (x) { return x !== vid; }); }
         else if (rec.outcome === 'vFlee') { fled.push(vid); line = line.filter(function (x) { return x !== vid; }); }
+        // The one who stood beside them can fall too (fieldFight settles the
+        // ally's blows): they are dead in this fight, not hurt, and off the line.
+        for (var ai = 0; ai < allies.length; ai++) {
+          var av = allies[ai], ah = hh[av];
+          if (dead.indexOf(av) < 0 && ((ah != null && ah <= 0) || (this.state.village.roster || []).indexOf(av) < 0)) { dead.push(av); line = line.filter(function (x) { return x !== av; }); }
+        }
       }
       for (var wi = 0; wi < muster.length; wi++) {
         var w0 = muster[wi];

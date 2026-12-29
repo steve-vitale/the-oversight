@@ -4439,13 +4439,12 @@
       // the same ("wounded for a week" never kept anyone home). Both now ride
       // the away-party mechanism: real absence, announced returns.
       this._sendAwayParty(pr.fighters, 3, pr.target, 'raid');
-      // WHO MEETS WHOM, NOT A ROLL (Steve 2026-12-17: "ver few things in
-      // this should be 'dice3 driven"): the village's bold, leader and
-      // champion stand against Haven's fighters (raidSources.js strikeMeet).
-      // The outnumbered and the already hurt die, the rest who are met are
-      // wounded, the unmet strike a defender down, and the spoils are what
-      // the living carry home from their stores.
-      var meet = { dead: [], wounded: [], theirFallen: [], loot: 0 };
+      // A REAL FIGHT (F1, Steve 2026-12-29: "Rivals need to play the game
+      // like any other village."): the village's bold, leader and champion
+      // fight Haven's war party blow by blow (raidSources.js strikeMeet). The
+      // blows are in village.health and mend as any wound does; who died, died
+      // in it. If they outlast Haven's line, nothing is taken.
+      var meet = { dead: [], wounded: [], fled: [], theirFallen: [], loot: 0, failed: false };
       try { if (this.strikeMeet) meet = this.strikeMeet(pr.fighters, ov) || meet; } catch (e) { console.warn('[hierarchy] strike meet', e && e.message); }
       var dead = meet.dead, wounded = meet.wounded;
       var theirDead = 0;
@@ -4454,17 +4453,21 @@
         try { if (this._migFace) this._migFace(ov, null, meet.theirFallen[fi].id); } catch (e) { console.warn('[hierarchy] strike fallen', e && e.message); }
         theirDead++;
       }
-      try {
-        var mm = this.mshipState();
-        mm.woundedUntil = mm.woundedUntil || {};
-        for (var wi = 0; wi < wounded.length; wi++) mm.woundedUntil[wounded[wi]] = day + 7;
-      } catch (e2) {}
-      for (var di = 0; di < dead.length; di++) {
-        var dnm = 'Someone';
-        try { dnm = String(this.displayName(dead[di])); } catch (e) {}
-        try { this.registerDeath({ kind: 'person', villagerId: dead[di], name: dnm, cause: 'raid', node: (ov && ov.x != null) ? { x: ov.x, y: ov.y } : undefined }); } catch (e) { console.warn('[hierarchy] raid death', e && e.message); }
-      }
+      // (The fight's own hurtVillager recorded each death; the wounded mend.)
       try { var rov = (this.state.otherVillages || []).find(function (o) { return o && o.id === pr.target; }); if (rov) rov.raidedDay = day; } catch (e) { console.warn('[hierarchy] raided mark', e && e.message); }
+      var wnames = [];
+      for (var wni = 0; wni < wounded.length; wni++) {
+        try { wnames.push(String(this.displayName(wounded[wni])).split(' ')[0]); } catch (e) { console.warn('[hierarchy] wounded name', e && e.message); }
+      }
+      var hurtLine = (dead.length ? dead.length + ' dead' : 'no dead') + (wounded.length ? ', ' + wnames.join(', ') + ' hurt' : ', none hurt') + ((meet.fled || []).length ? ', ' + meet.fled.length + ' fell back' : '') + (theirDead ? '; ' + theirDead + ' of theirs fell' : '');
+      if (meet.failed) {
+        // They held: no yoke, no spoils, no captives. The hate is real.
+        try { this._nudgeOpinion(pr.target, -25, 'raid'); } catch (e) { console.warn('[hierarchy] repulsed opinion', e && e.message); }
+        this.say(`⚔️ ${nm} holds. Their people outlast Haven's line and Haven's fighters fall back with nothing. The cost, said plainly: ${hurtLine}.`);
+        try { if (this.journalNote) this.journalNote('village', 'raid', 'Struck at ' + nm + ' and was driven off: ' + hurtLine + '.'); } catch (e) { console.warn('[hierarchy] repulsed journal', e && e.message); }
+        try { if (this.ledgerAdd) this.ledgerAdd('hierarchy', 'strike-repulsed:' + pr.target); } catch (e) { console.warn('[hierarchy] repulsed ledger', e && e.message); }
+        return 'repulsed';
+      }
       var slink = this._formLink(pr.target, { asSubordinate: false, tributeKcalPerWeek: 7000 }, null);
       slink.conquered = true; slink.trust = 15;
       try { this._nudgeOpinion(pr.target, -40, 'raid'); } catch (e) {}
@@ -4480,12 +4483,7 @@
         if (loot > 0 && this.tallySource) this.tallySource('tribute', 'raid-spoils', loot);
         if (loot > 0) this.depositPantryPieces(v, { name: 'Raid spoils — ' + nm, kcalEach: loot, units: 1, spoilDay: day + 14, safe: true, kgPerKcal: this.bulkFoodKgPerKcal() }, 500); // in pieces, as tribute grain
       } catch (e) { console.warn('[hierarchy] strike spoils', e && e.message); }
-      var wnames = [];
-      for (var wni = 0; wni < wounded.length; wni++) {
-        try { wnames.push(String(this.displayName(wounded[wni])).split(' ')[0]); } catch (e) {}
-      }
-      var costLine = (dead.length ? dead.length + ' dead' : 'no dead') + (wounded.length ? ', ' + wnames.join(', ') + ' wounded for a week' : ', none wounded') + (theirDead ? '; ' + theirDead + ' of theirs fell' : '');
-      this.say(`⚔️ ${nm} burns, and then it kneels. The cost, said plainly: ${costLine}. Spoils: ${loot > 0 ? loot.toLocaleString() + ' kcal' : 'nothing in their stores worth carrying'}. The yoke: 7,000 kcal a week, trust 15, hatred at -40. This is what conquest costs. Everybody saw.`);
+      this.say(`⚔️ ${nm} burns, and then it kneels. The cost, said plainly: ${hurtLine}. Spoils: ${loot > 0 ? loot.toLocaleString() + ' kcal' : 'nothing in their stores worth carrying'}. The yoke: 7,000 kcal a week, trust 15, hatred at -40. This is what conquest costs. Everybody saw.`);
       try { if (this.ledgerAdd) this.ledgerAdd('hierarchy', 'conquered:' + pr.target); } catch (e) {}
       try { if (this.recordMoment) this.recordMoment('Haven took ' + nm + ' by force.'); } catch (e) {}
       return slink;

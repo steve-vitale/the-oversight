@@ -23,7 +23,9 @@ This list is a read-only census of the places where a timer, a fixed rate, a rol
 
 | # | Where | Stand-in | Real system | Who |
 |---|---|---|---|---|
-| F1 | raidSources strikeMeet, hierarchy ~4458, roads feudTick | Raids are settled by a headcount table; "wounded" is a 7-day flag with no HP; conquest pays a flat 7000/5000 kcal a week | fieldFight, raidFight, village.health and mending | agent |
+| ~~F1a~~ | ~~raidSources strikeMeet, hierarchy strike, roads plunder~~ | ~~Raids are settled by a headcount table; "wounded" is a 7-day flag with no HP~~ | Done 2026-12-29: the real line fight (villageAgency _raidLineFight, fieldFight), village.health and mending, deaths at their fire, a repulsed strike takes nothing (scripts/test-strike-real-fight.js) | agent |
+| F1b | hierarchy strike and yoke | Conquest pays a flat 7000/5000 kcal a week | What the village can spare after its own week's food | agent |
+| F1c | roads feudTick | Two villages' fight is a headcount | The two rosters' real fight (after the world lane's P2 gives their people HP and mending) | agent |
 | F2 | comms.js aidAskVillage and switchboard | Whether an ally answers is trust + a roll; routing and admission are rolls | The ally's stores, fighters, temper and distance | agent |
 
 ## Lower

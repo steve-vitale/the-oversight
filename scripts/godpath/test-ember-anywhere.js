@@ -48,10 +48,11 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 9;
         _roadsVillage: () => ({ id: 'vX', name: 'X', population: 12, pantryKcal: 1000 }) }, () => G.baitTitan('herald', 'vX'));
       return !r.lurerDied;
     },
-    'an outnumbered strike on a village': () => {
-      const m = swap({ villageRaidParty: () => [{ id: 'a' }, { id: 'b' }] }, () => G.strikeMeet([id], { id: 'vX', population: 12, pantryKcal: 0 }));
-      return m.wounded.includes(id) && !m.dead.includes(id);
-    },
+    // F1 2026-12-29: a strike is the real line fight (villageAgency
+    // _raidLineFight through fieldFight), so the killing blow is one of its
+    // blows; one already near death meets a hard fighter at their fire.
+    'a strike on a village': () => { v.health[id] = 1;
+      swap({ villageRaidParty: () => [{ id: 'a', name: 'A', hp: 90, temperament: 'bold' }] }, () => G.strikeMeet([id], { id: 'vX', name: 'X', x: 1, y: 1, population: 12, pantryKcal: 0 })); },
     'the other half of a split party': () => {
       const r = Math.random; Math.random = () => 0; // the roll that says one of them is lost
       try { G.resolveSplitTeam([id], { hp: [9000, 9000], attack: { damage: [90, 90] } }, 'gallowdeer'); } finally { Math.random = r; }

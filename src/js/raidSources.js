@@ -24,7 +24,7 @@
 //   - villageRaidParty(ov) -> [{id, name, temperament}]: the people of that village who would come (their bold, their leader, their champion)
 //   - villageLeaderTemper(ov) -> temperament | null: who leads that fire now
 //   - villageDesperate(ov) -> bool: starving, and knows Haven's stores are full (its people come for Haven as a band)
-//   - strikeMeet(fighters, ov) -> {dead, wounded, stood, theirFallen, loot}: Haven's war party meets the village's people (hierarchy strike, roads plunder); no roll
+//   - strikeMeet(fighters, ov) -> {dead, wounded, fled, stood, theirFallen, loot, failed}: Haven's war party fights the village's people blow by blow (villageAgency _raidLineFight; hierarchy strike, roads plunder); wounds are village.health, deaths the fight's (F1)
 //   - villageRaidDrive(ov) -> {push, parts, mult, weak, checked}: today's push toward raiding Haven (pure)
 //   - raidDens() -> [{key, x, y, name, head, brood, wave, aggression}]: the dens that could raid (claimed headliner ground, uncleared held places)
 //   - denRaidDrive(den) -> {push, hunger, smell, weak}: (pure)
@@ -156,14 +156,17 @@
       return null;
     },
 
-    // Haven's war party meets a village's people (a strike or a plunder). No
-    // roll (Steve 2026-12-17: "ver few things in this should be 'dice3
-    // driven"): those who stand for the village (villageRaidParty: its bold,
-    // its leader, its champion) meet Haven's fighters front first, the
-    // healthiest leading. Each defender meets the next fighter in turn. A
-    // fighter met by one is wounded; met by two or more (outnumbered) dies,
-    // and so does one already hurt (health at or under ableHealth) who is met
-    // at all. Each fighter no defender met strikes a defender down. The
+    // Haven's war party meets a village's people (a strike or a plunder):
+    // a real fight, not a headcount (F1, Steve 2026-12-29: "Rivals need to
+    // play the game like any other village."). Those who stand for the
+    // village (villageRaidParty: its bold, its leader, its champion) meet
+    // Haven's fighters one at a time, blow by blow, in the same line fight
+    // Haven's own defence fights (villageAgency.js _raidLineFight: fieldFight
+    // with their raider health, blows and gear, the rest of the line beside
+    // them). What the blows did is in village.health (hurtVillager), and the
+    // mending heals it; a death is the fight's. Haven's people came to them,
+    // so they are not cornered and can fall back. If the defenders outlast
+    // Haven's line the strike failed: nothing is carried home. Otherwise the
     // spoils are what the fighters who walk home can carry (spoilsCarry a
     // head), never more than the village's stores.
     strikeMeet(fighters, ov) {
@@ -174,20 +177,34 @@
       const ours = (fighters || []).slice().sort((a, b) => hOf(b) - hOf(a));
       let stood = [];
       try { stood = ov ? this.villageRaidParty(ov) : []; } catch (e) { warn('strike stood', e); }
-      const F = ours.length, S = stood.length;
-      const met = ours.map((id, i) => (i < S ? Math.floor((S - 1 - i) / F) + 1 : 0));
-      const dead = [], wounded = [];
-      ours.forEach((id, i) => {
-        if (!met[i]) return;
-        const falls = met[i] >= 2 || hOf(id) <= num(A.ableHealth, 40);
-        // a refusal of death is asked first (game.js standsAgain)
-        if (falls && !this.standsAgain(id, { was: hOf(id), cause: 'raid', blow: true })) dead.push(id); else wounded.push(id);
-      });
-      const free = met.filter(k => !k).length;
-      const theirFallen = stood.slice(0, Math.min(S, free, Math.max(0, (ov && ov.population) | 0)));
-      const carriers = F - dead.length;
+      let t = { dead: [], wounded: [], fled: [], theirDead: 0, fallenFoes: [], standing: 0, left: ours.length };
+      if (stood.length && ours.length) {
+        try { if (this.havenArmsUp) this.havenArmsUp(ours); } catch (e) { warn('strike arms', e); }
+        // They fight at the village's own fire, so one who falls there lies there
+        // (hurtVillager registers the death where the villager stands); the
+        // living walk back, so their own places are restored afterwards.
+        const was = {};
+        if (ov && ov.x != null && this.npcSetNode) for (const id of ours) {
+          const np = v.nodePos && v.nodePos[id], gp = v.positions && v.positions[id];
+          was[id] = { np: np ? { nx: np.nx, ny: np.ny } : null, gp: gp ? Object.assign({}, gp) : null };
+          try { this.npcSetNode(id, ov.x, ov.y); } catch (e) { warn('strike place', e); }
+        }
+        try { t = this._raidLineFight(ov, stood, ours, { cause: 'raid', cornered: false }) || t; } catch (e) { warn('strike fight', e); }
+        const gone = t.dead || [];
+        for (const id of Object.keys(was)) {
+          if (gone.indexOf(id) >= 0) continue;
+          v.nodePos = v.nodePos || {};
+          if (was[id].np) v.nodePos[id] = was[id].np; else delete v.nodePos[id];
+          if (was[id].gp) { v.positions = v.positions || {}; v.positions[id] = was[id].gp; }
+        }
+      }
+      const fallenIds = t.fallenFoes || [];
+      const theirFallen = stood.filter(p => p.id && fallenIds.indexOf(p.id) >= 0);
+      for (const p of stood) if (theirFallen.length < (t.theirDead | 0) && theirFallen.indexOf(p) < 0 && !p.id) theirFallen.push(p);
+      const failed = (t.standing | 0) > (t.left | 0);
+      const carriers = failed ? 0 : Math.max(0, ours.length - t.dead.length - (t.fled || []).length);
       const loot = Math.max(0, Math.min(Math.max(0, Math.round((ov && ov.pantryKcal) || 0)), carriers * num(A.spoilsCarry, 1200)));
-      return { dead, wounded, stood, theirFallen, loot };
+      return { dead: t.dead, wounded: t.wounded, fled: t.fled || [], stood, theirFallen, loot, failed };
     },
 
     // Today's push on a village toward raiding Haven. Pure.

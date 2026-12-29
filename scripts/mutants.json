@@ -16330,7 +16330,7 @@
    "area": "combat",
    "why": "fight is fought, not drawn",
    "file": "src/js/villageAgency.js",
-   "find": "        try { rec = this.fieldFight(vid, mdef, hm, { allies: allies.length, allyVids: allies, cornered: true }); }",
+   "find": "        try { rec = this.fieldFight(vid, mdef, hm, { allies: allies.length, allyVids: allies, cornered: cornered, allyCause: cause }); }",
    "replace": "        try { rec = { outcome: Math.random() < 0.15 ? 'vDie' : 'vKill', vTaken: 0 }; }",
    "checks": [
     {
@@ -16825,19 +16825,6 @@
    "file": "src/js/betrayal.js",
    "find": "        face = adults.slice().sort((a, b) => came(a) - came(b))[0];",
    "replace": "        face = adults[0];",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-world-causes.js"
-    }
-   ]
-  },
-  {
-   "id": "raids-strike-hurt-fighter-unharmed",
-   "area": "combat",
-   "why": "a fighter already hurt who meets a defender lives through a strike as if hale",
-   "file": "src/js/raidSources.js",
-   "find": "const falls = met[i] >= 2 || hOf(id) <= num(A.ableHealth, 40);",
-   "replace": "const falls = met[i] >= 2;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-world-causes.js"
@@ -32038,10 +32025,10 @@
   {
    "id": "death-place-raid-node-dropped",
    "area": "journeys",
-   "why": "The raid dead lie at the fire they raided.",
-   "file": "src/js/roads.js",
-   "find": "        try { self.registerDeath({ kind: 'person', villagerId: vid, name: dnm, cause: 'raid', node: (ov && ov.x != null) ? { x: ov.x, y: ov.y } : undefined }); } catch (e) { console.warn('[roads] plunder death', e && e.message); }\r\n",
-   "replace": "        try { self.registerDeath({ kind: 'person', villagerId: vid, name: dnm, cause: 'raid' }); } catch (e) { console.warn('[roads] plunder death', e && e.message); }\r\n",
+   "why": "The raid dead lie at the fire they raided (F1: the war party stands there for the real fight, raidSources strikeMeet).",
+   "file": "src/js/raidSources.js",
+   "find": "          try { this.npcSetNode(id, ov.x, ov.y); } catch (e) { warn('strike place', e); }",
+   "replace": "",
    "checks": [
     {
      "cmd": "scripts/test-death-place.js"
@@ -54862,6 +54849,110 @@
    "checks": [
     {
      "cmd": "scripts/test-playloop-glaze.js"
+    }
+   ]
+  },
+  {
+   "id": "strike-real-fight",
+   "area": "food",
+   "why": "F1: Haven's strike stops being the real line fight and becomes a headcount tally (everyone met is hurt, no blow lands). Must be seen by test-strike-real-fight.js.",
+   "file": "src/js/raidSources.js",
+   "find": "        try { t = this._raidLineFight(ov, stood, ours, { cause: 'raid', cornered: false }) || t; } catch (e) { warn('strike fight', e); }",
+   "replace": "        t = { dead: [], wounded: ours.slice(), fled: [], theirDead: 0, fallenFoes: [], standing: 0, left: ours.length };",
+   "checks": [
+    {
+     "cmd": "scripts/test-strike-real-fight.js"
+    }
+   ]
+  },
+  {
+   "id": "strike-at-their-fire",
+   "area": "food",
+   "why": "F1: the war party is never placed at the village it strikes, so one killed there lies at Haven. Must be seen by test-strike-real-fight.js.",
+   "file": "src/js/raidSources.js",
+   "find": "          try { this.npcSetNode(id, ov.x, ov.y); } catch (e) { warn('strike place', e); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-strike-real-fight.js"
+    }
+   ]
+  },
+  {
+   "id": "strike-living-walk-home",
+   "area": "food",
+   "why": "F1: the living are left at the village they struck instead of their own place. Must be seen by test-strike-real-fight.js.",
+   "file": "src/js/raidSources.js",
+   "find": "          if (was[id].np) v.nodePos[id] = was[id].np; else delete v.nodePos[id];",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-strike-real-fight.js"
+    }
+   ]
+  },
+  {
+   "id": "strike-repulsed-takes-nothing",
+   "area": "food",
+   "why": "F1: a strike their people outlast still carries off spoils. Must be seen by test-world-causes.js.",
+   "file": "src/js/raidSources.js",
+   "find": "const carriers = failed ? 0 : Math.max(0,",
+   "replace": "const carriers = Math.max(0,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "strike-repulsed-no-yoke",
+   "area": "food",
+   "why": "F1: a repulsed strike still conquers the village. Must be seen by test-strike-real-fight.js.",
+   "file": "src/js/hierarchy.js",
+   "find": "      if (meet.failed) {\n        // They held: no yoke, no spoils, no captives.",
+   "replace": "      if (false) {\n        // They held: no yoke, no spoils, no captives.",
+   "checks": [
+    {
+     "cmd": "scripts/test-strike-real-fight.js"
+    }
+   ]
+  },
+  {
+   "id": "raid-line-cause",
+   "area": "food",
+   "why": "F1: the line fight ignores the strike's cause and calls every death a raid on Haven. Must be seen by test-strike-real-fight.js.",
+   "file": "src/js/villageAgency.js",
+   "find": "var cause = (o && o.cause) || 'raid-defense',",
+   "replace": "var cause = 'raid-defense',",
+   "checks": [
+    {
+     "cmd": "scripts/test-strike-real-fight.js"
+    }
+   ]
+  },
+  {
+   "id": "raid-line-ally-dead",
+   "area": "food",
+   "why": "F1: one who falls beside a fighter in the line fight is counted hurt, not dead, and stays on the line. Must be seen by test-strike-real-fight.js.",
+   "file": "src/js/villageAgency.js",
+   "find": "          if (dead.indexOf(av) < 0 && ((ah != null && ah <= 0)",
+   "replace": "          if (false && ((ah != null && ah <= 0)",
+   "checks": [
+    {
+     "cmd": "scripts/test-strike-real-fight.js"
+    }
+   ]
+  },
+  {
+   "id": "field-ally-cause",
+   "area": "food",
+   "why": "F1: an ally's death in a field fight is always settled as a monster's, whatever the fight was. Must be seen by test-strike-real-fight.js.",
+   "file": "src/js/fieldFights.js",
+   "find": "this.hurtVillager(_hVid, 30, opts.allyCause || 'monster',",
+   "replace": "this.hurtVillager(_hVid, 30, 'monster',",
+   "checks": [
+    {
+     "cmd": "scripts/test-strike-real-fight.js"
     }
    ]
   }

@@ -143,26 +143,27 @@
       var day = this._roadsDay();
       this.state.pendingRaid = null;
       try { this._sendAwayParty(pr.fighters, 3, pr.target, 'raid'); } catch (e) { console.warn('[roads] plunder away', e && e.message); }
-      // WHO MEETS WHOM, NOT A ROLL (Steve 2026-12-17: "ver few things in
-      // this should be 'dice3 driven"): raidSources.js strikeMeet. Their
-      // bold, leader and champion stand; the outnumbered and the already
-      // hurt among ours die, the rest who are met are wounded, the unmet
-      // strike a defender down; the spoils are what our living carry.
-      var meet = { dead: [], wounded: [], theirFallen: [], loot: 0 };
+      // A REAL FIGHT (F1): raidSources.js strikeMeet. Their bold, leader and
+      // champion fight ours blow by blow; the wounds are village.health and
+      // mend, the dead died in it (hurtVillager), and if they outlast our
+      // line nothing burns and nothing is carried.
+      var meet = { dead: [], wounded: [], fled: [], theirFallen: [], loot: 0, failed: false };
       try { if (this.strikeMeet) meet = this.strikeMeet(pr.fighters, ov) || meet; } catch (e) { console.warn('[roads] plunder meet', e && e.message); }
       var dead = meet.dead, wounded = meet.wounded;
-      try {
-        var mm = this.mshipState();
-        mm.woundedUntil = mm.woundedUntil || {};
-        wounded.forEach(function (w) { mm.woundedUntil[w] = day + 7; });
-      } catch (e) { console.warn('[roads] plunder wounds', e && e.message); }
-      var self = this;
-      dead.forEach(function (vid) {
-        var dnm = 'Someone';
-        try { dnm = String(self.displayName(vid)); } catch (e) { console.warn('[roads] dead name', e && e.message); }
-        try { self.registerDeath({ kind: 'person', villagerId: vid, name: dnm, cause: 'raid', node: (ov && ov.x != null) ? { x: ov.x, y: ov.y } : undefined }); } catch (e) { console.warn('[roads] plunder death', e && e.message); }
-      });
       var theirDead = 0, burned = 0;
+      if (meet.failed) {
+        if (ov) {
+          for (var fd = 0; fd < meet.theirFallen.length && (ov.population | 0) > 0; fd++) {
+            ov.population = (ov.population | 0) - 1;
+            try { if (this._migFace) this._migFace(ov, null, meet.theirFallen[fd].id); } catch (e) { console.warn('[roads] their dead face', e && e.message); }
+            theirDead++;
+          }
+        }
+        try { this._nudgeOpinion(pr.target, P.opinion | 0, 'plunder'); } catch (e) { console.warn('[roads] repulsed opinion', e && e.message); }
+        var rcost = (dead.length ? this.pluralize(dead.length, 'of ours') + ' dead' : 'none of ours dead') + (wounded.length ? ', ' + wounded.length + ' hurt' : '');
+        this.say(`🔥 Haven's raiders hit ${nm}, and ${nm} holds: they outlast our line, and our people come home with nothing. ${theirDead} of theirs dead; ${rcost}. (Opinion ${P.opinion | 0}.)`);
+        return { kind: 'plunder', target: pr.target, failed: true, theirDead: theirDead, burned: 0, loot: 0, captives: 0, dead: dead.length };
+      }
       if (ov) {
         for (var d = 0; d < meet.theirFallen.length && (ov.population | 0) > 0; d++) {
           ov.population = (ov.population | 0) - 1;
@@ -190,7 +191,7 @@
         if (loot > 0) this.depositPantryPieces(v, { name: 'Plunder — ' + nm, kcalEach: loot, units: 1, spoilDay: day + 14, safe: true, kgPerKcal: this.bulkFoodKgPerKcal() }, 500); // in pieces, as tribute grain (agent/w10-granary-pieces)
       } catch (e) { console.warn('[roads] plunder loot', e && e.message); }
       this._roadsChaosDeed('plunder', pr.target);
-      var cost = (dead.length ? this.pluralize(dead.length, 'of ours') + ' dead' : 'none of ours dead') + (wounded.length ? ', ' + wounded.length + ' wounded' : '');
+      var cost = (dead.length ? this.pluralize(dead.length, 'of ours') + ' dead' : 'none of ours dead') + (wounded.length ? ', ' + wounded.length + ' hurt' : '');
       this.say(`🔥 Haven's raiders hit ${nm} and leave it burning: ${theirDead} of theirs dead, ${burned.toLocaleString()} kcal of their stores burned, ${loot.toLocaleString()} kcal carried home${caps.length ? ', ' + this.pluralize(caps.length, 'captive') : ''}. No yoke, no terms. ${nm} is in disarray for a month: no core holds its people, and no realm will take it. ${cost}. (Opinion ${P.opinion | 0}.)`);
       try { if (this.recordMoment) this.recordMoment('Haven plundered ' + nm + ' and left it burning.'); } catch (e) { console.warn('[roads] moment', e && e.message); }
       return { kind: 'plunder', target: pr.target, theirDead: theirDead, burned: burned, loot: loot, captives: caps.length, dead: dead.length };
