@@ -55143,6 +55143,104 @@
      "cmd": "scripts/godpath/test-fires-between.js"
     }
    ]
+  },
+  {
+   "id": "p2-foreign-in-haven-book",
+   "area": "villages",
+   "why": "a foreign person is hurt in Haven's health book, not their own body",
+   "mustKill": "Coordinator relaying the P2 port plan 2026-12-29: \"every person on a foreign roster (ov.roster) gets real HP and Haven's own mending rule, and is hurt through the same path Haven's people are.\"",
+   "file": "src/js/game.js",
+   "find": "        if (fp) return this.hurtForeign(fp, dmg, cause, settlement, damageContext);",
+   "replace": "        if (fp && false) return this.hurtForeign(fp, dmg, cause, settlement, damageContext);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-hp.js"
+    }
+   ]
+  },
+  {
+   "id": "p2-famine-free",
+   "area": "villages",
+   "why": "a bare pantry costs a foreign fire's people nothing",
+   "mustKill": "Coordinator relaying the P2 port plan 2026-12-29: \"every person on a foreign roster (ov.roster) gets real HP and Haven's own mending rule, and is hurt through the same path Haven's people are.\"",
+   "file": "src/js/game.js",
+   "find": "          const dmg = village.population > 6 ? 4 : Math.min(4, Math.max(0, hp - 1));",
+   "replace": "          const dmg = village.population > 6 ? 0 : Math.min(0, Math.max(0, hp - 1));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-hp.js"
+    }
+   ]
+  },
+  {
+   "id": "p2-no-floor-at-six",
+   "area": "villages",
+   "why": "hunger takes a fire of six below six",
+   "mustKill": "Coordinator relaying the P2 port plan 2026-12-29: \"every person on a foreign roster (ov.roster) gets real HP and Haven's own mending rule, and is hurt through the same path Haven's people are.\"",
+   "file": "src/js/game.js",
+   "find": "          const dmg = village.population > 6 ? 4 : Math.min(4, Math.max(0, hp - 1));",
+   "replace": "          const dmg = 4;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-hp.js"
+    }
+   ]
+  },
+  {
+   "id": "p2-never-mend",
+   "area": "villages",
+   "why": "a fed day never mends a foreign person",
+   "mustKill": "Coordinator relaying the P2 port plan 2026-12-29: \"every person on a foreign roster (ov.roster) gets real HP and Haven's own mending rule, and is hurt through the same path Haven's people are.\"",
+   "file": "src/js/game.js",
+   "find": "          p.health = Math.min(this.villagerMaxHealth(p.id), hp + 3);",
+   "replace": "          p.health = hp;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-hp.js"
+    }
+   ]
+  },
+  {
+   "id": "p2-receipt-twice",
+   "area": "villages",
+   "why": "a foreign person's sealed receipt can be spent twice",
+   "mustKill": "Coordinator relaying the P2 port plan 2026-12-29: \"every person on a foreign roster (ov.roster) gets real HP and Haven's own mending rule, and is hurt through the same path Haven's people are.\"",
+   "file": "src/js/game.js",
+   "find": "        if (!S.equipment.consumeDamageSettlement(this.state, settlement, p.id, dmg, cur)) {\n          console.warn('[gear] stale or mismatched damage settlement');\n          return false;\n        }\n      } else {\n        if (Number.isFinite",
+   "replace": "        if (false) {\n          console.warn('[gear] stale or mismatched damage settlement');\n          return false;\n        }\n      } else {\n        if (Number.isFinite",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-hp.js"
+    }
+   ]
+  },
+  {
+   "id": "p2-floor-ignored",
+   "area": "villages",
+   "why": "a caller's floor does not hold a foreign person",
+   "mustKill": "Coordinator relaying the P2 port plan 2026-12-29: \"every person on a foreign roster (ov.roster) gets real HP and Haven's own mending rule, and is hurt through the same path Haven's people are.\"",
+   "file": "src/js/game.js",
+   "find": "          dmg = Math.min(dmg, Math.max(0, cur - damageContext.minHealth));\n        }\n        dmg = this.wornDamage(p.id,",
+   "replace": "          dmg = dmg;\n        }\n        dmg = this.wornDamage(p.id,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-hp.js"
+    }
+   ]
+  },
+  {
+   "id": "p2-death-uncounted",
+   "area": "villages",
+   "why": "a foreign death leaves their fire's headcount as it was",
+   "mustKill": "Coordinator relaying the P2 port plan 2026-12-29: \"every person on a foreign roster (ov.roster) gets real HP and Haven's own mending rule, and is hurt through the same path Haven's people are.\"",
+   "file": "src/js/game.js",
+   "find": "      ov.population = Math.max(0, (ov.population | 0) - 1);\n      const nm = this.distantShortName",
+   "replace": "      ov.population = ov.population | 0;\n      const nm = this.distantShortName",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-hp.js"
+    }
+   ]
   }
  ]
 }

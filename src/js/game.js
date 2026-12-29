@@ -18,6 +18,9 @@
 //   - settleBodyCaps() -> after the ability set changes, health and belly are held to the caps they now have
 //   - eatOne(idx)
 //   - hurtFromStarvation(personId, damage) -> unmitigated NPC meal/famine damage, personal refusals and one death announcement
+//   - foreignPerson(personId) -> {ov, p} for a living person on another fire's roster, else null (P2 2026-12-29)
+//   - hurtForeign(fp, damage, cause, settlement, damageContext) -> hurtVillager's door for a foreign person: real HP (p.health), the same receipt, floor and worn gear
+//   - foreignDies(ov, p, cause, damageContext) -> a foreign person's death: the roster, the headcount, the news, the beat if Haven knows the fire
 //   - hostFeast(opts) -> feast report (feast ritual: guest list, real pantry cost, quality formula, broadcast beats, grantFeastBuff contract)
 //   - feastPlan(heads) -> planning data for the feast UI (no mutation)
 //   - feastInvite(opts) -> {ok, why, invited, showed, skipped, cost, ticks}: hostFeast's own guest list, cost and time, read before the press (the feast card, blind study 1 D3)
@@ -9354,6 +9357,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     hurtVillager(vid, dmg, cause, settlement, damageContext) {
       if (vid === 'player') vid = this.villagerId;
       const v = this.state.village;
+      // FOREIGN PEOPLE (P2, 2026-12-29: "every person on a foreign roster
+      // gets real HP and Haven's own mending rule, and is hurt through the
+      // same path Haven's people are"): somebody on another fire's roster,
+      // not on Haven's, goes through this same door (hurtForeign).
+      if (vid !== this.villagerId && !(v.roster || []).includes(vid)) {
+        const fp = this.foreignPerson(vid);
+        if (fp) return this.hurtForeign(fp, dmg, cause, settlement, damageContext);
+      }
       v.health = v.health || {};
       let fieldHealth = null;
       if (settlement) {
@@ -9445,6 +9456,56 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           monsterName: (damageContext && damageContext.monsterName) || null });
         delete (v.positions || {})[vid];
       }
+    },
+    // foreignPerson(id): the living person with this id on another fire's
+    // roster, with their village, or null. Haven's own are never foreign.
+    foreignPerson(id) {
+      if (!id || id === this.villagerId) return null;
+      for (const ov of (this.state.otherVillages || [])) {
+        for (const p of (Array.isArray(ov.roster) ? ov.roster : [])) {
+          if (p && p.id === id && p.alive !== false) return { ov, p };
+        }
+      }
+      return null;
+    },
+    // hurtForeign({ov, p}, ...): hurtVillager for a foreign person, the same
+    // rules over their own pool (p.health, missing = 100, as Haven's
+    // v.health): a sealed receipt is spent once and owns the outcome;
+    // otherwise the caller's floor holds and worn gear gets its one roll.
+    hurtForeign(fp, dmg, cause, settlement, damageContext) {
+      const { ov, p } = fp, cur = p.health ?? 100;
+      if (p.alive === false || !(cur > 0)) return false;
+      let fieldHealth = null;
+      if (settlement) {
+        fieldHealth = S.equipment.damageSettlementHealth(this.state, settlement, p.id, dmg);
+        if (!S.equipment.consumeDamageSettlement(this.state, settlement, p.id, dmg, cur)) {
+          console.warn('[gear] stale or mismatched damage settlement');
+          return false;
+        }
+      } else {
+        if (Number.isFinite(damageContext?.minHealth) && damageContext.minHealth > 0) {
+          dmg = Math.min(dmg, Math.max(0, cur - damageContext.minHealth));
+        }
+        dmg = this.wornDamage(p.id, dmg, { scene: cause || 'world' });
+      }
+      if (dmg === 0 && !fieldHealth) return;
+      p.health = fieldHealth ? fieldHealth.end : Math.max(0, cur - dmg);
+      if (p.health <= 0) this.foreignDies(ov, p, cause || 'injuries', damageContext);
+    },
+    // foreignDies(ov, p, cause): the person dies at their own fire. DEATHS
+    // HAVE NAMES (Steve 2026-10-07): "Joren died of hunger", not "pop 14->13".
+    foreignDies(ov, p, cause, damageContext) {
+      if (!p || p.alive === false) return;
+      p.alive = false; p.health = 0;
+      p.deathDay = ov.day; p.cause = cause;
+      if (damageContext && damageContext.killerId) p.killerId = damageContext.killerId;
+      ov.population = Math.max(0, (ov.population | 0) - 1);
+      const nm = this.distantShortName ? this.distantShortName(p) : (p.name ? p.name.split(' ')[0] : 'someone');
+      ov.news = ov.news || [];
+      if (ov.news.length < 20) ov.news.push(`💀 ${nm} died of ${cause} on day ${ov.day}.`);
+      // DRAMA (Steve 2026-10-07, Round C2): the village mourns — gray wisp, bell toll.
+      // If you don't know, it doesn't show: a fire Haven has not met dies unseen.
+      try { if (this.knowsVillage && this.knowsVillage(ov)) this.drama('villageDeath', nm, cause); } catch (e) { console.warn('[villages] death beat', e && e.message || e); }
     },
 
     bumpTrust(vid, n, reason) {
@@ -11719,38 +11780,23 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // (buffer counts mouths actually fed — the joined scholar draws
       // separately via villageMeal, so they're not in the buffer math.)
       village.pantryKcal = Math.min(village.pantryKcal, mouths * 8000);
-      // starvation: lean days cost people, slowly. Never below 6 — a village
-      // of six is the smallest viable peer: they can still trade, teach, and
-      // take you in. (The old sim never starved anyone; pantries ballooned.)
-      // DEATHS HAVE NAMES (Steve 2026-10-07): the roster tracks individuals.
-      // When someone dies, it's "Joren died of hunger" — not "pop 14→13".
-      if (village.pantryKcal <= 0 && forage < need) {
-        village.pantryKcal = 0;
-        if (Math.random() < 0.3 && village.population > 6) {
-          village.population--;
-          // kill someone from the roster (oldest or weakest first)
-          const roster = village.roster || [];
-          const living = roster.filter(p => p.alive);
-          if (living.length) {
-            // hunger takes the old first
-            living.sort((a, b) => {
-              const aVuln = a.age > 60 ? 3 : 1;
-              const bVuln = b.age > 60 ? 3 : 1;
-              return bVuln - aVuln;
-            });
-            const victim = living[0];
-            victim.alive = false;
-            victim.deathDay = village.day;
-            victim.cause = 'hunger';
-            village.news = village.news || [];
-            if (village.news.length < 20) {
-              const vshort = this.distantShortName ? this.distantShortName(victim) : (victim.name ? victim.name.split(' ')[0] : 'someone');
-              village.news.push(`💀 ${vshort} died of hunger on day ${village.day}.`);
-            }
-            // DRAMA (Steve 2026-10-07, Round C2): the village mourns — gray wisp, bell toll.
-            // If you don't know, it doesn't show: a fire Haven has not met dies unseen.
-            try { if (this.knowsVillage && this.knowsVillage(village)) this.drama('villageDeath', this.distantShortName ? this.distantShortName(victim) : victim.name.split(' ')[0], 'hunger'); } catch (e) { console.warn('[villages] death beat', e && e.message || e); }
-          }
+      // FAMINE AND MENDING, HAVEN'S OWN RULE (P2, 2026-12-29; was a 30%
+      // roll for one death a day): a bare pantry costs each of their people
+      // 4 health a day, unmitigated, through the same door as Haven's
+      // (hurtVillager, a sealed receipt); a fed day mends 3, up to the
+      // ceiling. DEATHS HAVE NAMES (Steve 2026-10-07): foreignDies.
+      // Never below 6 (R2, still to be answered): a village of six is the
+      // smallest viable peer, so at six or fewer hunger stops at 1 health.
+      const famine = village.pantryKcal <= 0 && forage < need;
+      if (famine) village.pantryKcal = 0;
+      for (const p of [...(village.roster || [])]) {
+        if (!p || p.alive === false) continue;
+        const hp = p.health ?? 100;
+        if (famine) {
+          const dmg = village.population > 6 ? 4 : Math.min(4, Math.max(0, hp - 1));
+          if (dmg > 0) this.hurtVillager(p.id, dmg, 'hunger', this.sealDamageResult({}, [[p.id, dmg]]), { nonviolent: true });
+        } else if (hp < this.villagerMaxHealth(p.id)) {
+          p.health = Math.min(this.villagerMaxHealth(p.id), hp + 3);
         }
       }
       // AGING: everyone gets older
