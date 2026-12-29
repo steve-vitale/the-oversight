@@ -168,6 +168,10 @@
     // HYSTERESIS: muster at radius 2, stand down only past radius 3.
     let threat = null;
     try { threat = this.shelterThreatNearHaven ? this.shelterThreatNearHaven(mustered ? this.musterWatchReach() : 2) : null; } catch (e) { threat = null; }
+    // KNOWN (fights lane, lead 2026-12-28): what the scouts see within
+    // reach of Haven is sign for the win plan's errand, where it stands
+    // today, even when the village has stood down for it.
+    if (threat && threat.monster && typeof this.winPlanVillageKnows === 'function') this.winPlanVillageKnows(threat.monster, 'near-haven');
     if (threat && threat.monster && threat.monster.shelterStoodDown) threat = null;
     const day = (this.state.scholar || {}).day || 0;
     if (threat && !mustered) {

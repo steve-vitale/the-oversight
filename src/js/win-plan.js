@@ -2393,9 +2393,23 @@
       if (!v) return null;
       v.meetSigns = v.meetSigns || [];
       var day = (place && place.day != null) ? place.day : meetDay(self);
+      // KNOWN (fights lane, lead 2026-12-28): what the village already knows
+      // of a Producer (at the door, within reach of the yard, a den) is one
+      // account of one place: a later sighting of it there makes that sign
+      // as old as the later sighting; it never makes a second sign.
+      if (place && place.known) {
+        for (var q = 0; q < v.meetSigns.length; q++) {
+          var kq = v.meetSigns[q];
+          if (kq && kq.known && kq.mid === mid && kq.kind === (kind || 'met') && kq.x === node.nx && kq.y === node.ny) {
+            if (day > kq.day) { kq.day = day; kq.source = teller; kq.told = signTellerAtHaven(self, teller); }
+            return kq;
+          }
+        }
+      }
       for (var j = 0; j < v.meetSigns.length; j++) {
         var e = v.meetSigns[j];
-        if (e && e.mid === mid && e.day === day && e.source === teller && e.x === node.nx && e.y === node.ny) {
+        // A field account is its own sign, never folded into a known one.
+        if (e && !e.known && e.mid === mid && e.day === day && e.source === teller && e.x === node.nx && e.y === node.ny) {
           if (seen) e.seen = signSeenWorse(e.seen, seen);
           return e;
         }
@@ -2404,6 +2418,7 @@
       // SIGNSEEN (w13, lead 2026-12-24): what the witnesses saw.
       if (seen) sign.seen = seen;
       if (isScholar) sign.scholar = true;
+      if (place && place.known) { sign.known = true; bump(self, 'meetSignsKnown'); }
       // HEARD (w13, lead 2026-12-24): told only once its teller is back at
       // Haven (winPlanTellerHome); a fight on Haven ground is told at once.
       sign.told = signTellerAtHaven(self, teller);
@@ -3690,16 +3705,42 @@
         return n;
       } catch (e) { warnWP('teller home', e); return 0; }
     },
-    winPlanNoteSighting(mid, vid, kind, allies, seen) {
+    // KNOWN (fights lane, lead 2026-12-28): what the village already knows
+    // about a Producer counts as sign for the errand, through the same
+    // sighting path as a field contact. m is the monster as the village saw
+    // it (at the door, within reach of the yard, on its den); kind names
+    // how it is known. The teller is someone at Haven who lives to tell it
+    // (roster order); nobody home tells nobody. Producers only.
+    winPlanVillageKnows(m, kind, at) {
+      try {
+        if (!m || !m.id || monsterWaveOf(this, m.id) !== 5) return null;
+        var x = at && at.x != null ? at.x : m.tx, y = at && at.y != null ? at.y : m.ty;
+        if (x == null || y == null) return null;
+        var v = (this.state && this.state.village) || {};
+        var teller = null;
+        var roster = v.roster || [];
+        for (var i = 0; i < roster.length; i++) {
+          var id = roster[i];
+          if (!id || id === this.villagerId) continue;
+          if (signTellerAtHaven(this, id)) { teller = id; break; }
+        }
+        if (!teller) return null;
+        var day = at && at.day != null ? at.day : meetDay(this);
+        return this.winPlanNoteSighting(m.id, teller, kind, null, null, { x: x, y: y, day: day, known: true });
+      } catch (e) { warnWP('village knows', e); return null; }
+    },
+    winPlanNoteSighting(mid, vid, kind, allies, seen, place) {
       try {
         // MEETSUPPLY: a perceived Producer contact also leaves
         // sign (place/source/day) for deed hunts. Independent
         // of PLANRESEED; a no-op unless MEETSUPPLY+W5SEEK.
-        try { meetSignNote(this, mid, vid, kind, allies, null, seen || null); } catch (e) {}
+        // place: where and when it was known (KNOWN); a field contact
+        // leaves it out and is placed where its teller stands.
+        try { meetSignNote(this, mid, vid, kind, allies, place || null, seen || null); } catch (e) {}
         // SEEKCONTACT: a perceived wave-4 contact also leaves
         // sign for the dawn-ask trio hunt. No-op unless
         // SEEKCONTACT+VETASK.
-        try { seekSignNote(this, mid, vid, kind, allies); } catch (e) {}
+        try { seekSignNote(this, mid, vid, kind, allies, place || null); } catch (e) {}
         if (!planreseedOn()) return null;
         if (!mid) return null;
         var day = 0;

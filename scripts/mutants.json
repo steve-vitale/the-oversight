@@ -54343,6 +54343,71 @@
      "cmd": "scripts/godpath/test-beam-death.js"
     }
    ]
+  },
+  {
+   "id": "producer-known-scouts-untold",
+   "area": "brain",
+   "why": "KNOWN: a Producer the scouts see within reach of Haven is sign for the errand; without the muster hook the seekers range blind",
+   "file": "src/js/shelter.js",
+   "find": "    if (threat && threat.monster && typeof this.winPlanVillageKnows === 'function') this.winPlanVillageKnows(threat.monster, 'near-haven');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-producer-known-sign.js"
+    }
+   ]
+  },
+  {
+   "id": "producer-known-den-untold",
+   "area": "brain",
+   "why": "KNOWN: an announced den is sign and holds while the den stands; without the den hook it is never sign",
+   "file": "src/js/raidSources.js",
+   "find": "          this.winPlanVillageKnows({ id: dn.mid, tx: dn.x, ty: dn.y }, 'den');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-producer-known-sign.js"
+    }
+   ]
+  },
+  {
+   "id": "producer-known-never-younger",
+   "area": "brain",
+   "why": "KNOWN: a later sighting of the same place makes the one sign as young as that sighting (a standing den holds); frozen at the first day it ages out while the beast is still there",
+   "file": "src/js/win-plan.js",
+   "find": "            if (day > kq.day) { kq.day = day; kq.source = teller; kq.told = signTellerAtHaven(self, teller); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-producer-known-sign.js"
+    }
+   ]
+  },
+  {
+   "id": "producer-known-raid-untold",
+   "area": "brain",
+   "why": "KNOWN: a Producer raider at Haven's door is known there; without the raid hook it is not",
+   "file": "src/js/havenGrowth.js",
+   "find": "          if (typeof this.winPlanVillageKnows === 'function') for (const m of raiders) this.winPlanVillageKnows(m, 'door');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-producer-known-sign.js"
+    }
+   ]
+  },
+  {
+   "id": "producer-known-folds-fight",
+   "area": "brain",
+   "why": "KNOWN: a fight is its own account; folded into a known sign, its witnesses would age forward with later sightings",
+   "file": "src/js/win-plan.js",
+   "find": "        if (e && !e.known && e.mid === mid && e.day === day",
+   "replace": "        if (e && e.mid === mid && e.day === day",
+   "checks": [
+    {
+     "cmd": "scripts/test-producer-known-sign.js"
+    }
+   ]
   }
  ]
 }
