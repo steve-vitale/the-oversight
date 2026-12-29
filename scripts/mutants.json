@@ -55358,6 +55358,19 @@
      "cmd": "scripts/test-audio-pattern-honesty.js"
     }
    ]
+  },
+  {
+   "id": "editor-cut-tells-gain",
+   "area": "combat",
+   "why": "The Editor's turn cut gives back what was dealt since the strips and says how much; the deleted scene is kept on the floor to retrieve",
+   "file": "src/js/sigW5.js",
+   "find": "              var back = Math.max(0, prev.mhp[q2.key] - q2.hp);",
+   "replace": "              var back = Math.max(0, q2.hp - prev.mhp[q2.key]);",
+   "checks": [
+    {
+     "cmd": "scripts/test-blitz-wave35.js"
+    }
+   ]
   }
  ]
 }
