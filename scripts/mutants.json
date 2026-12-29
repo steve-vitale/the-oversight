@@ -55582,6 +55582,34 @@
      "cmd": "scripts/godpath/test-foreign-wood.js"
     }
    ]
+  },
+  {
+   "id": "hu-always-gather",
+   "area": "villages",
+   "why": "a foreign hunter always gathers",
+   "mustKill": "The lead 2026-12-29 ((c) step 2, hunting): STAND-INS R2 \"their hunting is not yet food\"; Haven's own rule, called by both sides.",
+   "file": "src/js/game.js",
+   "find": "          const role = roles.get(p) === 'hunt' ? 'hunt' : 'gather';",
+   "replace": "          const role = 'gather';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-hunt.js"
+    }
+   ]
+  },
+  {
+   "id": "hu-haven-books",
+   "area": "villages",
+   "why": "a foreign hunter's trails are kept in Haven's books",
+   "mustKill": "The lead 2026-12-29 ((c) step 2, hunting): STAND-INS R2 \"their hunting is not yet food\"; Haven's own rule, called by both sides.",
+   "file": "src/js/foodStore.js",
+   "find": "        if (fp) return fp.ov;\n      }\n      return hv;",
+   "replace": "        if (fp) return hv;\n      }\n      return hv;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-hunt.js"
+    }
+   ]
   }
  ]
 }

@@ -19,7 +19,7 @@
 //   - ownStoreTake(vid, want) -> [{item, units}]; pantryTakeIn(taken) -> kcal; ownStoreOnLeave(vid, how) -> kcal left to Haven
 //   - workFoodOn(), workFoodCfg(); foodRoleLean(vid) -> {gather, hunt, fish, cook}; havenFoodNeed(pantryKcal) -> 0..1; foodWorkPick(vid, pantryKcal, opts{owed}) -> [candidates]
 //   - huntHardness(animal) -> 'easy' | 'medium' | 'hard', turnsOnHunter(animal) -> whether it is one that turns on whoever hunts it; a word neither knows is the worst of them, and is reported once
-//   - foodTripCatch(vid, away, parts, roll) -> {kcal, kind, role, takes, none: the hunt or the water that held nothing to take}; takeGameNear(vid, x, y, role, parts, roll, mult) -> {kcal, takes, ground}; huntRate(animal, tier, wb, find, tracker) -> how much of one a day's hunting brings; huntTrail(vid, animalId) -> 0..1 how close they are to one; huntTrailLine(vid, animalId) -> the words of a hunt that is not finished; huntFit(vid) -> (animal) => can this person bring it down; huntGround(vid, wildlife) -> {game, beasts} as this person sees it; workerBody(vid); fishWaterNear()
+//   - foodTripCatch(vid, away, parts, roll) -> {kcal, kind, role, takes, none: the hunt or the water that held nothing to take}; takeGameNear(vid, x, y, role, parts, roll, mult) -> {kcal, takes, ground}; huntRate(animal, tier, wb, find, tracker) -> how much of one a day's hunting brings; huntTrail(vid, animalId) -> 0..1 how close they are to one; hunterHome(vid) -> the fire whose books keep their trails (Haven's, or a foreign person's own); huntTrailLine(vid, animalId) -> the words of a hunt that is not finished; huntFit(vid) -> (animal) => can this person bring it down; huntGround(vid, wildlife) -> {game, beasts} as this person sees it; workerBody(vid); fishWaterNear()
 //   - foodTripHaul(vid, away, parts, roll) -> {kcal, got}: any food trip's pay; dutyFood(vid, role) -> {kcal, kind, what, bare, stripped, at} | null: one part of an asked forager's, hunter's or fisher's day; dutyFoodEnd(vid) -> parts left; gameInHand(a, armed, tier): can these hands take that animal; foodGround(vid, role, hx, hy); fishWaters(); firstToday(key) -> true once a day
 //   - noteFoodBrought(vid, kcal), foodBroughtToday(vid); homeCookDay(vid); nearGroundThin(hx, hy) -> 0..1 bare share of the ground next to Haven
 //   - noteFoodReturn(vid, role, kcal, parts); foodReturnExpect(vid) -> {gather, hunt, fish} kcal per part expected; foodReach(vid, hx, hy) -> tiles this person walks for food today
@@ -1517,8 +1517,18 @@
     // from the days they have already spent after it (village.huntStalk[vid]
     // [animalId] = {n, day}). It is theirs, and that animal's: hares bring
     // nobody closer to a buffalo. Left alone it fades over hunt.trailDays.
+    // hunterHome(vid): the fire whose books keep this hunter's trails:
+    // Haven's, or a foreign person's own ((c) step 2).
+    hunterHome(vid) {
+      const hv = this.state.village || {};
+      if (!(hv.roster || []).includes(vid) && this.foreignPerson) {
+        const fp = this.foreignPerson(vid);
+        if (fp) return fp.ov;
+      }
+      return hv;
+    },
     huntTrail(vid, aid) {
-      const r = (((this.state.village || {}).huntStalk || {})[vid] || {})[aid];
+      const r = ((this.hunterHome(vid).huntStalk || {})[vid] || {})[aid];
       if (!r || !(r.n > 0)) return 0;
       const idle = Math.max(0, dayOf(this) - (r.day || 0) - 1);
       return r.n * Math.max(0, 1 - idle / (Number((this.workFoodCfg().hunt || {}).trailDays) || 6));
@@ -1546,7 +1556,8 @@
         const cfg = this.workFoodCfg();
         const fishIds = this.regionFish ? this.regionFish() : [];
         const isFish = id => { if (fishIds.indexOf(id) >= 0) return true; const q = (this.data.animals || []).find(z => z.id === id); return !!(q && q.waterAffinity === 'in'); };
-        const vp = (this.getPerson ? this.getPerson(vid) : null) || {};
+        const fpH = this.hunterHome(vid) !== this.state.village && this.foreignPerson ? this.foreignPerson(vid) : null;
+        const vp = (this.getPerson ? this.getPerson(vid) : null) || (fpH && fpH.p) || {};
         const tier = this.occHuntTier ? (this.occHuntTier(vp) || 1) : 1;
         let wb = 0;
         try {
@@ -1598,7 +1609,7 @@
         // animal, more or less by the season, their body, their magic and wire
         // set on the way, and what is short of a whole one is kept for the next
         // hunt of the same animal (huntTrail: its trails and habits, as they know them).
-        const V = this.state.village || {}, days = parts / (Number((cfg.hunt || {}).dayParts) || 3) * mult;
+        const V = this.hunterHome(vid) || {}, days = parts / (Number((cfg.hunt || {}).dayParts) || 3) * mult;
         let first = null, had = 0, rate = 0;
         const hunted = m => Math.floor(had + days * rate * m + 1e-9);
         // a day on the water is a use of what they know of fishing, whether

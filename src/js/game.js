@@ -11807,13 +11807,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       if (alreadyTaken) forage = need;
       else {
-        const goers = [];
+        const goers = [], roles = new Map();
         for (const p of (village.roster || [])) {
           if (!p || p.alive === false || (p.age | 0) < 16 || cutters.has(p)) continue;
           const pick = this.foodWorkPick(p.id, village.pantryKcal, { village }) || [];
           const fo = pick.find(o => o.kind === 'FORAGE');
           const cands = [];
-          if (fo && fo.w > 0) cands.push({ kind: 'FORAGE', w: fo.w });
+          if (fo && fo.w > 0) cands.push({ kind: 'FORAGE', w: fo.w, role: fo.foodRole || 'gather' });
           let roomOk = true;
           try { roomOk = this.cisternRoomL(village) >= Math.max(2, Math.floor(this.waterCarryL(p.id, 1, village) / 2)); } catch (e) { console.warn('[villages] water room', e && e.message || e); }
           let lean = false;
@@ -11824,13 +11824,20 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           cands.sort((a, b) => b.w - a.w); // best first; list order breaks ties
           const got = this.vbrainTop3Draw(cands, c => c.w, c => c.kind, () => Math.random()).winner;
           if (!got) continue;
-          if (got.kind === 'FORAGE') goers.push(p); else waterers.push(p);
+          if (got.kind === 'FORAGE') { goers.push(p); roles.set(p, got.role); } else waterers.push(p);
         }
         const trips = Math.round(goers.length * dealMult);
         for (let i = 0; i < trips; i++) {
           const p = goers[i];
+          // THEIR HUNT IS FOOD ((c) step 2, 2026-12-29): the trip goes in the
+          // role foodWorkPick weighed for them (gather or hunt; they do not
+          // fish yet), and a hunt takes the game on that ground as a Haven
+          // hunter's does (foodStore.js foodTripCatch, takeGameNear: their
+          // body, the season, the animals there; a hunter who finds none fit
+          // to take gathers with what is left of the day).
+          const role = roles.get(p) === 'hunt' ? 'hunt' : 'gather';
           this.rivalStrip(village, 1, e => {
-            const got = this.foodTripCatch(p.id, { nx: e.x, ny: e.y, purpose: 'forage', role: 'gather' }, 3, 0.5);
+            const got = this.foodTripCatch(p.id, { nx: e.x, ny: e.y, purpose: role === 'hunt' ? 'hunt' : 'forage', role }, 3, 0.5);
             forage += (got && got.kcal) || 0;
           });
         }
