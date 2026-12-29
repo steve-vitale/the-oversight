@@ -70,7 +70,7 @@ function turfTiles(G, ov, ring) {
     return ys[ys.length - 1];
   };
   const a = adoptNeighbour(G, 41);
-  const lived = Math.max(0, Math.round(a.ov.day - 1));
+  const lived = Math.max(0, Math.round(a.ov.day)); // a village's day is the days it lived (P1 2026-12-29)
   const prof = a.ov.knowledgeProfile || {};
   const experts = Math.min(a.people.length, (prof.experts || []).length);
   T.ok('adopted, with people and a lived record', a.nv && a.people.length >= 3 && lived >= 30, JSON.stringify({ people: a.people.length, lived }));
@@ -105,7 +105,7 @@ function turfTiles(G, ov, ring) {
 
   T.section('2. contrast: adopted on its first day');
   const b = adoptNeighbour(G, 1);
-  T.ok('lived nothing', b.nv && Math.round(b.ov.day - 1) === 0, String(b.ov.day));
+  T.ok('lived nothing', b.nv && Math.round(b.ov.day) === 0, String(b.ov.day));
   T.ok('field XP is the occupation lean only', b.people.every(id => G.npcXp(id).field === leanOf(G, id)), JSON.stringify(b.people.map(id => G.npcXp(id).field)));
   T.ok('no practice', b.people.every(id => !Object.keys(G.vpOf(id).practice || {}).some(k => G.vpOf(id).practice[k] > 0)));
   T.ok('no walked ground', b.people.every(id => !Object.values(((b.nv.vbrain || {}).places || {})[id] || {}).some(p => p.src === 'seen' && p.visits > 0)));

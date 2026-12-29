@@ -70,7 +70,9 @@
   var _g = (typeof globalThis !== 'undefined') ? globalThis : (typeof global !== 'undefined' ? global : {});
   var G = (_g.Scattering && _g.Scattering.Game) ? _g.Scattering.Game : null;
   if (!G) return;
-  var R = Math.random;
+  // Read at each draw, so a village's own stream (game.js _villageSeeded)
+  // reaches its inner day (P1 2026-12-29).
+  var R = function () { return Math.random(); };
   var HOME = 'haven';
 
   var CAUSES = {
@@ -201,8 +203,18 @@
     villageAgencyDaily() {
       var ovs = [];
       try { ovs = this.state.otherVillages || []; } catch (e) {}
+      // Each village's inner day draws from its own stream (game.js
+      // _villageSeeded), so it never depends on who else drew that day,
+      // Haven's looking included (P1 2026-12-29).
+      var self = this, d0 = 0;
+      try { d0 = (this.state.scholar || {}).day || 0; } catch (e) {}
       for (var i = 0; i < ovs.length; i++) {
-        try { this._vaSimInner(ovs[i]); } catch (e) {}
+        (function (v) {
+          try {
+            if (self._villageSeeded && v && v.id) self._villageSeeded(v, 'inner:' + d0, function () { self._vaSimInner(v); });
+            else self._vaSimInner(v);
+          } catch (e) { console.warn('[villageAgency] inner ' + (v && v.id), e && e.message || e); }
+        })(ovs[i]);
       }
       var day = 0;
       try { day = (this.state.scholar || {}).day || 0; } catch (e) {}
@@ -262,24 +274,14 @@
       try { day = (this.state.scholar || {}).day || 0; } catch (e) {}
       var inner = this._vaInner(v);
       this.ensureFaces(v);
-      // THEY EAT TOO (util audit 2026-10-10): unapproached villages held
-      // static pantries forever — no drain, no famine, tension decaying to
-      // zero — so their whole inner life (famine → beg/raid beats, tension →
-      // schism → petitions) sat frozen: 0/120 beg/raid answers, petitions
-      // only via the dead link gate. PROGRESSION.md §6: other villages run
-      // the same game. Mouths eat: pop × ~120 kcal/day net shortfall (they
-      // forage too — this is the gap, not the whole need). Approached
-      // villages run the catch-up sim instead; never double-drain.
-      if (!v.generated) {
-        var mouths = v.population || 8;
-        v.pantryKcal = Math.max(0, (v.pantryKcal || 0) - mouths * 120);
-      }
+      // THEY EAT TOO: every village lives its own day each night, met or
+      // not (game.js tickJoinedVillage, P1 2026-12-29; Steve 2026-12-29:
+      // "Rivals need to play the game like any other village."), so their
+      // pantry is what their own day left. The old flat drain for an
+      // unapproached village (pop x 120 kcal) is gone with the gate.
       var starving = (v.pantryKcal || 0) <= 0;
 
-      // FAMINE: real pantries starve for real. Unapproached villages hold
-      // static pantries, so their famine arrives abstractly — turf played
-      // out — and sets the pantry empty for real (the catch-up sim will
-      // starve them by its own rules when you arrive; aid refills it).
+      // FAMINE: real pantries starve for real, every village alike.
       if (starving) inner.famineDays++; else inner.famineDays = 0;
       // Hungry days under the leader they have now (reset at a succession).
       if (starving) inner.leaderHungry = (inner.leaderHungry | 0) + 1; else inner.leaderHungry = 0;
@@ -288,18 +290,9 @@
         inner.tension = Math.min(100, inner.tension + 25);
         this.queueVillageEventRumor(v.id, 'famine', {});
       }
-      // A played-out turf (no roll): tension and fragility held together wear
-      // the turf down, one playedOutDays-th a day; worn through, famine.
+      // (The abstract played-out turf for unapproached villages is gone: a
+      // village's turf is the real ground its own days work, P1.)
       var LD = ((((this.data || {}).migration) || {}).leaderDeath) || {};
-      if (!v.generated && !v.famine && inner.tension >= 70 && inner.fragility >= 0.6) inner.turfWorn = (inner.turfWorn || 0) + 1 / Math.max(1, LD.playedOutDays || 10);
-      if (!v.generated && !v.famine && (inner.turfWorn || 0) >= 1) {
-        inner.turfWorn = 0;
-        v.famine = { since: day, severity: 1, abstract: true };
-        v.pantryKcal = Math.min(v.pantryKcal || 0, 1500);
-        inner.famineDays = 2;
-        inner.tension = Math.min(100, inner.tension + 20);
-        this.queueVillageEventRumor(v.id, 'famine', {});
-      }
       if (v.famine && !starving && (v.pantryKcal || 0) > 6000) {
         v.famine = null;
         inner.tension = Math.max(0, inner.tension - 15);

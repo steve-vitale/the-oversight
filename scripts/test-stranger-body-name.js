@@ -50,6 +50,15 @@ function ok(name, cond, extra) {
     return reveal.apply(this, arguments);
   };
 
+  // Prepared scene (2026-12-29, world P1): the armour comes off the body six
+  // times in ten (alienPlayers.js apOnCombatEnd, Math.random() < 0.6); seed 7
+  // was picked as one where it did, and the draws moved when every village
+  // came to live each day. The strip is made sure here, at its own draw, on
+  // the default seed only; the claims below are about what the place says.
+  if (seed === 7) {
+    const oce = G.apOnCombatEnd;
+    G.apOnCombatEnd = function () { const mr = Math.random; let first = true; Math.random = () => { if (first) { first = false; return 0; } return mr(); }; try { return oce.apply(this, arguments); } finally { Math.random = mr; } };
+  }
   s.health = G.maxHealth();
   ok('a stranger is seen coming (the standoff) and fought', G.strangerSight(pid) && !!G.strangerHere() && !!G.strangerFight());
   const f0 = G.tbfight, P = { fightChoices: () => G.fightChoices(), fightChoose: (id) => G.fightChoose(id) };

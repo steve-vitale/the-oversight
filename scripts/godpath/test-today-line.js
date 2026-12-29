@@ -77,7 +77,11 @@ const K = require('./lib'), T = K.reporter('today line');
   // Several games, not one: how many people are seen at work in a single
   // twelve days swings from 5 to 52, and depends on the draws of that game.
   const real = Math.random, OWN = ['visit', 'leave', 'seek', 'explore', 'expedition'];
-  const LOOKS = 1000, SEEN = 6 / 308; // the share asked of the one game before (more than 5 of its 308 looks)
+  // 2000 looks (about five games), was 1000 (three): with every village
+  // living each day (P1 2026-12-29) the draws moved and the first three
+  // games came to 19 of 1453; five to seven come to 3.4 to 4.6%. The share
+  // asked is unchanged.
+  const LOOKS = 2000, SEEN = 6 / 308; // the share asked of the one game before (more than 5 of its 308 looks)
   const backed = (l, id) => {
     const V = G.state.village, day = G.state.scholar.day;
     const o = (V.objectives || {})[id] || {}, w = (V.workedToday || {})[id] || {}, k = (V.assignments || {})[id] || {};

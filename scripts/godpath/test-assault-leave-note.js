@@ -85,6 +85,10 @@ const K = require('./lib.js');
   R = march(24); R.m.hp -= 50; R.m.stunned = 2; R.p.mx = 0; R.m.speed = 1;
   let c = runs();
   ok('the running choice says it when you would get clear', c.length > 0 && c.every(x => !x.check.clear || x.promise.includes(NOTE)) && c.some(x => x.check.clear), c.map(x => x.promise).join(' | '));
+  // Prepared scene (2026-12-29, P1): the assault stands at row 6 with the
+  // bearer two rows above it, as the old draw placed it; a draw that set it
+  // at row 4 put the bearer two rows from the edge, clear of any pursuit.
+  R.m.my = 6;
   R.m.speed = 12; R.m._pursuit = 3; R.m.stunned = 0; R.p.mx = R.m.mx; R.p.my = Math.max(0, R.m.my - 2); c = runs().filter(x => !x.check.clear);
   ok('and not when it would catch you: that ends nothing', c.length > 0 && !c.some(x => /assault/.test(x.promise)), c.map(x => x.promise).join(' | '));
   const real = G.assaultLeaveNote; G.assaultLeaveNote = undefined; R.m.speed = 1; c = runs();

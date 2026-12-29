@@ -48,6 +48,15 @@ const text = (e) => (e && typeof e === 'object') ? String(e.text || '') : String
   s.monster = null;
   ok('prepared scene: a wild place beside Haven', !(G.isSafeTile && G.isSafeTile(G.map.px, G.map.py)));
 
+  // Prepared scene (2026-12-29, world P1): the armour comes off the body six
+  // times in ten (alienPlayers.js apOnCombatEnd, Math.random() < 0.6); seed 7
+  // was picked as one where it did, and the draws moved when every village
+  // came to live each day. The strip is made sure here, at its own draw, on
+  // the default seed only; the claims are about what the place screen says.
+  if (seed === 7) {
+    const oce = G.apOnCombatEnd;
+    G.apOnCombatEnd = function () { const mr = Math.random; let first = true; Math.random = () => { if (first) { first = false; return 0; } return mr(); }; try { return oce.apply(this, arguments); } finally { Math.random = mr; } };
+  }
   // One fight played from the card only. The strangers are left on 3 health
   // so the card's own strikes finish them (a prepared kill: the reward path).
   const P = { fightChoices: () => G.fightChoices(), fightChoose: (id) => G.fightChoose(id) };

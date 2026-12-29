@@ -27,7 +27,7 @@
 //   - answerRivalDemand(villageId, how) -> {ok, why}: pay | refuse; while Haven serves another master refuse | change | word (tributeWeek.js)
 //   - _envoyHavenHungry() -> bool: what a rival's envoy sees of Haven's shelves (famine, or under tributeWeek.hungryNights)
 //   - rivalCreditFight(ov, personId, deed): a rival's person fought (raid defence, strikes); same fight deeds as Haven's
-//   - _rivalGround(ov, r, work, day): what their people work they learn (plants by foraging, the land's animals by hunting); an unapproached fire takes its ground daily (stripUnapproached)
+//   - _rivalGround(ov, r, work, day): what their people work they learn (plants by foraging, the land's animals by hunting); the ground itself is taken in their own day (simVillageDay)
 //   - _rivalProfile(ov) -> knowledgeProfile: what they know (made as the catch-up sim makes it)
 //   - _rivalGroundTypes(ov) -> {tileType: true}: the ground they work
 //   - rivalStrip(ov, n) -> {takes, shared}: a neighbour's take of its ground, own ground first, shared ground as commons strain
@@ -142,23 +142,15 @@
     // (rivalStrip). What their people do each day is what they learn: what
     // they forage and find they look at, and three looks at a plant of their
     // ground learn it (Haven's field notes). The days they work here, the
-    // catch-up sim rolls no random lesson. A fire Haven has not approached
-    // lives too (stripUnapproached): it takes its ground each day as the
-    // catch-up would have, and the catch-up does not take those days again.
+    // catch-up sim rolls no random lesson. Every fire takes its ground in
+    // its own day (game.js simVillageDay, lived each night for every village
+    // from day 0, P1 2026-12-29), so the old strip for a fire Haven had not
+    // approached (stripUnapproached) is gone; rivalStripped still guards an
+    // older save's days that strip already took.
     _rivalGround(ov, r, work, d) {
       const C = cfg();
       if (r.workedFrom == null) r.workedFrom = d;
       const prof = this._rivalProfile(ov);
-      if (C.stripUnapproached !== false && !ov.generated && !ov.extinct) {
-        // the mean of simVillageDay's visible take (1-2 hands, 400-800 kcal
-        // each, ceil(kcal / 200) takes): carried, no draw.
-        const mult = (ov.commons && ov.commons.deal === 'tribute') ? num(ov.commons.depleteMult, 0.5) : 1;
-        r.stripCarry = num(r.stripCarry, 0) + num(C.unapproachedTakes, 4.7) * mult;
-        const n = Math.floor(r.stripCarry + 1e-9);
-        r.stripCarry -= n;
-        if (n > 0) { try { this.rivalStrip(ov, n); } catch (e) { warn('unapproached strip', e); } }
-        r.stripThrough = d;
-      }
       if (prof && work.looks > 0) {
         const ground = this._rivalGroundTypes(ov);
         const plants = (this.data.plants || []).filter(p => !(prof.plants || {})[p.id] && (p.tileAffinity || []).some(t => ground[t]));
@@ -303,7 +295,8 @@
       return !!(r && r.workedFrom != null && (ov.day | 0) >= r.workedFrom);
     },
     // rivalStripped(ov): the catch-up sim's day was already taken from the
-    // ground while Haven had not approached (stripUnapproached).
+    // ground while Haven had not approached (the old stripUnapproached; an
+    // older save's record only, P1 2026-12-29).
     rivalStripped(ov) {
       const r = this.state.rivals && this.state.rivals.v && this.state.rivals.v[ov && ov.id];
       return !!(r && r.stripThrough != null && (ov.day | 0) <= r.stripThrough);
@@ -553,7 +546,7 @@
       const ovs = (this.state.otherVillages || []).filter(o => o && !o.extinct && (o.population | 0) > 0);
       for (const ov of ovs) {
         try {
-          if (!Array.isArray(ov.roster) && typeof this.genVillageRoster === 'function') this.genVillageRoster(ov);
+          if (!Array.isArray(ov.roster)) { if (this._villageEnsure) this._villageEnsure(ov); else if (typeof this.genVillageRoster === 'function') this.genVillageRoster(ov); }
           const r = this._rivalOf(ov);
           const rd = this.rivalRoad(ov);
           if (r.road !== rd.road) { r.road = rd.road; r.roadDay = d; R.log.push({ day: d, kind: 'road', village: ov.id, road: rd.road, why: rd.why }); }

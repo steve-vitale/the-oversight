@@ -10,10 +10,9 @@
 //   2. the ground their food sim takes (its amount and its food unchanged)
 //      comes from their own ground first, the fullest tile, no draw; only
 //      bare, from shared ground, as commons strain; a split deal holds
-//   3. a fire Haven has not approached takes its ground daily (the mean of
-//      that take), the catch-up does not take those days again, it stops
-//      once approached, and the switch restores the tip's way; their
-//      hunters take no game
+//   3. a fire Haven has not approached lives on its ground every night, as
+//      a met one does (P1 2026-12-29); seeing them lives no day twice;
+//      their hunters take no game
 //   4. a day their people worked is not taught at random by the catch-up
 //   6. a prepared scene: courting fires through the game's own endDay
 //   5. a cooperative fire with a real tie (alliance, pact, a visit) to
@@ -147,38 +146,36 @@ const T = K.reporter('test-rivals-ground');
   G.rivalStrip = rs; G.depleteRandomTile = drt;
 
   T.section('3. a fire Haven has not approached lives on its ground');
+  // Every fire lives its own day each night, met or not (game.js
+  // tickJoinedVillage, P1 2026-12-29; Steve 2026-12-29: "Rivals need to play
+  // the game like any other village."); the old daily strip for an
+  // unapproached fire (stripUnapproached) is gone with the gate. Updated
+  // with P1, on purpose.
   fresh();
-  // Only this fire is unapproached: the others' takes stay off the count.
   const gen0 = ovs.map(o => o.generated);
-  for (const o of ovs) o.generated = true;
   ov.generated = false;
   for (const e of tilesOf(ov, true)) e.t.stock = 9;
   crew(ov, 0);
+  const night = () => { tick(); G.tickJoinedVillage(); };
+  ov.day = day() - 1;
   const o0 = sum(tilesOf(ov, true));
-  for (let i = 0; i < 10; i++) tick();
-  const r3 = G.rivalsState().v[ov.id];
-  T.ok('ten days take the mean of its food sim\'s visible take (unapproachedTakes), carried, no draw', o0 - sum(tilesOf(ov, true)) === Math.floor(10 * R0.unapproachedTakes + 1e-9) && r3.stripThrough === day() - 1, `${o0 - sum(tilesOf(ov, true))} stripThrough ${r3.stripThrough}`);
-  // The catch-up does not take those days again; it takes the days after.
+  for (let i = 0; i < 10; i++) night();
+  T.ok('unmet, ten nights take their ground in their own days', o0 - sum(tilesOf(ov, true)) > 0 && !ov.generated && (ov.day | 0) === day(), `${o0 - sum(tilesOf(ov, true))} taken, day ${ov.day}`);
+  T.ok('the old strip for an unmet fire is gone', G.rivalsState().v[ov.id].stripThrough == null);
+  // Seeing them lives nothing their nights already lived; a day not lived is lived.
   let caught = 0;
   const rs3 = G.rivalStrip;
   G.rivalStrip = function () { caught++; return rs3.apply(this, arguments); };
-  ov.day = r3.stripThrough;
-  G.simVillageDay(ov);
-  T.ok('the catch-up does not take a day already taken', caught === 0);
-  ov.day = r3.stripThrough + 1;
-  G.simVillageDay(ov);
-  T.ok('CONTROL: a day after, it takes', caught === 1);
+  G.catchUpSim(ov, { how: 'seen-nearby' });
+  T.ok('seeing them takes no day their nights took', caught === 0);
+  ov.day = (ov.day | 0) - 2;
+  G.catchUpSim(ov, { how: 'seen-nearby' });
+  T.ok('CONTROL: a day they had not lived is lived, and takes', caught === 1);
   G.rivalStrip = rs3;
-  ov.generated = true;
-  const o1 = sum(tilesOf(ov, true)), st1 = G.rivalsState().v[ov.id].stripThrough;
-  for (let i = 0; i < 3; i++) tick();
-  T.ok('once approached, the daily take stops (the catch-up takes their days)', sum(tilesOf(ov, true)) === o1 && G.rivalsState().v[ov.id].stripThrough === st1);
-  ov.generated = false;
-  R0.stripUnapproached = false;
-  const o2 = sum(tilesOf(ov, true));
-  for (let i = 0; i < 3; i++) tick();
-  T.ok('CONTROL: switched off (the tip\'s way), an unapproached fire takes nothing', sum(tilesOf(ov, true)) === o2);
-  R0.stripUnapproached = true;
+  for (const e of tilesOf(ov, true)) e.t.stock = 9;
+  const o1 = sum(tilesOf(ov, true));
+  for (let i = 0; i < 3; i++) night();
+  T.ok('met, their nights go on taking the same way', sum(tilesOf(ov, true)) < o1 && ov.generated);
   ovs.forEach((o, i) => { o.generated = gen0[i]; });
   ov.generated = true;
   // No game is taken: their ranging covers traps and hunts.

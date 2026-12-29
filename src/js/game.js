@@ -11571,30 +11571,41 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           }
         }
       } catch (e) {}
-      const targetDay = this.state.scholar.day;
-      const daysToSim = targetDay - village.day;
-      if (daysToSim <= 0) return;
-      // generate their knowledge profile on first sim (geography + people)
-      if (!village.knowledgeProfile) {
-        village.knowledgeProfile = this.genVillageKnowledgeProfile(village);
-      }
-      // generate their PEOPLE on first sim — they're not numbers, they're names
-      if (!village.roster) {
-        this.genVillageRoster(village);
-      }
-      // Fast sim: each day, they forage (depleting the world), eat, maybe grow.
-      for (let d = 0; d < daysToSim; d++) {
-        // the land heals overnight, like it does between your days — then they work it.
-        // DRIFTER BREAK-IT 2026-10-08: this used to call regrowTiles() raw, once per
-        // simmed day, for EVERY village approached. Approach A on day 30 (30 regrows),
-        // then B (30 more): the land healed twice for the same 30 days — free food
-        // from distance. Now it goes through the day-keyed watermark (regrowLand):
-        // the land is one map and heals once per elapsed day, no matter how many
-        // villages catch up over the same days.
-        try { this.regrowLand(village.day); } catch (e) {}
-        this.simVillageDay(village);
-      }
+      // EVERY VILLAGE LIVES EVERY DAY (P1, 2026-12-29; Steve 2026-12-29:
+      // "Rivals need to play the game like any other village."): their days
+      // are lived each night (tickJoinedVillage, from day 0), whether Haven
+      // has seen them or not. Approaching only meets them: generated means
+      // Haven has seen them, never whether they lived. Their people and what
+      // they know exist from their first night (_villageEnsure). Days
+      // before today a village has not lived (an older save, a clock moved
+      // by hand) are lived now by the same path as the nightly one; in play
+      // the nightly pass already has them there, so on sight nothing is lived.
+      this._villageEnsure(village);
+      this._villageLiveTo(village, (((this.state.scholar || {}).day) | 0) - 1);
       village.generated = true;
+    },
+
+    // _villageSeeded(v, tag, fn): run fn with Math.random drawn from this
+    // village's own stream (the world seed, the village, the tag), so what
+    // happens to a village never depends on who else drew from the shared
+    // stream that day, Haven's looking included. The same seeding
+    // rivals.js _rivalProfile uses.
+    _villageSeeded(v, tag, fn) {
+      const mr = Math.random;
+      let h = (((this.map && this.map.worldSeed) || 1) >>> 0) ^ 0x9e3779b9;
+      for (const ch of String(v.id) + '|' + String(tag)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+      if (this.mulberry32) Math.random = this.mulberry32(h || 1);
+      try { return fn(); } finally { Math.random = mr; }
+    },
+    // _villageEnsure(v): their people and what they know, made once, from
+    // their own stream (the catch-up sim used to make them at first sight).
+    _villageEnsure(v) {
+      if (!v) return;
+      if (!v.knowledgeProfile) {
+        if (this._rivalProfile) this._rivalProfile(v);
+        else this._villageSeeded(v, 'profile', () => { v.knowledgeProfile = this.genVillageKnowledgeProfile(v); });
+      }
+      if (!Array.isArray(v.roster)) this._villageSeeded(v, 'roster', () => this.genVillageRoster(v));
     },
 
     // directionTo: compass direction from (fx,fy) to (tx,ty), for rumor text.
@@ -11737,7 +11748,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               village.news.push(`💀 ${vshort} died of hunger on day ${village.day}.`);
             }
             // DRAMA (Steve 2026-10-07, Round C2): the village mourns — gray wisp, bell toll.
-            try { this.drama('villageDeath', this.distantShortName ? this.distantShortName(victim) : victim.name.split(' ')[0], 'hunger'); } catch (e) {}
+            // If you don't know, it doesn't show: a fire Haven has not met dies unseen.
+            try { if (this.knowsVillage && this.knowsVillage(village)) this.drama('villageDeath', this.distantShortName ? this.distantShortName(victim) : victim.name.split(' ')[0], 'hunger'); } catch (e) { console.warn('[villages] death beat', e && e.message || e); }
           }
         }
       }
@@ -11758,7 +11770,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               village.news.push(`🕯️ ${p.name} died of old age on day ${village.day}, at ${Math.floor(p.age)}.`);
             }
             // DRAMA (Steve 2026-10-07, Round C2): the village mourns — gray wisp, bell toll.
-            try { this.drama('villageDeath', p.name.split(' ')[0], 'old age'); } catch (e) {}
+            try { if (this.knowsVillage && this.knowsVillage(village)) this.drama('villageDeath', p.name.split(' ')[0], 'old age'); } catch (e) { console.warn('[villages] death beat', e && e.message || e); }
           }
         }
       }
@@ -11885,20 +11897,32 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // you're actually at their fire. The pantry is physical; so is their life.
     // (BUG 2026-10-05: a joined village never simmed while you lived there —
     // ten people ate nothing for days; only your meal moved their pantry.)
+    // tickJoinedVillage (its old name; endDay calls it): EVERY village lives
+    // its day, the one you joined and every other, seen or not (P1,
+    // 2026-12-29; Steve 2026-12-29: "Rivals need to play the game like any
+    // other village."). Each day is drawn from that village's own stream
+    // (_villageSeeded), so a village lives the same life whether or when
+    // Haven looks. A save whose villages lag catches them up here, by the
+    // same days.
     tickJoinedVillage() {
-      const jvId = (this.state.scholar || {}).joinedVillage;
-      if (!jvId) return;
-      const jv = (this.state.otherVillages || []).find(x => x.id === jvId);
-      if (!jv) return;
-      const d = Math.abs((jv.x || 0) - ((this.map && this.map.px) || 0)) +
-                Math.abs((jv.y || 0) - ((this.map && this.map.py) || 0));
-      if (d > 1) return; // not there — no life, no meal (see villageMeal gate)
-      if (!jv.generated) {
-        // first sight: catch-up covers every day through today
-        try { this.catchUpSim(jv); } catch (e) {}
-        return;
+      const target = ((this.state.scholar || {}).day) | 0;
+      for (const v of (this.state.otherVillages || [])) {
+        if (!v || v.extinct || v.id === 'haven') continue;
+        try { this._villageEnsure(v); } catch (e) { console.warn('[villages] ensure ' + v.id, e && e.message || e); continue; }
+        this._villageLiveTo(v, target);
       }
-      this.simVillageDay(jv);
+    },
+    // _villageLiveTo(v, target): v lives each day it has not lived, up to
+    // target, each from its own stream.
+    _villageLiveTo(v, target) {
+      if (!v || v.extinct) return;
+      if ((v.population | 0) <= 0) { if ((v.day | 0) < target) v.day = target; return; }
+      while ((v.day | 0) < target) {
+        const d0 = v.day | 0;
+        try { this.regrowLand(d0); } catch (e) { console.warn('[villages] regrow', e && e.message || e); }
+        try { this._villageSeeded(v, 'day:' + d0, () => this.simVillageDay(v)); } catch (e) { console.warn('[villages] day ' + v.id, e && e.message || e); }
+        if ((v.day | 0) <= d0) v.day = d0 + 1; // a day that failed is still gone
+      }
     },
 
     // genVillageKnowledgeProfile: what does this village know?

@@ -17999,58 +17999,6 @@
    ]
   },
   {
-   "id": "food-rivals-unapproached-idle",
-   "area": "food",
-   "why": "a fire Haven has not approached takes nothing from its ground while it lives",
-   "file": "src/js/rivals.js",
-   "find": "if (n > 0) { try { this.rivalStrip(ov, n); }",
-   "replace": "if (false) { try { this.rivalStrip(ov, n); }",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-rivals-ground.js"
-    }
-   ]
-  },
-  {
-   "id": "food-rivals-unapproached-after-approach",
-   "area": "food",
-   "why": "an approached fire keeps its daily take beside the catch-up (taken twice)",
-   "file": "src/js/rivals.js",
-   "find": "if (C.stripUnapproached !== false && !ov.generated && !ov.extinct) {",
-   "replace": "if (C.stripUnapproached !== false && !ov.extinct) {",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-rivals-ground.js"
-    }
-   ]
-  },
-  {
-   "id": "food-rivals-unapproached-switch-ignored",
-   "area": "food",
-   "why": "the stripUnapproached switch does not restore the tip's way",
-   "file": "src/js/rivals.js",
-   "find": "if (C.stripUnapproached !== false && !ov.generated && !ov.extinct) {",
-   "replace": "if (!ov.generated && !ov.extinct) {",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-rivals-ground.js"
-    }
-   ]
-  },
-  {
-   "id": "food-rivals-unapproached-no-carry",
-   "area": "food",
-   "why": "an unapproached fire's daily take drops its fraction (below its food sim's mean)",
-   "file": "src/js/rivals.js",
-   "find": "        r.stripCarry -= n;\n",
-   "replace": "        r.stripCarry = 0;\n",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-rivals-ground.js"
-    }
-   ]
-  },
-  {
    "id": "food-rivals-strip-emptiest",
    "area": "food",
    "why": "a rival takes from the thinnest tile of its ground, not the fullest",
@@ -54862,6 +54810,90 @@
    "checks": [
     {
      "cmd": "scripts/test-playloop-glaze.js"
+    }
+   ]
+  },
+  {
+   "id": "p1-villages-wait-to-be-seen",
+   "area": "brain",
+   "why": "a village lives only once Haven has seen it (the old generated gate)",
+   "mustKill": "Steve 2026-12-29: \"Rivals need to play the game like any other village.\"",
+   "file": "src/js/game.js",
+   "find": "        if (!v || v.extinct || v.id === 'haven') continue;\n        try { this._villageEnsure(v); }",
+   "replace": "        if (!v || v.extinct || v.id === 'haven' || !v.generated) continue;\n        try { this._villageEnsure(v); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villages-live.js"
+    }
+   ]
+  },
+  {
+   "id": "p1-sight-lives-their-days",
+   "area": "brain",
+   "why": "seeing a village lives today's day early, at the moment Haven looks (the old catch-up on approach)",
+   "mustKill": "Steve 2026-12-29: \"Rivals need to play the game like any other village.\"",
+   "file": "src/js/game.js",
+   "find": "      this._villageLiveTo(village, (((this.state.scholar || {}).day) | 0) - 1);",
+   "replace": "      this._villageLiveTo(village, (((this.state.scholar || {}).day) | 0));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villages-live.js"
+    }
+   ]
+  },
+  {
+   "id": "p1-village-shared-stream",
+   "area": "brain",
+   "why": "a village's day draws from the shared stream, so it depends on who else drew that day",
+   "mustKill": "Steve 2026-12-29: \"Rivals need to play the game like any other village.\"",
+   "file": "src/js/game.js",
+   "find": "      if (this.mulberry32) Math.random = this.mulberry32(h || 1);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villages-live.js"
+    }
+   ]
+  },
+  {
+   "id": "p1-inner-shared-stream",
+   "area": "brain",
+   "why": "a village's inner day captures the shared stream at load, past its own",
+   "mustKill": "Steve 2026-12-29: \"Rivals need to play the game like any other village.\"",
+   "file": "src/js/villageAgency.js",
+   "find": "  var R = function () { return Math.random(); };",
+   "replace": "  var R = Math.random;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villages-live.js"
+    }
+   ]
+  },
+  {
+   "id": "p1-unseen-drain-back",
+   "area": "brain",
+   "why": "an unseen village loses the old flat 120 kcal a head each day",
+   "mustKill": "Steve 2026-12-29: \"Rivals need to play the game like any other village.\"",
+   "file": "src/js/villageAgency.js",
+   "find": "      var starving = (v.pantryKcal || 0) <= 0;\n",
+   "replace": "      if (!v.generated) v.pantryKcal = Math.max(0, (v.pantryKcal || 0) - (v.population || 8) * 120);\n      var starving = (v.pantryKcal || 0) <= 0;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villages-live.js"
+    }
+   ]
+  },
+  {
+   "id": "p1-unseen-skip-held",
+   "area": "brain",
+   "why": "a haven Haven has never seen never goes after held ground",
+   "mustKill": "Steve 2026-12-29: \"Rivals need to play the game like any other village.\"",
+   "file": "src/js/heldPlaces.js",
+   "find": "filter(v => v && v.x != null && !v.dead",
+   "replace": "filter(v => v && v.generated && v.x != null && !v.dead",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villages-live.js"
     }
    ]
   }
