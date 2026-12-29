@@ -81,18 +81,23 @@ function check(name, cond, extra) {
   check('R2 drink costs the combat action (turn advanced)', monsterTurns2 > 0, `monsterTurns=${monsterTurns2}`);
   check('R2 hydration applied', s.hydration === 50, `hydration=${s.hydration}`);
   // Exercise the actual sickening branch and its control. BODY LOAD (w5
-  // 2026-12-17): no roll; risky water doses 0.3 on a load that starts at
-  // 0.5, so the drink after an earlier risky one sickens and a first one
-  // does not. The real drink still spends a combat action.
+  // 2026-12-17): no roll; a load starts at 0.5 and sickens at 1. Since
+  // 3f1bbf4867 (C21, Steve 2026-12-28: "One dose per litre for everyone,
+  // about 0.10") a litre bottle doses UNBOILED_LITRE_DOSE, not 0.3, so the
+  // earlier exposure is whatever brings the load to one litre short of
+  // sickening: then this drink sickens, and with no earlier exposure it does
+  // not. The real drink still spends a combat action.
+  const shortOfSick = 1 - 0.5 - Game.UNBOILED_LITRE_DOSE;
+  check('R2 a litre bottle is one litre\'s dose (C21)', Game.UNBOILED_LITRE_DOSE > 0 && shortOfSick > 0, 'dose=' + Game.UNBOILED_LITRE_DOSE);
   for (const [earlier, damage] of [[1, 5], [0, 0]]) {
     if (Game.tbfight) Game.tbEnd('fled');
     fight(Game, 'bulldozer', { mhp: 60, php: 50 });
     const player = Game.tbFighter('p');
     s.water = [{ liters: 1, quality: 'risky', source: 'prepared creek' }]; s.hydration = 0;
     Game.clearBodyLoad('scholar', 'water');
-    if (earlier) Game.exposeBody('scholar', 'water', 0.3);
+    if (earlier) Game.exposeBody('scholar', 'water', shortOfSick);
     Game.drinkWater();
-    check('R2 risky-water after ' + earlier + ' earlier drink routes damage ' + damage,
+    check('R2 risky-water ' + (earlier ? 'on a load one litre short of sick' : 'on a fresh load') + ' routes damage ' + damage,
       player.hp === 50 - damage && s.health === player.hp);
     check('R2 risky-water bottle consumed and hydration applied', s.water.length === 0 && s.hydration === 50);
   }

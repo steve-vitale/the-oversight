@@ -24,14 +24,15 @@ const SEED = parseInt(process.env.SEED || '20261008', 10);
 Math.random = mulberry32(SEED); // BEFORE eval: modules capture Math.random at load
 const ROOT = process.env.TEST_ROOT || path.join(__dirname, '..');
 global.fetch = (f) => Promise.resolve({ json: () => Promise.resolve(JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'))) });
-// Full production module list in index.html order (AGENTS.md: never a short list).
-const { execSync } = require('child_process');
-const order = Buffer.from([...require('fs').readFileSync(require('path').join(ROOT, 'index.html'), 'utf8').matchAll(/src\/js\/[^"']*?\.js/g)].map(m => m[0]).slice(0, 80).join('\n') + '\n').toString().split('\n')
-  .filter(s => s && !/app\.js|sprites\.js|tile-scenes\.js|move-anim\.js|drama\.js/.test(s));
-global.window = global;
+// Every game module in index.html order, through the shared loader
+// (scripts/lib/whole-game.js). The old inline list stopped at the first 80
+// scripts and so never loaded raidFight.js (the page loads 190+); since
+// 118c1973bf a person fight speaks through raiderLine, defined there, and
+// the test died on "this.raiderLine is not a function". A module that does
+// not load now stops the test instead of being logged and skipped.
 global.document = { getElementById: () => null, createElement: () => ({ textContent: '', innerHTML: '', style: {}, setAttribute() {}, appendChild() {} }), head: { appendChild() {} }, body: {} };
-order.forEach(f => { try { eval(fs.readFileSync(path.join(ROOT, f), 'utf8')); } catch (e) { console.log(`LOAD FAIL ${f}: ${e.message}`); } });
-delete global.window; delete global.document;
+require(path.join(ROOT, 'scripts/lib/whole-game'))();
+delete global.document;
 const Game = globalThis.Scattering.Game;
 
 let pass = 0, fail = 0;

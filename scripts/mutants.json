@@ -55332,6 +55332,45 @@
      "cmd": "scripts/test-producer-known-sign.js"
     }
    ]
+  },
+  {
+   "id": "patches-windup-silent",
+   "area": "combat",
+   "why": "C41 patches telegraph: the Second Omen charges in the burst voice, not silence",
+   "file": "src/js/app.js",
+   "find": "        const pat = (d && d.pattern) || '';\r\n        if (pat === 'beam' || (d && d.beam)) beamTechWindup(dur);\r\n        // 'patches' (C41, Second Omen) is squares of sky going white where\r\n        // people stand: a burst laid more than once, so it charges and lands\r\n        // in the burst voice (it was silent on windup, wild on impact).\r\n        else if (pat === 'burst' || pat === 'patches') burstWindup(dur);",
+   "replace": "        const pat = (d && d.pattern) || '';\r\n        if (pat === 'beam' || (d && d.beam)) beamTechWindup(dur);\r\n        else if (pat === 'burst') burstWindup(dur);",
+   "checks": [
+    {
+     "cmd": "scripts/test-audio-pattern-honesty.js"
+    }
+   ]
+  },
+  {
+   "id": "patches-impact-wild",
+   "area": "combat",
+   "why": "C41 patches resolve: the Second Omen lands in the burst voice, not the unpatterned wild fallthrough",
+   "file": "src/js/app.js",
+   "find": "        if (pat === 'burst' || pat === 'patches') { burstDetonate(); return; }",
+   "replace": "        if (pat === 'burst') { burstDetonate(); return; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-audio-pattern-honesty.js"
+    }
+   ]
+  },
+  {
+   "id": "editor-cut-tells-gain",
+   "area": "combat",
+   "why": "The Editor's turn cut gives back what was dealt since the strips and says how much; the deleted scene is kept on the floor to retrieve",
+   "file": "src/js/sigW5.js",
+   "find": "              var back = Math.max(0, prev.mhp[q2.key] - q2.hp);",
+   "replace": "              var back = Math.max(0, q2.hp - prev.mhp[q2.key]);",
+   "checks": [
+    {
+     "cmd": "scripts/test-blitz-wave35.js"
+    }
+   ]
   }
  ]
 }

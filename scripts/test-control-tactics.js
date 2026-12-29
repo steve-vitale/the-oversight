@@ -304,7 +304,12 @@ async function main() {
       ok(a && a.pool === 'system', `${aid} is a System ability`);
       const action = a && (a.actions || []).find(x => x.id === act);
       ok(!!action && action.context === 'combat', `${aid}.${act} is a combat action`);
-      ok(!!(action && action.cost && action.cost.kcal > 0), `${aid}.${act} costs kcal (food-powered)`);
+      // Food powers abilities, not human skills: these three are skills (lane
+      // 'skill'), and since 36b15bba7c (C31; Steve 2026-12-28: "Free for
+      // everyone. Only abilities eat.") a skill carries no kcal price. They
+      // were food-powered when this test was written (2026-10-14).
+      ok(a && a.lane === 'skill', `${aid} is a human skill (lane 'skill')`);
+      ok(!!action && !(action.cost && action.cost.kcal > 0), `${aid}.${act} asks no food (C31: only abilities eat)`);
     }
     // useAbility refuses without the ability
     Game.state = Game.state || {};
