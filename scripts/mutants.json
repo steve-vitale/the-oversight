@@ -54102,6 +54102,32 @@
      "cmd": "scripts/godpath/test-lead-teaches-beside.js"
     }
    ]
+  },
+  {
+   "id": "talk-request-unshown",
+   "area": "villages",
+   "why": "Someone who has something to say to you says so on their card (2026-12-28 national-drop diagnostic: link ideas died unheard)",
+   "file": "src/js/havenLife.js",
+   "find": "(wants ? 'They want a word with you · 10 kcal' : '10 kcal')",
+   "replace": "'10 kcal'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-talk-request-shown.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-deaf-to-asked",
+   "area": "instruments",
+   "why": "The play-loop bot talks first to someone whose card says they want a word, as a player would",
+   "file": "scripts/policies/playloop.js",
+   "find": "  const asked = process.env.PL_NOASKED ? [] : ppl.filter(",
+   "replace": "  const asked = true ? [] : ppl.filter(",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-hears-asked.js"
+    }
+   ]
   }
  ]
 }
