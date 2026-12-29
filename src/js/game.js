@@ -11769,15 +11769,20 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // their fire's days of water, with room in their cistern for half a
       // load), one pick by the top 3 (villager-brain.js vbrainTop3Draw), the
       // roll from this village's own day stream (_villageSeeded).
-      // THE WOOD COMES FIRST, HAVEN'S RULE ((c) step 1b, havenUpkeepDay):
-      // their fire burns the night's heat and the day's cooking (havenWork.js
-      // hearthBurnFor); short of fire.keepDays of it, the logs owed are
-      // worker-days of cutting (woodJobsFor), worked by fit grown hands (40
-      // HP and up), at most maxShare of them, a lone hand when the fire is
-      // short today; each cuts a day's logs (havenCutLogs: their body and
-      // their own edge). A cutter's day is the fire's: no food trip or water
-      // run. STAND-IN (R2): chores do not compete yet, and their hunting is
-      // not yet food.
+      // THEIR FIRE'S UPKEEP, HAVEN'S RULE ((c) steps 1b and 3,
+      // havenUpkeepDay): their fire burns the night's heat and the day's
+      // cooking (havenWork.js hearthBurnFor); their tools wear by the heads
+      // above the upkeep base (upkeepWearDay). The day's jobs, most urgent
+      // first (upkeepJobsFor): the wood owed for fire.keepDays (woodJobsFor;
+      // first when the fire is short or the season cold), a day's mending
+      // once a day's worth has worn, and, unless they cannot eat today, the
+      // next water carrier they are big enough to need and the cistern while
+      // a full one holds under targetDays of drinking (hungry: Haven's own
+      // ladder, foodStore.js fireHungerLevel, against today's need). Worked by fit grown
+      // hands (40 HP and up), at most maxShare of them, a lone hand when the
+      // fire is short today: a log cutter by havenCutLogs (their body and
+      // their own edge), the rest by upkeepBookJob. A worker's day is the
+      // fire's: no food trip or water run.
       // COMMONS DEAL (depletion 2026-10-10): tribute halves their take —
       // the deal has teeth because their hands are real. Split deals are
       // kept by the ground rule (rivalStrip).
@@ -11794,15 +11799,26 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const hwc = (this.data && this.data.havenWork) || {};
       village.wood = village.wood == null ? 10 : village.wood; // Haven's start (setup: 10 logs)
       const burn = this.hearthBurnFor ? this.hearthBurnFor(living.length, village.day | 0, 1).logs : 0;
-      const cutters = new Set();
+      const cutters = new Set(); // the day's upkeep workers
+      const uhw = village.havenWork = village.havenWork || { wear: 0 };
+      if (this.upkeepWearDay) this.upkeepWearDay(uhw, living.length, village.day | 0);
       if (!alreadyTaken && burn > 0) {
-        const jobs = this.woodJobsFor(burn, 0, village.wood, (hwc.fire || {}).keepDays || 3).jobs;
+        const woodJobs = this.woodJobsFor(burn, 0, village.wood, (hwc.fire || {}).keepDays || 3).jobs;
         const hands = living.filter(p => (p.age | 0) >= 16 && (p.health ?? 100) >= 40);
         const fuelShort = village.wood < burn;
-        const maxN = Math.max(Math.floor(hands.length * (hwc.maxShare || 0.5)), fuelShort && jobs > 0 && hands.length ? 1 : 0);
-        for (const p of hands.slice(0, Math.min(jobs, maxN))) {
+        const cap = village.waterCapL || 40;
+        const plan = this.upkeepJobsFor({ woodJobs, wear: uhw.wear, living: living.length,
+          extra: Math.max(0, living.length - this.havenUpkeepBase()),
+          woodFirst: fuelShort || this.havenColdNow(village.day | 0),
+          hungry: this.fireHungerLevel((village.pantryKcal || 0), need, village.hungryDays || 0) > 0, kit: this.waterKit(village), cap });
+        const maxN = Math.max(Math.floor(hands.length * (hwc.maxShare || 0.5)), fuelShort && woodJobs > 0 && hands.length ? 1 : 0);
+        let k = 0;
+        for (const job of plan.jobs) {
+          if (cutters.size >= maxN || k >= hands.length) break;
+          const p = hands[k++];
           cutters.add(p);
-          village.wood += this.havenCutLogs(p.id, (hwc.cut || {}).partsPerWorkerDay || 2, 1, village);
+          if (job === 'wood') village.wood += this.havenCutLogs(p.id, (hwc.cut || {}).partsPerWorkerDay || 2, 1, village);
+          else this.upkeepBookJob(job, p.id, village, uhw, { kitNext: plan.kitNext, kc: plan.kc, cap });
         }
       }
       if (alreadyTaken) forage = need;

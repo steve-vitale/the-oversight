@@ -14,6 +14,7 @@
 //   - havenKnowsLean() -> {why} | null: someone at Haven knows a hard season is coming (the bearer told them, or Haven lived one here); putByAskDue() -> {inDays} | null; answerPutBy('putby'|'later'): asked at most once a season (no busy work)
 //   - villageFeedTick() -> feedings made tonight by residents (after the meal)
 //   - deedForHaven(who) -> 0..1 of a deed's work that served Haven (the pulling-weight ledger)
+//   - fireHungerLevel(pk, perDay, hungryDays) -> 0..3, the hunger ladder for any fire's store (havenHungerLevel's rule)
 //   - havenHungerLevel() -> 0 fed, 1 low, 2 nearly bare, 3 the scattering night
 //   - hungerShareTick() -> {level, toPantry, toFriends, slipped, givers}: keepers share a hungry Haven by who they are
 //   - ownStoreTake(vid, want) -> [{item, units}]; pantryTakeIn(taken) -> kcal; ownStoreOnLeave(vid, how) -> kcal left to Haven
@@ -261,17 +262,25 @@
     // night (the pantry empty and one more empty night ends Haven).
     havenHungerLevel() {
       try {
-        const v = this.state.village || {}, H = pot().hungerShare || {};
+        const v = this.state.village || {};
         const pk = (v.pantry || []).reduce((t, i) => t + (i.kcalEach || 0) * (i.units || 0), 0);
         const hist = (v.eatHistory || []).filter(x => x > 0).slice(-3);
         const perDay = hist.length ? hist.reduce((a, b) => a + b, 0) / hist.length : Math.max(1, (v.roster || []).length) * 2000;
-        let limit = 3;
-        try { if (this.famineGraceDays) limit = this.famineGraceDays(); } catch (e) { warn('famine grace', e); }
-        if (pk <= 0 && (v.hungryDays || 0) + 1 >= limit) return 3;
-        if (pk < (H.emptyDays == null ? 0.5 : H.emptyDays) * perDay) return 2;
-        if (pk < (H.lowDays == null ? 2 : H.lowDays) * perDay) return 1;
-        return 0;
+        return this.fireHungerLevel(pk, perDay, v.hungryDays || 0);
       } catch (e) { warn('havenHungerLevel', e); return 0; }
+    },
+    // fireHungerLevel(pk, perDay, hungryDays): the hunger ladder for any
+    // fire's store (Haven's, or a foreign fire's), lifted from
+    // havenHungerLevel: pk kcal against perDay eaten, hungryDays empty
+    // nights so far. -> 0 fed, 1 low, 2 nearly bare, 3 the scattering night.
+    fireHungerLevel(pk, perDay, hungryDays) {
+      const H = pot().hungerShare || {};
+      let limit = 3;
+      try { if (this.famineGraceDays) limit = this.famineGraceDays(); } catch (e) { warn('famine grace', e); }
+      if (pk <= 0 && (hungryDays || 0) + 1 >= limit) return 3;
+      if (pk < (H.emptyDays == null ? 0.5 : H.emptyDays) * perDay) return 2;
+      if (pk < (H.lowDays == null ? 2 : H.lowDays) * perDay) return 1;
+      return 0;
     },
     // ownStoreTake(vid, want): take up to want kcal of real items out of a
     // keeper's store, the soonest to turn first. -> [{item, units}]
