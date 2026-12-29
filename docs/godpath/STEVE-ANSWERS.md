@@ -1571,3 +1571,18 @@ toward the 2026-12-28 green map sketch, Steve chose "Something else" and then
 wrote (chat, 2026-12-29):
 
 > "We want the older game content with the new game easy of playability"
+
+Steve, verbatim (chat, 2026-12-29):
+
+> "We agreed on a sketch for a reason. What are you smoking? Feels like we are
+> going in circles"
+
+The agreed form is reinstated. On 2026-12-27 Steve answered the question UI as
+follows: main play screen "World map + detail grid"; trip length "Grows over
+the run"; Haven on screen "Both"; next step "Playable sketch". The playable
+sketch is the green artifact "The Oversight: map and places sketch"
+(a3be39c8-8c21-42ef-a9b4-e85041c1bf48). Lead's note (not Steve's words): the
+2026-12-28 withdrawal above misread "separate tangents ... unmaintainable" as
+a rejection of the sketch. It was a rejection of building it apart from the
+real game. The sketch's form is built inside the existing game code, in the
+green look, carrying all of the original game's content.
