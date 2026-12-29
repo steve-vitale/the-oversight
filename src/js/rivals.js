@@ -50,7 +50,6 @@
 //   - _rivalHavenXY() -> [x, y]: where Haven's fire is (the commons' centre)
 //   - _rivalStripCell(t): a picked grid cell, as depleteRandomTile keeps the grid
 //   - rivalStripped(ov) -> bool: the catch-up sim's day was already taken from the ground before Haven approached
-//   - rivalsWorked(ov) -> bool: the catch-up sim's day is one their people already worked (no random lesson)
 //   - _rivalCourts(ovs, day): a fire with food to spare courts a hungry ally of Haven it is tied to with a gift; Haven is warned, and the ally leaves after answerDays if it thinks better of its suitor than of Haven
 //   - _courtTie(ov, o) -> 'alliance' | 'pact' | 'visit' | null: a real tie between two fires
 // rules:
@@ -328,12 +327,6 @@
         if (c === 'plant') t.detail[gy][gx] = 'dirt';
         return;
       }
-    },
-    // rivalsWorked(ov): the catch-up sim's day (ov.day) is one the rival's
-    // people already worked (rivalsDaily): it rolls no random lesson.
-    rivalsWorked(ov) {
-      const r = this.state.rivals && this.state.rivals.v && this.state.rivals.v[ov && ov.id];
-      return !!(r && r.workedFrom != null && (ov.day | 0) >= r.workedFrom);
     },
     // rivalStripped(ov): the catch-up sim's day was already taken from the
     // ground while Haven had not approached (the old stripUnapproached; an

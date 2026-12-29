@@ -11798,7 +11798,6 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // rivalStrip). A day already taken before Haven approached
       // (rivalStripped) is not taken again. The draws above stay.
       const takeN = Math.max(1, Math.round(Math.ceil(visibleKcal / 200) * dealMult));
-      const rivalsWorked = !!(this.rivalsWorked && this.rivalsWorked(village));
       const alreadyTaken = !!(this.rivalStripped && this.rivalStripped(village));
       const rivalsOn = !!(this.rivalStrip && ((this.data.migration || {}).rivals || {}).enabled !== false);
       if (!alreadyTaken) {
@@ -11807,10 +11806,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       // eat: 2000 per person
       village.pantryKcal -= need;
-      // villages eat and share surplus — they don't hoard. 4 days' buffer, max.
-      // (buffer counts mouths actually fed — the joined scholar draws
-      // separately via villageMeal, so they're not in the buffer math.)
-      village.pantryKcal = Math.min(village.pantryKcal, mouths * 8000);
+      // WHAT THEIR STORES HOLD, HAVEN'S RULE (P2, 2026-12-29; was a flat 4
+      // days a head, which kept the greed gap from ever opening between two
+      // fires, R6/R7): the cap Haven's own stores start at (food.js
+      // pantryCapKcal), kept on the village.
+      village.pantryKcal = Math.min(village.pantryKcal, this.pantryCapKcal(village));
       // FAMINE AND MENDING, HAVEN'S OWN RULE (P2, 2026-12-29; was a 30%
       // roll for one death a day): famineBodyDay, the rule Haven's people
       // live by, through the same door (hurtFromStarvation, hurtVillager).
@@ -11828,29 +11828,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         for (const p of village.roster) {
           if (p.alive) p.age += 1/365; // fractional aging per day
         }
-        // old age deaths (rare, natural)
-        for (const p of village.roster) {
-          if (p.alive && p.age > 75 && Math.random() < 0.005) {
-            p.alive = false;
-            p.deathDay = village.day;
-            p.cause = 'old age';
-            village.population--;
-            village.news = village.news || [];
-            if (village.news.length < 20) {
-              village.news.push(`🕯️ ${p.name} died of old age on day ${village.day}, at ${Math.floor(p.age)}.`);
-            }
-            // DRAMA (Steve 2026-10-07, Round C2): the village mourns — gray wisp, bell toll.
-            try { if (this.knowsVillage && this.knowsVillage(village)) this.drama('villageDeath', p.name.split(' ')[0], 'old age'); } catch (e) { console.warn('[villages] death beat', e && e.message || e); }
-          }
-        }
+        // OLD AGE (P2, 2026-12-29; was a 0.5% roll a day past 75): Haven's
+        // people do not die of their years in a run, and neither do theirs.
       }
-      // knowledge grows: they learn what they forage. SLOWLY, like real people.
-      // each day, small chance to deepen knowledge of a plant from their profile.
-      // RIVALS: on a day their people worked, they learned by Haven's rules
-      // (three looks) in rivalsDaily; no second, random lesson.
-      if (Math.random() < 0.3 && !rivalsWorked) {
-        this.villageLearn(village);
-      }
+      // KNOWLEDGE (P2, 2026-12-29; was a 30% roll on a day not worked): they
+      // learn by Haven's rules (three looks) on the days their people work
+      // (rivals.js rivalsDaily); a day nobody worked teaches nothing.
       village.day++;
     },
 
@@ -12107,30 +12090,6 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         village.codex.animals[a.id] = { level: 1, learnedDay: 0 };
       }
       return profile;
-    },
-
-    // villageLearn: during sim, villages learn what they actually forage.
-    // Slow, like real people. Their knowledge reflects their history.
-    villageLearn(village) {
-      const prof = village.knowledgeProfile;
-      if (!prof) return;
-      const plants = this.data.plants || [];
-      if (!plants.length) return;
-      // pick a random plant, weighted toward their focus
-      const p = plants[Math.floor(Math.random() * plants.length)];
-      const existing = prof.plants[p.id];
-      if (existing) {
-        // deepen: L1 -> L2 -> L3 over many days
-        if (existing.level < 3 && Math.random() < 0.3) {
-          existing.level++;
-          village.codex.plants[p.id] = village.codex.plants[p.id] || {};
-          village.codex.plants[p.id].level = existing.level;
-        }
-      } else if (Math.random() < 0.4) {
-        // new discovery! They found something new.
-        prof.plants[p.id] = { level: 1, learnedDay: village.day };
-        village.codex.plants[p.id] = { level: 1, identifiedDay: village.day };
-      }
     },
 
     // checkVillageProximity: when player gets within 2 tiles, generate + catch up.

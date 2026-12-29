@@ -188,23 +188,21 @@ const T = K.reporter('test-rivals-ground');
   T.ok('their hunters take no game from the land', wlSum() === wl0);
   crew(ov, 0);
 
-  T.section('4. the catch-up sim does not teach their day twice');
+  T.section('4. their day teaches only by their work (P2: the 30% lesson roll is gone)');
   const other = ovs.find(o => o !== ov);
-  let learnCalls = 0;
-  const vl = G.villageLearn;
-  G.villageLearn = function () { learnCalls++; return vl.apply(this, arguments); };
   const rr = G.rivalsState().v[ov.id];
   const mr = Math.random;
+  const known = () => Object.keys((ov.knowledgeProfile || {}).plants || {}).length;
   ov.day = rr.workedFrom;
+  let k0 = known();
   Math.random = () => 0.1;
   try { G.simVillageDay(ov); } finally { Math.random = mr; }
-  T.ok('a worked day: the catch-up rolls no lesson', learnCalls === 0, String(learnCalls));
+  T.ok('a worked day: the catch-up rolls no lesson', known() === k0, k0 + ' -> ' + known());
   ov.day = rr.workedFrom - 1;
+  k0 = known();
   Math.random = () => 0.1;
   try { G.simVillageDay(ov); } finally { Math.random = mr; }
-  T.ok('CONTROL: a day before they worked, it learns as before', learnCalls === 1, String(learnCalls));
-  G.villageLearn = vl;
-  T.ok('rivalsWorked reads the record', G.rivalsWorked({ id: ov.id, day: rr.workedFrom }) && !G.rivalsWorked({ id: 'nobody', day: 99 }));
+  T.ok('a day nobody worked teaches nothing, however the dice fall (the old roll taught one)', known() === k0, k0 + ' -> ' + known());
 
   T.section('5. courting Haven\'s allies: what the ally needs, what the suitor can spare (R6/R7)');
   const ms = G.mshipState();

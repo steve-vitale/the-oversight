@@ -14,6 +14,8 @@
 //   6. a fed day mends 3, up to the ceiling
 //   7. hunger kills by the body, not by a roll; the game's own day runs it
 //   9. it is Haven's own rule: famineBodyDay is what Haven's people live by
+//  10. their stores hold what Haven's do (pantryCapKcal), not 4 days a head;
+//      their years do not kill them in a run, as Haven's do not
 //
 // Run: node scripts/godpath/test-foreign-hp.js
 'use strict';
@@ -121,6 +123,22 @@ const T = K.reporter('test-foreign-hp');
   await (K.quietDay ? K.quietDay(G) : G.endDay());
   G.famineBodyDay = fb;
   T.ok('Haven\'s own day runs its people through famineBodyDay', havenRule > 0, havenRule);
+
+  T.section('10. stores and years, Haven\'s rules');
+  const B = ovs[1];
+  for (const p of living(B)) p.health = 100;
+  G.farLandFactor = flf;
+  B.pantryKcal = 10000000;
+  G.simVillageDay(B);
+  const mouthsB = B.population | 0;
+  T.ok('a full store holds what Haven\'s holds', B.pantryKcal === G.pantryCapKcal(B), B.pantryKcal + ' vs ' + G.pantryCapKcal(B));
+  T.ok('CONTROL: that is more than the old 4 days a head', G.pantryCapKcal(B) > mouthsB * 8000, mouthsB);
+  for (const p of living(B)) p.age = 90;
+  const n1 = living(B).length, mr2 = Math.random;
+  B.pantryKcal = G.pantryCapKcal(B);
+  Math.random = () => 0;
+  try { G.simVillageDay(B); } finally { Math.random = mr2; }
+  T.ok('nobody dies of their years, however the dice fall', living(B).length === n1 && !B.roster.some(p => p.cause === 'old age'), n1 + ' -> ' + living(B).length);
 
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });

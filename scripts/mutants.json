@@ -17778,19 +17778,6 @@
    ]
   },
   {
-   "id": "rivals-catchup-learns-twice",
-   "area": "brain",
-   "why": "the catch-up sim rolls a random lesson on a day the rival already learned by work",
-   "file": "src/js/game.js",
-   "find": "if (Math.random() < 0.3 && !rivalsWorked) {",
-   "replace": "if (Math.random() < 0.3) {",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-rivals-ground.js"
-    }
-   ]
-  },
-  {
    "id": "rivals-court-fond-allies",
    "area": "brain",
    "why": "a courted ally leaves Haven even when it thinks better of Haven than of its suitor",
@@ -55253,6 +55240,48 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-foreign-hp.js"
+    }
+   ]
+  },
+  {
+   "id": "p2-cap-four-days",
+   "area": "villages",
+   "why": "a foreign fire's stores are held to 4 days a head again",
+   "mustKill": "Coordinator relaying the P2 port plan 2026-12-29: \"every person on a foreign roster (ov.roster) gets real HP and Haven's own mending rule, and is hurt through the same path Haven's people are.\"",
+   "file": "src/js/game.js",
+   "find": "      village.pantryKcal = Math.min(village.pantryKcal, this.pantryCapKcal(village));",
+   "replace": "      village.pantryKcal = Math.min(village.pantryKcal, mouths * 8000);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-hp.js"
+    }
+   ]
+  },
+  {
+   "id": "p2-old-age-roll",
+   "area": "villages",
+   "why": "a foreign person dies of old age by a roll",
+   "mustKill": "Coordinator relaying the P2 port plan 2026-12-29: \"every person on a foreign roster (ov.roster) gets real HP and Haven's own mending rule, and is hurt through the same path Haven's people are.\"",
+   "file": "src/js/game.js",
+   "find": "        // people do not die of their years in a run, and neither do theirs.\n",
+   "replace": "        // people do not die of their years in a run, and neither do theirs.\n        for (const p of village.roster) if (p.alive !== false && p.age > 75 && Math.random() < 0.005) this.foreignDies(village, p, 'old age');\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-hp.js"
+    }
+   ]
+  },
+  {
+   "id": "p2-lesson-roll",
+   "area": "villages",
+   "why": "a day nobody worked teaches a plant by a roll",
+   "mustKill": "Coordinator relaying the P2 port plan 2026-12-29: \"every person on a foreign roster (ov.roster) gets real HP and Haven's own mending rule, and is hurt through the same path Haven's people are.\"",
+   "file": "src/js/game.js",
+   "find": "      // (rivals.js rivalsDaily); a day nobody worked teaches nothing.\n",
+   "replace": "      // (rivals.js rivalsDaily); a day nobody worked teaches nothing.\n      if (Math.random() < 0.3 && village.knowledgeProfile) { const pl = (this.data.plants || []).find(q => !(village.knowledgeProfile.plants || {})[q.id]); if (pl) village.knowledgeProfile.plants[pl.id] = { level: 1, learnedDay: village.day }; }\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
     }
    ]
   }

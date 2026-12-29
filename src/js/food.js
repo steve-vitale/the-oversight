@@ -2247,8 +2247,10 @@
 
     // ---------- pantry & water capacity ----------
 
-    pantryCapKcal() {
-      const v = this.state.village;
+    // pantryCapKcal(village): what a fire's stores hold: Haven's, or
+    // another fire's by the same rule (simVillageDay, P2 2026-12-29).
+    pantryCapKcal(village) {
+      const v = village || this.state.village;
       if (!v.pantryCapKcal) v.pantryCapKcal = 120000; // ~5 days for 12. Tight, not cruel.
       return v.pantryCapKcal;
     },
