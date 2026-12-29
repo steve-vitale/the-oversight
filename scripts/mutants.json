@@ -46385,8 +46385,8 @@
    "area": "brain",
    "why": "The first-Producer seek fires only when a Producer faced is the one term the lesser seat lacks; firing whenever w5 is among the short terms sends holders out for a seat a Producer cannot buy",
    "file": "src/js/win-plan.js",
-   "find": "      if (!m) return none;",
-   "replace": "      if (!m) continue;",
+   "find": "    if (short.indexOf('w5') !== -1) return none;",
+   "replace": "    if (short.indexOf('w5') !== -1) return { want: 1, waves: [5] };",
    "checks": [
     {
      "cmd": "scripts/godpath/test-w5seek-first.js"
@@ -46398,8 +46398,8 @@
    "area": "brain",
    "why": "The first-Producer seek is on by default (W5SEEK_FIRST=0 is the old rule); flipping the switch leaves the lesser seat's first Producer unsought",
    "file": "src/js/win-plan.js",
-   "find": "    if (seat.seat !== 'none' || !w5seekFirstOn() || typeof self.lesserShort !== 'function') return none;",
-   "replace": "    if (seat.seat !== 'none' || w5seekFirstOn() || typeof self.lesserShort !== 'function') return none;",
+   "find": "    if (seat.seat !== 'none' || !w5seekFirstOn()) return none;",
+   "replace": "    if (seat.seat !== 'none' || w5seekFirstOn()) return none;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-w5seek-first.js"
@@ -46411,7 +46411,7 @@
    "area": "brain",
    "why": "A first-Producer seek is done once one Producer is faced unless the lesser seat it opened wants the second; without the stand-down the holder hunts wave 5 for nothing",
    "file": "src/js/win-plan.js",
-   "find": "      if (plan.w5seek && faced != null && !want) {",
+   "find": "      if (plan.w5seek && faced != null && !want && (faced >= 2 || (plan.w5first && faced >= 1))) {",
    "replace": "      if (plan.w5seek && faced != null && !want && faced >= 2) {",
    "checks": [
     {
@@ -54412,10 +54412,10 @@
   {
    "id": "seat-errand-producer-only",
    "area": "brain",
-   "why": "C49: the errand reads every lacked late-war leg of the seat; Producer-only, a lacked wave-4 kind is never sought",
+   "why": "C49: once the Producer leg is met, the errand keeps going after the wave-3 and wave-4 kinds the seat lacks; without it they are never sought",
    "file": "src/js/win-plan.js",
-   "find": "      var m = /^w([345])$/.exec(short[i]);",
-   "replace": "      var m = /^w([5])$/.exec(short[i]);",
+   "find": "      var m = /^w([34])$/.exec(short[i]);",
+   "replace": "      var m = /^w()$/.exec(short[i]);",
    "checks": [
     {
      "cmd": "scripts/test-producer-known-sign.js"
@@ -54427,8 +54427,8 @@
    "area": "brain",
    "why": "C49: once the Producer is faced the plan keeps seeking while the seat lacks a wave-3 or wave-4 kind; standing down at the first Producer leaves those legs unsought",
    "file": "src/js/win-plan.js",
-   "find": "      if (plan.w5seek && faced != null && !want) {",
-   "replace": "      if (plan.w5seek && faced != null && (!want || (plan.w5first && faced >= 1 && er.waves.indexOf(5) === -1))) {",
+   "find": "      if (plan.w5seek && faced != null && !want && (faced >= 2 || (plan.w5first && faced >= 1))) {",
+   "replace": "      if (plan.w5seek && faced != null && (!want || er.waves.indexOf(5) === -1) && (faced >= 2 || (plan.w5first && faced >= 1))) {",
    "checks": [
     {
      "cmd": "scripts/test-producer-known-sign.js"
@@ -54481,6 +54481,19 @@
    "file": "src/js/win-plan.js",
    "find": "plan.w5seek && seatLacksKind(this, mdef.id) &&",
    "replace": "plan.w5seek && (mdef.wave | 0) === 5 &&",
+   "checks": [
+    {
+     "cmd": "scripts/test-producer-known-sign.js"
+    }
+   ]
+  },
+  {
+   "id": "seat-need-producer-only",
+   "area": "brain",
+   "why": "C49: sign is kept for any late-war kind the seat lacks (wave 3, 4 or 5), not only Producers",
+   "file": "src/js/win-plan.js",
+   "find": "    return waves.length ? waves.sort() : two;",
+   "replace": "    return two;",
    "checks": [
     {
      "cmd": "scripts/test-producer-known-sign.js"

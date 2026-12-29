@@ -189,6 +189,12 @@ const known = v => (v.meetSigns || []).filter(s => s && s.known);
     c.Game.winPlanHavenTick(c.a, c.hx, c.hy);
     ok(!c.plan.w5seek, 'control: Producer and both wave-4 kinds met, a crisis short: no errand (' + JSON.stringify(c.Game.lesserShort(c.Game.tableSeat().detail)) + ')');
 
+    // Before the Producer leg is met, a wave-3 or wave-4 kind short with it does not turn
+    // ordinary hunts into the errand (FIRST PRODUCER arms only when the Producer is all that is lacked).
+    const e = await setup(1);
+    e.Game.tableSeat = () => ({ seat: 'none', detail: Object.assign({}, MET, { w4: 1, w5: 0 }) });
+    e.Game.winPlanHavenTick(e.a, e.hx, e.hy);
+    ok(!e.plan.w5seek && e.plan.stage === 'hunt', 'Producer and a wave-4 kind both lacked: the hunt plan is left as it was (' + JSON.stringify({ w5seek: e.plan.w5seek, stage: e.plan.stage }) + ')');
     const { Game, v, hx, hy, a, b, plan } = await setup(1);
     ok(JSON.stringify(Game.lesserShort(Game.tableSeat().detail)) === '["w4"]', 'the seat lacks only a second wave-4 kind');
     Game.winPlanHavenTick(a, hx, hy);

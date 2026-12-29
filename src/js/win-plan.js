@@ -678,31 +678,50 @@
     try { return !(typeof process !== 'undefined' && process.env && process.env.W5SEEK_FIRST === '0'); } catch (e) { return true; }
   }
   // SEAT ERRAND (C49, the lead 2026-12-29): one errand rule reads the
-  // seat's missing list. With no seat yet, when every term the lesser seat
-  // still lacks is a kind of the late war not yet faced (w3, w4, w5 in
-  // table.js lesserShort), the errand seeks those waves; a lesser seat
-  // wants a second Producer for the full one. Any other term short (crises,
-  // contests, scale...): nothing to seek. -> {want, waves}: want 1 (lesser)
-  // or 2 (full), waves the waves still lacked; {0, []} when none.
+  // seat's missing list (table.js lesserShort).
+  // seatNeedWaves: the late-war waves whose kinds the seat still needs. A
+  // lesser seat needs a second Producer for the full one. With no seat
+  // yet, the wave legs the lesser seat lacks (w3, w4, w5); with none of
+  // them lacked, a second Producer for the full seat.
+  function seatShort(self, seat) {
+    if (!seat || !seat.detail || seat.seat !== 'none' || typeof self.lesserShort !== 'function') return null;
+    try { return self.lesserShort(seat.detail) || []; } catch (e) { warnWP('lesser short', e); return null; }
+  }
+  function seatNeedWaves(self, seat) {
+    if (!seat || !seat.detail || seat.detail.w5 == null || seat.seat === 'full') return [];
+    var two = (seat.detail.w5 | 0) < 2 ? [5] : [];
+    if (seat.seat === 'lesser') return two;
+    var short = seatShort(self, seat) || [];
+    var waves = [];
+    for (var i = 0; i < short.length; i++) { var m = /^w([345])$/.exec(short[i]); if (m) waves.push(+m[1]); }
+    return waves.length ? waves.sort() : two;
+  }
+  // seatErrand -> {want, waves}: what the errand goes out for. A lesser
+  // seat: a second Producer (want 2). No seat yet: when a Producer faced is
+  // the only term the lesser seat lacks (FIRST PRODUCER, w10), want 1; and
+  // once the Producer leg is met, while every term still lacked is a wave-3
+  // or wave-4 kind, the errand keeps going after those (want 1). Any other
+  // term short (crises, contests, scale...): nothing to go out for.
   function seatErrand(self, seat) {
     var none = { want: 0, waves: [] };
     if (!seat || !seat.detail || seat.detail.w5 == null) return none;
     if (seat.seat === 'lesser') return (seat.detail.w5 | 0) < 2 ? { want: 2, waves: [5] } : none;
-    if (seat.seat !== 'none' || !w5seekFirstOn() || typeof self.lesserShort !== 'function') return none;
-    var short = [];
-    try { short = self.lesserShort(seat.detail) || []; } catch (e) { warnWP('lesser short', e); return none; }
+    if (seat.seat !== 'none' || !w5seekFirstOn()) return none;
+    var short = seatShort(self, seat);
+    if (!short || !short.length) return none;
+    if (short.length === 1 && short[0] === 'w5') return { want: 1, waves: [5] };
+    if (short.indexOf('w5') !== -1) return none;
     var waves = [];
     for (var i = 0; i < short.length; i++) {
-      var m = /^w([345])$/.exec(short[i]);
+      var m = /^w([34])$/.exec(short[i]);
       if (!m) return none;
       waves.push(+m[1]);
     }
-    return waves.length ? { want: 1, waves: waves.sort() } : none;
+    return { want: 1, waves: waves.sort() };
   }
-  // A kind the seat still lacks: its wave is a lacked late-war term (the
-  // lesser seat's w3/w4/w5, or a second Producer for the full seat) and the
-  // village has not faced it (deedState wavesFaced). Sign for any other kind
-  // is no reason to walk (C49, the lead 2026-12-29). Pure read.
+  // A kind the seat still needs: its wave is in seatNeedWaves and the
+  // village has not faced it (deedState wavesFaced). Sign for any other
+  // kind is no reason to walk (C49, the lead 2026-12-29). Pure read.
   function seatLacksKind(self, mid) {
     try {
       var w = monsterWaveOf(self, mid);
@@ -710,11 +729,7 @@
       var d = self.deedState ? self.deedState() : null;
       if (((d && d.wavesFaced) || {})[mid] != null) return false;
       var seat = self.tableSeat ? self.tableSeat() : null;
-      if (!seat || !seat.detail) return false;
-      if (seat.seat === 'full') return false;
-      if (seat.seat === 'lesser') return w === 5 && (seat.detail.w5 | 0) < 2;
-      var short = typeof self.lesserShort === 'function' ? (self.lesserShort(seat.detail) || []) : [];
-      return short.indexOf('w' + w) !== -1;
+      return seatNeedWaves(self, seat).indexOf(w) !== -1;
     } catch (e) { warnWP('seat lacks kind', e); return false; }
   }
   // ONE PARTY PER PRODUCER (w10 2026-12-27, the lead's call; agent decision,
@@ -758,7 +773,9 @@
       // SEAT ERRAND: the seek stands down only when the seat lacks no
       // kind it can seek; meeting the Producer while a wave-3 or wave-4
       // kind is still lacked keeps it going after those.
-      if (plan.w5seek && faced != null && !want) {
+      // A first seek, or one past two Producers, ends when nothing is left
+      // to go out for; an initial stamp keeps seeking a second Producer.
+      if (plan.w5seek && faced != null && !want && (faced >= 2 || (plan.w5first && faced >= 1))) {
         plan.w5seek = false;
         plan.w5first = false;
         plan.seekWaves = null;
@@ -766,10 +783,12 @@
         bump(self, 'w5seekStanddowns');
         return false;
       }
+      if (plan.w5seek && !want) plan.seekWaves = seatNeedWaves(self, seat);
       if (!want || faced == null) return false;
+      if (er.waves.indexOf(5) !== -1 && faced >= want) return false;
       var uw = 0;
       try { uw = self.unlockedWave ? self.unlockedWave() : 0; } catch (e) {}
-      if ((uw | 0) < er.waves[er.waves.length - 1]) return false;
+      if ((uw | 0) < 5) return false;
       if (plan.stage === 'table') return false;
       var target = er.waves.indexOf(5) !== -1 ? w5seekHeardTarget(self, vid) : null;
       if (plan.w5seek && (plan.needWave | 0) === 5 && (plan.target || null) === target) {
@@ -1893,9 +1912,10 @@
       var faced = (seat && seat.detail && seat.detail.w5 != null) ? (seat.detail.w5 | 0) : null;
       var er = seatErrand(self, seat);
       if (!er.want || faced == null) return false;
+      if (er.waves.indexOf(5) !== -1 && faced >= er.want) return false;
       var uw = 0;
       try { uw = self.unlockedWave ? self.unlockedWave() : 0; } catch (e) {}
-      if ((uw | 0) < er.waves[er.waves.length - 1]) return false;
+      if ((uw | 0) < 5) return false;
       var day = 0;
       try { day = (self.state.scholar || {}).day || 0; } catch (e) {}
       var holders = [];
@@ -2056,10 +2076,8 @@
       var seat = null;
       try { seat = self.tableSeat ? self.tableSeat() : null; } catch (e) {}
       var faced = (seat && seat.detail && seat.detail.w5 != null) ? (seat.detail.w5 | 0) : null;
-      // SEAT ERRAND: stamped while wave 5 is released and the seat lacks a
-      // kind of the late war (was: fewer than two Producers faced).
-      var er = seatErrand(self, seat);
-      if (faced == null || !er.waves.length) return false;
+      if (faced == null || faced >= 2) return false;
+      var er = { waves: seatNeedWaves(self, seat) };
       var uw = 0;
       try { uw = self.unlockedWave ? self.unlockedWave() : 0; } catch (e) {}
       if ((uw | 0) < 5) return false;
