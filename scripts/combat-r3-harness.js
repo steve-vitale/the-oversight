@@ -70,13 +70,19 @@ function synthFight(Game, monId, opts = {}) {
 // install a synchronous-drain setTimeout so the async chain runs
 // deterministically in node. Returns a restore function.
 function browserPath(drainCap) {
-  global.window = { __breakit: true };
+  // The browser's window can carry events: since 17f415d8e5 the paced chain
+  // shows each turn through window.dispatchEvent('tb-turn'), and a stub
+  // without it made every presentation throw (tbTurnFailed). Events are kept
+  // so a check can read what the phone would have been shown.
+  const events = [];
+  global.window = { __breakit: true, dispatchEvent(e) { events.push(e); return true; }, addEventListener() {}, removeEventListener() {} };
   const queue = [];
   const realSetTimeout = global.setTimeout;
   let drained = 0;
   global.setTimeout = (fn, ms) => { queue.push(fn); return queue.length; };
   return {
     queue,
+    events,
     get drained() { return drained; },
     pump(max) {
       const n = max == null ? (drainCap || 500) : max;
