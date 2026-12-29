@@ -4,9 +4,9 @@
 // on-screen ones.").
 //
 // Proves, on the shared kit (scripts/godpath/lib.js):
-//   1. farLandFactor(day) is the difficulty curve's production times the
-//      season's food for that world day, the factors villagerMealDay applies
-//      to Haven's own people; late in the run it is under 1
+//   (1. was farLandFactor, the far record's land factor: retired 2026-12-29
+//      with its last caller, the linked week; a neighbour's food is now its
+//      people's food trips, which read Haven's own season and curve)
 //   2. simVillageDay (the far record's lived day) takes in what its people's
 //      food trips bring, and Haven's season cuts those trips as it cuts
 //      Haven's own (P2 foraging, 2026-12-29)
@@ -22,12 +22,6 @@ const T = K.reporter('test-far-season');
 (async () => {
   const G = await K.load({ seed: 61905 });
   K.newRun(G);
-
-  T.section('1. the land factor is Haven\'s');
-  const days = [1, 45, 70, 90];
-  const same = days.every(d => Math.abs(G.farLandFactor(d) - G.curveAt(d).production * G.seasonFoodFactor(d)) < 1e-9);
-  T.ok('curve production times season food, per world day', same, JSON.stringify(days.map(d => [d, +G.farLandFactor(d).toFixed(3)])));
-  T.ok('late in the year the land gives less than the old flat 1', G.farLandFactor(90) < 1 && G.farLandFactor(90) < G.farLandFactor(1));
 
   T.section('2. the far record\'s day');
   // P2 foraging (2026-12-29), updated on purpose: their food is their

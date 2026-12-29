@@ -4321,19 +4321,6 @@
    ]
   },
   {
-   "id": "far-land-no-season",
-   "area": "food",
-   "why": "the far land factor drops the season, so neighbours never have a lean season",
-   "file": "src/js/game.js",
-   "find": "try { if (this.seasonFoodFactor) { const s = this.seasonFoodFactor(day);",
-   "replace": "try { if (false) { const s = this.seasonFoodFactor(day);",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-far-season.js"
-    }
-   ]
-  },
-  {
    "id": "p2-linked-week-runs-ahead",
    "why": "a linked village's week lives days that have not come yet (the old light week jumped 7 ahead)",
    "mustKill": "The lead 2026-12-29: fold _linkedVillageWeek into the same rule, general rule beats special case; every village lives each night (P1).",

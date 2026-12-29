@@ -11740,19 +11740,6 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // at their fire (see tickJoinedVillage). Same watermark (village.day),
     // so catch-up and live ticks never double-count. Does NOT regrow tiles;
     // callers own the regrow (catchUpSim per sim day, endDay once per day).
-    // farLandFactor(day): what the land gives a neighbour's hands on a world
-    // day, by the same reckoning Haven's own people live under
-    // (villagerMealDay): the difficulty curve's production times the
-    // season's food (villagePressure.js seasonFoodFactor). Coordinator
-    // 2026-12-17: "Off-screen neighbours shouldn't live in a kinder world
-    // than on-screen ones." Measured: the far record had lived at 1.0
-    // while Haven's people in the same days made 0.65-0.92 of it.
-    farLandFactor(day) {
-      let f = 1;
-      try { if (this.curveAt) { const p = this.curveAt(day).production; if (typeof p === 'number' && isFinite(p)) f *= p; } } catch (e) { console.warn('[far] curve', e); }
-      try { if (this.seasonFoodFactor) { const s = this.seasonFoodFactor(day); if (typeof s === 'number' && isFinite(s)) f *= s; } } catch (e) { console.warn('[far] season', e); }
-      return Math.max(0, f);
-    },
     simVillageDay(village) {
       // DRIFTER BREAK-IT r3 2026-10-08: the joined scholar's mouth is fed by
       // villageMeal's SEPARATE draw (same convention as the home village's
