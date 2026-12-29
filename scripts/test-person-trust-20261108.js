@@ -585,7 +585,14 @@ const BASELINE = {
   // errands give way. Haven's 30 days are otherwise alike (11 living on
   // both, no famine acts, its pantry 54k vs 65k). Measured twice,
   // identical. Only the failing kinds move; tolerance stays 25%.
-  kinds: { LEAVE: 1, WATER: 59, EAT: 21, VISIT: 50, FORAGE: 11, SEEK: 20, HUNT: 13 },
+  // Re-pinned 2026-12-29 (world (c) step 1, on purpose: water competes for
+  // a neighbour's hands): EAT 21 -> 33, HUNT 13 -> 23. Some of village_0's
+  // people now carry water instead of foraging, so none of its takes lands
+  // within 2 of Haven and it does not see Haven on day 7 (village_1 still
+  // does on day 1); the panel reads exactly as it did before R11 (VISIT 64,
+  // EXPEDITION 9, Haven's pantry 65k, 11 living). Measured twice,
+  // identical. Only the failing kinds move; tolerance stays 25%.
+  kinds: { LEAVE: 1, WATER: 59, EAT: 33, VISIT: 50, FORAGE: 11, SEEK: 20, HUNT: 23 },
 
 
 };

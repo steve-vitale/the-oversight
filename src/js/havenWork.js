@@ -2,9 +2,10 @@
 // system: havenWork
 // description: HAVEN'S WORK, DONE BY ITS PEOPLE (Steve 2026-12-17: "upkeep houldnt be numbers ut a refletion of villagers simply doiung real work. everything has a ost. dont just fake it,, flesh out ontent depth ut dont introduue eaningless work just for the sake of it. go for realism without eing annoying."; STEVE-ANSWERS: villagers take roles by their own path, some gather water more). Water: a creek run brings what one person can carry in what Haven has (two buckets, a shoulder yoke, a barrel cart: src/data/haven-work.json), whoever sent them, and it comes in as creek water for the hearth to boil; nobody walks to the creek with the cistern full; villagers whose own road keeps Haven lean to the water. The cistern is dug deeper, the yoke and the cart are made, by people's days and wood, when Haven is big enough to need them. Upkeep (the size-scaled pressure Steve approved 2026-11-15) is no longer a silent draw on the stores: it is firewood cut and burned, tools and nets mended, done by villagers whose day it takes. They make no food of their own that day and still eat. A cold night with an empty woodpile hurts; wear nobody mends slows everyone's work. The evening says who did what, and the header shows days of water and wood.
 // provides:
-//   - waterKit() -> 'buckets' | 'yoke' | 'cart', what Haven carries water in
-//   - waterCarryL(vid, eff?) -> litres one person brings back from one creek run
-//   - cisternRoomL() -> litres the cistern can still take
+//   - waterKit(village?) -> 'buckets' | 'yoke' | 'cart', what Haven (or a foreign fire) carries water in
+//   - waterCarryL(vid, eff?, village?) -> litres one person brings back from one creek run
+//   - cisternRoomL(village?) -> litres the cistern (Haven's, or a foreign fire's) can still take
+//   - waterRunWeight(waterDays, lean) -> how hard a person leans to a water run at this many days of water (0: not today); objPick's WATER weight, shared with a foreign fire's day
 //   - waterLean(vid) -> true when this villager's own road keeps Haven's water
 //   - havenUpkeepDay() -> the day's upkeep, worked by people {workers, cut, burned, mended, built, cold, slow}
 //   - havenWorkProductionFactor(vid) -> 0 for a villager whose day went to Haven's upkeep, else the tools factor
@@ -67,20 +68,26 @@
   }
 
   const methods = {
-    waterKit() {
-      const v = this.state.village || {};
+    waterKit(village) {
+      const v = village || this.state.village || {};
       return KIT_ORDER.includes(v.waterKit) ? v.waterKit : 'buckets';
     },
     // What a body can carry: full strength at 100 HP, never under half.
     havenBody(vid) {
-      const hp = ((this.state.village || {}).health || {})[vid];
+      const hv = this.state.village || {};
+      let hp = (hv.health || {})[vid];
+      // a foreign person's body is their own (P2: p.health on their roster)
+      if (hp === undefined && !(hv.roster || []).includes(vid) && this.foreignPerson) {
+        const fp = this.foreignPerson(vid);
+        if (fp) hp = fp.p.health;
+      }
       return hp === undefined ? 1 : Math.max(0.5, Math.min(1, hp / 100));
     },
     // No roll (Steve 2026-12-17, verbatim: "ver few things in this should
     // be 'dice3 driven"): the load is what the carrier holds, by the person's body and
     // skill, in what the season leaves in the creek.
-    waterCarryL(vid, eff) {
-      const k = (cfg().kit || {})[this.waterKit()] || { carry: [10, 14] };
+    waterCarryL(vid, eff, village) {
+      const k = (cfg().kit || {})[this.waterKit(village)] || { carry: [10, 14] };
       const [lo, hi] = k.carry || [10, 14];
       const base = (lo + hi) / 2 * this.havenBody(vid);
       let wf = 1;
@@ -89,11 +96,25 @@
       const load = base * e * wf;
       return Math.max(2, Math.round(this.magicLoad ? this.magicLoad(vid, load) : load));
     },
-    cisternRoomL() {
-      const v = this.state.village || {};
-      const cap = this.waterCapL ? this.waterCapL() : (v.waterCapL || 40);
+    cisternRoomL(village) {
+      const v = village || this.state.village || {};
+      // a foreign fire's cistern is what Haven's starts at (food.js waterCapL)
+      const cap = village ? (v.waterCapL || 40) : this.waterCapL ? this.waterCapL() : (v.waterCapL || 40);
       const w = v.water || {};
       return Math.max(0, cap - ((w.clean || 0) + (w.dirty || 0)));
+    },
+    // waterRunWeight(waterDays, lean): DESIGNCALL 7 (2026-10-16), lifted
+    // unchanged from objPick's WATER candidate: the weight ramps as days of
+    // supply fall, and under a day's water thirst outranks hunger. 0 when
+    // the water lasts past the day they would go (2, or the lean's own).
+    waterRunWeight(waterDays, lean) {
+      const hwc = cfg();
+      const wAt = lean ? (hwc.waterLeanDays || 3) : 2;
+      if (!(waterDays < wAt)) return 0;
+      let ww = 3.5 + (2 - Math.min(2, waterDays)) * 2.5; // 2 days -> 3.5, 1 day -> 6, dry -> 8.5
+      if (waterDays < 1) ww = Math.max(ww, 7); // thirst outranks hunger now
+      if (lean) ww *= (hwc.waterLeanMult || 1.5);
+      return ww;
     },
     waterLean(vid) {
       let goal = null;

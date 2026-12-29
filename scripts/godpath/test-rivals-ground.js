@@ -129,7 +129,9 @@ const T = K.reporter('test-rivals-ground');
   const rs = G.rivalStrip, drt = G.depleteRandomTile;
   G.rivalStrip = function (o, n) { calls.push(['strip', o.id, n]); return rs.apply(this, arguments); };
   G.depleteRandomTile = function (n, x, y, o) { if (o && o.byVillage) calls.push(['random', o.byVillage.id, n]); return drt.apply(this, arguments); };
-  const pantryRun = (mutate) => { const sv = JSON.stringify([ov.pantryKcal, ov.day]); const out = []; const mr = Math.random; let i = 0; Math.random = () => [0.1, 0.5, 0.3, 0.7, 0.2][i++ % 5]; try { mutate(); G.simVillageDay(ov); } finally { Math.random = mr; } return out; };
+  // ((c) step 1, 2026-12-29, on purpose: water now competes for their hands;
+  // a full cistern has no room for a run, so this food fixture weighs food alone)
+  const pantryRun = (mutate) => { const sv = JSON.stringify([ov.pantryKcal, ov.day]); const out = []; const mr = Math.random; let i = 0; Math.random = () => [0.1, 0.5, 0.3, 0.7, 0.2][i++ % 5]; try { ov.water = { clean: ov.waterCapL || 40, dirty: 0 }; mutate(); G.simVillageDay(ov); } finally { Math.random = mr; } return out; };
   ov.day = 0; G.rivalsState().v[ov.id] = G.rivalsState().v[ov.id] || {}; delete G.rivalsState().v[ov.id].stripThrough;
   const snap = []; for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) { const t = G.tileAt(x, y); if (t) snap.push([t, t.stock, t.vigor]); }
   const restore = () => { for (const [t, st, vg] of snap) { t.stock = st; t.vigor = vg; } };

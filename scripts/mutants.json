@@ -55280,8 +55280,8 @@
    "why": "every grown person forages whatever their stores hold",
    "mustKill": "Coordinator 2026-12-29 (P2 foraging): \"Use foodWorkPick weights against Haven's 0.05 threshold. foodTripCatch on rivalStrip ground, one take per trip, with workerBody reading their own body. Remove the hands-out roll and the 60% ranged food.\"",
    "file": "src/js/game.js",
-   "find": "          if (pick.some(o => o.kind === 'FORAGE')) goers.push(p);",
-   "replace": "          goers.push(p);",
+   "find": "          if (fo && fo.w > 0) cands.push({ kind: 'FORAGE', w: fo.w });",
+   "replace": "          cands.push({ kind: 'FORAGE', w: (fo && fo.w > 0) ? fo.w : 1 });",
    "checks": [
     {
      "cmd": "scripts/godpath/test-foreign-work-food.js"
@@ -55439,6 +55439,76 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-fires-between.js"
+    }
+   ]
+  },
+  {
+   "id": "wf-objpick-own-weight",
+   "area": "villages",
+   "why": "Haven's pick weighs water by its own copy, not the shared rule",
+   "mustKill": "The lead 2026-12-29 ((c) step 1): \"one shared weighing function, lifted unchanged from objPick and havenWork, called by both sides\"; \"Use Haven's rule. A village with no water in reach goes thirsty… Don't make a special case.\"",
+   "file": "src/js/villager-objectives.js",
+   "find": "this.waterRunWeight(waterDays, wLean) : 0;",
+   "replace": "this.waterRunWeight(waterDays + 0.5, wLean) : 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-water.js"
+    }
+   ]
+  },
+  {
+   "id": "wf-foreign-no-water-cand",
+   "area": "villages",
+   "why": "a foreign fire's people never weigh a water run",
+   "mustKill": "The lead 2026-12-29 ((c) step 1): \"one shared weighing function, lifted unchanged from objPick and havenWork, called by both sides\"; \"Use Haven's rule. A village with no water in reach goes thirsty… Don't make a special case.\"",
+   "file": "src/js/game.js",
+   "find": "          if (ww > 0) cands.push({ kind: 'WATER', w: ww });",
+   "replace": "          if (false) cands.push({ kind: 'WATER', w: ww });",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-water.js"
+    }
+   ]
+  },
+  {
+   "id": "wf-foreign-no-thirst",
+   "area": "villages",
+   "why": "a foreign fire without water is never thirsty",
+   "mustKill": "The lead 2026-12-29 ((c) step 1): \"one shared weighing function, lifted unchanged from objPick and havenWork, called by both sides\"; \"Use Haven's rule. A village with no water in reach goes thirsty… Don't make a special case.\"",
+   "file": "src/js/game.js",
+   "find": "          if (cup.short > 0) this.thirstBodyDay(p.id);",
+   "replace": "          if (false) this.thirstBodyDay(p.id);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-water.js"
+    }
+   ]
+  },
+  {
+   "id": "wf-no-reach-special-case",
+   "area": "villages",
+   "why": "a fire with no water in reach still brings water home (a special case)",
+   "mustKill": "The lead 2026-12-29 ((c) step 1): \"one shared weighing function, lifted unchanged from objPick and havenWork, called by both sides\"; \"Use Haven's rule. A village with no water in reach goes thirsty… Don't make a special case.\"",
+   "file": "src/js/game.js",
+   "find": "        if (wRing === null) break;",
+   "replace": "        if (false) break;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-water.js"
+    }
+   ]
+  },
+  {
+   "id": "wf-thirst-hit-own",
+   "area": "villages",
+   "why": "a dry day costs other than Haven's 5",
+   "mustKill": "The lead 2026-12-29 ((c) step 1): \"one shared weighing function, lifted unchanged from objPick and havenWork, called by both sides\"; \"Use Haven's rule. A village with no water in reach goes thirsty… Don't make a special case.\"",
+   "file": "src/js/game.js",
+   "find": "    thirstBodyDay(id) {\n      const hit = 5;",
+   "replace": "    thirstBodyDay(id) {\n      const hit = 4;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-water.js"
     }
    ]
   }

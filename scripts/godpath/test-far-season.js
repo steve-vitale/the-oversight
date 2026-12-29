@@ -41,7 +41,9 @@ const T = K.reporter('test-far-season');
     const v = JSON.parse(JSON.stringify(o));
     const real = G.state.otherVillages.indexOf(o);
     G.state.otherVillages[real] = v;
-    v.pantryKcal = 0; v.commons = null;
+    // ((c) step 1, 2026-12-29, on purpose: water now competes for their hands;
+    // a full cistern has no room for a run, so this food fixture weighs food alone)
+    v.pantryKcal = 0; v.commons = null; v.water = { clean: v.waterCapL || 40, dirty: 0 };
     const snap = []; for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) { const t = G.tileAt(x, y); if (t) snap.push([t, t.stock, t.vigor]); }
     let trips = 0, sum = 0;
     const ftc = G.foodTripCatch;

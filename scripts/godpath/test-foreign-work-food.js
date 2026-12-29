@@ -36,7 +36,9 @@ const T = K.reporter('test-foreign-work-food');
     out.done = () => { G.foodTripCatch = ftc; G.rivalStrip = rs; };
     return out;
   };
-  const live = (o, pk) => { o.pantryKcal = pk; o.commons = null; const s = spy(); let draws = 0; const mr = Math.random; Math.random = function () { draws++; return mr(); }; try { G.simVillageDay(o); } finally { Math.random = mr; s.done(); } s.draws = draws; return s; };
+  // ((c) step 1, 2026-12-29, on purpose: water now competes for their hands;
+  // a full cistern has no room for a run, so this food fixture weighs food alone)
+  const live = (o, pk) => { o.pantryKcal = pk; o.commons = null; o.water = { clean: o.waterCapL || 40, dirty: 0 }; const s = spy(); let draws = 0; const mr = Math.random; Math.random = function () { draws++; return mr(); }; try { G.simVillageDay(o); } finally { Math.random = mr; s.done(); } s.draws = draws; return s; };
 
   T.section('1. who goes');
   restore();
@@ -87,7 +89,7 @@ const T = K.reporter('test-foreign-work-food');
 
   T.section('5. a tribute deal');
   restore();
-  A.pantryKcal = 0;
+  A.pantryKcal = 0; A.water = { clean: A.waterCapL || 40, dirty: 0 }; // a full cistern, as in live() above
   A.commons = { deal: 'tribute', depleteMult: 0.5, strainUs: 0, strainThem: 0, tension: 0, strainTiles: [], rumorStage: 0 };
   const s5 = spy();
   try { G.simVillageDay(A); } finally { s5.done(); }
