@@ -1602,3 +1602,9 @@ Steve answered:
 Lead's actions (not Steve's words): the green-default step is reverted, so the
 play loop is the default again. Nothing more is built on the screens until a
 written game format is agreed with Steve.
+
+The draft format (docs/GAME-FORMAT.md) was put to Steve in the question UI.
+On the format and on where the sketch's pieces go, he answered "I need to
+see it." and "Need to see it." On the classic tile-by-tile view, he chose
+"Remove it (Recommended)": anything only the classic view can still do moves
+into the play loop first, then the view is removed.
