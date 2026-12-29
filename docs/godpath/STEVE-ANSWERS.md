@@ -1586,3 +1586,19 @@ sketch is the green artifact "The Oversight: map and places sketch"
 a rejection of the sketch. It was a rejection of building it apart from the
 real game. The sketch's form is built inside the existing game code, in the
 green look, carrying all of the original game's content.
+
+Steve, verbatim (chat, 2026-12-29), after green step 1 made the classic green
+field the default:
+
+> "It looks like you've reverted all the gameplay progress we made."
+
+Asked (question UI) whether the play loop's gameplay should be the default
+again in the green look, or the green tile map should stay the main screen,
+Steve answered:
+
+> "Play loop, but we need to lock down in what game format is before you go
+> off in another tangent."
+
+Lead's actions (not Steve's words): the green-default step is reverted, so the
+play loop is the default again. Nothing more is built on the screens until a
+written game format is agreed with Steve.
