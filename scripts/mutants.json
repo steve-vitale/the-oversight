@@ -43615,8 +43615,8 @@
    "area": "instruments",
    "why": "the seen bot no longer waits while the row says the case is still growing, so it sits before the door can carry (the sit-seen panel's loss)",
    "file": "scripts/policies/table-judgment.js",
-   "find": "    if (/still growing/.test(line) && !((pv.losses | 0) > 0)) return false;\n",
-   "replace": "",
+   "find": "    if (/still growing/.test(line)) {\n",
+   "replace": "    if (false) {\n",
    "checks": [
     {
      "cmd": "scripts/test-table-judgment.js"
@@ -54341,6 +54341,71 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-beam-death.js"
+    }
+   ]
+  },
+  {
+   "id": "table-seen-sits-first-loss",
+   "area": "instruments",
+   "why": "the lead 2026-12-28: while the seat row says still growing, the bot waits through one loss; a mutant that sits on the first person lost (27114, 27128) is the old rule",
+   "file": "scripts/policies/table-judgment.js",
+   "find": "      return !!seenPressure(Game, pv);",
+   "replace": "      return (pv.losses | 0) > 0 || !!seenPressure(Game, pv);",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-judgment.js"
+    }
+   ]
+  },
+  {
+   "id": "table-seen-no-haven-pressure",
+   "area": "instruments",
+   "why": "Haven failing (the famine line) is a pressure the bot sits on while the case still grows",
+   "file": "scripts/policies/table-judgment.js",
+   "find": "  if (rs && rs.warning) return 'haven';",
+   "replace": "  if (false) return 'haven';",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-judgment.js"
+    }
+   ]
+  },
+  {
+   "id": "table-seen-no-clock-pressure",
+   "area": "instruments",
+   "why": "the overtime clock on the seat row is a deadline the bot sits on while the case still grows",
+   "file": "scripts/policies/table-judgment.js",
+   "find": "  if ((pv.overtime | 0) > 0) return 'clock';",
+   "replace": "  if (false) return 'clock';",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-judgment.js"
+    }
+   ]
+  },
+  {
+   "id": "table-seen-no-dying-pressure",
+   "area": "instruments",
+   "why": "people dying fast (LOSS_FAST lost within LOSS_DAYS) is a pressure the bot sits on",
+   "file": "scripts/policies/table-judgment.js",
+   "find": "  if (losses - ref.losses >= LOSS_FAST) return 'dying';",
+   "replace": "  if (false) return 'dying';",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-judgment.js"
+    }
+   ]
+  },
+  {
+   "id": "table-seen-dying-any-window",
+   "area": "instruments",
+   "why": "losses spread over more than LOSS_DAYS are not dying fast: a mutant that counts every loss since the first row seen sits too early",
+   "file": "scripts/policies/table-judgment.js",
+   "find": "  for (const m of rec.marks) if (m.day <= d - LOSS_DAYS) ref = m;",
+   "replace": "  ref = rec.marks[0];",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-judgment.js"
     }
    ]
   }
