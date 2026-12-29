@@ -17131,6 +17131,8 @@
     }
     // The home line's pad toggle (the agreed sketch: the map is walked by
     // tapping it; the pad is secondary). The pad's own – hides it too.
+    const wi = document.querySelector('[data-worldinset]');
+    if (wi) wi.onclick = () => { try { if (Game.backfillSeen) Game.backfillSeen(); } catch (e) { console.warn('[world inset] seen', e); } const c = document.getElementById('compass'); if (c) c.click(); };
     const tog = document.querySelector('[data-padtoggle]');
     const frame = document.querySelector('.field-layout');
     if (tog && frame) {
@@ -17362,6 +17364,7 @@
             ${surroundHTML(st)}
             <div id="inlineslot"></div>
           </div>
+          ${worldInsetHTML(st)}
           <div class="ord-home" data-home-line>${homeLineHTML(st)}</div>
           ${isTutorialDone() ? '' : '<p class="small ord-taphint" id="taphint">🧭 d-pad walks a step · hold to keep walking · tap a far tile to walk the full path · 🗺 walk to the edge, tap yourself, head out <button class="linklike" id="taphint-x" style="font-size:12px">got it</button></p>'}
           <div class="ord-compass">${compassHTML(st)}</div>
@@ -20248,13 +20251,33 @@
       const d = Game.pantryDaysEstimate ? Game.pantryDaysEstimate() : null;
       const food = d == null ? '' : d >= 999 ? 'its people feed it' : `food for <b>${d}</b> night${d === 1 ? '' : 's'}`;
       const hv = Game.homeVector ? Game.homeVector() : null;
-      const home = !hv || hv.dist === 0 || (Game.playerAtHaven && Game.playerAtHaven());
+      const home = !hv || hv.dist === 0; // on Haven's own tile (playerAtHaven also counts a step off)
       line = home
         ? `⌂ <b>Haven</b>: <b>${people}</b> ${people === 1 ? 'person' : 'people'}${food ? ' · ' + food : ''}.`
         : `⌂ <b>Haven</b> ${hv.arrow} <b>${hv.dist}</b> tile${hv.dist === 1 ? '' : 's'} away${food ? ' · ' + food : ''}.`;
     } catch (e) { console.warn('[home line]', e); }
     const shown = padShown();
     return `<div class="home-text">${line}</div><button class="home-pad" data-padtoggle aria-pressed="${shown}" aria-label="${shown ? 'Hide' : 'Show'} the walk pad">🧭</button>`;
+  }
+  // THE WORLD MAP BESIDE THE DETAIL GRID (the agreed sketch, Steve
+  // 2026-12-27: main play screen "World map + detail grid"): the world
+  // around you in the board's corner, read from Game.worldInset (the world
+  // map's own fog and Haven tile); the board itself is the detail grid of
+  // the tile you stand on. Tapping it opens the full world map.
+  function worldInsetHTML(st) {
+    if (st.inCombat || st.over || !Game.worldInset) return '';
+    let w = null;
+    try { w = Game.worldInset(2); } catch (e) { console.warn('[world inset]', e); return ''; }
+    const TS = (typeof Scattering !== 'undefined' && Scattering.TileScenes) || null;
+    let stage = 0;
+    try { stage = Game.presentationStage ? Game.presentationStage() : 0; } catch (e) { console.warn('[world inset] stage', e && e.message); }
+    const col = (type) => { try { return (TS && TS.palette) ? TS.palette(type || 'meadow', stage).base : '#1a2f1a'; } catch (e) { return '#1a2f1a'; } };
+    const cells = w.rows.map(row => row.map(c => {
+      const cls = 'wi-cell' + (c.you ? ' wi-you' : '') + (c.haven ? ' wi-haven' : '') + (c.village ? ' wi-village' : '') + (c.seen ? '' : ' wi-fog') + (c.seen === 'shared' ? ' wi-shared' : '');
+      const bg = c.seen ? ` style="background:${col(c.type)}"` : '';
+      return `<span class="${cls}"${bg}></span>`;
+    }).join('')).join('');
+    return `<button class="ord-worldinset" data-worldinset aria-label="The world around you: open the world map" style="--wi:${2 * w.r + 1}">${cells}</button>`;
   }
   function padShown() { try { return localStorage.getItem('oversight.pad') === 'on'; } catch (e) { console.warn('[pad]', e); return false; } }
   function setPadShown(on) { try { localStorage.setItem('oversight.pad', on ? 'on' : 'off'); } catch (e) { console.warn('[pad]', e); } }

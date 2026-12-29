@@ -180,6 +180,35 @@ const scenes = {
     H.check('Menu keeps Sleep, Wait and Map', ['Sleep', 'Wait', 'Map'].every(w => m.some(b => b.includes(w))), m);
     await H.tap('[data-field-close]');
   },
+  // The world map beside the detail grid: the world around you in the
+  // board's corner, the same fog as the world map; a tap opens it.
+  async inset(H) {
+    await newRun(H);
+    const read = () => H.page.evaluate(() => {
+      const b = document.querySelector('[data-worldinset]'), g = document.querySelector('.ord-gridwrap');
+      if (!b) return null;
+      const r = b.getBoundingClientRect(), gr = g.getBoundingClientRect(), cells = [...b.querySelectorAll('.wi-cell')];
+      return { inBoard: r.left >= gr.left - 1 && r.top >= gr.top - 1 && r.right <= gr.right + 1 && r.bottom <= gr.bottom + 1, n: cells.length,
+        you: cells.findIndex(c => c.classList.contains('wi-you')), haven: cells.map((c, i) => c.classList.contains('wi-haven') ? i : -1).filter(i => i >= 0), fog: cells.filter(c => c.classList.contains('wi-fog')).length };
+    });
+    let w = await read();
+    H.check('the world inset sits in the board beside the detail grid', w && w.inBoard && w.n === 25 && w.you === 12, w);
+    H.check('at Haven, Haven is the tile you stand on', w && w.haven.length === 1 && w.haven[0] === 12, w);
+    H.check('unseen ground is fog', w && w.fog > 0, w);
+    await H.shot('1-at-haven');
+    await H.tap('[data-worldinset]');
+    const open = await H.page.evaluate(() => { const o = document.getElementById('mapoverlay'); return !!o && !o.classList.contains('hidden') && o.querySelectorAll('.tile').length; });
+    H.check('a tap on the inset opens the world map', open > 0, open);
+    await H.shot('2-world-map');
+    await H.tap('#mapoverlay-x');
+    await H.prepare('one world tile off Haven by travelTo', () => { const G = Scattering.Game; const x = G.map.px, y = G.map.py; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { G.travelTo(x + dx, y + dy); if (G.map.px !== x || G.map.py !== y) break; } Scattering.ui.rerender(); });
+    await H.sheets();
+    w = await read();
+    H.check('away, you stay at the centre and Haven is one tile off', w && w.you === 12 && w.haven.length === 1 && [7, 11, 13, 17].includes(w.haven[0]), w);
+    const f = await fieldState(H);
+    H.check('away, the field still fits one phone screen', f.page <= f.inner, f);
+    await H.shot('3-away');
+  },
 };
 
 (async () => {

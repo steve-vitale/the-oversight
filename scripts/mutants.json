@@ -55176,6 +55176,19 @@
      "cmd": "scripts/test-expedition-ranging.js"
     }
    ]
+  },
+  {
+   "id": "green-inset-fog-leak",
+   "area": "journeys",
+   "why": "The green field's world inset (the agreed sketch's world map beside the detail grid) must keep the world map's fog: unseen ground shown as seen leaks its type",
+   "file": "src/js/greenField.js",
+   "find": "          const seen = this.mapSeen(x, y);",
+   "replace": "          const seen = this.mapSeen(x, y) || 'shared';",
+   "checks": [
+    {
+     "cmd": "scripts/test-green-world-inset.js"
+    }
+   ]
   }
  ]
 }
