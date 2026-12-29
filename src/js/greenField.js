@@ -5,6 +5,7 @@
 //   - worldInset(r) -> {r, rows:[[{x, y, seen:'visited'|'shared'|null, type, haven, village, you, trips:[first names]}]]}: the world map around the bearer, (2r+1) tiles square, for the field's corner; only seen ground has a type
 //   - homeReach() -> {home:true} | {noWay:true, why} | {legs, ticks, nights, dark, needKcal, needHyd, haveKcal, haveHyd, foodKcal, waterL, verdict:'enough'|'tight'|'short'}: what you carry against the walk back to Haven, by the game's own way home (journeyHomePlan) and its own night costs (calories.js dailyNeed, hydrationBurn; metabolicDaily)
 //   - tripMarkers() -> [{vid, name, purpose, nx, ny, seen, reason}]: Haven's people out on trips of their own (village.away), where they are now (npcNode); a marker is placed only on ground the bearer has seen
+//   - havenPeople() -> {formal, open, line, cap, withYou, people:[{vid, name, where:'home'|'out'|'gone'|'with_you', ready:'party'|'following'|'no_party'|'held'|'not_yet'|'full'|'ask'|'may_come', words, holdSay}]}: who could travel with you, by the party's own gates (party.js inviteToParty before its decision; followerCheck before the System)
 // consumes:
 //   - tileAt(x, y), mapSeen(x, y) (game.js); the bearer's world tile (map px/py)
 //   - state.village.px/py (Haven's tile), state.otherVillages (generated, seen)
@@ -12,10 +13,12 @@
 //   - Scattering.calories.dailyNeed, hydrationBurn (engine/calories.js); metabolicDaily(), isSpoiled(), kcalShown() (game.js, food.js); TIME.TICKS_PER_DAY, TICKS_PER_PART
 //   - scholar.kcal, hydration, inventory (kcalEach, units, edible), water bottles (liters)
 //   - state.village.away, roster (villager-agency.js startExpedition, game.js npcNodeTravel); npcNode(vid), awayReasonSentence(vid), getPerson(vid), displayName(vid), travelingWith() (party.js)
+//   - party.js partyUnlocked, partyTrustFloor, partyFull, partyCap, inParty, sendHomeHoldWhy, sendHomeRefusal; state.systemArrived; village.trust, followers; trustGapWords (game.js)
 // rules:
 //   - knowledge_only: a tile the bearer has not seen (mapSeen null) shows no type, no village and no Haven; fog is fog (Steve 2026-10-06 "only tiles you've WALKED IN reveal"; "If you don't know, it doesn't show.") (code: worldInset)
 //   - home_costs_are_the_nights: the walk back costs its legs' walking kcal (journeyHomePlan); every night it crosses (the day's 512 ticks run out on the way) costs a night's eating and drinking at the overnight rates (dailyNeed + metabolicDaily kcal, hydrationBurn), against the belly (kcal) and food you carry and your hydration plus 50 a carried litre (the drink's own +50 per litre). Enough with a night's food to spare, or no night out, is enough; less spare is tight; less than needed is short (the sketch's own ok / tight / short). (code: homeReach)
 //   - trips_where_known: a person out on a trip of their own (village.away, not one who walked away for good, not one travelling with the bearer, not the dead) is marked at their own map node, only on ground the bearer has seen; elsewhere they are out past what the bearer knows (code: tripMarkers)
+//   - party_by_its_own_gates: after the System a person can be asked once the party exists (partyUnlocked), they are not held home (sendHomeHoldWhy), trust reaches partyTrustFloor (20) and the party has room (partyCap); before it nobody is asked, a person at the follower line (trust 50, party.js followerCheck) may come along on their own while fewer than two follow. Whether they say yes stays the conversation's own decision (inviteToParty); trust shows as words, never the number (code: havenPeople)
 (function () {
   'use strict';
   const S = globalThis.Scattering;
@@ -108,6 +111,47 @@
         out.push({ vid, name, purpose: aw.purpose || null, nx: node.nx, ny: node.ny, seen: !!this.mapSeen(node.nx, node.ny), reason });
       }
       return out;
+    },
+
+    // BUILDING YOUR PARTY AT HAVEN (the agreed sketch's people list): who
+    // is home, out, or with you, and what stands between you and asking
+    // them along, read from the party's own gates in their own order
+    // (inviteToParty, before its decision; followerCheck before the
+    // System). Asking stays in the conversation (invite_party).
+    havenPeople() {
+      const v = this.state.village || {}, away = v.away || {}, trust = v.trust || {};
+      let withYou = [];
+      try { withYou = this.travelingWith ? this.travelingWith() : []; } catch (e) { console.warn('[greenField] party', e && e.message); }
+      const formal = !!this.state.systemArrived;
+      const open = formal ? !!(this.partyUnlocked && this.partyUnlocked()) : true;
+      // party.js: partyTrustFloor after the System; followerCheck's line (50) and its two followers before it
+      const line = formal ? this.partyTrustFloor() : 50;
+      const cap = formal ? this.partyCap() : 2;
+      const full = formal ? this.partyFull() : (v.followers || []).length >= 2;
+      const people = [];
+      for (const vid of (v.roster || [])) {
+        if (vid === this.villagerId) continue;
+        const p = this.getPerson ? this.getPerson(vid) : null;
+        if (p && (p.dead || p.departed)) continue;
+        const t = trust[vid] || 10;
+        const aw = away[vid];
+        const where = withYou.includes(vid) ? 'with_you' : aw ? (aw.purpose === 'leave' ? 'gone' : 'out') : 'home';
+        let hold = false;
+        try { hold = !!(this.sendHomeHoldWhy && this.sendHomeHoldWhy(vid).holds); } catch (e) { console.warn('[greenField] hold', e && e.message); }
+        let ready;
+        if (where === 'with_you') ready = this.inParty(vid) ? 'party' : 'following';
+        else if (!open) ready = 'no_party';
+        else if (hold) ready = 'held';
+        else if (t < line) ready = 'not_yet';
+        else if (full) ready = 'full';
+        else ready = formal ? 'ask' : 'may_come';
+        let name = 'Someone', words = '', holdSay = null;
+        try { name = String(this.displayName(vid) || 'Someone').split(' ')[0]; } catch (e) { console.warn('[greenField] name', e && e.message); }
+        try { words = this.trustGapWords ? this.trustGapWords(t, line, formal ? 'to join you' : 'to come along') : ''; } catch (e) { console.warn('[greenField] words', e && e.message); }
+        if (hold) { try { holdSay = this.sendHomeRefusal(vid); } catch (e) { console.warn('[greenField] hold words', e && e.message); } }
+        people.push({ vid, name, where, ready, words, holdSay });
+      }
+      return { formal, open, line, cap, withYou: withYou.length, people };
     },
   });
 })();

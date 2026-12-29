@@ -233,6 +233,64 @@ const scenes = {
     await H.shot('2-world-map');
     await H.tap('#mapoverlay-x');
   },
+  // Building your party at Haven: the people list, then a real conversation.
+  async people(H) {
+    await newRun(H, () => {
+      const G = Scattering.Game, v = G.state.village, s = G.state.scholar;
+      G.state.systemArrived = true; G.state.systemAnimationShown = true; v.partyUnlocked = true; s.codexUnlocked = true;
+      try { if (G.discover) G.discover('party'); } catch (e) { console.warn('discover', e); }
+      const vid = v.roster.find(id => id !== G.villagerId && !(G.getPerson(id) || {}).dead);
+      v.trust[vid] = 60; localStorage.setItem('green.peopleVid', vid);
+    });
+    await H.tap('[data-open-people]');
+    await H.page.waitForTimeout(300);
+    const read = () => H.page.evaluate(() => {
+      const G = Scattering.Game, h = G.havenPeople(), vid = localStorage.getItem('green.peopleVid');
+      const row = document.querySelector(`[data-person-row="${vid}"]`);
+      return { rows: document.querySelectorAll('.people-row').length, people: h.people.length, ready: row && row.dataset.ready, game: (h.people.find(p => p.vid === vid) || {}).ready,
+        talk: !!document.querySelector(`[data-people-talk="${vid}"]`), text: row && row.innerText, inParty: G.inParty(vid), digits: /\b\d+\b/.test(([...document.querySelectorAll('.people-row .small')].map(e => e.innerText).join(' '))) };
+    });
+    let r = await read();
+    H.check('at Haven, the people list shows everyone', r.rows === r.people && r.rows > 0, r);
+    H.check('a trusted person can be asked, and has a Talk button', r.ready === 'ask' && r.game === 'ask' && r.talk, r);
+    H.check('trust shows as words, never a number', !r.digits, r);
+    await H.shot('1-everyone');
+    await H.tap(`[data-people-talk="${await H.page.evaluate(() => localStorage.getItem('green.peopleVid'))}"]`);
+    await H.page.waitForTimeout(400);
+    await H.shot('2-their-card');
+    const card = await H.page.evaluate(() => [...document.querySelectorAll('button')].filter(b => b.offsetParent).map(b => b.innerText.trim()).filter(Boolean));
+    H.check('Talk opens their card', card.length > 0, card);
+    await H.tap('[data-act="talk"]');
+    await H.page.waitForTimeout(800);
+    // Through the opening beats to the replies, then page to the ask.
+    let found = false;
+    for (let i = 0; i < 14 && !found; i++) {
+      if (await H.has('button[data-cid="invite_party"], button[data-cid="dlg:invite"]')) { found = true; break; }
+      if (await H.has('#dlg-next')) await H.tap('#dlg-next');
+      else if (await H.has('.phone-primary-actions button[data-cid^="ans:"]')) await H.tap('.phone-primary-actions button[data-cid^="ans:"]');
+      else if (await H.has('[data-reply-page]')) await H.tap('[data-reply-page]');
+      else break;
+      await H.page.waitForTimeout(500);
+    }
+    if (!found) console.log('REPLIES', JSON.stringify(await H.page.evaluate(() => [...document.querySelectorAll('.phone-primary-actions button, [data-cid]')].map(b => (b.dataset.cid || '') + ':' + b.innerText.trim() + ':' + b.className))));
+    H.check('in the conversation, you can ask them to travel with you', found, found);
+    await H.shot('3-the-ask');
+    if (found) {
+      await H.tap('button[data-cid="invite_party"], button[data-cid="dlg:invite"]');
+      await H.page.waitForTimeout(1200);
+      for (let i = 0; i < 6 && await H.has('#dlg-next'); i++) { await H.tap('#dlg-next'); await H.page.waitForTimeout(400); }
+      const after = await H.page.evaluate(() => { const G = Scattering.Game, vid = localStorage.getItem('green.peopleVid'); return { inParty: G.inParty(vid), ready: (G.havenPeople().people.find(p => p.vid === vid) || {}).ready }; });
+      H.check('their answer is the conversation\'s own, and the list agrees with it', after.inParty ? after.ready === 'party' : after.ready === 'ask', after);
+      await H.shot('4-answer');
+      if (after.inParty) {
+        await H.tap('[data-open-people]');
+        await H.page.waitForTimeout(300);
+        const row = await H.page.evaluate(() => { const r = document.querySelector('[data-person-row="' + localStorage.getItem('green.peopleVid') + '"]'); return r && { where: r.dataset.where, ready: r.dataset.ready, text: r.innerText }; });
+        H.check('back in the list they are with you, in your party', row && row.where === 'with_you' && row.ready === 'party', row);
+        await H.shot('5-with-you');
+      }
+    }
+  },
   // Can I get home: the home line weighs what you carry against the walk back.
   async home(H) {
     const out = () => { const G = Scattering.Game; for (let i = 0; i < 2; i++) { const x = G.map.px, y = G.map.py; for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { G.travelTo(x + dx, y + dy); if (G.map.px !== x || G.map.py !== y) break; } } G.state.scholar.dayTicks = 64; G.dayPart = 0; };

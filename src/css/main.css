@@ -2252,3 +2252,8 @@ body.large-text .sheet .small { font-size: 15px; }
 /* Other parties' trips (the agreed sketch): a dot on the inset, a walker on the world map. */
 .wi-cell.wi-trip { background-image:radial-gradient(circle, #e8d26a 0 2px, transparent 2.5px); }
 .map-trip { position:absolute; right:1px; bottom:1px; font-size:12px; line-height:1; padding:1px 2px; border-radius:3px; background:rgba(8,12,8,.8); color:#e8d26a; pointer-events:none; }
+/* Building your party at Haven (the agreed sketch): the people list. */
+.home-people { font:inherit; color:var(--acc); background:none; border:1px solid #3d5a33; border-radius:5px; padding:0 5px; min-height:28px; }
+.people-row { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 0; border-bottom:1px solid #1e2b1e; }
+.people-row > div { flex:1 1 auto; }
+.field-layout .people-row .btn { flex:none; width:auto; min-width:76px; min-height:40px; margin:0; }

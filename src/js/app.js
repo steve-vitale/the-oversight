@@ -13625,8 +13625,35 @@
     else if (inlineView.kind === 'feast') renderFeastInline(target, inlineView);
     else if (inlineView.kind === 'market') renderMarketInline(target, inlineView);
     else if (inlineView.kind === 'roster') renderRosterInline(target);
+    else if (inlineView.kind === 'people') renderPeopleInline(target);
     else if (inlineView.kind === 'wake') renderWakeInline(target);
     else target.innerHTML = '';
+  }
+
+  // BUILDING YOUR PARTY AT HAVEN (the agreed sketch's people list): who is
+  // home, out or with you, and what stands between you and asking them
+  // along (Game.havenPeople: the party's own gates). Talk opens their card;
+  // asking them along stays in the conversation (invite_party).
+  function renderPeopleInline(slot) {
+    let h = null;
+    try { h = Game.havenPeople(); } catch (e) { console.warn('[people]', e); }
+    if (!h) { slot.innerHTML = ''; return; }
+    const READY = { party: 'In your party.', following: 'Coming with you.', no_party: 'There is no party to ask them into yet.', full: h.formal ? `Your party is full (${h.cap}).` : 'Two already follow you.', ask: 'Talk, and ask them to travel with you.', may_come: 'They may come along on their own.' };
+    const atHaven = (() => { try { const hv = Game.homeVector(); return !hv || hv.dist === 0; } catch (e) { console.warn('[people] home', e); return false; } })();
+    const order = { with_you: 0, home: 1, out: 2, gone: 3 };
+    const rows = h.people.slice().sort((x, y) => order[x.where] - order[y.where]).map(p => {
+      let say = READY[p.ready] || '';
+      if (p.ready === 'not_yet') say = p.words;
+      else if (p.ready === 'held') say = p.holdSay || 'Held home to help.';
+      if (p.where === 'out') { try { say = Game.awayReasonSentence(p.vid) || 'Out on a trip.'; } catch (e) { console.warn('[people] away', e); say = 'Out on a trip.'; } }
+      if (p.where === 'gone') say = 'Walked away from Haven.';
+      const talk = p.where === 'home' && atHaven ? `<button class="btn sm" data-people-talk="${esc(p.vid)}">Talk</button>` : '';
+      return `<div class="people-row" data-person-row="${esc(p.vid)}" data-ready="${p.ready}" data-where="${p.where}"><div><b>${esc(p.name)}</b> <span class="small">${{ home: 'home', out: 'out', gone: 'gone', with_you: 'with you' }[p.where]}</span><br><span class="small">${esc(say)}</span></div>${talk}</div>`;
+    }).join('');
+    const home = h.people.filter(p => p.where === 'home').length, out = h.people.filter(p => p.where === 'out').length;
+    slot.innerHTML = `<div class="inlinecard people-card">${inlineHead('👥 Everyone')}<div class="inline-body"><p class="small">${home} home · ${out} out · ${h.withYou} with you${h.formal && h.open ? ` · party ${h.withYou}/${h.cap}` : ''}</p>${rows}</div></div>`;
+    wireInlineX(slot);
+    slot.querySelectorAll('[data-people-talk]').forEach(b => b.onclick = () => openPerson(b.dataset.peopleTalk));
   }
 
   function inlineHead(title) {
@@ -17133,6 +17160,9 @@
     // tapping it; the pad is secondary). The pad's own – hides it too.
     const wi = document.querySelector('[data-worldinset]');
     if (wi) wi.onclick = () => { try { if (Game.backfillSeen) Game.backfillSeen(); } catch (e) { console.warn('[world inset] seen', e); } const c = document.getElementById('compass'); if (c) c.click(); };
+    // BUILDING YOUR PARTY AT HAVEN (the agreed sketch's people list).
+    const pp = document.querySelector('[data-open-people]');
+    if (pp) pp.onclick = () => { inlineView = { kind: 'people', mapKey: inlineMapKey() }; refresh(); };
     const tog = document.querySelector('[data-padtoggle]');
     const frame = document.querySelector('.field-layout');
     if (tog && frame) {
@@ -20257,7 +20287,7 @@
       // home and its own night costs).
       const hr = !home && Game.homeReach ? Game.homeReach() : null;
       const n = x => Math.round(x).toLocaleString('en-US');
-      if (home) line = `⌂ <b>Haven</b>: <b>${people}</b> ${people === 1 ? 'person' : 'people'}${food ? ' · ' + food : ''}.`;
+      if (home) line = `⌂ <b>Haven</b>: <button class="home-people" data-open-people aria-label="Everyone: who is home, who is out, who could come with you">👥 <b>${people}</b> ${people === 1 ? 'person' : 'people'}</button>${food ? ' · ' + food : ''}.`;
       else if (hr && hr.noWay) line = `⌂ <b class="short">No way home</b> that you know of. Haven ${hv.arrow} ${hv.dist} tile${hv.dist === 1 ? '' : 's'}.`;
       else if (hr && hr.verdict) {
         const word = { enough: 'Enough', tight: 'Just enough', short: 'Not enough' }[hr.verdict];
