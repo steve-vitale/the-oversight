@@ -2205,12 +2205,8 @@
     markReach,
     edgeRun,
     sceneSVG,
-    // The green game is the default (Steve 2026-12-29: "I want the more green
-    // look"; "We agreed on a sketch for a reason"). The play-loop screens stay
-    // until what they do that the green field lacks is ported (journeys, the
-    // dawn plan, asks at the fire); they draw only when chosen ('on').
     enabled() {
-      try { return localStorage.getItem('oversight.playloop') === 'on'; } catch (e) { console.warn('[playloop] storage', e); return false; }
+      try { return localStorage.getItem('oversight.playloop') !== 'off'; } catch (e) { return true; }
     },
     takes(st, ctx) {
       const g = G();
