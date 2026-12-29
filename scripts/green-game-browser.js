@@ -69,6 +69,32 @@ async function opening(H) {
   await H.page.waitForTimeout(800);
 }
 
+// A new run, saved and Continued by touch (prepared and labelled): no stored
+// view choice, so the game opens on its default screen.
+async function newRun(H, prep, arg) {
+  await H.prepare('a new run through genRoster/newGame/depart; saved; Continued by touch', () => {
+    localStorage.removeItem('oversight.playloop');
+    const G = Scattering.Game;
+    G.genRoster('Columbus, Ohio'); G.newGame('Columbus, Ohio', null, G.generatedRoster[0].id); G.depart();
+    G.state.worldMonsters = [];
+  });
+  if (prep) await H.prepare('scene set up', prep, arg);
+  const k = await H.page.evaluate(() => { const G = Scattering.Game; if (Scattering.state.save(G.state) !== true) throw Error('save refused'); return G.state.runKey; });
+  await H.page.reload();
+  await H.page.waitForFunction(() => document.querySelector('[data-load]'), null, { timeout: 60000 });
+  await H.tap('button[data-load="' + k + '"]');
+  await H.page.waitForTimeout(1500);
+  await H.sheets();
+}
+const fieldState = H => H.page.evaluate(() => {
+  const G = Scattering.Game, s = G.state.scholar, inView = sel => { const e = document.querySelector(sel); if (!e || !e.offsetParent) return null; const r = e.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), visible: r.top >= 0 && r.bottom <= innerHeight + 0.5 }; };
+  return { mx: s.mx, my: s.my, px: G.map.px, py: G.map.py, page: document.documentElement.scrollHeight, inner: innerHeight,
+    home: (document.querySelector('[data-home-line] .home-text') || {}).innerText || null,
+    board: inView('.ord-gridwrap'), homeRow: inView('[data-home-line]'), message: inView('.ord-narration'), actions: inView('.phone-primary-actions'), menu: inView('.ord-lowermenu'), pad: inView('#dpad'),
+    primary: [...document.querySelectorAll('.phone-primary-actions button')].map(b => b.innerText.trim().split('\n')[0]),
+    menuBtns: [...document.querySelectorAll('.ord-lowermenu .lm-btn')].map(b => b.innerText.trim()) };
+});
+
 const scenes = {
   async default(H) {
     await H.page.evaluate(() => { localStorage.clear(); });
@@ -91,6 +117,68 @@ const scenes = {
     H.check('the field has its tile grid', f.grid >= 49, f.grid);
     H.check('the field fits one phone screen', f.page <= f.inner, f);
     await H.shot('6-field');
+  },
+  // The classic field shaped toward the sketch: stat strip, map, home line,
+  // message and actions under the map, the menu; walked by tapping the map,
+  // the pad secondary; every action the field had still reachable.
+  async layout(H) {
+    await newRun(H);
+    let f = await fieldState(H);
+    H.check('board, home line, message, actions and menu are on screen in that order',
+      f.board && f.homeRow && f.message && f.actions && f.menu && [f.board, f.homeRow, f.message, f.actions, f.menu].every(r => r.visible) &&
+      f.board.bottom <= f.homeRow.top + 1 && f.homeRow.bottom <= f.message.top + 1 && f.message.bottom <= f.actions.top + 1 && f.actions.bottom <= f.menu.top + 1, f);
+    H.check('the field fits one phone screen', f.page <= f.inner, f);
+    H.check('the home line says how Haven stands', /Haven/.test(f.home || '') && /people/.test(f.home || ''), f.home);
+    H.check('the walk pad is secondary: put away until asked for', !f.pad, f.pad);
+    H.check('the lower menu keeps Pack, You, Place, Messages, Menu', ['Pack', 'You', 'Place', 'Messages', 'Menu'].every(w => f.menuBtns.some(b => b.includes(w))), f.menuBtns);
+    await H.shot('1-field');
+    // Tap a walkable tile two steps off: the map walks there.
+    const target = await H.page.evaluate(() => {
+      const G = Scattering.Game, s = G.state.scholar, d = G.genDetail(G.map.px, G.map.py);
+      for (const [dx, dy] of [[2, 0], [-2, 0], [0, 2], [0, -2], [2, 2], [-2, -2], [2, -2], [-2, 2]]) {
+        const x = s.mx + dx, y = s.my + dy, c = d[y] && d[y][x];
+        const vp = G.state.village && G.state.village.positions, busy = vp && Object.values(vp).some(p => p.mx === x && p.my === y);
+        if (c && !G.cellProps(c).blocks && !busy) return { x, y };
+      }
+      return null;
+    });
+    H.check('a walkable tile two steps off exists', !!target, target);
+    if (target) {
+      await H.tap(`.ord-gridwrap .cell[data-cx="${target.x}"][data-cy="${target.y}"]`);
+      await H.page.waitForTimeout(1500);
+      f = await fieldState(H);
+      H.check('tapping a tile on the map walks there', f.mx === target.x && f.my === target.y, { target, at: [f.mx, f.my] });
+      await H.shot('2-walked');
+    }
+    // The pad, asked for from the home line, steps; its – puts it away.
+    await H.tap('[data-padtoggle]');
+    f = await fieldState(H);
+    H.check('the 🧭 on the home line lays the pad over the board', f.pad && f.pad.visible && f.pad.bottom <= f.board.bottom + 1, f.pad);
+    await H.shot('3-pad');
+    const before = [f.mx, f.my];
+    const dir = await H.page.evaluate(() => { const G = Scattering.Game, s = G.state.scholar, d = G.genDetail(G.map.px, G.map.py); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const c = d[s.my + dy] && d[s.my + dy][s.mx + dx]; if (c && !G.cellProps(c).blocks) return { dx, dy }; } return null; });
+    if (dir) {
+      await H.tap(`.dpbtn[data-dx="${dir.dx}"][data-dy="${dir.dy}"]`);
+      await H.page.waitForTimeout(1200);
+      f = await fieldState(H);
+      H.check('the pad still steps', f.mx === before[0] + dir.dx && f.my === before[1] + dir.dy, { before, dir, at: [f.mx, f.my] });
+    }
+    if (await H.has('#dp-min')) await H.tap('#dp-min'); else await H.tap('[data-padtoggle]');
+    f = await fieldState(H);
+    H.check('the pad goes away again', !f.pad, f.pad);
+    // Every action the field had is still reached: the primary row and Actions.
+    if (await H.has('.phone-primary-actions [data-field-panel="actions"]')) {
+      await H.tap('.phone-primary-actions [data-field-panel="actions"]');
+      const n = await H.page.evaluate(() => document.querySelectorAll('.field-workspace:not([hidden]) .field-tool-content:not([hidden]) button').length);
+      H.check('Actions opens the rest of the field\'s actions over the board', n > 0, n);
+      await H.shot('4-actions');
+      await H.tap('[data-field-close]');
+    }
+    await H.tap('[data-field-panel="menu"]');
+    await H.shot('5-menu');
+    const m = await H.page.evaluate(() => [...document.querySelectorAll('.field-workspace:not([hidden]) .field-tool-content:not([hidden]) button')].map(b => b.innerText.trim()));
+    H.check('Menu keeps Sleep, Wait and Map', ['Sleep', 'Wait', 'Map'].every(w => m.some(b => b.includes(w))), m);
+    await H.tap('[data-field-close]');
   },
 };
 

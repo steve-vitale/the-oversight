@@ -2197,3 +2197,36 @@ body.large-text .sheet .small { font-size: 15px; }
   .field-workspace .place-choice-options button { width: 100%; min-height: 44px; margin: 0; padding: 8px; font-size: 14px; line-height: 1.35; white-space: normal; }
   .place-choice-options p { line-height: 1.4; opacity: .85; }
 }
+
+/* THE AGREED SKETCH'S LAYOUT (Steve 2026-12-27, the green map sketch; the
+   classic field shaped toward it 2026-12-29): stat strip, the map as the
+   main area (tap a tile to walk there), the home line, then the panel: the
+   message and the actions under the map, the menu last. Tapping the map
+   covers every move (a step, a far path, combat moves, yourself to head
+   out), so the walk pad is secondary: the home line's 🧭 lays it over the
+   board's corner, and its – puts it away. All on one phone screen. */
+@media (max-width: 899px) {
+  .field-layout { grid-template-rows:40px minmax(0,1fr) 36px 96px 92px 44px;
+    grid-template-areas:"status" "board" "home" "message" "controls" "menu"; }
+  body.in-combat .field-layout { grid-template-rows:40px minmax(0,1fr) 36px 120px 92px 44px; }
+  .field-layout:has(.dialogue-box:not(.narr-box):not(.contest-box)) { grid-template-rows:40px minmax(0,1fr) 36px 132px 144px 44px; }
+  .field-layout:has(.contest-box) { grid-template-rows:40px minmax(0,1fr) 36px 160px 144px 44px; }
+  .field-layout .ord-home { grid-area:home; display:flex; align-items:center; gap:6px; min-height:0; padding:0 0 0 8px;
+    border-top:1px solid var(--line); border-bottom:1px solid var(--line); font-size:12px; line-height:15px; }
+  .field-layout .ord-home .home-text { flex:1; min-width:0; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  .field-layout .ord-home b { color:var(--acc); font-weight:600; }
+  .field-layout .ord-home .home-pad { flex:0 0 44px; width:44px; height:34px; min-height:0; margin:0; padding:0; border:1px solid var(--line); border-radius:6px; background:var(--bg2); font-size:16px; }
+  .field-layout .ord-home .home-pad[aria-pressed="true"] { border-color:var(--acc); }
+  .field-layout .ord-controls { display:contents; }
+  .field-layout .ord-actions { grid-area:controls; height:auto; }
+  .field-layout .phone-primary-actions { margin-top:0; }
+  .field-layout .ord-dpad { display:none; }
+  .field-layout.pad-shown .ord-dpad { display:block; grid-area:board; align-self:end; justify-self:end; z-index:6; margin:0 2px 2px 0; }
+  .field-layout.pad-shown .dpad { background:rgba(10,15,10,.82); border-radius:8px; }
+  .field-layout.pad-shown .dpmin { display:block !important; position:absolute; top:-22px; right:0; width:44px; height:22px; min-height:0; }
+  .field-layout.pad-shown .ord-dpad { position:relative; }
+  /* The sketch's green panel: mono labels in the accent green on dark green. */
+  .field-layout .phone-primary-actions button, .field-layout .lowermenu .lm-btn, .field-layout .ord-home .home-pad {
+    font-family:var(--font-mono); color:var(--acc); background:#0e150e; border:1px solid #3d5a33; border-radius:6px; }
+  .field-layout .phone-primary-actions button[disabled] { opacity:.4; }
+}

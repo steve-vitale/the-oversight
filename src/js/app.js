@@ -17129,6 +17129,16 @@
       });
 
     }
+    // The home line's pad toggle (the agreed sketch: the map is walked by
+    // tapping it; the pad is secondary). The pad's own – hides it too.
+    const tog = document.querySelector('[data-padtoggle]');
+    const frame = document.querySelector('.field-layout');
+    if (tog && frame) {
+      const set = (on) => { setPadShown(on); const pd = document.getElementById('dpad'); if (pd && on) pd.classList.remove('hidden'); frame.classList.toggle('pad-shown', on); tog.setAttribute('aria-pressed', String(on)); tog.setAttribute('aria-label', (on ? 'Hide' : 'Show') + ' the walk pad'); };
+      tog.onclick = () => set(!frame.classList.contains('pad-shown'));
+      const min2 = document.getElementById('dp-min');
+      if (min2 && matchMedia('(max-width: 899px)').matches) min2.onclick = (e) => { e.stopPropagation(); set(false); };
+    }
     const show = document.getElementById('dpshow');
     if (show) show.onclick = () => {
       show.classList.add('hidden');
@@ -17344,7 +17354,7 @@
     screen.innerHTML = `
       <div id="exphead">${expHeadHTML(st, n.epithet)}</div>
       <div id="daytickwrap">${dayTickBar(st)}</div>
-      <div class="game-cols field-layout">
+      <div class="game-cols field-layout${padShown() ? ' pad-shown' : ''}">
         <div class="game-col-main">
           <div class="ord-gridwrap">
             ${titanBarHTML(st)}
@@ -17352,6 +17362,7 @@
             ${surroundHTML(st)}
             <div id="inlineslot"></div>
           </div>
+          <div class="ord-home" data-home-line>${homeLineHTML(st)}</div>
           ${isTutorialDone() ? '' : '<p class="small ord-taphint" id="taphint">🧭 d-pad walks a step · hold to keep walking · tap a far tile to walk the full path · 🗺 walk to the edge, tap yourself, head out <button class="linklike" id="taphint-x" style="font-size:12px">got it</button></p>'}
           <div class="ord-compass">${compassHTML(st)}</div>
           <div id="mapoverlay" class="mapoverlay hidden"></div>
@@ -20222,6 +20233,31 @@
   // compassHTML (Steve 2026-10-05): the minimap was 49 tiles for minor info.
   // This is one line: where you are, where home is, where you're going,
   // what's nearby. Tap to expand the full map.
+  // THE HOME LINE (the agreed sketch, Steve 2026-12-27 "Haven on screen":
+  // "Both"): one line under the map says how Haven stands from where you
+  // are. Every figure is the game's own: the living roster, Haven's stores
+  // in the header's whole nights (pantryDaysEstimate), the compass's way
+  // home (homeVector). The pad toggle rides at its end: tapping the map
+  // walks every move, so the walk pad is there when wanted, not in the way.
+  function homeLineHTML(st) {
+    if (st.over) return '';
+    let line = '';
+    try {
+      const v = Game.state.village || {};
+      const people = (v.roster || []).filter(id => { const p = Game.getPerson ? Game.getPerson(id) : null; return !(p && (p.dead || p.departed)); }).length;
+      const d = Game.pantryDaysEstimate ? Game.pantryDaysEstimate() : null;
+      const food = d == null ? '' : d >= 999 ? 'its people feed it' : `food for <b>${d}</b> night${d === 1 ? '' : 's'}`;
+      const hv = Game.homeVector ? Game.homeVector() : null;
+      const home = !hv || hv.dist === 0 || (Game.playerAtHaven && Game.playerAtHaven());
+      line = home
+        ? `⌂ <b>Haven</b>: <b>${people}</b> ${people === 1 ? 'person' : 'people'}${food ? ' · ' + food : ''}.`
+        : `⌂ <b>Haven</b> ${hv.arrow} <b>${hv.dist}</b> tile${hv.dist === 1 ? '' : 's'} away${food ? ' · ' + food : ''}.`;
+    } catch (e) { console.warn('[home line]', e); }
+    const shown = padShown();
+    return `<div class="home-text">${line}</div><button class="home-pad" data-padtoggle aria-pressed="${shown}" aria-label="${shown ? 'Hide' : 'Show'} the walk pad">🧭</button>`;
+  }
+  function padShown() { try { return localStorage.getItem('oversight.pad') === 'on'; } catch (e) { console.warn('[pad]', e); return false; } }
+  function setPadShown(on) { try { localStorage.setItem('oversight.pad', on ? 'on' : 'off'); } catch (e) { console.warn('[pad]', e); } }
   function compassHTML(st) {
     // OVER-FLAG HONESTY (break-it travel r11 2026-10-10): phantom Game.state.over -> live st.over.
     if (st.inCombat || st.over) return '';
