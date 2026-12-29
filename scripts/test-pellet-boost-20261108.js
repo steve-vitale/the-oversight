@@ -49,7 +49,10 @@ function startFight(G) {
   endFight(G);
   G.startCombat('hummice');
   const p = G.tbFighter('p');
-  const m = (G.tbfight.fighters || []).find(f => f.kind === 'monster');
+  // A living one: the party is in the fight from the start and acts before
+  // you when quicker (aae2f19d60, e7c5fbf721), so a villager can kill the
+  // first of the swarm before your first strike; a strike at the dead lands 0.
+  const m = (G.tbfight.fighters || []).find(f => f.kind === 'monster' && f.alive && !f.fled);
   if (p) { p.hp = 5000; p.maxHp = 5000; }
   if (m) { m.hp = 5000; m.maxHp = 5000; }
   return { p, m };

@@ -39151,6 +39151,19 @@
    ]
   },
   {
+   "id": "heckler-forgets-its-mockery",
+   "why": "ship-fix 2026-12-29: the Heckler's Vicious Mockery cuts from anywhere on the board (game.js, no distance check) and is in no attack list; once single blows kept to their range (d5ae94f59f) nothing else told the run, which called you safe while the words still cut",
+   "file": "src/data/monsterBehaviors.json",
+   "area": "combat",
+   "find": "\"fleeAt\": 0.3,\n      \"ownReach\": \"anywhere\",\n      \"notes\": \"Renamed from hype_horn",
+   "replace": "\"fleeAt\": 0.3,\n      \"notes\": \"Renamed from hype_horn",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-run-says-what-lands.js"
+    }
+   ]
+  },
+  {
    "id": "run-forgets-its-own-turns",
    "why": "w14 2026-12-26: a blow of its own turn (the Gavel's verdict, the kick) is in no attack list; forgotten, the run calls you safe from it",
    "file": "src/js/fightChoices.js",
