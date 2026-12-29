@@ -9461,7 +9461,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // foreignPerson(id): the living person with this id on another fire's
     // roster, with their village, or null. Haven's own are never foreign.
     foreignPerson(id) {
-      if (!id || id === this.villagerId) return null;
+      if (!id || id === this.villagerId || ((this.state.village || {}).roster || []).includes(id)) return null;
       for (const ov of (this.state.otherVillages || [])) {
         for (const p of (Array.isArray(ov.roster) ? ov.roster : [])) {
           if (p && p.id === id && p.alive !== false) return { ov, p };
@@ -11729,14 +11729,6 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       return Math.max(0, f);
     },
     simVillageDay(village) {
-      // forage: knowledge-scaled, like the player's village. Strangers in a
-      // strange land start near 60% self-sufficient and learn — the same
-      // learning curve, abstracted. Villages you meet late are LIVING places,
-      // not graveyards: they learned while you weren't looking.
-      const prof = village.knowledgeProfile || {};
-      const plantCount = Object.keys(prof.plants || {}).length;
-      const effKnow = Math.max(village.knowledge || 0, plantCount / 3);
-      const perPerson = (1500 + Math.random() * 700) * Math.min(1.8, 1 + 0.12 * effKnow);
       // DRIFTER BREAK-IT r3 2026-10-08: the joined scholar's mouth is fed by
       // villageMeal's SEPARATE draw (same convention as the home village's
       // HONEST BURN exclusion) — counting it in the collective need too fed
@@ -11746,64 +11738,47 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const joinedHere = ((this.state.scholar || {}).joinedVillage === village.id);
       const mouths = Math.max(0, (village.population || 0) - (joinedHere ? 1 : 0));
       const need = mouths * 2000;
-      // STRATEGY MATTERS (Steve 2026-10-07): each village's survival strategy
-      // gives them an edge in their domain. Fishers pull more from water,
-      // farmers from fields, etc. This isn't flavor — it's why their codex
-      // is worth linking. Different strategies, different strengths.
-      const focus = (village.knowledgeProfile || {}).focus || 'forager';
-      const turf = this.turfKcal(village.x, village.y);
-      let strategyBonus = 1.0;
-      // check if their turf matches their strategy
-      const tileTypes = {};
-      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
-        const tx = village.x + dx, ty = village.y + dy;
-        if (tx < 0 || tx > 8 || ty < 0 || ty > 8) continue; // 9x9 world: edge villages (2026-10-07)
-        const t = this.tileAt(tx, ty);
-        if (t) tileTypes[t.type] = (tileTypes[t.type] || 0) + 1;
-      }
-      if (focus === 'fisher' && ((tileTypes['creek'] || 0) + (tileTypes['wetland'] || 0) >= 2)) strategyBonus = 1.3;
-      else if (focus === 'farmer' && ((tileTypes['meadow'] || 0) >= 3)) strategyBonus = 1.3;
-      else if (focus === 'forager' && ((tileTypes['grove'] || 0) + (tileTypes['forest_floor'] || 0) >= 4)) strategyBonus = 1.25;
-      else if (focus === 'scavenger' && ((tileTypes['ruin'] || 0) >= 1)) strategyBonus = 1.2;
-      // THE LAND SETS THE CEILING. They take what their turf grows — the
-      // rest is ranging, traps, and work the sim doesn't map, covering about
-      // 60% of need. Strangers start near 60% self-sufficient and learn.
-      // A stripped turf means lean days; lean days mean hunger.
-      // THE SAME YEAR (farLandFactor): the curve and the season cut their
-      // hands and their ranging as they cut Haven's people's.
-      const land = this.farLandFactor(village.day);
-      const fromTurf = Math.min(village.population * perPerson * strategyBonus * land, turf);
-      const stillHungry = Math.max(0, need - fromTurf);
-      const ranged = Math.min(stillHungry, need * 0.6 * land);
-      const forage = fromTurf + ranged;
-      village.pantryKcal += forage;
-      // VISIBLE COMPETITION (forager loop 2026-10-05): the world only sees
-      // what hands take. The home village sends 1-2 villagers out a day
-      // (400-800 kcal hauls — see villageLives), so a distant village visibly
-      // depletes the same: 2-8 stock/day, not its whole need. The old formula
-      // took the full need from STANDING stock (depleteRandomTile(91,...)),
-      // zeroing 27 tiles in a single catch-up day — the map can't survive its
-      // own villages, and the "never goes map-wide" promise broke. The rest
-      // of their living is ranging/traps/abstract, same as home.
-      const handsOut = 1 + (Math.random() < 0.4 ? 1 : 0);
-      const visibleKcal = handsOut * (400 + Math.random() * 400);
+      // THEIR WORK FEEDS THEM, HAVEN'S RULE (P2 foraging, 2026-12-29; was
+      // 1500 + a roll a head, scaled by what the village knew and its
+      // focus, capped by its turf, plus 60% of need "ranged", with a
+      // hands-out roll behind the take). Each grown person weighs food work
+      // as Haven's people do (foodStore.js foodWorkPick: their lean times
+      // how short their fire is of targetDays times leanWeight, on the list
+      // past 0.05). Those who go walk to their ground (rivals.js rivalStrip:
+      // their own ground first, shared ground as commons strain) and bring
+      // home a food trip's pay for the day's three parts (foodTripCatch, as
+      // dutyFood pays an asked forager: kcalPerPart a part, the ground, the
+      // season and curve, their body, the spread at its middle; the trip
+      // strips the patch it worked). No draw.
+      // STAND-IN (R2): nothing competes for their hands yet (no water, wood
+      // or chores), and their hunting and their water are not yet food.
       // COMMONS DEAL (depletion 2026-10-10): tribute halves their take —
       // the deal has teeth because their hands are real. Split deals are
-      // enforced inside depleteRandomTile (turf filter).
+      // kept by the ground rule (rivalStrip).
       const dealMult = (village.commons && village.commons.deal === 'tribute')
         ? (village.commons.depleteMult || 0.5) : 1;
-      // RIVALS (2026-12-22; Steve 2026-12-18 "Ground is contested"): the
-      // same take, where their people work: their own ground first, shared
-      // ground only when theirs is bare, as commons strain (rivals.js
-      // rivalStrip). A day already taken before Haven approached
-      // (rivalStripped) is not taken again. The draws above stay.
-      const takeN = Math.max(1, Math.round(Math.ceil(visibleKcal / 200) * dealMult));
+      // A day already taken before Haven approached (an older save's
+      // rivalStripped record) was lived then: it is not worked again.
       const alreadyTaken = !!(this.rivalStripped && this.rivalStripped(village));
-      const rivalsOn = !!(this.rivalStrip && ((this.data.migration || {}).rivals || {}).enabled !== false);
-      if (!alreadyTaken) {
-        if (rivalsOn) this.rivalStrip(village, takeN);
-        else this.depleteRandomTile(takeN, village.x, village.y, { byVillage: village });
+      let forage = 0;
+      if (alreadyTaken) forage = need;
+      else {
+        const goers = [];
+        for (const p of (village.roster || [])) {
+          if (!p || p.alive === false || (p.age | 0) < 16) continue;
+          const pick = this.foodWorkPick(p.id, village.pantryKcal, { village }) || [];
+          if (pick.some(o => o.kind === 'FORAGE')) goers.push(p);
+        }
+        const trips = Math.round(goers.length * dealMult);
+        for (let i = 0; i < trips; i++) {
+          const p = goers[i];
+          this.rivalStrip(village, 1, e => {
+            const got = this.foodTripCatch(p.id, { nx: e.x, ny: e.y, purpose: 'forage', role: 'gather' }, 3, 0.5);
+            forage += (got && got.kcal) || 0;
+          });
+        }
       }
+      village.pantryKcal += forage;
       // eat: 2000 per person
       village.pantryKcal -= need;
       // WHAT THEIR STORES HOLD, HAVEN'S RULE (P2, 2026-12-29; was a flat 4
@@ -55271,6 +55246,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     plantsKnownBy(vid, vv) {
       const v = vv || this.state.village;
       if (!v || !vid) return [];
+      // A foreign person knows what their fire knows (its knowledgeProfile,
+      // learned by three looks, rivals.js _rivalGround): P2 2026-12-29.
+      const fp = !vv && this.foreignPerson ? this.foreignPerson(vid) : null;
+      if (fp) return Object.keys(((fp.ov.knowledgeProfile || {}).plants) || {});
       const f = (v.familiar || {})[vid] || [], t = (v.taught || {})[vid] || [],
         pk = (v.plantKnowledge || {})[vid] || [];
       const out = [];

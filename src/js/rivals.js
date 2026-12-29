@@ -259,7 +259,11 @@
     // when theirs is bare, a split deal keeping them off Haven's side; each
     // shared take is commons strain (heard through commonsTick, answered
     // with the deals). -> {takes, shared}
-    rivalStrip(ov, n) {
+    // take(e): a person's work on that ground (simVillageDay's food trip,
+    // which strips the patch it works); with none, one stock is stripped.
+    // A worker with nothing standing on any ground scrapes their fullest
+    // own ground, bare as it is (foodTripCatch: picked bare gives 0.3).
+    rivalStrip(ov, n, take) {
       const C = cfg();
       const reach = num(C.groundReach, 2), share = num(C.shareReach, 4);
       const H = this._rivalHavenXY();
@@ -288,8 +292,9 @@
       for (let i = 0; i < n; i++) {
         let e = pick(own), isShared = false;
         if (!e) { e = pick(shared); isShared = !!e; }
+        if (!e && take) { e = own.filter(o => o.t.maxStock > 0).sort((p, q) => p.dO - q.dO || p.y - q.y || p.x - q.x)[0] || null; if (e) { take(e); continue; } }
         if (!e) break;
-        this.stripGround(e.t, 1);
+        if (take) take(e); else this.stripGround(e.t, 1);
         takes++;
         // A take on a neighbour's own ground (within its groundReach, nearer
         // its fire than this one's or Haven's) costs strainRegard there: the

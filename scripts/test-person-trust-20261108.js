@@ -563,7 +563,20 @@ const BASELINE = {
   // in the 30 days (havenClears 1 -> 2), Haven takes one prize fewer (takes
   // 3 -> 2, its pantry 368k -> 318k) and its people go to eat more. Measured
   // twice, identical. Only the failing kinds move; tolerance stays 25%.
-  kinds: { LEAVE: 1, WATER: 59, EAT: 46, VISIT: 50, FORAGE: 11, SEEK: 27, HUNT: 17 },
+  // Re-pinned 2026-12-29 (world P2 foraging, on purpose: a neighbour's people
+  // feed it by their own food trips, Haven's foodWorkPick and foodTripCatch,
+  // so even on this WORKFOOD=0 panel the neighbours' stores sit near
+  // targetDays, 110k-150k, where they sat at 17k-23k): EAT 46 -> 33, SEEK
+  // 27 -> 20, HUNT 17 -> 23. Haven's own 30 days are otherwise alike (11
+  // living on both, nobody fallen, no raids or demands, the same two held
+  // places cleared, its pantry 65k vs 61k). Parted on this tree: the
+  // neighbours' remembered ground (no foreign notePlace) changes nothing
+  // (33); their trips taking no stock gives EAT 36 (the base, the same: 44);
+  // holding their stores to the old 4 days a head gives EAT 21. The count
+  // moves through 21-46 under each of these: trajectory, not a trust
+  // writer. Measured twice, identical. Only the failing kinds move;
+  // tolerance stays 25%.
+  kinds: { LEAVE: 1, WATER: 59, EAT: 33, VISIT: 50, FORAGE: 11, SEEK: 20, HUNT: 23 },
 
 
 };

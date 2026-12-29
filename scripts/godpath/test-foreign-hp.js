@@ -65,9 +65,12 @@ const T = K.reporter('test-foreign-hp');
   T.ok('the dead are not found again', !G.foreignPerson(p0.id));
 
   T.section('5. famine, Haven\'s rule');
-  const flf = G.farLandFactor;
-  const starve = () => { G.farLandFactor = () => 0; A.pantryKcal = 0; };
-  const fed = () => { G.farLandFactor = flf; A.pantryKcal = (A.population | 0) * 2000 * 4; };
+  // a bare day: their trips bring nothing home (P2 foraging: their food is
+  // their food trips, foodTripCatch); a fed day: their stores are full
+  const flf = G.foodTripCatch;
+  const empty = function () { return { kcal: 0, kind: 'greens', role: 'gather', what: null, at: null, bare: true }; };
+  const starve = () => { G.foodTripCatch = empty; A.pantryKcal = 0; };
+  const fed = () => { G.foodTripCatch = flf; A.pantryKcal = (A.population | 0) * 2000 * 4; };
   for (const p of living(A)) p.health = 100;
   while ((A.population | 0) < 9) { const q = A.roster.find(x => x.alive === false); if (!q) break; q.alive = true; q.health = 100; A.population++; }
   T.ok('prepared scene: more than six living', living(A).length > 6 && (A.population | 0) > 6, living(A).length + '/' + A.population);
@@ -98,16 +101,16 @@ const T = K.reporter('test-foreign-hp');
   for (let d = 0; d < 40; d++) { starve(); G.simVillageDay(A); }
   T.ok('a long famine takes them down to six, no further', living(A).length === 6 && (A.population | 0) === 6, living(A).length + '/' + A.population);
   T.ok('the six left are held at 1', living(A).every(p => hp(p) === 1), living(A).map(hp).join(','));
-  G.farLandFactor = flf;
+  G.foodTripCatch = flf;
 
   T.section('8. the game\'s own day runs it');
   let ran = 0;
   const hf = G.hurtForeign;
   G.hurtForeign = function () { ran++; return hf.apply(this, arguments); };
   for (const p of living(A)) p.health = 50;
-  A.pantryKcal = 0; G.farLandFactor = () => 0;
+  A.pantryKcal = 0; G.foodTripCatch = empty;
   await (K.quietDay ? K.quietDay(G) : G.endDay());
-  G.farLandFactor = flf; G.hurtForeign = hf;
+  G.foodTripCatch = flf; G.hurtForeign = hf;
   T.ok('endDay lives their day through the body', ran > 0, ran);
 
   T.section('9. one rule, Haven\'s');
@@ -127,7 +130,7 @@ const T = K.reporter('test-foreign-hp');
   T.section('10. stores and years, Haven\'s rules');
   const B = ovs[1];
   for (const p of living(B)) p.health = 100;
-  G.farLandFactor = flf;
+  G.foodTripCatch = flf;
   B.pantryKcal = 10000000;
   G.simVillageDay(B);
   const mouthsB = B.population | 0;

@@ -7,9 +7,9 @@
 //   1. farLandFactor(day) is the difficulty curve's production times the
 //      season's food for that world day, the factors villagerMealDay applies
 //      to Haven's own people; late in the run it is under 1
-//   2. simVillageDay (the far record's lived day) takes in what its hands
-//      make times that factor, and its ranging is cut the same way; the day
-//      read is the village's own world day (catch-up days each get their own)
+//   2. simVillageDay (the far record's lived day) takes in what its people's
+//      food trips bring, and Haven's season cuts those trips as it cuts
+//      Haven's own (P2 foraging, 2026-12-29)
 //   3. _linkedVillageWeek (a linked village's light week) lives the same year
 //
 // Run: node scripts/godpath/test-far-season.js
@@ -28,40 +28,33 @@ const T = K.reporter('test-far-season');
   T.ok('late in the year the land gives less than the old flat 1', G.farLandFactor(90) < 1 && G.farLandFactor(90) < G.farLandFactor(1));
 
   T.section('2. the far record\'s day');
+  // P2 foraging (2026-12-29), updated on purpose: their food is their
+  // people's food trips (foodTripCatch), which read Haven's own season and
+  // curve (seasonFoodFactor, curveValue production), not a separate land
+  // factor over a turf formula.
   const ov = (G.state.otherVillages || []).find(o => o && o.population > 4);
   G.catchUpSim(ov); // profile and roster
-  const rand0 = Math.random, turf0 = G.turfKcal, land0 = G.farLandFactor;
-  // fixed dice and an unstripped turf, so only the land factor moves
-  const day = (o, landStub) => {
+  const sff0 = G.seasonFoodFactor;
+  const day = (o, season) => {
     const v = JSON.parse(JSON.stringify(o));
-    v.day = 70; v.pantryKcal = 30000; v.population = 8; v.commons = null;
-    if (landStub != null) G.farLandFactor = () => landStub;
-    Math.random = () => 0.5;
-    try { G.simVillageDay(v); } finally { Math.random = rand0; G.farLandFactor = land0; }
-    return v;
+    const real = G.state.otherVillages.indexOf(o);
+    G.state.otherVillages[real] = v;
+    v.pantryKcal = 0; v.commons = null;
+    const snap = []; for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) { const t = G.tileAt(x, y); if (t) snap.push([t, t.stock, t.vigor]); }
+    let trips = 0, sum = 0;
+    const ftc = G.foodTripCatch;
+    G.foodTripCatch = function () { const r = ftc.apply(this, arguments); trips++; sum += r.kcal; return r; };
+    if (season != null) G.seasonFoodFactor = () => season;
+    try { G.simVillageDay(v); } finally { G.foodTripCatch = ftc; G.seasonFoodFactor = sff0; G.state.otherVillages[real] = o; for (const [t, st, vg] of snap) { t.stock = st; t.vigor = vg; } }
+    return { v, trips, sum };
   };
-  G.turfKcal = () => 1e9;
-  let seen = [];
-  try {
-    const flat = day(ov, 1);
-    const need = 8 * 2000;
-    const made1 = flat.pantryKcal - 30000 + need; // all from their hands: 8 people x perPerson x strategy
-    T.ok('at a land factor of 1 their hands feed them (no ranging needed)', made1 >= need, String(made1));
-    const L = 0.3; // hands short of need, ranging capped by the land
-    const lean = day(ov, L);
-    const handsL = made1 * L, rangedL = Math.min(Math.max(0, need - handsL), need * 0.6 * L);
-    const expectL = 30000 + handsL + rangedL - need;
-    T.ok('at 0.3 their hands make 0.3 of it and ranging covers at most 0.6 of need times 0.3', Math.abs(lean.pantryKcal - expectL) < 1, JSON.stringify({ got: Math.round(lean.pantryKcal), expect: Math.round(expectL) }));
-    G.farLandFactor = function (d) { seen.push(d); return land0.call(this, d); };
-    const real = day(ov, null);
-    G.farLandFactor = land0;
-    const handsR = made1 * G.farLandFactor(70), rangedR = Math.min(Math.max(0, need - handsR), need * 0.6 * G.farLandFactor(70));
-    T.ok('unstubbed, it reads the village\'s own world day', seen[0] === 70, JSON.stringify(seen));
-    T.ok('and lives by that day\'s factor', Math.abs(real.pantryKcal - (30000 + handsR + rangedR - need)) < 1, JSON.stringify({ got: Math.round(real.pantryKcal), land: +G.farLandFactor(70).toFixed(3) }));
-  } finally { G.turfKcal = turf0; Math.random = rand0; G.farLandFactor = land0; }
+  const full = day(ov, 1), lean = day(ov, 0.3);
+  T.ok('a hungry fire\'s people go out, and what they bring is their food', full.trips > 0 && Math.abs(full.sum - (full.v.pantryKcal + full.v.population * 2000)) <= 1, JSON.stringify({ trips: full.trips, sum: full.sum }));
+  T.ok('the season cuts their trips as it cuts Haven\'s people\'s', lean.trips === full.trips && Math.abs(lean.sum - full.sum * 0.3) <= full.trips * 2, JSON.stringify({ full: full.sum, lean: lean.sum }));
 
   T.section('3. a linked village\'s week');
-  seen = [];
+  let seen = [];
+  const land0 = G.farLandFactor;
   const lv = (G.state.otherVillages || []).find(o => o && o !== ov && o.population > 2) || ov;
   const d0 = lv.day || 0;
   G.farLandFactor = function (d) { seen.push(d); return land0.call(this, d); };

@@ -136,14 +136,25 @@ const T = K.reporter('test-rivals-ground');
   const pk0 = ov.pantryKcal = 20000;
   pantryRun(() => {});
   const fed1 = ov.pantryKcal;
-  T.ok('the catch-up takes its usual amount, through their ground', calls.length === 1 && calls[0][0] === 'strip' && calls[0][2] >= 2 && calls[0][2] <= 8, JSON.stringify(calls));
+  // P2 foraging (2026-12-29), updated on purpose: each person who goes for
+  // food takes one patch of their ground (a food trip), no hands-out roll.
+  const goersNow = ov.roster.filter(p => p.alive !== false && (p.age | 0) >= 16 && (G.foodWorkPick(p.id, pk0, { village: ov }) || []).some(o => o.kind === 'FORAGE')).length;
+  T.ok('the catch-up takes through their ground, one take for each who went for food', goersNow > 0 && calls.length === goersNow && calls.every(c => c[0] === 'strip' && c[2] === 1), JSON.stringify({ goersNow, calls: calls.length }));
   R0.enabled = false;
   calls.length = 0; ov.day = 0; ov.pantryKcal = pk0;
   restore();
   pantryRun(() => {});
   R0.enabled = true;
-  T.ok('the food it feeds them is the same either way (turf and ranging, unchanged)', ov.pantryKcal === fed1, `${fed1} vs ${ov.pantryKcal}`);
-  T.ok('CONTROL: with rivals off, the old random take', calls.length === 1 && calls[0][0] === 'random' && calls[0][2] === calls[0][2]);
+  // (within 5%: the first run's trips left the ground remembered, which the
+  // second run's trips read; the ground's stock is restored, memory is not)
+  T.ok('with rivals off they eat the same way: their work on their ground', Math.abs(ov.pantryKcal - fed1) <= fed1 * 0.05 && calls.length === goersNow && calls.every(c => c[0] === 'strip'), `${fed1} vs ${ov.pantryKcal}, ${calls.length}`);
+  T.ok('CONTROL: no random take is left', !calls.some(c => c[0] === 'random'));
+  // An older save's day the old strip already took is lived, not worked again.
+  calls.length = 0; ov.day = 5; ov.pantryKcal = pk0;
+  G.rivalsState().v[ov.id].stripThrough = 5;
+  pantryRun(() => {});
+  T.ok('an older save\'s day already taken is not worked again', calls.length === 0 && ov.pantryKcal === pk0, JSON.stringify({ calls: calls.length, pk: ov.pantryKcal }));
+  delete G.rivalsState().v[ov.id].stripThrough;
   G.rivalStrip = rs; G.depleteRandomTile = drt;
 
   T.section('3. a fire Haven has not approached lives on its ground');
@@ -171,7 +182,7 @@ const T = K.reporter('test-rivals-ground');
   T.ok('seeing them takes no day their nights took', caught === 0);
   ov.day = (ov.day | 0) - 2;
   G.catchUpSim(ov, { how: 'seen-nearby' });
-  T.ok('CONTROL: a day they had not lived is lived, and takes', caught === 1);
+  T.ok('CONTROL: a day they had not lived is lived, and takes', caught >= 1, caught);
   G.rivalStrip = rs3;
   for (const e of tilesOf(ov, true)) e.t.stock = 9;
   const o1 = sum(tilesOf(ov, true));
@@ -179,7 +190,7 @@ const T = K.reporter('test-rivals-ground');
   T.ok('met, their nights go on taking the same way', sum(tilesOf(ov, true)) < o1 && ov.generated);
   ovs.forEach((o, i) => { o.generated = gen0[i]; });
   ov.generated = true;
-  // No game is taken: their ranging covers traps and hunts.
+  // No game is taken: their hunting is not yet food (STAND-INS R2).
   let wl0 = 0; const wlSum = () => { let n = 0; for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) { const t = G.tileAt(x, y); if (t && t.wildlife) for (const k in t.wildlife) n += t.wildlife[k] || 0; } return n; };
   for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) { const t = G.tileAt(x, y); if (t && t.type !== 'haven') { G.backfillWildlife(t, x, y); t.wildlife = Object.assign({ cottontail_rabbit: 3 }, t.wildlife); } }
   crew(ov, adults(ov).length, 'bold');

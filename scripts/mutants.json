@@ -4311,22 +4311,9 @@
    "id": "far-hands-kinder-year",
    "area": "food",
    "why": "a neighbour off-screen makes food at the flat old rate whatever the curve and season, a kinder world than Haven lives in",
-   "file": "src/js/game.js",
-   "find": "const fromTurf = Math.min(village.population * perPerson * strategyBonus * land, turf);",
-   "replace": "const fromTurf = Math.min(village.population * perPerson * strategyBonus, turf);",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-far-season.js"
-    }
-   ]
-  },
-  {
-   "id": "far-ranging-kinder-year",
-   "area": "food",
-   "why": "a neighbour's unmapped ranging covers 60% of need in any season",
-   "file": "src/js/game.js",
-   "find": "const ranged = Math.min(stillHungry, need * 0.6 * land);",
-   "replace": "const ranged = Math.min(stillHungry, need * 0.6);",
+   "file": "src/js/foodStore.js",
+   "find": "      try { if (this.seasonFoodFactor) season *= this.seasonFoodFactor(); } catch (e) { warn('trip season', e); }\n",
+   "replace": "",
    "checks": [
     {
      "cmd": "scripts/godpath/test-far-season.js"
@@ -4340,19 +4327,6 @@
    "file": "src/js/game.js",
    "find": "try { if (this.seasonFoodFactor) { const s = this.seasonFoodFactor(day);",
    "replace": "try { if (false) { const s = this.seasonFoodFactor(day);",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-far-season.js"
-    }
-   ]
-  },
-  {
-   "id": "far-land-haven-day",
-   "area": "food",
-   "why": "a catch-up reads today's land for every past day it lives, not the day being lived",
-   "file": "src/js/game.js",
-   "find": "const land = this.farLandFactor(village.day);",
-   "replace": "const land = this.farLandFactor((this.state.scholar || {}).day);",
    "checks": [
     {
      "cmd": "scripts/godpath/test-far-season.js"
@@ -17873,8 +17847,8 @@
    "area": "food",
    "why": "the catch-up's take ignores where the rival's people work (the old random take)",
    "file": "src/js/game.js",
-   "find": "if (rivalsOn) this.rivalStrip(village, takeN);",
-   "replace": "if (false) this.rivalStrip(village, takeN);",
+   "find": "          this.rivalStrip(village, 1, e => {",
+   "replace": "          this.depleteRandomTile(1, village.x, village.y, { byVillage: village }); (e => {",
    "checks": [
     {
      "cmd": "scripts/godpath/test-rivals-ground.js"
@@ -17886,8 +17860,8 @@
    "area": "food",
    "why": "the catch-up takes again a day already taken before Haven approached",
    "file": "src/js/game.js",
-   "find": "      if (!alreadyTaken) {\n",
-   "replace": "      if (true) {\n",
+   "find": "      if (alreadyTaken) forage = need;\n      else {",
+   "replace": "      if (false) forage = need;\n      else {",
    "checks": [
     {
      "cmd": "scripts/godpath/test-rivals-ground.js"
@@ -18539,7 +18513,7 @@
    "area": "food",
    "why": "a joined village's people take nothing from their ground through the rivals route",
    "file": "src/js/rivals.js",
-   "find": "        this.stripGround(e.t, 1);\n        takes++;",
+   "find": "        if (take) take(e); else this.stripGround(e.t, 1);\n        takes++;",
    "replace": "        break;",
    "checks": [
     {
@@ -45523,8 +45497,8 @@
    "area": "villages",
    "why": "Owed food runs weigh food work by the pantry's whole need (foodWorkPick opts.owed).",
    "file": "src/js/foodStore.js",
-   "find": "const need = (opts && opts.owed) ? 1 : this.havenFoodNeed(pantryKcal);",
-   "replace": "const need = this.havenFoodNeed(pantryKcal);",
+   "find": "const need = (opts && opts.owed) ? 1 : this.havenFoodNeed(pantryKcal, ov);",
+   "replace": "const need = this.havenFoodNeed(pantryKcal, ov);",
    "checks": [
     {
      "cmd": "scripts/godpath/test-send-home-away.js"
@@ -55282,6 +55256,146 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "pf-everyone-always",
+   "area": "villages",
+   "why": "every grown person forages whatever their stores hold",
+   "mustKill": "Coordinator 2026-12-29 (P2 foraging): \"Use foodWorkPick weights against Haven's 0.05 threshold. foodTripCatch on rivalStrip ground, one take per trip, with workerBody reading their own body. Remove the hands-out roll and the 60% ranged food.\"",
+   "file": "src/js/game.js",
+   "find": "          if (pick.some(o => o.kind === 'FORAGE')) goers.push(p);",
+   "replace": "          goers.push(p);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "pf-haven-need",
+   "area": "villages",
+   "why": "a foreign fire weighs food work by Haven's shortfall, not its own",
+   "mustKill": "Coordinator 2026-12-29 (P2 foraging): \"Use foodWorkPick weights against Haven's 0.05 threshold. foodTripCatch on rivalStrip ground, one take per trip, with workerBody reading their own body. Remove the hands-out roll and the 60% ranged food.\"",
+   "file": "src/js/foodStore.js",
+   "find": "this.havenFoodNeed(pantryKcal, ov);",
+   "replace": "this.havenFoodNeed(pantryKcal);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "pf-no-trip-take",
+   "area": "villages",
+   "why": "the ground rule strips without the trip, so their work brings nothing",
+   "mustKill": "Coordinator 2026-12-29 (P2 foraging): \"Use foodWorkPick weights against Haven's 0.05 threshold. foodTripCatch on rivalStrip ground, one take per trip, with workerBody reading their own body. Remove the hands-out roll and the 60% ranged food.\"",
+   "file": "src/js/rivals.js",
+   "find": "        if (take) take(e); else this.stripGround(e.t, 1);",
+   "replace": "        this.stripGround(e.t, 1);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "pf-body-rally",
+   "area": "villages",
+   "why": "Haven's rally and settling count on a foreign body",
+   "mustKill": "Coordinator 2026-12-29 (P2 foraging): \"Use foodWorkPick weights against Haven's 0.05 threshold. foodTripCatch on rivalStrip ground, one take per trip, with workerBody reading their own body. Remove the hands-out roll and the 60% ranged food.\"",
+   "file": "src/js/foodStore.js",
+   "find": "        if (fp) return b;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "pf-body-haven-health",
+   "area": "villages",
+   "why": "a foreign body is read from Haven's health book",
+   "mustKill": "Coordinator 2026-12-29 (P2 foraging): \"Use foodWorkPick weights against Haven's 0.05 threshold. foodTripCatch on rivalStrip ground, one take per trip, with workerBody reading their own body. Remove the hands-out roll and the 60% ranged food.\"",
+   "file": "src/js/foodStore.js",
+   "find": "        const hp = fp ? (p.health ?? 100) :",
+   "replace": "        const hp = false ? (p.health ?? 100) :",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "pf-temper-default",
+   "area": "villages",
+   "why": "a foreign person's lean ignores their temperament",
+   "mustKill": "Coordinator 2026-12-29 (P2 foraging): \"Use foodWorkPick weights against Haven's 0.05 threshold. foodTripCatch on rivalStrip ground, one take per trip, with workerBody reading their own body. Remove the hands-out roll and the 60% ranged food.\"",
+   "file": "src/js/foodStore.js",
+   "find": "        if (fp) temp = p.temperament || null;\n        else try",
+   "replace": "        if (false) temp = p.temperament || null;\n        else try",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "pf-plants-unknown",
+   "area": "villages",
+   "why": "a foreign person knows none of what their fire knows",
+   "mustKill": "Coordinator 2026-12-29 (P2 foraging): \"Use foodWorkPick weights against Haven's 0.05 threshold. foodTripCatch on rivalStrip ground, one take per trip, with workerBody reading their own body. Remove the hands-out roll and the 60% ranged food.\"",
+   "file": "src/js/game.js",
+   "find": "      if (fp) return Object.keys(((fp.ov.knowledgeProfile || {}).plants) || {});",
+   "replace": "      if (false) return [];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "pf-haven-history",
+   "area": "villages",
+   "why": "a foreign person reads Haven's food history",
+   "mustKill": "Coordinator 2026-12-29 (P2 foraging): \"Use foodWorkPick weights against Haven's 0.05 threshold. foodTripCatch on rivalStrip ground, one take per trip, with workerBody reading their own body. Remove the hands-out roll and the 60% ranged food.\"",
+   "file": "src/js/foodStore.js",
+   "find": "        if (this.foreignPerson && this.foreignPerson(vid)) return prior;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "pf-tribute-ignored",
+   "area": "villages",
+   "why": "a tribute deal leaves their trips whole",
+   "mustKill": "Coordinator 2026-12-29 (P2 foraging): \"Use foodWorkPick weights against Haven's 0.05 threshold. foodTripCatch on rivalStrip ground, one take per trip, with workerBody reading their own body. Remove the hands-out roll and the 60% ranged food.\"",
+   "file": "src/js/game.js",
+   "find": "        const trips = Math.round(goers.length * dealMult);",
+   "replace": "        const trips = goers.length;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "pf-drawn-spread",
+   "area": "villages",
+   "why": "their food trip draws its spread",
+   "mustKill": "Coordinator 2026-12-29 (P2 foraging): \"Use foodWorkPick weights against Haven's 0.05 threshold. foodTripCatch on rivalStrip ground, one take per trip, with workerBody reading their own body. Remove the hands-out roll and the 60% ranged food.\"",
+   "file": "src/js/game.js",
+   "find": "{ nx: e.x, ny: e.y, purpose: 'forage', role: 'gather' }, 3, 0.5);",
+   "replace": "{ nx: e.x, ny: e.y, purpose: 'forage', role: 'gather' }, 3, Math.random());",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-work-food.js"
     }
    ]
   }
