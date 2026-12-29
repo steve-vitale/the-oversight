@@ -19,6 +19,8 @@ Unchanged: the devotion gate, the multiplier (quality uplift x devotion), the
 smoke's draw and the twists. Whether the multiplier should also be smaller is
 asked in docs/OPEN-QUESTIONS.md; no number was tuned by hand.
 
+Holdout (64 seeds 73001-73064, playloop, 90 days, against the C22+C18 commit): wins 50 to 49, deaths 154 to 148, hungry person-days 9671 to 9903, feasts 363 to 366; 13 seeds moved both ways. Neutral.
+
 ## Everyone starts new, all at once (2026-12-28, field lane C18, agent/goal-field)
 
 Steve (STEVE-ANSWERS, question UI 2026-12-28): "When the game starts, everyone
@@ -39,6 +41,8 @@ Left as they were, with the reason in docs/OPEN-QUESTIONS.md: founders knowing
 Haven's nearest water on day 0 (a w12 lead decision), the founders' 5-20
 starting trust against the leave bar of 12, and later arrivals' higher trust.
 
+Holdout (64 seeds, measured together with C22 against the C21 commit): wins 42 to 50, deaths 170 to 154, hungry person-days 10469 to 9671, resident-days 84532 to 73455, food eaten 18.7M to 15.8M kcal. Two runs (73045, 73057) now scatter on day 8-9: the founder bearer eats about 7,000 kcal more in the first week, and both seeds came within a night of it before. Not tuned; asked in docs/OPEN-QUESTIONS.md.
+
 ## A vassal's tribute arrives as sent (2026-12-28, field lane C22, agent/goal-field)
 
 Steve's pick (STEVE-ANSWERS, question UI 2026-12-28): "Remove it: tribute
@@ -53,6 +57,8 @@ The 64-seed holdout is in evidence/2026-12-28/field-r11-holdout.
 | Arrears called in, national | hierarchy.js linkTick | x1.25 | as sent |
 
 refuseTheScale no longer lists polity logistics among its costs.
+
+Holdout: measured together with C18 (see that entry); tribute kcal 5.42M to 4.70M over 64 runs.
 
 ## Unboiled water is one dose a litre for everyone (2026-12-28, field lane C21, agent/goal-field)
 
@@ -70,6 +76,8 @@ evidence/2026-12-28/field-r11-holdout.
 | A risky bottle drunk (1 L) | game.js drinkWater -> riskyWaterDose | 0.3 a drink (the 2nd drink of a fresh load sickens) | 0.10 (the 5th litre of a fresh load) |
 | The bearer at the cistern's creek side | game.js drinkCisternCreek | 0.10 for each 2 L begun that day | 0.10 a litre |
 | A resident's day on the creek side | game.js villageDrinks -> villageSicknessTick | 0.10 a day for every candidate when anyone drank dirty (village flag) | 0.10 a litre of their own (villageDrinks records each resident's creek litres; 2 L when no count was kept) |
+
+Holdout (64 seeds against the C20 commit): wins 47 to 42, deaths 170 to 170, hungry person-days 9944 to 10469. The five lost wins all lived to day 90 without winning (slower, not deadlier).
 
 ## Cleaning a kill is one rule for everyone (2026-12-28, field lane C20, agent/goal-field)
 
@@ -89,6 +97,8 @@ evidence/2026-12-28/field-r11-holdout.
 
 The fat cap (0.75 for bear, boar, javelina) and the 0.95 ceiling are
 unchanged. A villager's fish is not cleaned (share 1), unchanged.
+
+Holdout (64 seeds against the base): wins 50 to 47, deaths 161 to 170, food eaten 22.0M to 18.0M kcal; by source garden -29.9M, meat +2.29M, fish +1.39M. The ablation (16 seeds) puts 5.0M of the garden loss on the bearer's own cleaning yield and none on the practice credit; the rest is no glazed light in the cold and fewer garden hands, with a bot that never pressed Glaze (a bot defect, fixed in the bot with its own holdout).
 
 ## Feed it feeds everyone the plenty line allows, not one a night (2026-12-28, field lane, agent/goal-field)
 
