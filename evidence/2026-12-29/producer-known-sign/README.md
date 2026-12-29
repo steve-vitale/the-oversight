@@ -1,6 +1,6 @@
 # What the village knows about a Producer is sign: 64-seed holdout
 
-Change: fa9df70f4a (lane fights). The lead's rule (2026-12-28): what the
+Change: fa9df70f4a (lane fights, ledger C49). The lead's rule (2026-12-28): what the
 village already knows about a Producer counts as sign for the win-plan
 errand. That means announced dens, "at Haven's door", and "within reach of
 the woodlot/yard". They use the same winPlanNoteSighting/meetSignNote path.

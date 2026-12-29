@@ -12,7 +12,7 @@
    "classic-only": 0,
    "partial": 1,
    "unwired": 0,
-   "openWork": 4
+   "openWork": 5
   },
   "done": {
    "classic-only": 0,
@@ -544,9 +544,7 @@
     "titanSelfActions reports a broken read (2026-12-28): its empty catch now warns ('[titans] self actions'); the rows gathered before the error are still offered (test-titan-fire-verbs.js; mutant titan-self-actions-swallowed killed).",
     "C13 without fights (world lane, 2026-12-28; evidence/2026-12-28/world-c13-phone): the Table's back rows say what sets a claim apart and a given shield (test-table-back-rows.js; mutants table-back-*, table-facilitate-name-leak killed); progression's milestones and the finale march's words reach the play loop's night and first light (test-progression-moments-show.js; mutants progression-*-unflagged, finale-*-unflagged killed); browser world-table-back and world-system-moments at 390x844 and 390x736. Left to C11: the Table's trial fights, integrationStage's fight-HUD stages, the march's node fights and the heart's crew tools.",
     "The Table's words in the play loop (world lane round 5, 2026-12-28): what each answer at the Table said leads the next Table screen (playloop-haven.js tableScreen, Game.playLines since the press, counted shown); the Storm's door drawn once earned; the Beloved's falter beat says one reason. test-table-said.js (quick; --control fails 2), mutants table-said-dropped, table-said-latest-only, table-beloved-falter-says-curdled killed; table-said-browser.js by touch at 390x844 and 390x736 (42 pass, screenshots looked at). table and its seven registered paths: partial -> native.",
-    "The titan fought with the coalition in the play loop (world lane round 5, 2026-12-28): the muster met, Fight on the place screen, every blade on the card, the crew acts, the fall slain on the record; the card's who list names the muster (playloop-fight.js whoList), a broken injection warns. test-titan-coalition-card.js (18, quick), mutants titan-coalition-not-on-card, titan-coalition-injection-swallowed, fight-who-list-drops-muster killed; titan-coalition-browser.js by touch at 390x844 and 390x736 (22 pass, screenshots looked at). titans, finale-campaign and progression: partial -> native (finale and progression waited only on C11, now landed: test-fight-table-finale.js 19/19, test-fight-system-stage.js 11/11 re-run).",
-    "2026-12-28 (lane fights): Producer knowledge is sign. Seed 27106 under C45 never faced a Producer in 155 days while The Cancellation stood within reach of Haven and on a den 4 tiles off, because sign came only from field contacts. winPlanVillageKnows notes, through winPlanNoteSighting, what the muster's scouts see within reach of Haven (shelterMusterCheck), a Producer raider at the door (havenRaidTick) and a den the village was told of (raidSourcesDaily: a claimed headliner's ground, or a den once its tracks were reported), told by someone at Haven. A later sighting of the same place makes the one known sign younger, so a standing den holds and a gone one ages out; a fight stays its own account. scripts/test-producer-known-sign.js (quick list, 22 checks; control: the same beast unreported is no sign); mutants producer-known-scouts-untold, -den-untold, -raid-untold, -never-younger, -folds-fight killed. The 64-seed holdout against d87b5c7861 is queued (SIM-QUEUE line 16).",
-    "2026-12-29 (lane fights): the holdout for Producer knowledge as sign. 64 fresh seeds 27501-27564, 150 days, d87b5c7861 vs fa9df70f4a, one collector. Producer meetings rise: met 165 to 313, runs with a Producer contact 44 to 51, sign-aimed errand launches 46 to 114. But wins fall 59 to 57, bearer deaths rise 8 to 11 and Havens lost 2 to 3; these slips are recorded, not yet explained. Hearth-cold nights 537 to 577; Producer raids 0 to 2, both in one seed. Seed 27106 on the new root takes the lesser seat on day 100, though C37 is also in that root (evidence/2026-12-29/producer-known-sign)."
+    "The titan fought with the coalition in the play loop (world lane round 5, 2026-12-28): the muster met, Fight on the place screen, every blade on the card, the crew acts, the fall slain on the record; the card's who list names the muster (playloop-fight.js whoList), a broken injection warns. test-titan-coalition-card.js (18, quick), mutants titan-coalition-not-on-card, titan-coalition-injection-swallowed, fight-who-list-drops-muster killed; titan-coalition-browser.js by touch at 390x844 and 390x736 (22 pass, screenshots looked at). titans, finale-campaign and progression: partial -> native (finale and progression waited only on C11, now landed: test-fight-table-finale.js 19/19, test-fight-system-stage.js 11/11 re-run)."
    ],
    "proof": [
     "scripts/test-table-evening.js",
@@ -567,9 +565,7 @@
     "scripts/test-fight-table-finale.js",
     "scripts/test-titan-alone-card.js"
    ],
-   "calls": [
-    "The lead, 2026-12-28: what the village already knows about a Producer counts as sign for the win-plan errand (announced dens, at Haven's door, within reach of the woodlot or yard), through the same winPlanNoteSighting/meetSignNote path; sign is as old as the sighting, and a den holds while the den exists. Do not touch the combination payoff."
-   ]
+   "calls": []
   },
   {
    "id": "C16",
@@ -784,6 +780,28 @@
    "done": [
     "2026-12-28: alienPlayers.js apBeamWeapon, apBeamHit through the original tbDamage, apBeamMost and apBeamResistText on it; BEAM_FLOOR and apBeamResistLevel removed; minds.js apBeamKept without the floor; equipment.js armorOf reads bare-id saved gear; game.js passes a fall's cause. test-beam-armor 10/10, the game before fails it; mutants beam-whole-health, beam-skips-armor, armor-bare-id-ignored and beam-death-cause-lost killed. Old beam tests that asserted the floor or the x0.7 pieces were rewritten to the new rule in the same commit.",
     "2026-12-28: 32-seed check (27101-27132, 150 days, tip vs C45, one collector): bearer deaths unchanged, the same four seeds on the same days, none a beam; Table wins 30 to 29 (27106 stalls short of the Table, alive, at the cap), flagged for review (evidence/2026-12-28/c45-beam-weapon)."
+   ]
+  },
+  {
+   "id": "C49",
+   "title": "What the village knows about a Producer is sign for the win-plan errand",
+   "status": "in-progress",
+   "steve": "Why resolve this problem when we've answered it generally already.",
+   "today": "2026-12-29 (lane fights): seed 27106 under C45 never faced a Producer in 155 days while The Cancellation stood within reach of Haven and on a den 4 tiles off: the errand's sign came only from field contacts. Now the muster's scouts, a Producer raider at the door and a den the village was told of are noted as sign through winPlanNoteSighting/meetSignNote (fa9df70f4a). The 64-seed holdout shows more Producer meetings and a slip in wins, bearer deaths and Havens lost; per-seed traces are under way.",
+   "doneWhen": [
+    "What the village knows about a Producer (announced dens, at Haven's door, within reach of the woodlot or yard) is sign through the same winPlanNoteSighting/meetSignNote path; sign is as old as the sighting, and a den holds while the den exists.",
+    "The holdout's slips in wins, bearer deaths and Havens lost are traced and explained, and any fix goes through the readiness check the errand already uses."
+   ],
+   "calls": [
+    "The lead, 2026-12-28: what the village already knows about a Producer counts as sign for the win-plan errand (announced dens, at Haven's door, within reach of the woodlot or yard), through the same winPlanNoteSighting/meetSignNote path; sign is as old as the sighting, and a den holds while the den exists. Do not touch the combination payoff."
+   ],
+   "sim": "64 fresh seeds 27501-27564, 150 days, d87b5c7861 vs the candidate under one collector; per-seed traces of 27505, 27550, 27559 and 27562 on both roots.",
+   "proof": [
+    "scripts/test-producer-known-sign.js"
+   ],
+   "done": [
+    "2026-12-28 (lane fights): Producer knowledge is sign. Seed 27106 under C45 never faced a Producer in 155 days while The Cancellation stood within reach of Haven and on a den 4 tiles off, because sign came only from field contacts. winPlanVillageKnows notes, through winPlanNoteSighting, what the muster's scouts see within reach of Haven (shelterMusterCheck), a Producer raider at the door (havenRaidTick) and a den the village was told of (raidSourcesDaily: a claimed headliner's ground, or a den once its tracks were reported), told by someone at Haven. A later sighting of the same place makes the one known sign younger, so a standing den holds and a gone one ages out; a fight stays its own account. scripts/test-producer-known-sign.js (quick list, 22 checks; control: the same beast unreported is no sign); mutants producer-known-scouts-untold, -den-untold, -raid-untold, -never-younger, -folds-fight killed. The 64-seed holdout against d87b5c7861 is queued (SIM-QUEUE line 16).",
+    "2026-12-29 (lane fights): the holdout for Producer knowledge as sign. 64 fresh seeds 27501-27564, 150 days, d87b5c7861 vs fa9df70f4a, one collector. Producer meetings rise: met 165 to 313, runs with a Producer contact 44 to 51, sign-aimed errand launches 46 to 114. But wins fall 59 to 57, bearer deaths rise 8 to 11 and Havens lost 2 to 3; these slips are recorded, not yet explained. Hearth-cold nights 537 to 577; Producer raids 0 to 2, both in one seed. Seed 27106 on the new root takes the lesser seat on day 100, though C37 is also in that root (evidence/2026-12-29/producer-known-sign)."
    ]
   }
  ],
