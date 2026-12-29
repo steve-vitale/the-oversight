@@ -29,7 +29,9 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   ok('enough hunter abilities to commit to', hunter.length >= 5, String(hunter.length));
   const s = G.state.scholar;
   const holdP = ids => { s.abilities = ids.map(id => ({ id, level: 1 })); };
-  const act = (G.data.abilities || []).find(a => a.path === 'hunter' && (a.actions || []).length);
+  // Changed on purpose (Steve 2026-12-28, question UI: human skills are free for everyone): the
+  // price that climbs is an ability's, so the action priced here is a magic one, not a skill.
+  const act = (G.data.abilities || []).find(a => a.path === 'hunter' && a.lane !== 'skill' && (a.actions || []).length);
   // 1-2. Strength and price, 1..6 abilities.
   const mult = [], price = [];
   for (let n = 1; n <= Math.min(6, hunter.length); n++) {

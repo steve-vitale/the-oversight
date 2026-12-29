@@ -28,7 +28,7 @@
 //   - villagerCraftSucceeds(vid, recipeId, level) -> boolean: a bench craft from recipe level, hands and practice (cause tally)
 //   - noteWorkedTask(vid, task) -> records a day's work for side-by-side days and need
 //   - skillNeedFor(vid, sid) -> 0..1: the learner's work uses the skill, or Haven lacks it
-//   - lessonPull(teacher, learner, sid) -> the day's weight toward a lesson (cause tally)
+//   - lessonPull(teacher, learner, sid) -> the day's weight toward a lesson (cause tally); days side by side count at the teacher's level in the skill
 // consumes:
 //   - Game.data.knowledge, Game.data.abilities, Game.data.havenWork (mend.skill)
 //   - state.village.npcSkills, npcSkillLv, npcSkillXp, workDays, sideDays, skillFelt, water, away, roster
@@ -673,7 +673,12 @@
     lessonPull(teacher, learner, sid) {
       try {
         let add = LESSON.base;
-        add += Math.min(LESSON.sideMax, LESSON.sideDay * this._sideDays(teacher, learner));
+        // A LEAD GOOD AT THE WORK (Steve 2026-12-28, question UI: "Yes: they
+        // learn faster side by side; no flat output bonus."): the days worked
+        // beside the teacher count at the teacher's level in the skill (a
+        // level-3 hand teaches three times as fast beside you). Nobody's
+        // catch or output changes; only the lesson's tally.
+        add += Math.min(LESSON.sideMax, LESSON.sideDay * this._sideDays(teacher, learner)) * Math.max(1, this.npcSkillLevel(teacher, sid));
         add += LESSON.need * this.skillNeedFor(learner, sid);
         add += LESSON.perTeacherLevel * Math.max(0, this.npcSkillLevel(teacher, sid) - 1);
         let aff = 0;

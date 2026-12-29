@@ -23,7 +23,8 @@ const K = require('./lib'), T = K.reporter('feast-healing-use');
   T.ok('grant and declining scavenger do not earn food-use credit', !s.prog.feastSurgeUsed && !s.feastBuff.used && !!s.prog.feastSurge);
   G.activateAbility('field_medicine');
   T.ok('noncombat treatment lands its real 20 HP plus authored 10 HP feast bonus', !G.inCombat() && s.health === 70, s.health);
-  T.ok('treatment pays food and the real day-part allowance', s.kcal < before && s.fieldMedDayPart === `${s.day}-${G.dayPart}`);
+  // Changed on purpose (Steve 2026-12-28: a human skill is free for everyone; only abilities eat).
+  T.ok('treatment is free and spends the real day-part allowance', s.kcal === before && s.fieldMedDayPart === `${s.day}-${G.dayPart}`);
   T.ok('landed noncombat feast healing earns the food-use deed and spends devotion', s.prog.feastSurgeUsed === true && s.feastBuff.used && s.prog.feastSurge === false);
   const saved = JSON.parse(JSON.stringify(s.feastBuff));
   G.activateAbility('field_medicine');
@@ -36,7 +37,7 @@ const K = require('./lib'), T = K.reporter('feast-healing-use');
   T.ok('ordinary healing that leaves no room for the bonus does not spend feast power', s.health === G.maxHealth() && !s.prog.feastSurgeUsed && !s.feastBuff.used);
   s = ready(); s.kcal = 0;
   G.activateAbility('field_medicine');
-  T.ok('starving refusal has no heal, cooldown or food-use credit', s.health === 40 && !s.fieldMedDayPart && !s.prog.feastSurgeUsed);
+  T.ok('a starving bearer is still treated (a skill is not refused hungry) and spends the day part', s.health > 40 && !!s.fieldMedDayPart && s.kcal === 0);
   // C19 (2026-12-28): a feast ends with the next fight, not at a dawn. The
   // wound is set back to 40 after the fight so only the feast differs.
   s = ready(); G.tbfight = { fighters: [{ key: 'p', kind: 'player', hp: 100, maxHp: 100, alive: true }], over: false, round: 1, order: ['p'], turnIdx: 0 }; G.tbEnd('fled'); G.tbfight = null; s.health = 40;
@@ -63,9 +64,9 @@ const K = require('./lib'), T = K.reporter('feast-healing-use');
   G.say = function(line){messages.push(String(line));return say.apply(this,arguments);};
   const foodBefore = s.kcal;
   G.activateAbility('field_medicine');
-  T.ok('visible full treatment price equals its actual 140 kcal charge', /\(140 kcal\)/.test(description) && foodBefore - s.kcal === 140, description);
+  T.ok('the treatment names no food and takes none', !/kcal/.test(description) && foodBefore === s.kcal, description);
   G.say = say;
-  T.ok('the final actual treatment notice reports the whole unchanged bill', /−140 kcal/.test(messages.at(-1)), messages.at(-1));
+  T.ok('the final actual treatment notice reports the healing and no bill', /Field Medicine: restored \d+ HP\./.test(messages.at(-1)) && !/kcal/.test(messages.at(-1)), messages.at(-1));
   s = ready();
   K.fight(G, 'hushwolf');
   const clock = Date.now;

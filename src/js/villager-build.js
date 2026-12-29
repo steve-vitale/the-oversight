@@ -141,6 +141,8 @@
     // buildarounds.js payoffs that fire in a villager's hands too, and
     // fieldFights.js (Echo Location, away at night)
     'battlefield_grace', 'blood_frenzy', 'feast_engine', 'echo_location',
+    // buildarounds.js socialMult: a villager plays to the people at Haven who know them (Steve 2026-12-28)
+    'crowd_favorite',
     // party.js eyesBehind, on the road with the bearer; fieldFights.js, away
     'eyes_in_back',
     // game.js dowserHome: water felt on the way, told when they are home
@@ -155,7 +157,7 @@
   // and never two of them (test-villager-build-usable.js), so a gift leaves
   // this list, and starts to cost, in the change that makes it work.
   const NPC_EMPTY = [
-    'beard_moss', 'blood_magic', 'cannibal_frenzy', 'cartographers_eye', 'cornered_rat', 'crowd_favorite',
+    'beard_moss', 'blood_magic', 'cannibal_frenzy', 'cartographers_eye', 'cornered_rat',
     'haggle', 'harvest_table', 'hive_mind', 'hoarder', 'keepers_oath',
     'loud_chewer', 'night_eyes', 'pact', 'taste_vision', 'time_skip',
   ];

@@ -26,7 +26,8 @@
 //   - gardenSeedFor(vid, pid)
 //   - gardenTakeSeed(vid, pid, seed)
 //   - gardenPlantTrade(vid) -> their old work was with plants
-//   - knowsSeedSaving(vid) -> they keep seed from a harvest: a plant trade, or for the bearer the technique out of a farming village's codex
+//   - knowsSeedSaving(vid) -> they keep seed from a harvest: a plant trade, or for the bearer the technique out of a farming village's codex, or for a resident what they learned working the garden beside someone who knows it (village.seedSavers)
+//   - gardenSeedLesson(vid) -> the resident who learned seed saving today working the garden beside vid (or vid beside a knower), else null: the side-by-side lesson (villager-learning.js lessonPull, cause tally)
 //   - gardenSeedWanted(vid, pid, units) -> how many of a harvest's units they would hold back as dry seed
 //   - gardenSaveSeed(vid, pid, n) -> n put by in state.village.seedStore
 //   - gardenSeedSpend(pid, n, from) -> the dry seed, packet or vault a sowing used
@@ -740,7 +741,45 @@
     // it from a farming village's codex (studyVillageCodex).
     knowsSeedSaving(vid = this.villagerId) {
       if (this.gardenPlantTrade(vid)) return true;
-      return vid === this.villagerId && !!((this.state.codex || {}).techniques || {}).seed_saving;
+      if (vid !== this.villagerId) return !!(((this.state.village || {}).seedSavers || {})[vid]);
+      return !!((this.state.codex || {}).techniques || {}).seed_saving;
+    },
+    // LEARNING IT (Steve 2026-12-28, question UI: "From the bearer or each
+    // other, working beside someone who knows it."): a day of garden work is
+    // noted (villager-learning.js noteWorkedTask); anyone else on the beds
+    // the same day is beside them. A resident who does not know it, beside
+    // one who does (the bearer included), learns it the way other lessons
+    // come: the cause tally fills by lessonPull (side-by-side days, regard),
+    // one lesson a learner a day (skillLessonDay). No roll.
+    gardenSeedLesson(vid) {
+      try {
+        const v = this.state.village;
+        if (!v || !vid) return null;
+        if (this.noteWorkedTask) this.noteWorkedTask(vid, 'garden');
+        const d = day(), T = v.workTag || {};
+        for (const other of Object.keys(T)) {
+          if (other === vid || !T[other] || T[other].day !== d || T[other].task !== 'garden') continue;
+          const meKnow = this.knowsSeedSaving(vid), themKnow = this.knowsSeedSaving(other);
+          if (meKnow === themKnow) continue;
+          const teacher = meKnow ? vid : other, learner = meKnow ? other : vid;
+          if (learner === this.villagerId) continue;
+          if (((v.skillLessonDay || {})[learner]) === d) continue;
+          const pull = this.lessonPull ? this.lessonPull(teacher, learner, 'seed_saving') : 0.15;
+          if (!this.tallyCause('lesson', learner + ':seed_saving', pull)) continue;
+          (v.seedSavers = v.seedSavers || {})[learner] = { day: d, from: teacher };
+          (v.skillLessonDay = v.skillLessonDay || {})[learner] = d;
+          try { this.tele && this.tele('seed_saving_learned', { vid: learner, from: teacher }); } catch (eT) { console.warn('[garden] seed tele', eT); }
+          try {
+            if (this.playerAtHaven && this.playerAtHaven()) {
+              const who = this.displayName ? this.displayName(learner) : 'Someone';
+              const from = teacher === this.villagerId ? 'you' : (this.displayName ? this.displayName(teacher) : 'someone');
+              this.say(`🌱 ${who} watched ${from} hold back the best of the crop to dry. They keep seed now too.`);
+            }
+          } catch (eS) { console.warn('[garden] seed line', eS); }
+          return learner;
+        }
+      } catch (e) { console.warn('[garden] seed lesson', e); }
+      return null;
     },
     // Out of a harvest of `units`, how many they hold back to dry for seed:
     // what a bed takes to sow, less what Haven already holds of that crop,
@@ -1048,6 +1087,8 @@
       // orders are consumed here so the normal resolver cannot double work.
       if(v.assignments?.[vid]?.task==='garden')delete v.assignments[vid];
       this.resolveOneAssignment(vid,{task:'garden'});
+      // beside someone on the beds today, seed saving passes (gardenSeedLesson)
+      this.gardenSeedLesson(vid);
       // Who has worked these beds knows them (objPostBedLoss reads it).
       for(const p of this.gardenPlots()){p.knownBy=p.knownBy||{};p.knownBy[vid]=day();}
     },

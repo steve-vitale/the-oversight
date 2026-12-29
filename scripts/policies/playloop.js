@@ -2760,8 +2760,13 @@ function people(P, ctx, days, Game) {
   bump(ctx, 'plPeopleSeen');
   // Who needs you first: a comfort, an amends, a request ready; then the one
   // not spoken with for longest (no coin).
-  const needs = ppl.filter(p => p.acts.some(a => ['comfort', 'amends', 'mediate', 'confront', 'usename'].includes(a.id) || (a.id === 'errand' && a.ok)));
-  const who = needs.slice(0, 2);
+  // Someone whose card says they want a word is heard first, by talking
+  // (their Talk row: "They want a word with you", havenLife.js). A link
+  // idea keeps two days; the rotation alone let most die unheard (the
+  // national-drop diagnostic, 2026-12-28). PL_NOASKED=1 is the old bot.
+  const asked = process.env.PL_NOASKED ? [] : ppl.filter(p => p.acts.some(a => a.id === 'talk' && a.ok !== false && /want a word/i.test(a.sub || ''))).slice(0, 1);
+  const needs = ppl.filter(p => !asked.includes(p) && p.acts.some(a => ['comfort', 'amends', 'mediate', 'confront', 'usename'].includes(a.id) || (a.id === 'errand' && a.ok)));
+  const who = asked.concat(needs.slice(0, 2));
   const seenDay = (ctx.plPersonDay = ctx.plPersonDay || {});
   const quiet = ppl.filter(p => !who.includes(p)).sort((a, b) => (seenDay[a.vid] || 0) - (seenDay[b.vid] || 0))[0];
   if (quiet) who.push(quiet);
@@ -2781,7 +2786,8 @@ function people(P, ctx, days, Game) {
     const has = id => acts.find(a => a.id === id);
     const reread = () => { if (stale) return; const q = (P.havenPeople() || []).find(x => x.vid === p.vid); acts = q ? q.acts.filter(a => a.ok !== false) : []; };
     const act = (id, arg) => { const r = P.havenPersonDo(p.vid, id, arg); pressed = true; bump(ctx, 'plPerson_' + id); if (r && r.ok) bump(ctx, 'plPersonOk_' + id); return r; };
-    if (has('comfort')) { const o = (has('comfort').opts || [])[0]; act('comfort', o && o.id); }
+    if (asked.includes(p0)) { bump(ctx, 'plHeardAsked'); talk(P, ctx, p.vid); pressed = true; }
+    else if (has('comfort')) { const o = (has('comfort').opts || [])[0]; act('comfort', o && o.id); }
     else if (has('amends')) act('amends');
     else if (has('errand') && !(NOFOODCALLS('promise') && !/what you saw/.test(has('errand').label || ''))) act('errand');
     // Diplomatic Incident's row (villager-learning.js takeSides): the one of

@@ -221,7 +221,9 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
     const side = G.lessonPull(a, b, 'mending');
     check('four days mending side by side pull harder (+0.08) and the learner needs it (+0.1)', near(side, base + 0.08 + 0.1), side);
     give(a, 'mending', 3);
-    check('a level-3 teacher pulls harder again (+0.1)', near(G.lessonPull(a, b, 'mending'), side + 0.1));
+    // Changed on purpose (Steve 2026-12-28, question UI: a lead good at the work: "they learn faster side by side"):
+    // the four days beside a level-3 teacher now count three times (+0.16 more), on top of the level's +0.1.
+    check('a level-3 teacher pulls harder again (+0.1), and the days beside them count at their level (+0.16)', near(G.lessonPull(a, b, 'mending'), side + 0.1 + 0.16), G.lessonPull(a, b, 'mending'));
     check('need: the learner\'s mending days make mending a need', G.skillNeedFor(b, 'mending') === 1 && G.skillNeedFor(c, 'mending') === 0);
     s.day = d0;
   }

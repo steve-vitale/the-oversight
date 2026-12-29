@@ -1470,7 +1470,7 @@
    "area": "abilities",
    "why": "the socialite payoff ignores the build",
    "file": "src/js/buildarounds.js",
-   "find": "        const div = 10 / assemblyMult(game, 'socialite');",
+   "find": "        const div = 10 / assemblyMult(game, 'socialite', npc ? who : undefined);",
    "replace": "        const div = 20;",
    "checks": [
     {
@@ -18289,7 +18289,7 @@
    "area": "brain",
    "why": "days worked side by side do not move a lesson",
    "file": "src/js/villager-learning.js",
-   "find": "add += Math.min(LESSON.sideMax, LESSON.sideDay * this._sideDays(teacher, learner));",
+   "find": "add += Math.min(LESSON.sideMax, LESSON.sideDay * this._sideDays(teacher, learner)) * Math.max(1, this.npcSkillLevel(teacher, sid));",
    "replace": "add += 0;",
    "checks": [
     {
@@ -29591,16 +29591,25 @@
   {
    "id": "skill-priced-as-gift",
    "area": "abilities",
-   "why": "Our decision, open with Steve: a villager's human skill is not priced as a gift.",
-   "file": "src/js/foodPower.js",
-   "find": "      if (!me && this.isSkillLane(id)) return 0;\n",
-   "replace": "",
+   "why": "Steve 2026-12-28 (question UI): a human skill is free for everyone, a villager's too; priced as a gift again for a villager",
    "checks": [
     {
      "cmd": "scripts/godpath/test-same-price.js"
     }
    ],
-   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\"",
+   "edits": [
+    {
+     "file": "src/js/foodPower.js",
+     "find": "      if (this.isSkillLane(id)) return 0; // free for everyone (Steve 2026-12-28)\n",
+     "replace": ""
+    },
+    {
+     "file": "src/js/foodPower.js",
+     "find": "        if (ab.lane === 'skill') return 0;\n",
+     "replace": ""
+    }
+   ]
   },
   {
    "id": "skill-refused-for-hunger",
@@ -44265,7 +44274,7 @@
    "area": "gardens",
    "why": "a farming village's codex teaches seed saving and nothing reads it",
    "file": "src/js/gardenCultivation.js",
-   "find": "      return vid === this.villagerId && !!((this.state.codex || {}).techniques || {}).seed_saving;",
+   "find": "      return !!((this.state.codex || {}).techniques || {}).seed_saving;",
    "replace": "      return false;",
    "checks": [
     {
@@ -48390,8 +48399,8 @@
    "area": "abilities",
    "why": "a legacy refusal after the food burn must state only the food it took, not a treatment",
    "file": "src/js/foodPower.js",
-   "find": "        else if (r === false) this.say(`(\\u2212${kc} kcal spent.)`);",
-   "replace": "        else if (false) this.say(`(\\u2212${kc} kcal spent.)`);",
+   "find": "        else if (r === false) { if (kc) this.say(`(\\u2212${kc} kcal spent.)`); }",
+   "replace": "        else if (false) { if (kc) this.say(`(\\u2212${kc} kcal spent.)`); }",
    "checks": [
     {
      "cmd": "scripts/godpath/test-activate-fired.js"
@@ -54864,6 +54873,205 @@
      "cmd": "scripts/test-playloop-glaze.js"
     }
    ]
+  },
+  {
+   "id": "skill-priced-like-a-gift",
+   "area": "abilities",
+   "why": "Steve 2026-12-28: a human skill is free for everyone; only abilities eat. Without the skill rule the tier table prices a haymaker again",
+   "file": "src/js/foodPower.js",
+   "find": "if (ab.lane === 'skill') return 0;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-skills-free.js"
+    }
+   ]
+  },
+  {
+   "id": "skill-refused-hungry",
+   "area": "abilities",
+   "why": "Steve 2026-12-28: the 500 kcal refusal is for abilities; a hungry bearer still throws a haymaker",
+   "file": "src/js/foodPower.js",
+   "find": "if (abilityId && this.isSkillLane && this.isSkillLane(abilityId)) return { ok: true };",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-skills-free.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-deeds-not-practice",
+   "area": "villages",
+   "why": "Steve 2026-12-28: a villager's deeds count as practice for their skills, on the bearer's thresholds",
+   "file": "src/js/tracks.js",
+   "find": "if (!isPlayer) this.deedPractice(who, deedId);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deed-practice.js"
+    }
+   ]
+  },
+  {
+   "id": "ruin-search-not-practice",
+   "area": "villages",
+   "why": "Steve 2026-12-28 (lead's brief): a ruin search counts for old_world_cache",
+   "file": "src/js/villager-agency.js",
+   "find": "try { if (this.deedPractice) this.deedPractice(vid, 'ruin_search'); } catch (eP) { console.warn('[agency] cache practice', eP); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deed-practice.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-crowd-unseen",
+   "area": "abilities",
+   "why": "Steve 2026-12-28: a villager's audience is the people who know and watch them",
+   "file": "src/js/buildarounds.js",
+   "find": "if (npc) fans = BA.crowdOf(game, who).length;",
+   "replace": "if (npc) fans = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-crowd-favorite-villager.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-broadcast-plays-to-nobody",
+   "area": "abilities",
+   "why": "Steve 2026-12-28: a villager's Live Broadcast plays to Haven's crowd",
+   "file": "src/js/godpath.js",
+   "find": "mult = BA.socialMult(Game, C.isP ? undefined : C.vid) || 1;",
+   "replace": "mult = C.isP ? (BA.socialMult(Game) || 1) : 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-crowd-favorite-villager.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-cheese-no-crowd",
+   "area": "abilities",
+   "why": "Steve 2026-12-28: a villager's Cheese Wheel flies on the crowd, as the bearer's does",
+   "file": "src/js/godpath.js",
+   "find": "villagerPowerMult(Game, v.villagerId) * crowd);",
+   "replace": "villagerPowerMult(Game, v.villagerId));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-crowd-favorite-villager.js"
+    }
+   ]
+  },
+  {
+   "id": "resident-seed-saving-forgotten",
+   "area": "gardens",
+   "why": "Steve 2026-12-28: residents learn Seed Saving, and a resident who learned it keeps seed",
+   "file": "src/js/gardenCultivation.js",
+   "find": "if (vid !== this.villagerId) return !!(((this.state.village || {}).seedSavers || {})[vid]);",
+   "replace": "if (vid !== this.villagerId) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving-learned.js"
+    }
+   ]
+  },
+  {
+   "id": "keeper-teaches-no-seed",
+   "area": "gardens",
+   "why": "Steve 2026-12-28: residents learn Seed Saving from each other, working the garden beside someone who knows it",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      this.gardenSeedLesson(vid);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving-learned.js"
+    }
+   ]
+  },
+  {
+   "id": "bearer-teaches-no-seed",
+   "area": "gardens",
+   "why": "Steve 2026-12-28: residents learn Seed Saving from the bearer working the beds beside them",
+   "file": "src/js/game.js",
+   "find": "if (r && r.ok !== false && this.gardenSeedLesson) this.gardenSeedLesson(this.villagerId); return r;",
+   "replace": "return r;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving-learned.js"
+    }
+   ]
+  },
+  {
+   "id": "lead-side-days-flat",
+   "area": "villages",
+   "why": "Steve 2026-12-28: beside a lead good at the work, people learn it faster side by side",
+   "file": "src/js/villager-learning.js",
+   "find": " * Math.max(1, this.npcSkillLevel(teacher, sid));",
+   "replace": ";",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lead-teaches-beside.js"
+    }
+   ]
+  },
+  {
+   "id": "talk-request-unshown",
+   "area": "villages",
+   "why": "Someone who has something to say to you says so on their card (2026-12-28 national-drop diagnostic: link ideas died unheard)",
+   "file": "src/js/havenLife.js",
+   "find": "(wants ? 'They want a word with you · 10 kcal' : '10 kcal')",
+   "replace": "'10 kcal'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-talk-request-shown.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-deaf-to-asked",
+   "area": "instruments",
+   "why": "The play-loop bot talks first to someone whose card says they want a word, as a player would",
+   "file": "scripts/policies/playloop.js",
+   "find": "  const asked = process.env.PL_NOASKED ? [] : ppl.filter(",
+   "replace": "  const asked = true ? [] : ppl.filter(",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-hears-asked.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-goals-skills-arm-keeps-codex",
+   "area": "instruments",
+   "proves": "skills-make-or-break",
+   "why": "the goals probe skills arm leaves the bearer every Codex skill (the first version did), so skills-make-or-break measures a run that still has most of its human skills; test-goals-skills-arm.js must see no Codex skill on any sampled day",
+   "file": "scripts/goals-probe.js",
+   "find": "if (G.state.codex) G.state.codex.skills = {};",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-skills-arm.js"
+    }
+   ],
+   "mustKill": "scripts/goals.json skills-make-or-break: \"every human skill is removed\"; Steve 2026-12-23: \"Change scoring when justified like this.\""
+  },
+  {
+   "id": "instruments-goals-skills-arm-villagers-learn",
+   "area": "instruments",
+   "proves": "skills-make-or-break",
+   "why": "in the goals probe skills arm villagers still learn human skills in the day (npcLearnSkill), so newcomers and taught villagers carry skills past the arm; test-goals-skills-arm.js must see no villager holding a skill at the end",
+   "file": "scripts/goals-probe.js",
+   "find": "G.npcLearnSkill = () => false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-skills-arm.js"
+    }
+   ],
+   "mustKill": "scripts/goals.json skills-make-or-break: \"every human skill is removed\"; Steve 2026-12-23: \"Change scoring when justified like this.\""
   }
  ]
 }
