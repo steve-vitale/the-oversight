@@ -576,7 +576,16 @@ const BASELINE = {
   // moves through 21-46 under each of these: trajectory, not a trust
   // writer. Measured twice, identical. Only the failing kinds move;
   // tolerance stays 25%.
-  kinds: { LEAVE: 1, WATER: 59, EAT: 33, VISIT: 50, FORAGE: 11, SEEK: 20, HUNT: 23 },
+  // Re-pinned 2026-12-29 (world R11, 0b5f8e7cfb, on purpose: a village
+  // learns of Haven by sight, its people working within 2 tiles of Haven's
+  // fire): EAT 33 -> 21, HUNT 23 -> 13. On this panel two neighbours now
+  // know Haven by sight (village_1 on day 1, village_0 on day 7) where
+  // before one had a rumor and one knew nothing; Haven's people's VISIT
+  // errands go 64 -> 83 and EXPEDITION 9 -> 0, and their eat and hunt
+  // errands give way. Haven's 30 days are otherwise alike (11 living on
+  // both, no famine acts, its pantry 54k vs 65k). Measured twice,
+  // identical. Only the failing kinds move; tolerance stays 25%.
+  kinds: { LEAVE: 1, WATER: 59, EAT: 21, VISIT: 50, FORAGE: 11, SEEK: 20, HUNT: 13 },
 
 
 };
