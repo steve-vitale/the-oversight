@@ -69,13 +69,21 @@ async function main() {
   Game.state.systemArrived = true;
   Game.tbPatternKnown = function () { return false; };
 
-  // named monster, generic (knowledge-gated) attack -> possessive on "attack"
+  // named monster, generic (knowledge-gated) attack -> possessive on "attack".
+  // The Redactor's shortName is only its id, and since 598937dec3 (the fight
+  // log names as the card does, never by id) an id-only shortName is no label:
+  // it speaks by its display name, "The Redactor". A real short label still
+  // leads the possessive (Hum-mouse below). Never "…'s the attack".
   const named = { name: 'The Redactor', mdef: { id: 'redactor', unknown: 'something moving', encounter: { shortName: 'Redactor' } } };
-  check('named + generic attack', Game.encDamageSource(named, null), "Redactor's attack");
+  check('named + generic attack', Game.encDamageSource(named, null), "The Redactor's attack");
+  Game.state.codex.monsters.hummice = { villageName: 'Hum-mouse' };
+  const short = { name: 'a mouse that hums', mdef: { id: 'hummice', unknown: 'something small and many', encounter: { shortName: 'Hum-mouse' } } };
+  check('short-labelled + generic attack', Game.encDamageSource(short, null), "Hum-mouse's attack");
 
   // named monster, known attack name -> unchanged
   Game.tbPatternKnown = function () { return true; };
-  check('named + known attack', Game.encDamageSource(named, 'Redact'), "Redactor's Redact");
+  check('named + known attack', Game.encDamageSource(named, 'Redact'), "The Redactor's Redact");
+  check('short-labelled + known attack', Game.encDamageSource(short, 'Hum'), "Hum-mouse's Hum");
 
   // unnamed attacker -> dread noun
   Game.tbPatternKnown = function () { return false; };
