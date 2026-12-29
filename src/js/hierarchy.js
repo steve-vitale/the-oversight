@@ -103,7 +103,7 @@
 //   - exiled_answerer_kills_the_beat: a staged national/global beat whose answerer is exiled can never be answered (_blockIfNotHaven blocks every council verb from the road — a real sim sat a staged Binding 47 days, spamming the block line daily) — so it dies aloud at the next day boundary, like every other unanswerable beat, never a silent stall. The rung can re-stage once someone can answer it. (code: _checkNational, travel lever r3 2026-10-11)
 //   - rep_name_is_honest: beat copy names the representative via _repName — known people read as first names, a stranger descriptor ("A person, maybe 30s, with a limp") is used whole, never its first word ("A walks into the light" read broken). (code: hierarchy.js, travel lever r3 2026-10-11)
 //   - peers_have_no_primary: covenant/trade links are peer links (kind, a/b fields) — no primary, no subordinate. Primacy bids, tribute demands, and vassal succession don't apply; crises are covenant-style (concede/hold/release), and any member can trigger one. (code: hierarchy.js)
-//   - conquest_is_blood: raidVillage/answerRaid is the force path — casualties via registerDeath, wounds marked, loot as real food, subjugation at trust 15 / opinion -40 / 7,000 kcal duress tribute. Conquered links can sabotage or revolt while trust < 30; mercy converts them to courtship links. Distinct from bidForPrimacy's courtship climb. (code: hierarchy.js)
+//   - conquest_is_blood: raidVillage/answerRaid is the force path — casualties via registerDeath, wounds marked, loot as real food, subjugation at trust 15 / opinion -40; a conquered village's tribute is what it can spare past its own week's food (raidSources yokeSpare, F1b). Conquered links sabotage when hungry and revolt when they hate Haven and outnumber its strength, while trust < 30 (yokeRises, F3; no roll); mercy converts them to courtship links. Distinct from bidForPrimacy's courtship climb. (code: hierarchy.js)
 //   - league_pool_is_real_food: covenant pool contributions leave the pantry weekly; draws move real kcal back; shorts are said aloud and cost trust. Trade tariff income arrives as real food; route upkeep is real food out. (code: hierarchy.js)
 //   - trade_has_no_swords: trade-league help requests carry no defense obligation — Haven may refuse aloud (small trust cost, the charter said so) or send help as a priced favor. Covenant defense calls are obligations: sending costs a party, refusing costs trust league-wide. (code: hierarchy.js)
 //   - knowledge_never_gates_the_scale: raids and all four new national beats are never knowledge-gated — force doesn't ask what you know. Peer proposals (covenant/trade) ARE knowledge-gated since 2026-10-29 (gaps2-knower decided call, Steve may overrule): a polity-level bond must not form with a village never heard of or visited — the audit's seed-99 Stonebridge covenant proved the old split. (code: hierarchy.js)
@@ -1634,24 +1634,18 @@
                 // under trust 30, the tribute can arrive sabotaged — or the
                 // yoke gets thrown off entirely. Mercy (the iron court's
                 // answer) clears the conquered flag and ends this.
+                // F3 (2026-12-29): the revolt is the village's own grudge and
+                // strength against Haven's (raidSources yokeRises), no roll;
+                // sabotage is its hunger (yokeSpare, below), no roll.
                 if (link.conquered && link.trust < 30) {
-                  if (R() < 0.05) {
-                    self._linkNote(link, 'revolt', 'The yoke is thrown off.');
+                  var _rise = null;
+                  try { _rise = self.yokeRises ? self.yokeRises(self._otherVillage(link.subordinate)) : null; } catch (eR) { console.warn('[hierarchy] yoke rises', eR && eR.message); }
+                  if (_rise) {
+                    self._linkNote(link, 'revolt', 'The yoke is thrown off: ' + _rise.stand + ' of theirs would stand, against Haven\'s ' + _rise.strength + '.');
                     try { if (self._nudgeOpinion) self._nudgeOpinion(link.subordinate, -20, 'revolt'); } catch (e) {}
-                    self.say(`🔥 ${self._ovName(link.subordinate)} rises — the yoke is thrown off, loudly, in front of everyone. Tribute under duress was never tribute. It was a countdown.`);
+                    self.say(`🔥 ${self._ovName(link.subordinate)} rises — the yoke is thrown off, loudly, in front of everyone. ${_rise.stand} of theirs would stand against Haven's ${_rise.strength}, and they hate Haven enough to try. Tribute under duress was never tribute. It was a countdown.`);
                     try { if (self.ledgerAdd) self.ledgerAdd('hierarchy', 'revolt:' + link.subordinate); } catch (e) {}
                     self.breakLink(link.id, 'revolt');
-                    return;
-                  }
-                  if (R() < 0.12) {
-                    var _half = Math.round(link.tributeKcalPerWeek / 2);
-                    link.arrears += _half;
-                    link.trust = Math.max(0, link.trust - 4);
-                    self._linkNote(link, 'sabotage', 'Tribute arrived light — grain "lost on the road." Arrears +' + _half.toLocaleString() + ' kcal. (trust -4)');
-                    // MEMDEPTH (2026-10-13): them→haven direction — a recallable
-                    // event of what THEY did to Haven, not just arrears math.
-                    try { if (self.ovEvent) self.ovEvent(link.subordinate, 'their tribute arrived light — grain "lost on the road"', 'sabotage', 'theirs'); } catch (e3) {}
-                    if (R() < 0.5) self.say(`🌾 ${self._ovName(link.subordinate)}'s tribute arrives light — half the grain "lost on the road." Nobody believes it. Sabotage wears a thin mask. (Arrears +${_half.toLocaleString()} kcal.) (Trust -4.)`);
                     return;
                   }
                 }
@@ -1698,6 +1692,14 @@
                   var _day = (self.state.scholar || {}).day || 0;
                   var _want = link.tributeKcalPerWeek;
                   var _sov = self._otherVillage(link.subordinate);
+                  // A CONQUERED FIRE GIVES WHAT IT HAS (F1b): the week's tribute
+                  // is what it can spare past its own week's food; the card's
+                  // figure is what it sent (raidSources yokeSpare).
+                  var _yoke = null;
+                  if (link.conquered && _sov && self.yokeSpare) {
+                    try { _yoke = self.yokeSpare(_sov, link.trust < 30); } catch (eY) { console.warn('[hierarchy] yoke spare', eY && eY.message); }
+                    if (_yoke) { _want = _yoke.send; link.tributeKcalPerWeek = _yoke.send; }
+                  }
                   // DEPOSITGATE (2026-10-22, axis food-economy): the tribute
                   // receipt is an UNCONDITIONAL deposit decision — and the
                   // prodrebound-b2 DIAG showed it never reads the pantry
@@ -1745,7 +1747,20 @@
                       _give = 0; _amt = 0;
                     }
                   }
-                  if (_give >= _want) {
+                  if (_yoke && _yoke.hide > 0) {
+                    // Hungry under the yoke: half of what they could spare is
+                    // "lost on the road". It is their fear of the coming weeks,
+                    // not a debt: nothing rides as arrears.
+                    link.trust = Math.max(0, link.trust - 4);
+                    self._linkNote(link, 'sabotage', 'Tribute arrived light: ' + _give.toLocaleString() + ' kcal, and as much again "lost on the road". They are hungry. (trust -4)');
+                    // MEMDEPTH (2026-10-13): them→haven direction — a recallable
+                    // event of what THEY did to Haven, not just arrears math.
+                    try { if (self.ovEvent) self.ovEvent(link.subordinate, 'their tribute arrived light — grain "lost on the road"', 'sabotage', 'theirs'); } catch (e3) { console.warn('[hierarchy] sabotage event', e3 && e3.message); }
+                    self.say(`🌾 ${self._ovName(link.subordinate)}'s tribute arrives light — ${_give.toLocaleString()} kcal, and as much again "lost on the road." Their stores are thin and they are afraid of the weeks ahead. Nobody believes the road. (Trust -4.)`);
+                  } else if (_yoke && _want <= 0) {
+                    self._linkNote(link, 'tribute', self._ovName(link.subordinate) + ' had nothing to spare past their own week\'s food. Nothing owed.');
+                    self.say(`🌾 Nothing comes from ${self._ovName(link.subordinate)} this week: they have only their own week's food, and they kept it. There is nothing to take that would not starve them.`);
+                  } else if (_give >= _want) {
                     self._trustGain(link, 1);
                     self._linkNote(link, 'tribute', self._ovName(link.subordinate) + ' paid. The pantry grows.');
                     var _said = (typeof _amt === 'number' && isFinite(_amt)) ? _amt : _want;
@@ -4400,7 +4415,7 @@
     },
 
     // answerRaid: resolve the muster. 'strike' pays blood for a subjugated
-    // village (trust 15, opinion -40, 7,000 kcal/week duress tribute);
+    // village (trust 15, opinion -40, tribute what they can spare, F1b);
     // 'terms' lets the strong yield without blood; 'withdraw' costs face.
     answerRaid(how) {
       var pr = this.state.pendingRaid;
@@ -4421,9 +4436,13 @@
           this.state.pendingRaid = null;
           var ylink = this._formLink(pr.target, { asSubordinate: false, tributeKcalPerWeek: 5000 }, null);
           ylink.conquered = true; ylink.trust = 25;
+          // What they can spare (F1b), not a flat 5,000: the card shows it.
+          var ysp = null;
+          try { ysp = this.yokeSpare ? this.yokeSpare(ov, true) : null; } catch (e) { console.warn('[hierarchy] yield spare', e && e.message); }
+          ylink.tributeKcalPerWeek = ysp ? ysp.send : 0;
           try { this._nudgeOpinion(pr.target, -25, 'yield-terms'); } catch (e) {}
-          this._linkNote(ylink, 'conquered', 'Yielded to the war party without blood. Tribute 5,000 kcal/week under duress.');
-          this.say(`⚔️ ${nm} looks at the war party on their horizon — and chooses the tribute over the pyre. No blood today. The yoke is lighter for it, not light. (Trust 25, opinion -25, tribute 5,000 kcal/week.)`);
+          this._linkNote(ylink, 'conquered', 'Yielded to the war party without blood. Tribute under duress: what they can spare past their own week\'s food.');
+          this.say(`⚔️ ${nm} looks at the war party on their horizon — and chooses the tribute over the pyre. No blood today, and nobody of theirs lost. (Trust 25, opinion -25; tribute: what they can spare past their own week's food, ${ylink.tributeKcalPerWeek.toLocaleString()} kcal this week.)`);
           try { if (this.ledgerAdd) this.ledgerAdd('hierarchy', 'yielded:' + pr.target); } catch (e) {}
           return ylink;
         }
@@ -4472,7 +4491,7 @@
       slink.conquered = true; slink.trust = 15;
       try { this._nudgeOpinion(pr.target, -40, 'raid'); } catch (e) {}
       try { if (this.applicantDeed) this.applicantDeed(pr.target, 'raid'); } catch (e) { console.warn('[hierarchy] raid deed', e && e.message); }
-      this._linkNote(slink, 'conquered', 'Taken by force. Tribute 7,000 kcal/week under duress.');
+      this._linkNote(slink, 'conquered', 'Taken by force. Tribute under duress: what they can spare past their own week\'s food.');
       // TAKEN BY FORCE (Steve 2026-11-17: moving is "not necessarily
       // cooperative"): the strike carries some of their people home.
       try { if (this.takeCaptives) this.takeCaptives(pr.target); } catch (e) { console.warn('[hierarchy] strike captives', e && e.message); }
@@ -4483,7 +4502,11 @@
         if (loot > 0 && this.tallySource) this.tallySource('tribute', 'raid-spoils', loot);
         if (loot > 0) this.depositPantryPieces(v, { name: 'Raid spoils — ' + nm, kcalEach: loot, units: 1, spoilDay: day + 14, safe: true, kgPerKcal: this.bulkFoodKgPerKcal() }, 500); // in pieces, as tribute grain
       } catch (e) { console.warn('[hierarchy] strike spoils', e && e.message); }
-      this.say(`⚔️ ${nm} burns, and then it kneels. The cost, said plainly: ${hurtLine}. Spoils: ${loot > 0 ? loot.toLocaleString() + ' kcal' : 'nothing in their stores worth carrying'}. The yoke: 7,000 kcal a week, trust 15, hatred at -40. This is what conquest costs. Everybody saw.`);
+      // What they can spare once the spoils are gone (F1b), not a flat 7,000.
+      var ssp = null;
+      try { ssp = this.yokeSpare ? this.yokeSpare(ov, true) : null; } catch (e) { console.warn('[hierarchy] strike spare', e && e.message); }
+      slink.tributeKcalPerWeek = ssp ? ssp.send : 0;
+      this.say(`⚔️ ${nm} burns, and then it kneels. The cost, said plainly: ${hurtLine}. Spoils: ${loot > 0 ? loot.toLocaleString() + ' kcal' : 'nothing in their stores worth carrying'}. The yoke: what they can spare past their own week's food (${slink.tributeKcalPerWeek.toLocaleString()} kcal now), trust 15, hatred at -40. This is what conquest costs. Everybody saw.`);
       try { if (this.ledgerAdd) this.ledgerAdd('hierarchy', 'conquered:' + pr.target); } catch (e) {}
       try { if (this.recordMoment) this.recordMoment('Haven took ' + nm + ' by force.'); } catch (e) {}
       return slink;

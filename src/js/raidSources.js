@@ -24,6 +24,8 @@
 //   - villageRaidParty(ov) -> [{id, name, temperament}]: the people of that village who would come (their bold, their leader, their champion)
 //   - villageLeaderTemper(ov) -> temperament | null: who leads that fire now
 //   - villageDesperate(ov) -> bool: starving, and knows Haven's stores are full (its people come for Haven as a band)
+//   - yokeSpare(ov, underDuress) -> {spare, send, hide, days}: what a conquered village can give this week: its stores past its own yokeOwnDays of food; hungry (under yokeHideBelowDays) and still under duress, it hides half of that (F1b/F3)
+//   - yokeRises(ov) -> {stand, strength, opinion} | null: a conquered village throws off the yoke when it hates Haven and those who would stand outnumber Haven's strength (F3; no roll)
 //   - strikeMeet(fighters, ov) -> {dead, wounded, fled, stood, theirFallen, loot, failed}: Haven's war party fights the village's people blow by blow (villageAgency _raidLineFight; hierarchy strike, roads plunder); wounds are village.health, deaths the fight's (F1)
 //   - villageRaidDrive(ov) -> {push, parts, mult, weak, checked}: today's push toward raiding Haven (pure)
 //   - raidDens() -> [{key, x, y, name, head, brood, wave, aggression}]: the dens that could raid (claimed headliner ground, uncleared held places)
@@ -208,6 +210,42 @@
     },
 
     // Today's push on a village toward raiding Haven. Pure.
+    // WHAT A CONQUERED VILLAGE GIVES (F1b, Steve 2026-12-29: "Rivals need to
+    // play the game like any other village."): what it actually has. It keeps
+    // its own yokeOwnDays of food (2,000 kcal a head a day, as villageRaidDrive
+    // counts their days) and the rest is the week's tribute; a fire with
+    // nothing past that sends nothing and owes nothing. SABOTAGE IS HUNGER
+    // (F3): while it is still under duress and its stores are under
+    // yokeHideBelowDays, it fears the coming weeks and hides half of what it
+    // could spare ("lost on the road"). Was: a flat 7,000 (struck) or 5,000
+    // (yielded) a week, the shortfall charged as arrears, and a 12% roll.
+    yokeSpare(ov, underDuress) {
+      const A = cfg();
+      const out = { spare: 0, send: 0, hide: 0, days: 0 };
+      if (!ov || ov.extinct) return out;
+      const day = Math.max(1, ov.population | 0) * 2000;
+      const have = Math.max(0, Math.round(ov.pantryKcal || 0));
+      out.days = have / day;
+      out.spare = Math.max(0, have - Math.round(day * num(A.yokeOwnDays, 7)));
+      if (underDuress && out.days < num(A.yokeHideBelowDays, 14)) out.hide = Math.round(out.spare / 2);
+      out.send = out.spare - out.hide;
+      return out;
+    },
+
+    // THE YOKE IS THROWN OFF BY WHO THEY ARE (F3): a conquered village rises
+    // when it hates Haven (its opinion below 0) and those who would stand for
+    // it (villageRaidParty) outnumber Haven's strength as a raid reads it
+    // (havenAsSeen: able people at home, wall, watch). Was: a 5% weekly roll.
+    yokeRises(ov) {
+      if (!ov || ov.extinct) return null;
+      const op = ov.opinion || 0;
+      if (op >= 0) return null;
+      let stand = 0, strength = 0;
+      try { stand = this.villageRaidParty(ov).length; } catch (e) { warn('yoke stand', e); return null; }
+      try { strength = this.havenAsSeen().strength; } catch (e) { warn('yoke strength', e); return null; }
+      return stand > strength ? { stand, strength, opinion: op } : null;
+    },
+
     villageRaidDrive(ov) {
       const A = cfg();
       const out = { push: 0, parts: { hunger: 0, grudge: 0, greed: 0 }, mult: 0, weak: 0, checked: null, party: 0 };

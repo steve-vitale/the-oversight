@@ -54955,6 +54955,97 @@
      "cmd": "scripts/test-strike-real-fight.js"
     }
    ]
+  },
+  {
+   "id": "yoke-spare-own-week",
+   "area": "food",
+   "why": "F1b: a conquered village gives up the food it needs for its own week. Must be seen by test-yoke-spare.js.",
+   "file": "src/js/raidSources.js",
+   "find": "      out.spare = Math.max(0, have - Math.round(day * num(A.yokeOwnDays, 7)));",
+   "replace": "      out.spare = have;",
+   "checks": [
+    {
+     "cmd": "scripts/test-yoke-spare.js"
+    }
+   ]
+  },
+  {
+   "id": "yoke-spare-used",
+   "area": "food",
+   "why": "F1b: the weekly yoke goes back to the flat figure on the link, whatever the village has. Must be seen by test-yoke-spare.js.",
+   "file": "src/js/hierarchy.js",
+   "find": "                    if (_yoke) { _want = _yoke.send; link.tributeKcalPerWeek = _yoke.send; }",
+   "replace": "                    _yoke = null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-yoke-spare.js"
+    }
+   ]
+  },
+  {
+   "id": "yoke-nothing-owed",
+   "area": "food",
+   "why": "F1b: a village with nothing to spare is thanked as if it paid (trust +1). Must be seen by test-yoke-spare.js.",
+   "file": "src/js/hierarchy.js",
+   "find": "                  } else if (_yoke && _want <= 0) {",
+   "replace": "                  } else if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-yoke-spare.js"
+    }
+   ]
+  },
+  {
+   "id": "yoke-sabotage-hunger",
+   "area": "food",
+   "why": "F3: sabotage stops following hunger: a fed village under duress hides grain too. Must be seen by test-yoke-spare.js.",
+   "file": "src/js/raidSources.js",
+   "find": "      if (underDuress && out.days < num(A.yokeHideBelowDays, 14)) out.hide",
+   "replace": "      if (underDuress) out.hide",
+   "checks": [
+    {
+     "cmd": "scripts/test-yoke-spare.js"
+    }
+   ]
+  },
+  {
+   "id": "yoke-revolt-grudge",
+   "area": "food",
+   "why": "F3: a village that does not hate Haven throws off the yoke. Must be seen by test-yoke-spare.js.",
+   "file": "src/js/raidSources.js",
+   "find": "      if (op >= 0) return null;\n      let stand = 0, strength = 0;",
+   "replace": "      let stand = 0, strength = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-yoke-spare.js"
+    }
+   ]
+  },
+  {
+   "id": "yoke-revolt-strength",
+   "area": "food",
+   "why": "F3: a hating village rises however few would stand. Must be seen by test-yoke-spare.js.",
+   "file": "src/js/raidSources.js",
+   "find": "      return stand > strength ? { stand, strength, opinion: op } : null;",
+   "replace": "      return { stand, strength, opinion: op };",
+   "checks": [
+    {
+     "cmd": "scripts/test-yoke-spare.js"
+    }
+   ]
+  },
+  {
+   "id": "yoke-strike-sets",
+   "area": "food",
+   "why": "F1b: a strike's yoke is a flat 7,000 again. Must be seen by test-yoke-spare.js.",
+   "file": "src/js/hierarchy.js",
+   "find": "      slink.tributeKcalPerWeek = ssp ? ssp.send : 0;",
+   "replace": "      slink.tributeKcalPerWeek = 7000;",
+   "checks": [
+    {
+     "cmd": "scripts/test-yoke-spare.js"
+    }
+   ]
   }
  ]
 }

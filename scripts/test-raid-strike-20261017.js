@@ -6,7 +6,7 @@
 // directly: raidVillage + answerRaid('strike') must exact blood — deaths and
 // wounds from the real line fight (F1 2026-12-29: hurtVillager, village.health,
 // no 7-day woundedUntil flag), raiders gone 3 days, trust 15,
-// opinion -40, 7,000 kcal/week duress, loot as real pantry food, and the
+// opinion -40, duress tribute from what they can spare, loot as real pantry food, and the
 // cost said plainly (no silent actions).
 //
 // Usage: node scripts/test-raid-strike-20261017.js
@@ -83,7 +83,9 @@ async function main() {
   assert.ok(link && link.id, 'strike returns the subjugation link');
   assert.strictEqual(link.conquered, true, 'link flagged conquered');
   assert.strictEqual(link.trust, 15, 'trust 15, got ' + link.trust);
-  assert.strictEqual(link.tributeKcalPerWeek, 7000, 'duress tribute 7000, got ' + link.tributeKcalPerWeek);
+  // F1b (2026-12-29, design change on purpose): the yoke is what they can
+  // spare past their own week's food once the spoils are gone, not 7,000.
+  assert.strictEqual(link.tributeKcalPerWeek, Game.yokeSpare(target, true).send, 'duress tribute is what they can spare, got ' + link.tributeKcalPerWeek);
 
   // casualties: dead from the fight, wounded as lost health
   const mm = Game.mshipState();
@@ -119,7 +121,7 @@ async function main() {
   assert.ok((ov.opinion || 0) <= -30, 'hatred marked, opinion=' + ov.opinion);
 
   console.log(`GREEN: strike exacts blood — pop ${pop0}→${(st.village.roster||[]).length}, ` +
-    `${deadNames.length} dead, ${wounded.length} hurt, loot ${lootSum} kcal in ${lootRows.length} stack(s), trust 15, tribute 7000/wk.`);
+    `${deadNames.length} dead, ${wounded.length} hurt, loot ${lootSum} kcal in ${lootRows.length} stack(s), trust 15, tribute ${link.tributeKcalPerWeek}/wk (what they can spare).`);
 }
 
 main().catch(e => { console.error('RED:', e && e.message); process.exit(1); });
