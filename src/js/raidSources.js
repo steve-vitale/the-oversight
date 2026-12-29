@@ -24,7 +24,7 @@
 //   - villageRaidParty(ov) -> [{id, name, temperament}]: the people of that village who would come (their bold, their leader, their champion)
 //   - villageLeaderTemper(ov) -> temperament | null: who leads that fire now
 //   - villageDesperate(ov) -> bool: starving, and knows Haven's stores are full (its people come for Haven as a band)
-//   - yokeSpare(ov, underDuress) -> {spare, send, hide, days}: what a conquered village can give this week: its stores past its own yokeOwnDays of food; hungry (under yokeHideBelowDays) and still under duress, it hides half of that (F1b/F3)
+//   - yokeSpare(ov, underDuress) -> {spare, send, hide, days}: what a conquered village can give this week: its stores past the nights a master leaves a hungry Haven (tributeWeek.hungryNights); under yokeHideBelowDays and still under duress, it hides half of that (F1b/F3)
 //   - yokeRises(ov) -> {stand, strength, opinion} | null: a conquered village throws off the yoke when it hates Haven and those who would stand outnumber Haven's strength (F3; no roll)
 //   - strikeMeet(fighters, ov) -> {dead, wounded, fled, stood, theirFallen, loot, failed}: Haven's war party fights the village's people blow by blow (villageAgency _raidLineFight; hierarchy strike, roads plunder); wounds are village.health, deaths the fight's (F1)
 //   - villageRaidDrive(ov) -> {push, parts, mult, weak, checked}: today's push toward raiding Haven (pure)
@@ -211,13 +211,14 @@
 
     // Today's push on a village toward raiding Haven. Pure.
     // WHAT A CONQUERED VILLAGE GIVES (F1b, Steve 2026-12-29: "Rivals need to
-    // play the game like any other village."): what it actually has. It keeps
-    // its own yokeOwnDays of food (2,000 kcal a head a day, as villageRaidDrive
-    // counts their days) and the rest is the week's tribute; a fire with
-    // nothing past that sends nothing and owes nothing. SABOTAGE IS HUNGER
-    // (F3): while it is still under duress and its stores are under
-    // yokeHideBelowDays, it fears the coming weeks and hides half of what it
-    // could spare ("lost on the road"). Was: a flat 7,000 (struck) or 5,000
+    // play the game like any other village."): what it actually has. The rule
+    // Haven lives under as a vassal (tributeWeek.js): under hungryNights of food
+    // (2,000 kcal a head a day, as villageRaidDrive counts their days) a fire is
+    // hungry and its master waits; so a conquered fire keeps hungryNights and
+    // the rest is the week's tribute; with nothing past that it sends nothing
+    // and owes nothing. SABOTAGE IS HUNGER (F3): while it is still under
+    // duress and holds less than yokeHideBelowDays (a week), it fears the
+    // coming weeks and hides half of what it could spare ("lost on the road"). Was: a flat 7,000 (struck) or 5,000
     // (yielded) a week, the shortfall charged as arrears, and a 12% roll.
     yokeSpare(ov, underDuress) {
       const A = cfg();
@@ -226,8 +227,9 @@
       const day = Math.max(1, ov.population | 0) * 2000;
       const have = Math.max(0, Math.round(ov.pantryKcal || 0));
       out.days = have / day;
-      out.spare = Math.max(0, have - Math.round(day * num(A.yokeOwnDays, 7)));
-      if (underDuress && out.days < num(A.yokeHideBelowDays, 14)) out.hide = Math.round(out.spare / 2);
+      const TW = (this.data && this.data.migration && this.data.migration.tributeWeek) || {};
+      out.spare = Math.max(0, have - Math.round(day * num(TW.hungryNights, 3)));
+      if (underDuress && out.days < num(A.yokeHideBelowDays, 7)) out.hide = Math.round(out.spare / 2);
       out.send = out.spare - out.hide;
       return out;
     },

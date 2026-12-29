@@ -4,9 +4,10 @@
 // actually has, and throws the yoke off or hides grain because of who and how
 // it is, not on a roll (hierarchy.js linkTick, raidSources.js yokeSpare and
 // yokeRises):
-//   1. a fed village sends what it holds past its own week's food (2,000 kcal
-//      a head a day for yokeOwnDays); the card's figure is what it sent
-//   2. a village with no more than its own week sends nothing and owes nothing
+//   1. a fed village sends what it holds past the nights a master leaves a
+//      hungry Haven (tributeWeek.hungryNights, 2,000 kcal a head a day): the
+//      same rule both ways; the card's figure is what it sent
+//   2. a village with no more than that sends nothing and owes nothing
 //      (no arrears, no trust lost): said as such
 //   3. hungry under duress (stores under yokeHideBelowDays), it hides half of
 //      what it could spare, "lost on the road": trust -4, no arrears;
@@ -36,10 +37,11 @@ const J = (o) => JSON.stringify(o);
   K.newRun(G);
   const s = G.state.scholar, v = G.state.village;
   const A = G.data.migration.raids;
-  ok('the config is loaded', A.yokeOwnDays === 7 && A.yokeHideBelowDays === 14, J([A.yokeOwnDays, A.yokeHideBelowDays]));
+  const TW = G.data.migration.tributeWeek;
+  ok('the config is loaded', TW.hungryNights === 3 && A.yokeHideBelowDays === 7, J([TW.hungryNights, A.yokeHideBelowDays]));
   const said = []; const say0 = G.say; G.say = function (t) { said.push(String(t)); return say0.apply(this, arguments); };
   const lw = G._linkedVillageWeek; G._linkedVillageWeek = function () {}; // their own week is not this test's
-  const POP = 20, DAY = POP * 2000, WEEK = DAY * 7;
+  const POP = 20, DAY = POP * 2000, WEEK = DAY * TW.hungryNights; // what a conquered fire keeps
   const roster = (temper) => Array.from({ length: POP }, (_, i) => ({ id: 'vs_' + i, name: 'Person' + i + ' Vs', age: 30, temperament: temper, alive: true }));
   let wk = 3;
   function week(o) {
@@ -56,22 +58,22 @@ const J = (o) => JSON.stringify(o);
 
   // 1. fed, out from under duress (trust 40): everything past its own week.
   const a = week({ kcal: WEEK + 30000, trust: 40 });
-  ok('a fed village sends what it holds past its own week', a.vs.pantryKcal === WEEK && a.l.tributeKcalPerWeek === 30000 && a.l.arrears === 0 && a.l.trust === 41, J({ left: a.vs.pantryKcal, t: a.l.tributeKcalPerWeek, ar: a.l.arrears, tr: a.l.trust }));
+  ok('a fed village sends what it holds past what it keeps', a.vs.pantryKcal === WEEK && a.l.tributeKcalPerWeek === 30000 && a.l.arrears === 0 && a.l.trust === 41, J({ left: a.vs.pantryKcal, t: a.l.tributeKcalPerWeek, ar: a.l.arrears, tr: a.l.trust }));
   // 2. nothing past its own week.
   const b = week({ kcal: WEEK - 5000, trust: 40 });
-  ok('no more than its own week: nothing sent, nothing owed, said as such', b.vs.pantryKcal === WEEK - 5000 && b.l.tributeKcalPerWeek === 0 && b.l.arrears === 0 && b.l.trust === 40 && /nothing to take that would not starve them/.test(b.said), J({ t: b.l.tributeKcalPerWeek, ar: b.l.arrears, tr: b.l.trust, said: b.said.slice(0, 160) }));
+  ok('no more than what it keeps: nothing sent, nothing owed, said as such', b.vs.pantryKcal === WEEK - 5000 && b.l.tributeKcalPerWeek === 0 && b.l.arrears === 0 && b.l.trust === 40 && /nothing to take that would not starve them/.test(b.said), J({ t: b.l.tributeKcalPerWeek, ar: b.l.arrears, tr: b.l.trust, said: b.said.slice(0, 160) }));
   // 3. under duress (trust 15): hungry hides half; fed sends all.
-  const hungry = DAY * 10;
+  const hungry = DAY * 5;
   const c = week({ kcal: hungry, trust: 15 });
   const spare = hungry - WEEK;
   ok('hungry under the yoke: half of what it could spare is lost on the road, no arrears', c.vs.pantryKcal === hungry - spare / 2 && c.l.tributeKcalPerWeek === spare / 2 && c.l.arrears === 0 && c.l.trust === 11 && /lost on the road/.test(c.said), J({ left: c.vs.pantryKcal, t: c.l.tributeKcalPerWeek, ar: c.l.arrears, tr: c.l.trust }));
   const d = week({ kcal: DAY * 20, trust: 15 });
-  ok('fed under the yoke: it sends all it can spare', d.vs.pantryKcal === WEEK && d.l.tributeKcalPerWeek === DAY * 13 && d.l.trust === 16, J({ left: d.vs.pantryKcal, t: d.l.tributeKcalPerWeek, tr: d.l.trust }));
+  ok('fed under the yoke: it sends all it can spare', d.vs.pantryKcal === WEEK && d.l.tributeKcalPerWeek === DAY * 17 && d.l.trust === 16, J({ left: d.vs.pantryKcal, t: d.l.tributeKcalPerWeek, tr: d.l.trust }));
   // CONTROL 1: the old flat yoke charges the hungry village as a debt.
   const ys = G.yokeSpare; G.yokeSpare = undefined;
   const c0 = week({ kcal: WEEK - 5000, trust: 40 });
   G.yokeSpare = ys;
-  ok('control: without yokeSpare the flat 7,000 is taken from a village with only its own week', c0.vs.pantryKcal === WEEK - 12000 && c0.l.tributeKcalPerWeek === 7000, J({ left: c0.vs.pantryKcal, t: c0.l.tributeKcalPerWeek }));
+  ok('control: without yokeSpare the flat 7,000 is taken from a village with only what it keeps', c0.vs.pantryKcal === WEEK - 12000 && c0.l.tributeKcalPerWeek === 7000, J({ left: c0.vs.pantryKcal, t: c0.l.tributeKcalPerWeek }));
 
   // 4. the revolt: hate and numbers against Haven's strength.
   const hv = G.havenAsSeen().strength;
@@ -117,7 +119,7 @@ const J = (o) => JSON.stringify(o);
   G.state.pendingRaid = { target: 'vt', fighters: fighters.slice(), day: s.day };
   const yl = G.answerRaid('terms');
   G.regionalStanding = rs; G.villageStandingOf = vso; G.takeCaptives = tk0;
-  ok('a yield: a village with less than its own week owes nothing yet', yl && yl.id && yl.conquered && yl.tributeKcalPerWeek === 0, J(yl && yl.tributeKcalPerWeek));
+  ok('a yield: a village with less than what it keeps owes nothing yet', yl && yl.id && yl.conquered && yl.tributeKcalPerWeek === 0, J(yl && yl.tributeKcalPerWeek));
 
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

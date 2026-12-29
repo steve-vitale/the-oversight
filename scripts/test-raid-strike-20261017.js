@@ -84,7 +84,7 @@ async function main() {
   assert.strictEqual(link.conquered, true, 'link flagged conquered');
   assert.strictEqual(link.trust, 15, 'trust 15, got ' + link.trust);
   // F1b (2026-12-29, design change on purpose): the yoke is what they can
-  // spare past their own week's food once the spoils are gone, not 7,000.
+  // spare past the next few nights' food once the spoils are gone, not 7,000.
   assert.strictEqual(link.tributeKcalPerWeek, Game.yokeSpare(target, true).send, 'duress tribute is what they can spare, got ' + link.tributeKcalPerWeek);
 
   // casualties: dead from the fight, wounded as lost health

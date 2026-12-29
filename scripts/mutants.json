@@ -54959,9 +54959,9 @@
   {
    "id": "yoke-spare-own-week",
    "area": "food",
-   "why": "F1b: a conquered village gives up the food it needs for its own week. Must be seen by test-yoke-spare.js.",
+   "why": "F1b: a conquered village gives up the nights of food a master leaves a hungry fire. Must be seen by test-yoke-spare.js.",
    "file": "src/js/raidSources.js",
-   "find": "      out.spare = Math.max(0, have - Math.round(day * num(A.yokeOwnDays, 7)));",
+   "find": "      out.spare = Math.max(0, have - Math.round(day * num(TW.hungryNights, 3)));",
    "replace": "      out.spare = have;",
    "checks": [
     {
@@ -55000,7 +55000,7 @@
    "area": "food",
    "why": "F3: sabotage stops following hunger: a fed village under duress hides grain too. Must be seen by test-yoke-spare.js.",
    "file": "src/js/raidSources.js",
-   "find": "      if (underDuress && out.days < num(A.yokeHideBelowDays, 14)) out.hide",
+   "find": "      if (underDuress && out.days < num(A.yokeHideBelowDays, 7)) out.hide",
    "replace": "      if (underDuress) out.hide",
    "checks": [
     {
