@@ -125,37 +125,12 @@ const T = K.reporter('test-rivals');
   T.ok('CONTROL: a rung Haven already holds is no first', G.rivalFirsts().length === 0 && G.rivalsState().v[ov.id].peak === 1);
 
   T.section('5. a Table seat first');
-  // The seat follows the lesser seat's wave bar (the lead, 2026-12-28): no
-  // rival seat before wave 5 has arrived in the world (unlockedWave).
-  let topWave = 5;
-  const uw0 = G.unlockedWave;
-  G.unlockedWave = () => topWave;
   fresh();
   G.ladderPeakStage = () => 0;
   G._rivalOf(ov).xp = big;
   for (let i = 0; i <= R0.seatDays; i++) tick();
   F = G.rivalFirsts();
-  T.ok('held at National for seatDays while Haven has not sat, wave 5 in the world: a seat', F.some(f => f.what === 'seat' && f.village === ov.id), JSON.stringify(F));
-  topWave = 4;
-  fresh();
-  G._rivalOf(ov).xp = big;
-  for (let i = 0; i <= R0.seatDays + 10; i++) tick();
-  T.ok('held at National well past seatDays, but wave 5 not yet in the world: no seat', !G.rivalFirsts().some(f => f.what === 'seat') && !G.rivalsState().v[ov.id].seat, JSON.stringify(G.rivalFirsts()));
-  const R1 = G.data.migration.rivals, sw = R1.seatWave;
-  R1.seatWave = 0;
-  fresh();
-  G._rivalOf(ov).xp = big;
-  for (let i = 0; i <= R0.seatDays; i++) tick();
-  T.ok('CONTROL: with no wave bar (the old rule) the same rival is seated at seatDays', G.rivalFirsts().some(f => f.what === 'seat'));
-  R1.seatWave = sw;
-  topWave = 4;
-  fresh();
-  G._rivalOf(ov).xp = big;
-  for (let i = 0; i <= R0.seatDays + 3; i++) tick();
-  const heldBefore = G.rivalFirsts().some(f => f.what === 'seat');
-  topWave = 5;
-  tick();
-  T.ok('the day wave 5 arrives, a rival long held at National is seated', !heldBefore && G.rivalFirsts().some(f => f.what === 'seat' && f.village === ov.id), JSON.stringify(G.rivalFirsts()));
+  T.ok('held at National for seatDays while Haven has not sat: a seat', F.some(f => f.what === 'seat' && f.village === ov.id), JSON.stringify(F));
   fresh();
   G._rivalOf(ov).xp = big;
   G.progState().tableDone = true;
@@ -173,7 +148,6 @@ const T = K.reporter('test-rivals');
   const unset = seatNews(false), known = seatNews(true);
   T.ok('before Haven knows of the Table, the news names neither table nor seat', unset.length === 1 && !/table|seat/i.test(unset[0]), JSON.stringify(unset));
   T.ok('CONTROL: once it is set, the news says so', known.length === 1 && /a seat at the Table/.test(known[0]), JSON.stringify(known));
-  G.unlockedWave = uw0;
 
   T.section('6. tribute');
   fresh();

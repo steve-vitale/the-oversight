@@ -938,27 +938,6 @@
     "lesserWaveGaps with wave 3 among the first waves, and every reader. Proof: test-lesser-standin.js (29 pass; on the tree before, 6 fail), mutants c46-wave3-own-bar and c46-talk-wave3-old-rule killed, four existing lesser-standin mutants' finds moved and killed, w-table-wave3 7/7 at 390x844 and 390x736.",
     "Holdout (evidence/2026-12-28/wave3-standin): 62101-62164, playloop, 150 days, C30 against C46: the lesser seat in 61 runs (was 60), earlier in 4, later in 1, gained in 1, lost in none; wins 59 to 60. No slip."
    ]
-  },
-  {
-   "id": "C48",
-   "title": "A rival's Table seat follows Haven's rule: it waits for the wave its seat needs to arrive",
-   "status": "done",
-   "steve": "Same XP rules as Haven (parity). Their road comes from their leader. They can demand tribute, yoke neighbours, court your allies, and take a Table seat first.",
-   "today": "Done 2026-12-28 (world lane, on the lead's order: general rule over special case, a rival's seat follows the same rule Haven's does). rivals.js rivalsDaily (6aa827912c) seats a rival only once rivalSeatWaveIn(): unlockedWave() has reached migration.rivals.seatWave (5), the lesser seat's last wave bar. Rivals face no waves, so arrival is their form of that bar; the 14 days at National stay as the rival's own readiness. No second wave record. Why: rivals seated at National+14 (median day about 80 on the goal seeds) while Haven's lesser seat waits on a wave-5 kind faced (median day 99), and about a third of rival seats came before wave 5 arrived (days 77-90).",
-   "doneWhen": [
-    "No rival is seated before wave 5 has arrived, and the old seatDays-only rule as control seats one (node test)",
-    "A 64-seed holdout on fresh seeds against c3f45f63b3 under one observer reports wins, rival seat share, Haven's lesser and full seats, Tables lost to a rival, and rival seats between wave 5's arrival and Haven's first wave-5 kind",
-    "goals-eval with bands unchanged"
-   ],
-   "sim": "evidence/2026-12-28/rival-seat-wave",
-   "proof": [
-    "scripts/godpath/test-rivals.js"
-   ],
-   "done": [
-    "rivalSeatWaveIn and the seat condition. Proof: test-rivals.js (46 pass; with the new code and the old test, 3 fail), mutants rival-seat-no-wave-bar and rival-seat-wave-one-short killed, check-wired 0 unwired.",
-    "Holdout (evidence/2026-12-28/rival-seat-wave): 62201-62264, capable and playloop, varied landing, 150 days, c3f45f63b3 against 6aa827912c under one observer. Rival seats before wave 5 arrived: 33 to 0 (playloop), 36 to 0 (capable). Wins (56, 40), Tables lost to a rival (54, 55), Haven's lesser seat (59 each) and full seat (0, 33) unchanged, no per-seed change. The seats move into the gap between wave 5's arrival (day 87) and Haven's first wave-5 kind (day 92-94): 46 of 54 and 43 of 55 rival firsts now land there.",
-    "goals-eval on 6aa827912c, bands unchanged: nothing slipped (four screen misses not confirmed on the 64 confirmation seeds). rivals-matter stays above its band (capable 0.813, playloop 1.0); the bar alone does not bring it in."
-   ]
   }
  ],
  "systems": {

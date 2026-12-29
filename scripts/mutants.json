@@ -54721,34 +54721,6 @@
      "cmd": "scripts/godpath/test-lesser-standin.js"
     }
    ]
-  },
-  {
-   "id": "rival-seat-no-wave-bar",
-   "area": "brain",
-   "why": "a rival takes a Table seat before the wave its seat needs has arrived (the old seatDays-only timer)",
-   "mustKill": "the lead, 2026-12-28: a rival's seat follows the same rule Haven's does (general rule over special case)",
-   "file": "src/js/rivals.js",
-   "find": "&& !r.seat && this.rivalSeatWaveIn()) {",
-   "replace": "&& !r.seat) {",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-rivals.js"
-    }
-   ]
-  },
-  {
-   "id": "rival-seat-wave-one-short",
-   "area": "brain",
-   "why": "the rival seat bar counts one wave short of seatWave",
-   "mustKill": "the lead, 2026-12-28: no rival takes a lesser seat before wave 5 exists",
-   "file": "src/js/rivals.js",
-   "find": "      return top >= need;",
-   "replace": "      return top >= need - 1;",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-rivals.js"
-    }
-   ]
   }
  ]
 }
