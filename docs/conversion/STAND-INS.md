@@ -32,6 +32,8 @@ This list is a read-only census of the places where a timer, a fixed rate, a rol
 - Visitor rest and scam timers (7 days); the -40 opinion bar for hostile visitors never fires.
 - C37: every combination family has strength 3 (agent).
 - Kin walk speed: a constant of 70.
+- Bot only (scripts/policies/table-judgment.js): the sit rule reads "people are dying fast" as LOSS_FAST 2 lost within LOSS_DAYS 7. Both are agent numbers that change how the bots measure, not the game. Read them from the bot's own view of Haven's losses against its size. Its 2026-12-29 holdout was neutral (29/32 both arms).
+- Bot gap (knowing evidence d05f69f526): no play-loop step walks home to take the seat. On seed 63132 the seat reads "Return to Haven" from day 125 and is never taken. Fixing it needs its own holdout.
 
 ## Traced to Steve's own words (kept)
 
