@@ -216,6 +216,16 @@ if (plot) {
     note('\n-- I am not letting their story stand. I call the moot. On them.');
     caseA.knownToPlayer = true;
     const memBefore2 = JSON.stringify(Game.state.village.memory || {}).length;
+    // NOBODY IS TRIED BEFORE THEY ARE TOLD (6339c422cd, the lead's decision
+    // 2026-12-27, not Steve's words; docs/OPEN-QUESTIONS.md w16): called out on
+    // the road, the ambushers have not heard and the moot waits. Walk home
+    // with them, and whoever is at the fire tells them; then it sits.
+    { const early = Game.callMoot(caseA.id, Game.villagerId);
+      ok('ambush→moot: called on the road before they have heard, it waits', early === null && caseA.status === 'open' && !caseA.trial,
+        `ret=${JSON.stringify(early)} status=${caseA.status} untold=${Game.caseUntold(caseA).length}`); }
+    { const v = Game.state.village, hx = v.px ?? 4, hy = v.py ?? 4;
+      for (const a of caseA.accused) Game.npcSetNode(a, hx, hy);
+      Game.map.px = hx; Game.map.py = hy; Game.state.scholar.insideHaven = true; drain(); }
     const cr = Game.callMoot(caseA.id, Game.villagerId);
     drain().forEach(t => note('   > ' + (String(t).length > 240 ? String(t).slice(0, 240) + '…' : String(t))));
     if (cr && cr.awaitingPlayerVote) {
