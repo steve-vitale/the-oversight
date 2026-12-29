@@ -12,7 +12,7 @@
    "classic-only": 0,
    "partial": 0,
    "unwired": 0,
-   "openWork": 4
+   "openWork": 3
   },
   "done": {
    "classic-only": 0,
@@ -610,9 +610,9 @@
   {
    "id": "C20",
    "title": "Cleaning a kill: one rule for everyone",
-   "status": "in-progress",
+   "status": "done",
    "steve": "One rule for everyone: 60% base, more with skill and gifts.",
-   "today": "2026-12-28 (field lane, round 11): food.js butcherYieldFrac is the one rule: an ordinary person keeps workFood.hunt.meatShare (0.60), +0.04 a rung of butchering skill (specialistSkill), x their gifts (the bearer's modTarget, a villager's magicTarget and Field Dressing's card value), capped at 0.95 (0.75 for fat animals). The bearer's knife, the butcher asked, a villager's hunt and trap line and a hauler's cut all read it; the bearer's cleaning counts as practice. scripts/test-clean-one-rule.js (old-code control fails 9 of 13), mutants clean-one-rule-bearer-old-scale and clean-one-rule-haul-flat. The 64-seed holdout is pending (evidence/2026-12-28/field-r11-holdout). Still open (2026-12-29): under the old bot C20 made Haven 4-5% smaller (fewer plenty-driven arrivals, garden -29.9M); the bot never glazed a light. SIM-QUEUE line 18 runs the base and C20 roots under the new glaze bot; C20 passes only if they are within noise on mean size, arrivals a run-day, plenty days and garden kcal, else the cleaning paths are traced before merge.",
+   "today": "2026-12-28 (field lane, round 11): food.js butcherYieldFrac is the one rule: an ordinary person keeps workFood.hunt.meatShare (0.60), +0.04 a rung of butchering skill (specialistSkill), x their gifts (the bearer's modTarget, a villager's magicTarget and Field Dressing's card value), capped at 0.95 (0.75 for fat animals). The bearer's knife, the butcher asked, a villager's hunt and trap line and a hauler's cut all read it; the bearer's cleaning counts as practice. scripts/test-clean-one-rule.js (old-code control fails 9 of 13), mutants clean-one-rule-bearer-old-scale and clean-one-rule-haul-flat. The 64-seed holdout is pending (evidence/2026-12-28/field-r11-holdout). Still open (2026-12-29): under the old bot C20 made Haven 4-5% smaller (fewer plenty-driven arrivals, garden -29.9M); the bot never glazed a light. SIM-QUEUE line 18 runs the base and C20 roots under the new glaze bot; C20 passes only if they are within noise on mean size, arrivals a run-day, plenty days and garden kcal, else the cleaning paths are traced before merge. Done (2026-12-29): SIM-QUEUE line 18 (evidence/2026-12-29/field-glaze-holdout) ran the base and C20 roots under the new glaze bot on 64 fresh seeds: within noise on mean size (t -0.41), joins a run-day (t -0.11), plenty days (t 0.31) and garden kcal (t -0.42), the lead's pass rule. The 4-5% smaller Haven under the old bot was the bot never glazing a light.",
    "doneWhen": [
     "Every path that cleans a kill reads butcherYieldFrac with the cleaner (a test proves the bearer, a villager, the butcher and a hauler agree)",
     "A 64-seed non-goal holdout against the old rule is read and recorded in the survival lever register"

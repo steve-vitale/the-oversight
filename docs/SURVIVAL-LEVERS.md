@@ -98,7 +98,7 @@ evidence/2026-12-28/field-r11-holdout.
 The fat cap (0.75 for bear, boar, javelina) and the 0.95 ceiling are
 unchanged. A villager's fish is not cleaned (share 1), unchanged.
 
-Holdout (64 seeds against the base): wins 50 to 47, deaths 161 to 170, given through Feed it 22.0M to 18.0M kcal, food in a resident-day -5%, Haven 4-5% smaller from fewer plenty-driven arrivals (kin, pets, migrants); by source garden -29.9M, meat +2.29M, fish +1.39M. The ablation (16 seeds) puts 5.0M of the garden loss on the bearer's own cleaning yield and none on the practice credit; the rest is no glazed light in the cold and fewer garden hands, with a bot that never pressed Glaze (a bot defect, fixed in the bot with its own holdout).
+Holdout (64 seeds against the base): wins 50 to 47, deaths 161 to 170, given through Feed it 22.0M to 18.0M kcal, food in a resident-day -5%, Haven 4-5% smaller from fewer plenty-driven arrivals (kin, pets, migrants); by source garden -29.9M, meat +2.29M, fish +1.39M. The ablation (16 seeds) puts 5.0M of the garden loss on the bearer's own cleaning yield and none on the practice credit; the rest is no glazed light in the cold and fewer garden hands, with a bot that never pressed Glaze (a bot defect, fixed in the bot with its own holdout). Under the fixed bot (evidence/2026-12-29/field-glaze-holdout, 64 fresh seeds) the base and C20 are within noise on mean size, arrivals a run-day, plenty days and garden kcal.
 
 ## Feed it feeds everyone the plenty line allows, not one a night (2026-12-28, field lane, agent/goal-field)
 
