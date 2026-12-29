@@ -3369,3 +3369,21 @@ An agent decision on the lead's order, not Steve's words. Survival-affecting: a 
 single blow's written range is no longer hit. Danger 16 on 94001-94016 against 941499e86c
 passes its terms; capable's resident-days interval reaches zero from below, from two pairs
 that both reached the Table sooner (evidence/2026-12-27/single-range). [needs-eyes]
+
+## Villagers treated the same way: skills free, deeds are practice, a lead teaches beside (2026-12-28, long, agent/goal-long)
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| The food price of a human skill (C31, 36b15bba7c) | foodPower.js abilityKcalCost, foodPowerGate, useKcalFor; abilities.json (31 skill prices removed) | skills cost kcal like abilities, and a bearer under 500 kcal was refused | free for everyone; only abilities eat and only abilities meet the 500 kcal refusal |
+| What a villager's deed practises (C32, 084ad8b2e1) | tracks.js creditDeed / deedPractice, tracks.json practice; villager-agency.js expeditionCache, villager-objectives.js medSupplySearchAt | a deed gave track XP only; villager skills deepened only by lessons and the few direct uses | each deed is a day's use of the skills it practises (npcSkillUse, the bearer's thresholds 6 / 12) |
+| How fast a lead teaches beside them (C35, 85e9bc443e) | villager-learning.js lessonPull | side-by-side days added 0.02 a day (cap 0.15), whoever the teacher | the same, times the teacher's own level in that skill (1-3); no output bonus |
+| Whether someone's request shows on their card (5aa1da37b1) | havenLife.js havenPersonActs (the Talk row); playloop.js people (26defc5b7b) | a villager's link idea (two days) showed only as the field's Talk badge; most died unheard | the Talk row says "They want a word with you"; the bot talks to one such person first each evening |
+
+Steve's words for C31, C32 and C35 (question UI, 2026-12-28; docs/godpath/STEVE-ANSWERS.md):
+"Free for everyone. Only abilities eat." "Yes, count their deeds as practice, on the bearer's
+thresholds." "Yes: they learn faster side by side; no flat output bonus." The Talk row line is
+an agent decision on the lead's call ("what someone asks you should be shown").
+
+| Decision | Evidence |
+|---|---|
+| Keep all four. National access fell to 0.672 with C31-C35 alone, from link ideas dying unheard; with the Talk row it is 0.828 against the base's 0.875 (regression_watch), global 32 against 21. Wins 55 to 53, entry 0.9375 to 0.875 (regression_watch), player deaths 0.172 to 0.156, hunger and reserve unchanged; villager deepens 1,753 to 4,269, villager evolutions 1,660 to 1,865 | playloop 64 holdout seeds 63101-63164, 120 days (evidence/2026-12-28/long-villager-parity) [needs-eyes] |
