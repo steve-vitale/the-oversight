@@ -55202,6 +55202,19 @@
      "cmd": "scripts/test-green-home-reach.js"
     }
    ]
+  },
+  {
+   "id": "green-trips-fog-leak",
+   "area": "villages",
+   "why": "Trip markers must keep the world map's fog: a person out on ground the bearer has never seen is out, not placed (If you don't know, it doesn't show).",
+   "file": "src/js/greenField.js",
+   "find": "seen: !!this.mapSeen(node.nx, node.ny)",
+   "replace": "seen: true",
+   "checks": [
+    {
+     "cmd": "scripts/test-green-trips.js"
+    }
+   ]
   }
  ]
 }

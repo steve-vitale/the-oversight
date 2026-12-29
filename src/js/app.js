@@ -20284,9 +20284,10 @@
     try { stage = Game.presentationStage ? Game.presentationStage() : 0; } catch (e) { console.warn('[world inset] stage', e && e.message); }
     const col = (type) => { try { return (TS && TS.palette) ? TS.palette(type || 'meadow', stage).base : '#1a2f1a'; } catch (e) { return '#1a2f1a'; } };
     const cells = w.rows.map(row => row.map(c => {
-      const cls = 'wi-cell' + (c.you ? ' wi-you' : '') + (c.haven ? ' wi-haven' : '') + (c.village ? ' wi-village' : '') + (c.seen ? '' : ' wi-fog') + (c.seen === 'shared' ? ' wi-shared' : '');
+      const cls = 'wi-cell' + (c.you ? ' wi-you' : '') + (c.haven ? ' wi-haven' : '') + (c.village ? ' wi-village' : '') + (c.seen ? '' : ' wi-fog') + (c.seen === 'shared' ? ' wi-shared' : '') + (c.trips && c.trips.length ? ' wi-trip' : '');
       const bg = c.seen ? ` style="background:${col(c.type)}"` : '';
-      return `<span class="${cls}"${bg}></span>`;
+      const who = c.trips && c.trips.length ? ` data-trip="${esc(c.trips.join(', '))}"` : '';
+      return `<span class="${cls}"${bg}${who}></span>`;
     }).join('')).join('');
     return `<button class="ord-worldinset" data-worldinset aria-label="The world around you: open the world map" style="--wi:${2 * w.r + 1}">${cells}</button>`;
   }
@@ -20376,6 +20377,8 @@
     // the edge the window slides with you. At home this is exactly the old
     // 0..8 board. data-x/data-y carry world coords; tile taps already read
     // through Game.tileAt, which resolves beyond tiles.
+    let _trips = [];
+    try { _trips = Game.tripMarkers ? Game.tripMarkers().filter(k => k.seen) : []; } catch (e) { console.warn('[map] trips', e && e.message); }
     const _win = (Game.mapWindow ? Game.mapWindow() : null);
     for (let _ry = 0; _ry < 9; _ry++) {
       html += '<div class="mrow">';
@@ -20426,6 +20429,9 @@
           let _bridgeBadge = '';
           try { _bridgeBadge = Game.bridgeBadgeHTML(x, y) || ''; } catch (e) {}
           try { if (Game.landmarkBadgeHTML) _bridgeBadge += Game.landmarkBadgeHTML(x, y) || ''; } catch (e) { console.warn('[landmarks] badge', e && e.message); }
+          // OTHER PARTIES' TRIPS (the agreed sketch): Haven's people out on
+          // trips of their own, where they are now, on ground you have seen.
+          try { const _tr = _trips.filter(k => k.nx === x && k.ny === y); if (_tr.length) _bridgeBadge += `<span class="map-trip" data-trip="${esc(_tr.map(k => k.name).join(', '))}" title="${esc(_tr.map(k => k.name + ': ' + (k.reason || 'out on a trip')).join(' '))}">🚶${_tr.length > 1 ? _tr.length : ''}</span>`; } catch (e) { console.warn('[map] trips', e && e.message); }
           const _tilePos = _bridgeBadge ? ' style="position:relative"' : '';
           if (_svgValid) {
             html += `<div class="tile" data-x="${x}" data-y="${y}"${_tilePos}>${_svgOut}${_bridgeBadge}</div>`;

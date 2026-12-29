@@ -2249,3 +2249,6 @@ body.large-text .sheet .small { font-size: 15px; }
   .field-layout .ord-home b.tight { color:var(--amber); }
   .field-layout .ord-home b.short { color:var(--bad); }
 }
+/* Other parties' trips (the agreed sketch): a dot on the inset, a walker on the world map. */
+.wi-cell.wi-trip { background-image:radial-gradient(circle, #e8d26a 0 2px, transparent 2.5px); }
+.map-trip { position:absolute; right:1px; bottom:1px; font-size:12px; line-height:1; padding:1px 2px; border-radius:3px; background:rgba(8,12,8,.8); color:#e8d26a; pointer-events:none; }

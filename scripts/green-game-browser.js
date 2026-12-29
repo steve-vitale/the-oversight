@@ -209,6 +209,30 @@ const scenes = {
     H.check('away, the field still fits one phone screen', f.page <= f.inner, f);
     await H.shot('3-away');
   },
+  // Other parties' trips: markers on the inset and the world map.
+  async trips(H) {
+    await newRun(H, () => {
+      const G = Scattering.Game, v = G.state.village, hx = v.px ?? 4, hy = v.py ?? 4;
+      const vid = v.roster.find(id => id !== G.villagerId && !(G.getPerson(id) || {}).dead);
+      G.startExpedition(vid, hx, hy, false, { tx: Math.min(8, hx + 2), ty: hy, duration: 12 });
+      const n = G.npcNode(vid); (G.state.scholar.seenTiles = G.state.scholar.seenTiles || {})[n.nx + ',' + n.ny] = { k: 'v' };
+    });
+    const read = () => H.page.evaluate(() => {
+      const G = Scattering.Game, m = G.tripMarkers(), cell = document.querySelector('[data-worldinset] .wi-trip');
+      return { game: m.map(k => ({ name: k.name, nx: k.nx, ny: k.ny, seen: k.seen })), inset: cell && cell.dataset.trip, map: [...document.querySelectorAll('#mapoverlay .map-trip')].map(e => e.dataset.trip) };
+    });
+    let r = await read();
+    H.check('a person out on a trip is marked on the inset, on seen ground', r.game.length === 1 && r.game[0].seen && r.inset === r.game[0].name, r);
+    const f = await fieldState(H);
+    H.check('the field with a trip marker fits one phone screen', f.page <= f.inner, f);
+    await H.shot('1-inset');
+    await H.tap('[data-worldinset]');
+    await H.page.waitForTimeout(300);
+    r = await read();
+    H.check('the world map shows the walker where they are', r.map.length === 1 && r.map[0] === r.game[0].name, r);
+    await H.shot('2-world-map');
+    await H.tap('#mapoverlay-x');
+  },
   // Can I get home: the home line weighs what you carry against the walk back.
   async home(H) {
     const out = () => { const G = Scattering.Game; for (let i = 0; i < 2; i++) { const x = G.map.px, y = G.map.py; for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { G.travelTo(x + dx, y + dy); if (G.map.px !== x || G.map.py !== y) break; } } G.state.scholar.dayTicks = 64; G.dayPart = 0; };
