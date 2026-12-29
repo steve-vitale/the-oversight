@@ -1565,3 +1565,9 @@ play-loop screens are the way in") was wrong. Since then every lane carried
 the original game's depth into the grey play-loop screens and the world
 simulation; the green original game itself got no access or simplification
 work.
+
+Asked whether that meant making the green game the default and simplifying it
+toward the 2026-12-28 green map sketch, Steve chose "Something else" and then
+wrote (chat, 2026-12-29):
+
+> "We want the older game content with the new game easy of playability"
