@@ -76,7 +76,8 @@ function check(name, cond, detail) {
   const maxPortion = Math.max(...meats.map(i => i.kcalEach));
   const totalUnits = meats.reduce((a, i) => a + (i.units || 1), 0);
   check('bear: no single item over ~550 kcal', maxPortion <= 550, `max item ${maxPortion} kcal`);
-  check('bear: ~24 portions of ~500', totalUnits >= 20 && totalUnits <= 28, `${totalUnits} portions`);
+  // C20 (Steve 2026-12-28, one cleaning rule): an ordinary person keeps 60%: 18000 = 36 x 500.
+  check('bear: ~36 portions of ~500', totalUnits >= 34 && totalUnits <= 38, `${totalUnits} portions`);
   const perPortion = meats[0].kcalEach;
   check('bear: portions ~500 kcal each', perPortion >= 450 && perPortion <= 550, `${perPortion} kcal/portion`);
   const fats = inv.filter(i => i.foodKind === 'fat' && i.foodState === 'raw');
@@ -118,7 +119,8 @@ function check(name, cond, detail) {
   Game.state.codex.animals.black_bear = { level: 1 };
   const lineL1 = Game.encButcherHonesty(30000, bear);
   check('butcher honesty L1: no trichinosis leak', !/trichin/i.test(lineL1), 'ungated text stays clean');
-  check('butcher honesty: honest portions (~500 x ~24)', /~500 kcal × 2\d raw portions/.test(lineL1), lineL1.slice(0, 40));
+  const honestUnits = Math.max(1, Math.round(30000 * Game.butcherYieldFrac('hunted', 'black_bear') / 500));
+  check('butcher honesty: honest portions (~500 x the knife\'s own share)', new RegExp('~5\\d\\d kcal × ' + honestUnits + ' raw portions').test(lineL1), lineL1.slice(0, 40));
   Game.state.codex.animals.black_bear = { level: 4 };
   const lineL4 = Game.encButcherHonesty(30000, bear);
   check('butcher honesty L4: vector named once earned', /trichin/i.test(lineL4), 'deep knowledge shows at L4');

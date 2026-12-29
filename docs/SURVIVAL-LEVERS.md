@@ -1,5 +1,105 @@
 # Survival levers and investigation register
 
+## The feast buff is part of the next fight (2026-12-28, field lane C19, agent/goal-field)
+
+Steve (STEVE-ANSWERS, question UI 2026-12-28): "Honestly the feasted buff is
+some of the weakest gameplay we could use. Needlessly complex. Kinda dumb
+mechanic. Should be a minor part of a social or combat play if anything". The
+lead: "Go ahead, execute it all." Proved by scripts/test-feast-buff.js (its
+old-code control fails 6), mutants feast-next-fight-tbend-hook and
+feast-next-fight-dawns-end-it. The 64-seed holdout is in
+evidence/2026-12-28/field-r11-holdout.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| How long FEASTED lasts | feastBuff.js feastedActive, endFeastWithFight; game.js tbEnd | until the second dawn after the feast (durationNights 2), counted down in day parts | the next fight, however far off; its end clears it whatever the result. No clock |
+| What the player is told | feastDawnWord, grant line, feastedLine | "until tomorrow's dawn (N parts left)" | "until the next fight is over", "for the next fight" |
+
+Unchanged: the devotion gate, the multiplier (quality uplift x devotion), the
+smoke's draw and the twists. Whether the multiplier should also be smaller is
+asked in docs/OPEN-QUESTIONS.md; no number was tuned by hand.
+
+Holdout (64 seeds 73001-73064, playloop, 90 days, against the C22+C18 commit): wins 50 to 49, deaths 154 to 148, hungry person-days 9671 to 9903, feasts 363 to 366; 13 seeds moved both ways. Neutral.
+
+## Everyone starts new, all at once (2026-12-28, field lane C18, agent/goal-field)
+
+Steve (STEVE-ANSWERS, question UI 2026-12-28): "When the game starts, everyone
+is supposed to be new. This is a widespread error. The start of the game is an
+instant change for everyone in the world, it happens all at once." Proved by
+scripts/test-everyone-starts-new.js (its old-code control fails 6 of 10),
+scripts/godpath/test-bearer-meal.js section 5 and its w8-gate control, mutants
+start-founder-circles and start-bearer-new-14-days. The 64-seed holdout is in
+evidence/2026-12-28/field-r11-holdout.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| The original body's hall meal, days 1-14 | game.js villageMeal (bearerNewToHaven) | half the need at trust under 30 (newGame set its arrivedDay; the founders beside it ate in full) | a founder: the whole need. A body that arrives after the start (arrivedDay) is still new for 14 days, as before |
+| Circles drawn at the start | game.js newGame genGroups, betrayal.js pairAffinity | friends, confidants and factions: +25 affinity for each pair in one (it shielded founders in a moot's exile vote, aff < 10, and justice's loyalty, aff >= 25) | strangers who sat together: no affinity of their own (gr.start); ripples and fire-group perception unchanged; an adopted village's circles keep their +25 |
+| An old wound's words | game.js genConflicts, the noticing line | "It's not new." | "Their peoples never did." (the tension between peoples is unchanged) |
+
+Left as they were, with the reason in docs/OPEN-QUESTIONS.md: founders knowing
+Haven's nearest water on day 0 (a w12 lead decision), the founders' 5-20
+starting trust against the leave bar of 12, and later arrivals' higher trust.
+
+Holdout (64 seeds, measured together with C22 against the C21 commit): wins 42 to 50, deaths 170 to 154, hungry person-days 10469 to 9671, resident-days 84532 to 73455, given through Feed it 18.7M to 15.8M kcal (food in a resident-day unchanged; the fall in resident-days is shorter runs). Two runs (73045, 73057) now scatter on day 8-9: the founder bearer eats about 7,000 kcal more in the first week, and both seeds came within a night of it before. Not tuned; asked in docs/OPEN-QUESTIONS.md.
+
+## A vassal's tribute arrives as sent (2026-12-28, field lane C22, agent/goal-field)
+
+Steve's pick (STEVE-ANSWERS, question UI 2026-12-28): "Remove it: tribute
+arrives as sent." Proved by scripts/godpath/test-tribute-week.js (the national
+week; its old-code control fails 2) and mutant tribute-national-quarter. The
+mutant tribute-national-gain-unnamed was retired with the gain it guarded.
+The 64-seed holdout is in evidence/2026-12-28/field-r11-holdout.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| A vassal's weekly tribute on the national stage | hierarchy.js linkTick | x1.25 on the road (_mult), named in the note | what they send arrives |
+| Arrears called in, national | hierarchy.js linkTick | x1.25 | as sent |
+
+refuseTheScale no longer lists polity logistics among its costs.
+
+Holdout: measured together with C18 (see that entry); tribute kcal 5.42M to 4.70M over 64 runs.
+
+## Unboiled water is one dose a litre for everyone (2026-12-28, field lane C21, agent/goal-field)
+
+Steve's pick (STEVE-ANSWERS, question UI 2026-12-28): "One dose per litre for
+everyone, about 0.10, judged by a run." game.js unboiledDose(who, litres) adds
+UNBOILED_LITRE_DOSE (0.10) a litre to the water body load (a full load
+sickens; no roll). Proved by scripts/test-water-litre-dose.js (its old-code
+control fails 7 of 10), mutants water-bottle-three-doses and
+water-resident-village-flag; the five cistern and sickness mutants were moved
+to the new call sites. The run that judges 0.10 is the 64-seed holdout in
+evidence/2026-12-28/field-r11-holdout.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| A risky bottle drunk (1 L) | game.js drinkWater -> riskyWaterDose | 0.3 a drink (the 2nd drink of a fresh load sickens) | 0.10 (the 5th litre of a fresh load) |
+| The bearer at the cistern's creek side | game.js drinkCisternCreek | 0.10 for each 2 L begun that day | 0.10 a litre |
+| A resident's day on the creek side | game.js villageDrinks -> villageSicknessTick | 0.10 a day for every candidate when anyone drank dirty (village flag) | 0.10 a litre of their own (villageDrinks records each resident's creek litres; 2 L when no count was kept) |
+
+Holdout (64 seeds against the C20 commit): wins 47 to 42, deaths 170 to 170, hungry person-days 9944 to 10469. The five lost wins all lived to day 90 without winning (slower, not deadlier).
+
+## Cleaning a kill is one rule for everyone (2026-12-28, field lane C20, agent/goal-field)
+
+Steve's pick (STEVE-ANSWERS, question UI 2026-12-28): "One rule for everyone:
+60% base, more with skill and gifts." food.js butcherYieldFrac is the rule,
+and every path reads it. Proved by scripts/test-clean-one-rule.js (its
+old-code control fails 9 of 13), mutants clean-one-rule-bearer-old-scale and
+clean-one-rule-haul-flat. The 64-seed holdout is in
+evidence/2026-12-28/field-r11-holdout.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| The bearer cleaning a carcass | food.js butcherYieldFrac (cleanCarcass, Field Dress, the kill-line footer, the carry weight) | 0.30 the first time, 0.40 once the technique is known, x the bearer's gifts | workFood.hunt.meatShare (0.60) + 0.04 a rung of the body's butchering skill (specialistSkill: trade and practice), x their gifts; the bearer's cleaning now counts as practice (grantFoodXpCredit 'butcher') |
+| The butcher asked | food.js askSpecialist 'butcher' | 0.40 + 0.04 x skill | the same rule with their skill and gifts |
+| A villager's hunt, trap line | foodStore.js takeGameNear, fieldStores.js homeLineWalk | 0.60, x1.3 with Field Dressing | the same rule with their skill and gifts (Field Dressing's card value) |
+| A hauler fetching a body | killCarry.js takeBodyMeat (villager-mapmem.js) | a flat 0.50 | the same rule with the hauler's skill and gifts; what a body is believed to hold is read at the ordinary 0.60 |
+
+The fat cap (0.75 for bear, boar, javelina) and the 0.95 ceiling are
+unchanged. A villager's fish is not cleaned (share 1), unchanged.
+
+Holdout (64 seeds against the base): wins 50 to 47, deaths 161 to 170, given through Feed it 22.0M to 18.0M kcal, food in a resident-day -5%, Haven 4-5% smaller from fewer plenty-driven arrivals (kin, pets, migrants); by source garden -29.9M, meat +2.29M, fish +1.39M. The ablation (16 seeds) puts 5.0M of the garden loss on the bearer's own cleaning yield and none on the practice credit; the rest is no glazed light in the cold and fewer garden hands, with a bot that never pressed Glaze (a bot defect, fixed in the bot with its own holdout). Under the fixed bot (evidence/2026-12-29/field-glaze-holdout, 64 fresh seeds) the base and C20 are within noise on mean size, arrivals a run-day, plenty days and garden kcal.
+
 ## Feed it feeds everyone the plenty line allows, not one a night (2026-12-28, field lane, agent/goal-field)
 
 The lead's approval, after the surplus read (evidence/2026-12-28/field-surplus):
@@ -3369,3 +3469,21 @@ An agent decision on the lead's order, not Steve's words. Survival-affecting: a 
 single blow's written range is no longer hit. Danger 16 on 94001-94016 against 941499e86c
 passes its terms; capable's resident-days interval reaches zero from below, from two pairs
 that both reached the Table sooner (evidence/2026-12-27/single-range). [needs-eyes]
+
+## Villagers treated the same way: skills free, deeds are practice, a lead teaches beside (2026-12-28, long, agent/goal-long)
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| The food price of a human skill (C31, 36b15bba7c) | foodPower.js abilityKcalCost, foodPowerGate, useKcalFor; abilities.json (31 skill prices removed) | skills cost kcal like abilities, and a bearer under 500 kcal was refused | free for everyone; only abilities eat and only abilities meet the 500 kcal refusal |
+| What a villager's deed practises (C32, 084ad8b2e1) | tracks.js creditDeed / deedPractice, tracks.json practice; villager-agency.js expeditionCache, villager-objectives.js medSupplySearchAt | a deed gave track XP only; villager skills deepened only by lessons and the few direct uses | each deed is a day's use of the skills it practises (npcSkillUse, the bearer's thresholds 6 / 12) |
+| How fast a lead teaches beside them (C35, 85e9bc443e) | villager-learning.js lessonPull | side-by-side days added 0.02 a day (cap 0.15), whoever the teacher | the same, times the teacher's own level in that skill (1-3); no output bonus |
+| Whether someone's request shows on their card (5aa1da37b1) | havenLife.js havenPersonActs (the Talk row); playloop.js people (26defc5b7b) | a villager's link idea (two days) showed only as the field's Talk badge; most died unheard | the Talk row says "They want a word with you"; the bot talks to one such person first each evening |
+
+Steve's words for C31, C32 and C35 (question UI, 2026-12-28; docs/godpath/STEVE-ANSWERS.md):
+"Free for everyone. Only abilities eat." "Yes, count their deeds as practice, on the bearer's
+thresholds." "Yes: they learn faster side by side; no flat output bonus." The Talk row line is
+an agent decision on the lead's call ("what someone asks you should be shown").
+
+| Decision | Evidence |
+|---|---|
+| Keep all four. National access fell to 0.672 with C31-C35 alone, from link ideas dying unheard; with the Talk row it is 0.828 against the base's 0.875 (regression_watch), global 32 against 21. Wins 55 to 53, entry 0.9375 to 0.875 (regression_watch), player deaths 0.172 to 0.156, hunger and reserve unchanged; villager deepens 1,753 to 4,269, villager evolutions 1,660 to 1,865 | playloop 64 holdout seeds 63101-63164, 120 days (evidence/2026-12-28/long-villager-parity) [needs-eyes] |

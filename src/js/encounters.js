@@ -967,8 +967,8 @@
   };
   // BUTCHER HONESTY (Steve 2026-10-06): yield honesty — what the player
   // actually gets vs what the kill promises. The {kcal} above is the gross
-  // on the bone; cleaning (knife, learned technique) keeps 40% in 4 raw
-  // portions, 30% while the hands are learning. DISEASE LAW (Steve
+  // on the bone; cleaning (knife, learned technique) keeps (butcherYieldFrac, C20: 60% by ordinary hands, more by skill) in raw
+  // portions. DISEASE LAW (Steve
   // 2026-10-06): sickness is feared, not chipped — raw meat is a vector,
   // and every species carries its own real one (animals.json diseaseVector:
   // ticks/Lyme on deer, trichinella in boar, tularemia in rabbits...). The

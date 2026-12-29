@@ -1535,3 +1535,54 @@ where the game already has a general rule.
 Wave 3 at the Table's lesser seat: Steve picked "Yes, same as waves 1-2":
 wave 3 gets the same kind of stand-in as waves 1 and 2 (option wording the
 lead's).
+
+## Rival villages (2026-12-29, question UI)
+
+Asked: rivals take a Table seat before Haven in about 85% of runs; a rival's seat waited on wave 5's arrival, but rivals do not face wave creatures the way Haven must. Options offered (lead's wording): keep as is; give rivals their own lairs; let nearby villages fight lairs; slow rivals some other way.
+
+Steve: "Rivals need to play the game like any other village. You keep describing cheap mechanics instead of a living world competing against you."
+
+Steve, same day (chat): "Where else have you removed something we've basically already simulated in favor of a cheaper mechanic to satisfy some bullshit you probably invented in the first place? Rivalry should be a product of fate for villages who happen to be near eachother with conflicting needs or personalities etc. not pre programmed conflict."
+
+Lead's actions on it (not Steve's words): C48 reverted (c3bb331fa5); the rivals-matter band (an agent decision of 2026-12-24) stops being a gate and is read as information only; a census of cheap stand-ins is under way.
+
+## The green look, and fixing the old game (2026-12-29, chat and question UI)
+
+Steve, verbatim (chat, 2026-12-29), on the live build of 2026-12-27:
+
+> "What I'm seeing from 12/27 still looks like half a new gane slapped onto
+> old. Not like the sketches you were sending me."
+
+Shown the 2026-12-14 play-loop sketches (Dawn, Journey, Haven evening) as the
+form the current build follows, Steve answered (question UI):
+
+> "The sketch you are showing looks like the older version. I want the more
+> green look. What happened to our whole thread where we were fixing the old
+> game"
+
+Lead's note (not Steve's words): the 2026-12-28 reading recorded above ("the
+play-loop screens are the way in") was wrong. Since then every lane carried
+the original game's depth into the grey play-loop screens and the world
+simulation; the green original game itself got no access or simplification
+work.
+
+Asked whether that meant making the green game the default and simplifying it
+toward the 2026-12-28 green map sketch, Steve chose "Something else" and then
+wrote (chat, 2026-12-29):
+
+> "We want the older game content with the new game easy of playability"
+
+Steve, verbatim (chat, 2026-12-29):
+
+> "We agreed on a sketch for a reason. What are you smoking? Feels like we are
+> going in circles"
+
+The agreed form is reinstated. On 2026-12-27 Steve answered the question UI as
+follows: main play screen "World map + detail grid"; trip length "Grows over
+the run"; Haven on screen "Both"; next step "Playable sketch". The playable
+sketch is the green artifact "The Oversight: map and places sketch"
+(a3be39c8-8c21-42ef-a9b4-e85041c1bf48). Lead's note (not Steve's words): the
+2026-12-28 withdrawal above misread "separate tangents ... unmaintainable" as
+a rejection of the sketch. It was a rejection of building it apart from the
+real game. The sketch's form is built inside the existing game code, in the
+green look, carrying all of the original game's content.

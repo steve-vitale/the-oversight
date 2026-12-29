@@ -105,6 +105,10 @@
         let have = 0;
         try { have = G.pantryKcalLive ? G.pantryKcalLive() : 0; } catch (e) { console.warn('[havenLife] tribute stores', e && e.message); }
         const can = have >= q.kcal;
+        // A second master (tributeWeek.js): who Haven serves, and the three answers.
+        const m2 = G.secondMasterRead ? G.secondMasterRead(q.villageId) : null;
+        if (m2) return { eyebrow: 'A rival\'s envoy', text: `${q.name} ranks above Haven now and wants ~${num(q.kcal)} kcal a week. Haven already serves ${m2.firstName}: it cannot pay both.`, master: m2.first,
+          choices: G.secondMasterChoices(q.villageId, q.kcal, q.wordSent).map(c => ch(c.id, c.label, c.sub, c.ok, c.why)) };
         return { eyebrow: 'A rival\'s envoy', text: `${q.name} ranks above Haven now and wants ~${num(q.kcal)} kcal a week.`,
           choices: [ch('pay', 'Pay it', '', can, can ? '' : `Haven holds ~${num(have)} kcal`), ch('refuse', 'Send them home', 'They will remember it')] };
       },
@@ -407,6 +411,10 @@
         // header's nights (foodStore.js havenTakeWords).
         let cost = '';
         try { if (p.asSubordinate && p.tributeKcalPerWeek > 0 && G.havenTakeWords) cost = ` A week of it: ${num(p.tributeKcalPerWeek)} kcal. ${G.havenTakeWords(p.tributeKcalPerWeek)}`; } catch (e) { console.warn('[havenLife] counter cost', e && e.message); }
+        // A second master (tributeWeek.js): who Haven serves, and the three answers.
+        const m2 = (!p.kind && p.asSubordinate && G.secondMasterRead) ? G.secondMasterRead(p.targetId) : null;
+        if (m2) return { eyebrow: 'A counter-offer', text: `${(pv && pv.name) || 'them'} counters: ${p.terms}${heardWaits(G, p)} Haven already serves ${m2.firstName}: it cannot pay both.`, master: m2.first,
+          choices: G.secondMasterChoices(p.targetId, p.tributeKcalPerWeek, p.wordSent).map(c => ch(c.id, c.label, c.sub, c.ok, c.why)) };
         return { eyebrow: 'A counter-offer', text: `${(pv && pv.name) || 'them'} counters: ${p.terms}${heardWaits(G, p)}${cost}`, choices: [ch('accept', 'Accept their terms'), ch('sweeten', 'Sweeten it (1,500 kcal)'), ch('walk', 'Walk away')] };
       },
       answer: (G, p, c) => G.answerCounter(c) },
@@ -646,7 +654,14 @@
       } catch (e) { console.warn('[havenLife] request', e && e.message); }
       let convo = { active: false, transcript: [] };
       try { convo = G.convoUI ? G.convoUI(vid) : convo; } catch (e) { console.warn('[havenLife] convo', e && e.message); }
-      out.push({ id: 'talk', label: convo.active ? 'Go on talking' : (convo.transcript && convo.transcript.length ? 'Talk again' : 'Talk'), sub: convo.active ? '' : '10 kcal', ok: true });
+      // ASKED IS SHOWN (2026-12-28, the national-drop diagnostic): someone
+      // who has something to say to you (a talk request not yet heard: a
+      // link idea, a bond, a warning) says so on their card, not only on the
+      // field's Talk badge. A link idea keeps two days; unseen, it died
+      // unheard (62 of 75 raises in a 4-seed trace).
+      let wants = false;
+      try { const tq = (((G.state.village || {}).talkRequests) || {})[vid]; wants = !!(tq && !tq.delivered); } catch (e) { console.warn('[havenLife] talk request', e && e.message); }
+      out.push({ id: 'talk', label: convo.active ? 'Go on talking' : (convo.transcript && convo.transcript.length ? 'Talk again' : 'Talk'), sub: convo.active ? '' : (wants ? 'They want a word with you · 10 kcal' : '10 kcal'), ok: true });
       // WITH YOU (party.js sendHome, dismissFromParty; agent decision
       // 2026-12-25/26): someone following you or in your party can be sent
       // home to help, with no trust lost, only when their work really goes
@@ -1071,7 +1086,10 @@
             const op = v.opinion || 0;
             const opTxt = op >= 20 ? 'They think well of us' : op <= -20 ? 'They think poorly of us' : '';
             const nm = v.name || v.id;
-            out.push({ id: 'bow:' + v.id, group: 'neighbours', label: `Bow to ${nm} (4k kcal/wk)`, sub: opTxt, ok: true },
+            // ONE MASTER (tributeWeek.js): while Haven serves another fire, the bow shows shut, saying whom.
+            let m2 = null;
+            try { m2 = G.secondMasterRead ? G.secondMasterRead(v.id) : null; } catch (e) { console.warn('[havenLife] second master', e && e.message); }
+            out.push({ id: 'bow:' + v.id, group: 'neighbours', label: `Bow to ${nm} (4k kcal/wk)`, sub: opTxt, ok: !m2, why: m2 ? `Haven already serves ${m2.firstName}: it cannot serve two masters.` : '' },
               { id: 'askbow:' + v.id, group: 'neighbours', label: `Ask ${nm} to bow`, sub: opTxt, ok: true });
             if (canPledge) out.push({ id: 'covenant:' + v.id, group: 'neighbours', label: `Covenant with ${nm} (league of equals)`, sub: '', ok: true },
               { id: 'trade:' + v.id, group: 'neighbours', label: `Trade league with ${nm}`, sub: '', ok: true },

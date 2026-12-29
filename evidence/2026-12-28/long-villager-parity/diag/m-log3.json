@@ -1,0 +1,38 @@
+[
+ {
+  "id": "diag-log",
+  "file": "src/js/hierarchy.js",
+  "find": "    _formLink(targetId, opts, j) {",
+  "replace": "    _formLink(targetId, opts, j) {\n      try { globalThis.__lg && globalThis.__lg({ev:'form', d:(this.state.scholar||{}).day, t:targetId, sub:!!(opts||{}).asSubordinate, score:j&&j.score, by:String(new Error().stack).split('\\n').slice(2,5).map(function(s){return s.trim().replace(/\\(.*[\\\\/]/,'(');}).join(' < ')}); } catch (eL) { console.warn('[diag]', eL); }"
+ },
+ {
+  "id": "diag-log",
+  "file": "src/js/hierarchy.js",
+  "find": "      if (j.score >= 55) return this._formLink(targetId, opts, j);",
+  "replace": "      try { globalThis.__lg && globalThis.__lg({ev:'judge', d:(this.state.scholar||{}).day, t:targetId, sub:!!opts.asSubordinate, score:j.score, op:opinion, rs:(j.rep||{}).standing, ours:this.regionalStanding&&this.regionalStanding(), theirs:this.villageStandingOf&&this.villageStandingOf(targetId)}); } catch (eL) { console.warn('[diag]', eL); }\n      if (j.score >= 55) return this._formLink(targetId, opts, j);"
+ },
+ {
+  "id": "diag-log",
+  "file": "src/js/hierarchy.js",
+  "find": "    _checkNational() {\n      try {",
+  "replace": "    _checkNational() {\n      try { var _dd=(this.state.scholar||{}).day; if (globalThis.__lg && _dd % 5 === 0 && _dd !== this.__lgd) { this.__lgd=_dd; globalThis.__lg({ev:'day', d:_dd, links:(this.hierarchyState()||[]).map(function(l){return [l.subordinate===HOME?'sub':(l.primary===HOME?'prim':'-'), l.status, Math.round(l.trust||0), l.day].join(':');}), ov:(this.state.otherVillages||[]).map(function(v){return (v.id||'').slice(-6)+':'+Math.round(v.opinion||0)+(v.known?'':'?');}).join(' '), rep:(function(g){try{var r=g.representative();return r?Math.round(r.standing):null;}catch(e){return 'e';}})(this), ours:this.regionalStanding&&Math.round(this.regionalStanding()), lad:(this.ladderStage?this.ladderStage():null), ladRw:(function(r){return Object.keys(r).map(function(k){return k+'='+r[k].kind+(r[k].detail&&r[k].detail.reason?'/'+r[k].detail.reason:'');}).join(',');})(((this.progState&&this.progState())||{}).ladderRewards||{}) }); } } catch (eL) { console.warn('[diag]', eL); }\n      try {"
+ },
+ {
+  "id": "diag-log",
+  "file": "src/js/bond-initiation.js",
+  "find": "    try { if (G.tele) G.tele('bond_proposed', data); } catch (e) {}",
+  "replace": "    try { if (G.tele) G.tele('bond_proposed', data); } catch (e) {}\n    try { if (data && data.kind === 'link' && globalThis.__lg) globalThis.__lg({ev:'raise', d:((G.state||{}).scholar||{}).day, who:data.initiator, t:data.target, out:data.outcome}); } catch (eL) { console.warn('[diag]', eL); }"
+ },
+ {
+  "id": "diag-log",
+  "file": "src/js/havenLife.js",
+  "find": "    havenPersonDo(vid, actId, arg) {",
+  "replace": "    havenPersonDo(vid, actId, arg) {\n      try { if (globalThis.__lg) { var _tr = ((this.state.village || {}).talkRequests || {})[vid]; globalThis.__lg({ev:'pd', d:(this.state.scholar||{}).day, who:vid, act:actId, raise:!!(_tr && _tr.linkRaise && !_tr.delivered), anyReq:!!(_tr && !_tr.delivered)}); } } catch (eL) { console.warn('[diag]', eL); }"
+ },
+ {
+  "id": "diag-log",
+  "file": "src/js/bond-initiation.js",
+  "find": "recordLinkRaiseOutcome(vid, vId, 'expired');",
+  "replace": "recordLinkRaiseOutcome(vid, vId, 'expired');\n          try { if (globalThis.__lg) globalThis.__lg({ev:'exp', d:dayOf(), who:vid, t:vId, away:!!(G._isAwayVid && G._isAwayVid(vid)), withYou:!!(G.travelingWith && (G.travelingWith()||[]).indexOf(vid) >= 0), bearerAway:!!(((G.state||{}).scholar||{}).away || (G.atHaven && !G.atHaven()))}); } catch (eL) { console.warn('[diag]', eL); }"
+ }
+]

@@ -188,17 +188,23 @@ function synthFight(Game, mhp) {
   }
 
   // ============ F5: a feast that warms no blades spends nothing ============
-  console.log('\n[F5] feast with no combat: devotion stays armed past the buff expiry');
+  console.log('\n[F5] feast with no blow struck: devotion stays armed after the fight ends the buff');
   {
     const { s } = freshGame();
     s.prog.feastSurge = 2.0; s.prog.feastSurgeUsed = false;
     const rep = Game.hostFeast();
     assert.ok(rep.ok && grantReturns[0].granted, 'feast/grant failed');
     const b = s.feastBuff;
-    assert.ok(b && b.untilDay, 'no buff state');
-    // let dawn come: the buff expires lazily
-    s.day = b.untilDay;
-    assert.ok(!Game.feastedActive(), 'buff should have expired at dawn');
+    assert.ok(b, 'no buff state');
+    // C19 (2026-12-28, design changed on purpose): no dawn ends it now, only
+    // the end of the next fight. Days pass, then a fight ends with no blow
+    // struck while feasted.
+    s.day = (s.day || 0) + 3;
+    assert.ok(Game.feastedActive(), 'days alone should not end the buff');
+    Game.tbfight = { fighters: [{ key: 'p', kind: 'player', hp: 100, maxHp: 100, alive: true }], over: false, round: 1, order: ['p'], turnIdx: 0 };
+    Game.tbEnd('fled');
+    Game.tbfight = null;
+    assert.ok(!Game.feastedActive(), 'buff should have ended with the fight');
     check('arming survives an unused buff', () => {
       assert.strictEqual(s.prog.feastSurge, 2.0, 'feastSurge=' + s.prog.feastSurge);
       assert.ok(s.prog.feastSurgeUsed !== true, 'feastSurgeUsed marked without combat');

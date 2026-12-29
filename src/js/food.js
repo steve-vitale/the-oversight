@@ -56,7 +56,7 @@
  * 2. FOOD STATES — raw < cleaned < cooked < preserved. Each step costs time,
  *    tools, knowledge; each step changes net calories and disease risk.
  *    - nuts: in-shell (not food) -> shelled (net < gross; shells weigh)
- *    - game: carcass (not food, spoils fast) -> cleaned raw (40% kcal, risky,
+ *    - game: carcass (not food, spoils fast) -> cleaned raw (60% kcal by ordinary hands, risky,
  *      portions capped ~500 kcal — no 30k slabs) -> cooked (100%, safe)
  *      -> preserved (90%, keeps ~a month)
  *    - fat: raw slabs (inedible) -> rendered tallow (90%, keeps ~3 months)
@@ -726,24 +726,49 @@
     // meat + fat never exceeds 0.95 of the species-honest gross — the same
     // energy-creation class as the 3.3x kill-inflation bug (a 30,000-kcal
     // bear was paying 28,500 meat + 6,000 fat = 115% of gross).
-    butcherYieldFrac(how, animalId) {
-      const base = this.knowsTechnique('clean') ? 0.40 : 0.30;
+    // CLEANING A KILL: ONE RULE FOR EVERYONE (Steve 2026-12-28, C20: "One
+    // rule for everyone: 60% base, more with skill and gifts."). Whoever
+    // killed or fetched it, bearer or villager, hunter, hauler or the
+    // butcher asked: an ordinary person keeps workFood.hunt.meatShare (0.60)
+    // of the gross; each rung of their butchering skill (specialistSkill:
+    // trade and practice, 0-3) keeps the butcher's +0.04 more; their gifts
+    // multiply it (the bearer's modTarget, a villager's own magicTarget:
+    // Field Dressing's hunt.meat_yield x1.3 for either). Capped as before.
+    // who: a villager id, or omitted for the bearer (this.villagerId's body);
+    // skill: their butchering rung when the caller already read it (a
+    // specialist's spec.skill, specialistSkill on the same person).
+    // This replaced the bearer's 0.30/0.40, the villager's 0.60 and 0.50
+    // (killCarry HAUL_YIELD) and the butcher's 0.40 + 0.04 x skill.
+    cleanBase() { return Number(((this.workFoodCfg ? this.workFoodCfg() : {}).hunt || {}).meatShare) || 0.6; },
+    butcherYieldFrac(how, animalId, who, skill) {
+      const me = who == null || who === 'p' || who === this.villagerId;
+      const id = me ? this.villagerId : who;
+      let rung = Number(skill) > 0 ? Number(skill) : 0;
+      if (skill == null) try { const p = id && this.getPerson(id); if (p) rung = this.specialistSkill(p, 'butcher'); } catch (e) { console.warn('[food] clean skill', e); }
       const target = (how === 'netted' || how === 'fished') ? 'fishing.yield' : 'hunt.meat_yield';
       let y = 1;
-      try { y = this.modTarget(target, 1); } catch (e) {}
+      try { y = me ? this.modTarget(target, 1) : (this.magicTarget ? this.magicTarget(who, target, 1) : 1); } catch (e) { console.warn('[food] clean gifts', e); }
+      // Field Dressing is a human skill for a villager (npcHasAbility through
+      // npcKnowsSkill), not a held card magicTarget reads: its own card value.
+      try {
+        if (!me && target === 'hunt.meat_yield' && this.npcHasAbility && this.npcHasAbility(who, 'field_dressing') && !(this.magicBy ? this.magicBy(who, target) : []).includes('field_dressing')) {
+          const fd = (this.data.abilities || []).find(a => a.id === 'field_dressing'), m = ((fd && fd.modifiers) || []).find(q => q.target === target && q.op === 'multiply');
+          y *= m ? Number(m.value) || 1 : 1;
+        }
+      } catch (e) { console.warn('[food] clean field dressing', e); }
       let cap = 0.95;
       try {
         const ad = animalId && (this.data.animals || []).find(a => a.id === animalId);
         if (ad && (ad.butcher || {}).fat > 0) cap = 0.75;
-      } catch (e) {}
-      return Math.min(cap, base * y);
+      } catch (e) { console.warn('[food] clean cap', e); }
+      return Math.min(cap, (this.cleanBase() + 0.04 * rung) * y);
     },
 
     carcassToMeat(inv, i, knows) {
       const it = inv[i];
       const gross = it.hiddenKcal || 0;
       const got = [];
-      // yield: known 40%, blind-messy 30% — raised toward the gross by skill
+      // yield: one rule for everyone (C20): 60% by ordinary hands, more by skill
       // (butcherYieldFrac), never above it. Fat-aware: the helper caps meat
       // at 0.75 for fat animals so meat + separated fat <= 0.95 of gross.
       // PORTION LAW (Steve 2026-10-09, bear rework): no 30k-kcal slabs.
@@ -904,6 +929,9 @@
         if (firstHow == null) firstHow = inv[i].how;
         this.carcassToMeat(inv, i, knows);
         n++;
+        // PRACTICE (C20): the bearer's hands learn from each carcass, as a
+        // villager's do from each kill (grantFoodXpCredit 'butcher').
+        try { const body = this.getPerson(this.villagerId); if (body && this.grantFoodXpCredit) this.grantFoodXpCredit(body, 'butcher', 1); } catch (eP) { console.warn('[food] clean practice', eP); }
         const it = inv[i];
         if (!knows) {
           it._messyCleans = (it._messyCleans || 0) + 1;
@@ -919,12 +947,11 @@
         const firstIt = (targets.length && inv[targets[0]]) || {};
         const firstAid = (firstIt.plantId || '').replace(/^meat_/, '');
         const yf = this.butcherYieldFrac(firstHow, firstAid);
-        const base = knows ? 0.40 : 0.30;
-        if (yf > base + 0.005) yieldNote = ` (Field Dressing — less waste, kept ~${Math.round(yf * 100)}%.)`;
+        if (yf > this.cleanBase() + 0.005) yieldNote = ` (Less waste: kept ~${Math.round(yf * 100)}%.)`;
       } catch (e) {}
       this.say(knows
         ? `Cleaned ${this.pluralize(n, 'carcass', 'carcasses')} — quick, practiced cuts. Honest portions, ~500 kcal each.${yieldNote} (${this.pluralize(8 * n, 'tick')})`
-        : `You hack at it clumsily — it takes a while and you waste some. But it worked, and your hands learned.${yieldNote} (${this.pluralize(8 * n, 'tick')})`);
+        : `You hack at it clumsily — it takes a while. But it worked, and your hands learned.${yieldNote} (${this.pluralize(8 * n, 'tick')})`);
       // AUDIO (Steve 2026-10-06): the butcher's beat — wet work, done.
       try { this.audioEvent('animalButcher'); } catch (e) {}
       this.noteToolUse && this.noteToolUse();
@@ -1441,13 +1468,9 @@
         // for fat animals so meat + fat never exceeds the gross. Hard cap
         // 0.95 regardless of future skill growth (same ceiling as
         // butcherYieldFrac).
-        let _specCap = 0.95;
-        try {
-          const _aid = (it.plantId || '').replace(/^meat_/, '');
-          const _ad = (this.data.animals || []).find(a => a.id === _aid);
-          if (_ad && (_ad.butcher || {}).fat > 0) _specCap = 0.75;
-        } catch (e) {}
-        const yfrac = Math.min(_specCap, 0.40 + 0.04 * spec.skill); // 44/48/52% — better hands, more meat
+        // ONE RULE (C20): the butcher keeps what anyone with their skill
+        // and gifts keeps (butcherYieldFrac with their id).
+        const yfrac = this.butcherYieldFrac(it.how, (it.plantId || '').replace(/^meat_/, ''), spec.id, spec.skill);
         // PORTION LAW (Steve 2026-10-09, bear rework): same chunking as
         // self-clean — no 30k slabs from anyone's knife. ceil enforces the
         // 500-kcal pantry atom (r16 2026-10-18): round() minted 616-728s.
@@ -3283,7 +3306,7 @@
         // and reports; a full pantry leaves the batch on the counter —
         // honestly, not silently vanished, not overfilled.
         if (!this.pantryAdd(it)) {
-          this.say(`The pantry is full (${Math.round(this.pantryCapKcal()).toLocaleString()} kcal cap) — ${it.name} stays on the counter. Expand storage to take more.`);
+          this.say(`The pantry is full (${Math.round(this.pantryCapKcal()).toLocaleString()} kcal cap) — ${it.name} stays on the counter. Bigger bins would take more.`);
           blocked++;
           continue;
         }
@@ -3559,17 +3582,12 @@
         // animals cap meat at 0.75 (fat carved out of the gross) — the label
         // and the knife agree, like the engine.
         const _wAid = (it.plantId || '').replace(/^meat_/, '');
-        let _wCap = 0.95;
-        try {
-          const _wAd = (this.data.animals || []).find(a => a.id === _wAid);
-          if (_wAd && (_wAd.butcher || {}).fat > 0) _wCap = 0.75;
-        } catch (e) {}
         const youKcal = Math.round(gross * this.butcherYieldFrac(it.how, _wAid));
-        const specKcal = spec ? Math.round(gross * Math.min(_wCap, 0.40 + 0.04 * spec.skill)) : 0;
+        const specKcal = spec ? Math.round(gross * this.butcherYieldFrac(it.how, _wAid, spec.id, spec.skill)) : 0;
         opts.push({
           id: 'you',
           label: `${verb} yourself`,
-          detail: `8 ticks · ~${youKcal} kcal · ${this.knowsTechnique('clean') ? 'practiced' : 'messy, but you LEARN'}`,
+          detail: `8 ticks · ~${youKcal} kcal · ${this.knowsTechnique('clean') ? 'practiced' : 'clumsy, but you LEARN'}`,
           blocked: !this.hasCuttingTool() ? 'needs a knife' : (!this.knowsTechnique('clean') ? null : null),
         });
         if (spec) {
@@ -4078,7 +4096,7 @@
     if (item && (item.kcalEach || 0) > 0) {
       const cap = this.pantryCapKcal();
       if (this.pantryKcal() + (item.kcalEach * (units === undefined ? (item.units ?? 1) : units)) > cap) {
-        this.say(units === undefined ? `The pantry is full (${Math.round(cap).toLocaleString()} kcal cap). Expand storage to take more.` : 'That amount no longer fits in the pantry. Your food stays in your pack.');
+        this.say(units === undefined ? `The pantry is full (${Math.round(cap).toLocaleString()} kcal cap). Bigger bins would take more.` : 'That amount no longer fits in the pantry. Your food stays in your pack.');
         return null;
       }
     }

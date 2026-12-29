@@ -94,7 +94,8 @@ const K = require('./lib'), T = K.reporter('known-meat');
     s.day -= 1; T.ok('while tonight it is still meat', G.bodyMeatKcal(c) > 0); }
 
   T.section('one person is enough, and a fed Haven sends nobody');
-  clear(); c = body('km-one', 'dustboar', 40000, 2); G.mapmemRemember(vid, c); G.mapmemRemember(other, c);
+  // 20,000 kcal of meat, one back's load (C20: the cut keeps 60%)
+  clear(); c = body('km-one', 'dustboar', Math.round(20000 / G.cleanBase()), 2); G.mapmemRemember(vid, c); G.mapmemRemember(other, c);
   { const o = G.objOf(other); o.kind = 'HAUL'; o.state = 'out'; o.targetRef = c.id; }
   r = choose(vid, 1);
   T.ok('nobody follows a hauler already on the way to it', !r.haul);
@@ -125,7 +126,7 @@ const K = require('./lib'), T = K.reporter('known-meat');
     const pick0 = G.foodWorkPick, room = G.carryRoomKcal(vid);
     G.foodWorkPick = function () { return [{ kind: 'FORAGE', w: 6, foodRole: 'hunt' }]; };
     const third = ids.find(i => i !== vid && i !== other);
-    clear(); v.mapmem = {}; c = body('km-full', 'dustboar', Math.ceil(room / 0.5) + 200, 1);
+    clear(); v.mapmem = {}; c = body('km-full', 'dustboar', Math.ceil(room / G.cleanBase()) + 200, 1);
     r = choose(vid, 20);
     T.ok('meat nobody told them of: they hunt', !!r.forage && !r.haul && !r.kinds.HAUL, JSON.stringify(r.kinds));
     const huntW = (r.forage || {}).w;

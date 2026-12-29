@@ -1,6 +1,6 @@
 // @ontology
 // system: feastSurge
-// description: Feast Surge — the TIMED BUFF (Worker B, 2026-10-10, Steve: "Okay build carefully"). Replaces the retired on-strike feastBurn trigger: a feast grants a buff window that decays at the durationNights-th dawn (2 dawns from 2026-10-12 — a dusk feast buys the night plus the full next day). During the window, strikes AND ability resolutions read the feasted multiplier. The devotion arming (scholar.prog.feastSurge) is the gate — the buff only grants when armed.
+// description: Feast Surge — the TIMED BUFF (Worker B, 2026-10-10, Steve: "Okay build carefully"). Replaces the retired on-strike feastBurn trigger: a feast grants a buff window that is part of the next fight (C19, Steve 2026-12-28: "Should be a minor part of a social or combat play if anything."): no window, no countdown; the feast's strength goes into the next fight and ends with it (endFeastWithFight, from tbEnd). In that fight, strikes AND ability resolutions read the feasted multiplier. The devotion arming (scholar.prog.feastSurge) is the gate — the buff only grants when armed.
 // provides:
 //   - grantFeastBuff(feast)
 //   - feastedActive()
@@ -10,6 +10,7 @@
 //   - applyFeastedForm(abilityId, actionId, target, preHp)
 //   - noteFeastedCombatUse()
 //   - clearFeastBuff(expired)
+//   - endFeastWithFight()
 //   - feastedLine()
 //   - feastSurgeCfg()
 //   - feastDawnWord()
@@ -20,12 +21,12 @@
 // rules:
 //   - feast_draw: on a FRESH armed grant (never a refresh — one draw per buff), the feast's smoke draws a wave-appropriate scavenger to the haven's edge as a pending encounter the player faces (faceFeastDraw -> startCombat, blow-by-blow) or declines (driveOffFeastDraw — devotion unspent); the draw dies with the buff (code: drawFeastScavenger, clearFeastBuff).
 //   - devotion_gate: the buff grants ONLY when the devotion lane is armed — prog.feastSurge or the feast-carried feast.surge (code: grantFeastBuff). hostFeast must not clear the arming before the grant; consumption belongs to _spendFeastedPower after real combat or landed bonus healing.
-//   - timed_not_trigger: the buff is a window of durationNights dawns (data lever, feast-surge.json), never an on-strike burn (code: grantFeastBuff, feastedActive)
+//   - next_fight_only: the buff is part of the next fight and nothing else: no window of days, no countdown; it ends when that fight ends, whatever the result (code: feastedActive, endFeastWithFight; game.js tbEnd)
 //   - no_double_stack: re-feasting while feasted REFRESHES (better quality wins, expiry extends) — never stacks (code: grantFeastBuff)
 //   - honest_use_marking: feastSurgeUsed marks real combat use or actually landed bonus healing; failed/base-only treatment spends no devotion (code: _spendFeastedPower)
-//   - clean_expiry: expiry is lazy-evaluated against absolute (untilDay, untilPart) — save/load mid-buff is clean, no phantom buffs (code: feastedActive)
+//   - clean_expiry: the buff holds no clock — save/load before the fight keeps it, the fight's end clears it once (code: endFeastWithFight)
 //   - generic_forms: feasted ability variants are data-driven (feast-surge.json twists) through generic handlers — never hand-written per-ability mechanics (code: applyFeastedForm)
-//   - telegraph_honesty: every buff label states the true effective multiplier AND the true window ("dawn"/"tomorrow's dawn" via feastDawnWord, read from the same data lever as the grant — never a stale "until dawn") (code: grantFeastBuff, feastedLine, tbDamage hook in game.js; arm message in progression.js; feast broadcast + report panel)
+//   - telegraph_honesty: every buff label states the true effective multiplier AND the true span ("the next fight is over" via feastDawnWord — never a dawn or a countdown) (code: grantFeastBuff, feastedLine, tbDamage hook in game.js; arm message in progression.js; feast broadcast + report panel)
 //   - arc4_hotter: Arc IV's arc4burn multiplies the granted buff and is stated in the grant line (code: grantFeastBuff)
 // consumes:
 //   - state.scholar (feastBuff, prog.feastSurge, prog.feastSurgeUsed, day, health, feastDraw)
@@ -41,17 +42,13 @@
   const Game = (globalThis.Scattering || {}).Game;
   if (!Game) return;
   const methods = {
-    // feastDawnWord: the honest window word for the buff ("dawn" or
-    // "tomorrow's dawn"), read from the same data lever as grantFeastBuff.
-    // Every promise of the window — the channel arm message, the feast
-    // broadcast, the report panel, the buff labels — must use this. A stale
-    // "until dawn" understates a 2-dawn window (telegraph honesty).
+    // feastDawnWord: the honest span word for the buff. Every promise of it
+    // (the channel arm message, the feast broadcast, the report panel, the
+    // buff labels) reads "until <word>". Since C19 (Steve 2026-12-28) the
+    // feast is part of the next fight, not a window of dawns, so the word is
+    // the fight's end. The name stays for its callers.
     feastDawnWord() {
-      try {
-        const cfg = (typeof this.feastSurgeCfg === 'function') ? this.feastSurgeCfg() : null;
-        const nights = Math.max(1, (cfg && cfg.durationNights) || 1);
-        return nights === 1 ? 'dawn' : "tomorrow's dawn";
-      } catch (e) { return 'dawn'; }
+      return 'the next fight is over';
     },
     // feastSurgeCfg: the levers, from src/data/feast-surge.json. Defensive —
     // the ship loop may run a tree without the file; defaults match the JSON.
@@ -60,9 +57,7 @@
         const d = (this.data && this.data.feastSurge) || {};
         const b = d.buff || {};
         return {
-          duration: b.duration || 'until_next_dawn',
-          durationNights: b.durationNights || 2,
-          partsPerDay: b.partsPerDay || 4,
+          duration: b.duration || 'next_fight',
           qualityNames: Object.assign(
             { 0: 'a simple feast', 1: 'a proper feast', 2: 'a legendary spread' },
             b.qualityNames || {}
@@ -76,7 +71,7 @@
         };
       } catch (e) {
         return {
-          duration: 'until_next_dawn', durationNights: 2, partsPerDay: 4,
+          duration: 'next_fight',
           qualityNames: { 0: 'a simple feast', 1: 'a proper feast', 2: 'a legendary spread' },
           qualityUplift: { 0: 1.2, 1: 1.35, 2: 1.5 }, surgeDefault: 1.5,
           feastMinimums: { minFeastKcal: 1500, minGuests: 3 },
@@ -91,9 +86,9 @@
     //   surge: armed devotion value carried by the feast (0 when none) }.
     // Validates the devotion gate — armed means scholar.prog.feastSurge OR
     // the feast-carried surge (hostFeast must not disarm before the grant);
-    // sets buff state with absolute dawn expiry, returns the granted buff or
+    // sets the buff for the next fight (no clock), returns the granted buff or
     // an honest refusal. NEVER stacks: a live buff is refreshed (better
-    // quality wins, window extends to next dawn).
+    // quality wins; it is still the next fight's).
     grantFeastBuff(feast) {
       const cfg = this.feastSurgeCfg();
       const s = this.state.scholar || {};
@@ -128,16 +123,14 @@
         const arcNote = arcBurn > 1 ? ' Arc IV burns hotter.' : '';
         const effMult = (uplift, sg) => Math.round(uplift * sg * arcBurn * 100) / 100;
         const day = s.day || 0;
-        // LONGSIM WINPATH R3 (2026-10-12): the window is durationNights dawns,
-        // not one. A feast lands in the evening with no ticks left to find a
-        // fight; the next day's hunt must count. Data lever in feast-surge.json.
-        const nights = Math.max(1, cfg.durationNights || 1);
-        const untilDay = day + nights, untilPart = 0; // the Nth dawn, always
+        // NEXT FIGHT (C19, Steve 2026-12-28: "Needlessly complex."): no
+        // window of dawns and no countdown. The feast is part of the next
+        // fight, however far off it is, and ends with it (endFeastWithFight).
         const dawnWord = this.feastDawnWord();
         const existing = this.feastedBuffState();
         if (existing) {
-          // REFEAST = REFRESH (design call 2026-10-10): the window extends to
-          // the next dawn and the better quality wins. The multiplier is
+          // REFEAST = REFRESH (design call 2026-10-10): still the next
+          // fight's, and the better quality wins. The multiplier is
           // recomputed, never multiplied onto itself — no double-feast.
           // (If the old buff was already used in combat, the arming was
           // consumed, so this branch is unreachable without fresh devotion.)
@@ -147,23 +140,19 @@
           existing.uplift = nuplift;
           existing.surge = surge;
           existing.mult = effMult(nuplift, surge);
-          existing.untilDay = untilDay;
-          existing.untilPart = untilPart;
-          const parts = Math.max(1, (untilDay - day) * cfg.partsPerDay - this.dayPart);
-          this.say(`🍖 The feast carries you on — the fire is stoked higher, not doubled. FEASTED ×${existing.mult} until ${dawnWord} (${parts} ${parts === 1 ? 'part' : 'parts'} left): ${cfg.qualityNames[nq]}.${arcNote} (Re-feast refreshes; it never stacks.)`);
+          this.say(`🍖 The feast carries you on — the fire is stoked higher, not doubled. FEASTED ×${existing.mult} until ${dawnWord}: ${cfg.qualityNames[nq]}.${arcNote} (Re-feast refreshes; it never stacks.)`);
           try { this.save(); } catch (e) {}
-          return { granted: true, refreshed: true, mult: existing.mult, untilDay, untilPart, quality: nq };
+          return { granted: true, refreshed: true, mult: existing.mult, quality: nq };
         }
         const uplift = cfg.qualityUplift[q] || 1;
         const mult = effMult(uplift, surge);
         s.feastBuff = {
           day, part: this.dayPart, quality: q, uplift, surge, mult,
-          untilDay, untilPart, used: false,
+          used: false,
           served: feast.served || [], guests: feast.guests || [],
         };
-        const parts = Math.max(1, (untilDay - day) * cfg.partsPerDay - this.dayPart);
         const devNote = surge > 1 ? ` A channeled keepsake feeds the flames (devotion ×${surge}).` : '';
-        this.say(`🍖 FEASTED ×${mult} until ${dawnWord} (${parts} ${parts === 1 ? 'part' : 'parts'} left): ${cfg.qualityNames[q]}.${devNote}${arcNote} Strikes and abilities hit with the feast behind them.`);
+        this.say(`🍖 FEASTED ×${mult} until ${dawnWord}: ${cfg.qualityNames[q]}.${devNote}${arcNote} In that fight, strikes and abilities hit with the feast behind them.`);
         // LONGSIM WINPATH R4 (2026-10-12): the cookfire's smoke draws
         // scavengers — a FRESH armed grant leaves a beast circling the
         // haven's edge. The deed's fight comes to the village; only the
@@ -171,29 +160,29 @@
         let draw = null;
         try { draw = (typeof this.drawFeastScavenger === 'function') ? this.drawFeastScavenger() : null; } catch (e) {}
         try { this.save(); } catch (e) {}
-        return { granted: true, refreshed: false, mult, untilDay, untilPart, quality: q, draw: (draw && draw.drawn) ? draw.monsterId : null };
+        return { granted: true, refreshed: false, mult, quality: q, draw: (draw && draw.drawn) ? draw.monsterId : null };
       } catch (e) {
         return { granted: false, why: 'grant failed: ' + (e && e.message) };
       }
     },
 
-    // feastedActive: the buff is live. Expiry is lazy: the buff carries an
-    // absolute (untilDay, untilPart=dawn); once the day reaches untilDay it
-    // is cleared with its fade line, exactly once. Save/load safe — a buff
-    // saved mid-window is still valid after Continue (dawn hasn't come); a
-    // buff whose dawn passed is gone, never phantom.
+    // feastedActive: the buff is live. It holds no clock (C19): it waits for
+    // the next fight and endFeastWithFight clears it when that fight ends.
+    // Save/load safe: the buff is plain state, so it is still there after
+    // Continue until a fight ends.
     feastedActive() {
       try {
-        const s = this.state.scholar || {};
-        const b = s.feastBuff;
-        if (!b || typeof b !== 'object') return false;
-        const day = s.day || 0;
-        if (day >= (b.untilDay || 0)) {
-          this.clearFeastBuff(true);
-          return false;
-        }
-        return true;
+        const b = (this.state.scholar || {}).feastBuff;
+        return !!(b && typeof b === 'object');
       } catch (e) { return false; }
+    },
+
+    // endFeastWithFight: tbEnd calls this as a fight ends, whatever the
+    // result. The feast was part of that fight; it is spent with it (C19).
+    endFeastWithFight() {
+      try {
+        if ((this.state.scholar || {}).feastBuff) this.clearFeastBuff(true);
+      } catch (e) { console.warn('[feastSurge] end with fight', e); }
     },
 
     // feastedBuffState: the live buff object, or null.
@@ -444,12 +433,12 @@
             delete s.feastDraw;
           }
         } catch (e) {}
-        if (expired) this.say("The feast's fire burns low — the buff fades with the night. (Feasted expired.)");
+        if (expired) this.say("The feast's strength went into that fight and is spent. (Feasted over.)");
       } catch (e) {}
     },
 
-    // feastedLine: the visible countdown for the status row. Honest label:
-    // true mult, parts remaining, what it does.
+    // feastedLine: the status row's label. Honest: the true mult and that it
+    // is for the next fight (no countdown since C19).
     feastedLine() {
       try {
         const b = this.feastedBuffState();
@@ -478,12 +467,9 @@
           }
           return '';
         }
-        const cfg = this.feastSurgeCfg();
-        const s = this.state.scholar || {};
-        const parts = Math.max(0, ((b.untilDay || 0) - (s.day || 0)) * cfg.partsPerDay - this.dayPart);
         const eff = this.feastedMult();
         const gnote = (eff < (b.mult || 1)) ? ` (reduced by ${((typeof this.groundingTier === 'function') ? this.groundingTier() : '')} grounding)` : '';
-        return `FEASTED · damage ×${Math.round(eff * 100) / 100} · ${parts} day ${parts === 1 ? 'part' : 'parts'} left${gnote}`;
+        return `FEASTED · damage ×${Math.round(eff * 100) / 100} · for the next fight${gnote}`;
       } catch (e) { return ''; }
     },
 
@@ -769,7 +755,7 @@
 
     // driveOffFeastDraw: the watch meets it with brands and noise. The
     // beast was never brave. No fight, no devotion spent, the buff stays
-    // live until its dawn — declining the fight declines the deed, honestly.
+    // for the next fight — declining this one declines the deed, honestly.
     // The watchers get the memory (they earned it).
     driveOffFeastDraw() {
       try {

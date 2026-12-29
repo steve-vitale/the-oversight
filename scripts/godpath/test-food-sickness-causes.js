@@ -6,7 +6,7 @@
 //   - the same exposures give the same onset whatever Math.random returns;
 //   - a new load starts half full (the old expected count, rounded);
 //   - an untended open wound fevers on the 4th day; a healer's tending stops it;
-//   - risky water sickens on the 2nd drink, unsafe food on the 3rd meal;
+//   - risky water sickens on the 5th litre, unsafe food on the 3rd meal;
 //   - loads clear slowly with time, and at once with a closed wound.
 // Usage: node scripts/godpath/test-food-sickness-causes.js
 const K = require('./lib'), T = K.reporter('food-sickness-causes');
@@ -84,14 +84,14 @@ function woundDays(G, vid, n, healer) {
     Math.random = () => 0;
     const s = P.state.scholar;
     const sickAt = [];
-    for (let i = 1; i <= 4; i++) {
+    for (let i = 1; i <= 6; i++) {
       s.water = [{ quality: 'risky', source: 'the creek' }];
       s.hydration = 40;
       P.drinkWater();
       if (P.hasStatus('scholar', 'gutrot') && !sickAt.length) sickAt.push(i);
     }
     Math.random = realRandom;
-    T.ok('risky water sickens on the 2nd drink (0.5 + 0.3 a drink), not the first, with Math.random at 0', sickAt[0] === 2, JSON.stringify(sickAt));
+    T.ok('risky water sickens on the 5th drink (0.5 + 0.10 a litre, C21: one dose a litre for everyone), not before, with Math.random at 0', sickAt[0] === 5, JSON.stringify(sickAt));
 
     const F = await fresh();
     const fv = (F.state.village.roster || []).find(id => id !== F.villagerId && !(F.npcHasAbility && (F.npcHasAbility(id, 'purify') || F.npcHasAbility(id, 'iron_stomach'))));

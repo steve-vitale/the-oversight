@@ -12,8 +12,8 @@
 //      with the real reason (no wood / the woodlot in the beast's reach)
 //   3. the choice: drinkCisternCreek drinks it, a litre for each 50 short,
 //      from the creek side, at the residents' body load for the same
-//      litres (one reader, cisternCupDose; residents' 0.10 a day unchanged),
-//      while a bottle filled there keeps a risky bottle's 0.3 a drink
+//      litres (one reader, unboiledDose: 0.10 a litre for everyone, cup or
+//      bottle, Steve 2026-12-28, C21)
 //   4. filling: refused unless chosen, then a risky (boilable) bottle
 //   5. "The cistern is dry" only when it is
 //   6. residents still drink it as before (villageDrinks)
@@ -92,22 +92,22 @@ const T = Object.assign({}, T0, { ok: (l, c, e) => T0.ok(l, c, e == null || type
     water(0, 150); v.drankDirty = true;
     G.villageSicknessTick();
     const resDose = G.bodyLoad(rid, 'water').load - r0;
-    T.ok('the residents\' number is unchanged: 0.10 for a day on the creek side', Math.abs(resDose - 0.10) < 1e-9, { resDose });
+    T.ok('a resident\'s 2 L day on the creek side loads 0.10 a litre (C21)', Math.abs(resDose - 0.20) < 1e-9, { resDose });
     T.ok('the bearer\'s two litres load the same as a resident\'s day (the same cup)', Math.abs(creekDose - resDose) < 1e-9, { creekDose, resDose });
-    // A third litre the same day begins a second cup.
-    s.hydration = 40; const l1 = load();
+    // A third litre the same day is one more litre's dose.
+    s.hydration = 60; const l1 = load(); // one litre short
     G.drinkCisternCreek();
-    T.ok('a third litre the same day is a second cup (one more dose)', Math.abs((load() - l1) - 0.10) < 1e-9, { d: load() - l1, cup: s.creekCup });
-    // A bottle is a bottle: two risky bottles load 0.3 each, as before.
+    T.ok('a third litre the same day is one more litre (one more dose)', Math.abs((load() - l1) - 0.10) < 1e-9, { d: load() - l1 });
+    // A bottle's litre is a litre: two risky bottles load 0.10 each (C21).
     resetLoad(); s.hydration = 0; G.bodyLoad('scholar', 'water').load = 0; const b0 = load();
     s.water = [{ liters: 1, quality: 'risky', source: 'test' }, { liters: 1, quality: 'risky', source: 'test' }];
     G.drinkWater(); G.drinkWater();
-    T.ok('two risky bottles still load 0.3 each (the bottle\'s number, unchanged)', Math.abs((load() - b0) - 0.6) < 1e-9, { bottles: load() - b0 });
+    T.ok('two risky bottles load 0.10 each, as two litres at the cistern', Math.abs((load() - b0) - 0.20) < 1e-9, { bottles: load() - b0 });
     s.water = []; resetLoad();
     s.hydration = 98; said.length = 0; const dNow = v.water.dirty;
     T.ok('not thirsty: nothing drunk', G.drinkCisternCreek() === null && v.water.dirty === dNow, v.water);
     // a full load sickens through the bearer's gut-rot path
-    s.hydration = 0; resetLoad(); s.creekCup = null; G.bodyLoad('scholar', 'water').load = 0.95;
+    s.hydration = 0; resetLoad(); G.bodyLoad('scholar', 'water').load = 0.95;
     const hp0 = s.health; said.length = 0;
     const r2 = G.drinkCisternCreek();
     T.ok('a full load sickens through the same path (gut rot, -5)', r2.sick === true && G.hasStatus('scholar', 'gutrot') && s.health <= hp0 - 5 && said.some(l => /creek water from the cistern\. Stomach cramps/.test(l)), { r2, hp0, hp: s.health, said: said.slice(-3) });

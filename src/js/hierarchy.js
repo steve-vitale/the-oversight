@@ -91,10 +91,10 @@
 //   - tribute_partials_dont_double_count: weekly tribute payments accumulate (tributePaidKcal); linkTick charges the true shortfall once — paying half is strictly better than paying nothing. (code: hierarchy.js)
 //   - debts_survive_the_break: re-linking a broken pair inherits the latest broken link's outstanding arrears — break to wipe the debt is an exploit the engine refuses, and says so. (code: hierarchy.js)
 //   - the_table_burns_the_books: bidForPrimacy's flip clears old arrears (the new primary writes the books) and SAYS so — silent forgiveness was an exploit-shaped honesty hole. (code: hierarchy.js)
-//   - arrears_can_be_called_in (gap-arrears 2026-11-02): a Haven-primary link's arrears are a callable debt, not a dead ledger. callInArrears stages the call; later weekly ticks take back-payment from the subordinate's own pantry AFTER that week's tribute, week by week, until the ledger is clean. Real food, never minted; the national x1.25 routing applies exactly as to weekly tribute. Full settlement earns trust +3 via _trustGain (the payTribute full-week number); a partial back-payment costs no trust (they tried); an empty pantry costs nothing extra (hunger isn't defiance, and the weekly shortfall already charged). A deposit-gate waived week defers collection, like the tribute itself. (code: hierarchy.js)
+//   - arrears_can_be_called_in (gap-arrears 2026-11-02): a Haven-primary link's arrears are a callable debt, not a dead ledger. callInArrears stages the call; later weekly ticks take back-payment from the subordinate's own pantry AFTER that week's tribute, week by week, until the ledger is clean. Real food, never minted; it arrives as sent, like the weekly tribute. Full settlement earns trust +3 via _trustGain (the payTribute full-week number); a partial back-payment costs no trust (they tried); an empty pantry costs nothing extra (hunger isn't defiance, and the weekly shortfall already charged). A deposit-gate waived week defers collection, like the tribute itself. (code: hierarchy.js)
 //   - arrears_can_be_forgiven (gap-arrears 2026-11-02): forgiveArrears wipes a Haven-primary link's arrears as mercy. The cost is the food forgone, said aloud with the amount; trust +6 via _trustGain (mourning still chokes the gain, never the forgiveness). Forgiveness also clears a staged call-in. Neither verb retunes tribute rates or gates — the BELONG bar (arrears 0) is unchanged; this only supplies a path to reach it. (code: hierarchy.js)
 //   - tribute_is_real_food: when our subordinate pays, the kcal arrive as a real spoil-dated pantry item — "the pantry grows" is engine, not copy. (code: hierarchy.js)
-//   - their_fields_pay: a subordinate's tribute is debited from THEIR pantry — a starving fire can't pay 4,000 kcal/week from nothing. Shortfalls are said aloud, cost trust, and accrue arrears (sibling of league_pool_is_real_food's thin-air fix). The System's x1.25 national routing still applies to what actually arrives, and the arrival line names the true amount. (code: hierarchy.js)
+//   - their_fields_pay: a subordinate's tribute is debited from THEIR pantry — a starving fire can't pay 4,000 kcal/week from nothing. Shortfalls are said aloud, cost trust, and accrue arrears (sibling of league_pool_is_real_food's thin-air fix). What they send is what arrives, and the arrival line names it. (code: hierarchy.js)
 //   - the_moment_survives: a pending accord killed by a broken first link is said aloud and restaged on the next link (accordUnanswered) — the Regional Dawn moment is never lost silently. (code: hierarchy.js)
 //   - scale_is_a_ladder: scaleRank() returns village/regional/national/global from the nationalLive/globalLive/networkLive flags — global implies national implies regional, never a skip. Read it defensively; it never throws. (code: hierarchy.js)
 //   - national_is_a_polity: a polity is one primary with >=3 active subordinates (four fires is a realm; two is a pact). Haven reaches national SIX ways (docs/SCALE.md, Steve 2026-10-10): LEAD (primary of >=3), BELONG (valued subordinate: trust >=50, arrears 0, link >=14 days to a primary whose realm holds >=4 villages), COVENANT (league of >=4 fires with no primary — mutual defense + shared pool, council votes played), TRADE (trade league of >=4 fires — pooled routes, tariff income, no mutual defense), CONQUEST (a led realm where every subordinate was taken by force — raid-to-subjugate, tribute under duress), or REFUSE (a played, permanent refusal of the scale). All are deed-reactive and take seasons — no calendar path. (code: hierarchy.js)
@@ -114,7 +114,7 @@
 //   - succession_grace_for_sub_bar_links (SUCCGRACE=1, sim-succgrace 2026-10-15, experimental env-gated, default OFF — sim-findings #321): the young-link idiom extended to succession day. In successionCrisis, a Haven-primary link below the seasoned bar (trust < 40) at the funeral that would dissolve the realm aloud gets an answerable renegotiation beat instead of the silent verdict (gift/visit/wait, real costs, expires aloud in 7 days). While pending, _linkSeasoned holds the fire's place; the beat's answers land through the mourning choke (the new speaker's played deeds, like the young-link idiom — mourning itself untouched: ordinary gains stay gagged). Answered, the link follows the beat's normal resolution; unanswered, the realm dissolves aloud exactly as today. Chaos untouched: haircut, tribute moves, neglect snap, 14d proving window. (code: hierarchy.js)
 //   - funeral_mend (FUNERALMEND, sim-funeral-mend-b 2026-11-14, default ON — '0' restores the old funeral exactly): at the funeral, the village mourns together and the shared rite mends every link the funeral shook — the links successionCrisis returned 'shaken' for, 1,500 kcal of funeral feast per link from the pantry (the tend price), regaining the -8 haircut in full when the pantry pays, proportionally from a thin pantry, nothing when it is empty. The gain routes through _trustGain with the mourning window lifted for the rite itself (the SUCCGRACE-beat pattern); mourning, tribute moves and the neglect snap stand. Voiced: the funeral names the dead, the mended fires, and the feast kcal — a shortfall is said aloud, never mended silently. Links with a staged beat (young-link grace, SUCCGRACE), peer-league links (their crisis beat is their repair), grieving links (no new haircut) and broken links are skipped — a link gets the beat OR the mend, never both. Counters live at state.village.funeralMendStats (funerals / linksMended / kcalSpent), created only in the mend path. (code: hierarchy.js)
 //   - the_world_watches: global = national + deed-reactive viewership >= 32 (travel longsim r5 2026-10-12: recalibrated from provisional v1 40 — the 40 bar was set under the old pantry-frozen viewership economy; the earned economy's deed-rich seasons plateau at ~31-38), staged as the played pre-table beat "The Watchers". The table itself is the ending, not this. (code: hierarchy.js)
-//   - national_routes_tribute: when national, subordinate tribute grain arrives at x1.25 via the System's logistics layer — and the arrival line says the true amount. Copy and engine agree. (code: hierarchy.js)
+//   - tribute_arrives_as_sent: a subordinate's tribute grain arrives as sent, on the national stage too; the System adds no quarter on the road (Steve 2026-12-28, C22: "Remove it: tribute arrives as sent."). (code: hierarchy.js)
 //   - demand_honor_is_proportional: honoring a tribute demand with a thin pantry grants proportional trust and honest copy, never a free +8 on empty hands; an already-loaned representative extends instead of being clobbered. (code: hierarchy.js)
 //   - founding_pour_is_real_food: the Founding Council's pool choice debits Haven's pantry and each fire's own stores at the league's rate — the shared granary is filled, never minted; shortfalls are said aloud and counted. Sibling of their_fields_pay and league_pool_is_real_food's thin-air fixes. (code: hierarchy.js)
 //   - concession_halves_their_share: a conceded crisis halves the CONCEDING member's pool share for 4 weeks (per-link, per-member) — never Haven's. The copy and engine agree. (code: hierarchy.js)
@@ -852,6 +852,9 @@
       if (!ov || !this.knowsVillage(ov)) { this.say('You don\'t know them well enough to propose anything.'); return null; }
       if (this.linkWith(targetId)) { this.say('There is already a link. One organization, one link — tend it.'); return null; }
       if (this.state.pendingCounter) { this.say('There is already an offer on the table — answer it first.'); return 'counter'; }
+      // ONE MASTER (tributeWeek.js): Haven does not offer to bow to a second.
+      var _m2 = (opts.asSubordinate && this.secondMasterRead) ? this.secondMasterRead(targetId) : null;
+      if (_m2) { this.say('Haven already serves ' + _m2.firstName + '. It cannot serve two masters.'); return null; }
       var j = this.judgeLink(targetId, opts);
       var nm = ov.name || 'them';
       var opinion = ov.opinion || 0;
@@ -900,7 +903,10 @@
         ? `They'll take Haven — but the tribute is ${c.tributeKcalPerWeek.toLocaleString()} kcal/week, not ${offered.toLocaleString()}. Take it or leave it.`
         : `They won't bow to Haven. But they'll TAKE Haven — ${c.tributeKcalPerWeek.toLocaleString()} kcal/week, them primary. That's the offer.`;
       this.state.pendingCounter = c;
-      this.say(`⛓️ ${nm} doesn't say no. They say: "${c.terms}" The terms are laid out — accept their terms, sweeten the offer, or walk away.`);
+      var m2 = this.secondMasterRead ? this.secondMasterRead(targetId) : null;
+      this.say(`⛓️ ${nm} doesn't say no. They say: "${c.terms}" ` + (m2
+        ? `Haven already serves ${m2.firstName}: refuse ${nm}, change masters, or send word to ${m2.firstName}.`
+        : 'The terms are laid out — accept their terms, sweeten the offer, or walk away.'));
       try { if (this.ledgerAdd) this.ledgerAdd('hierarchy', 'counter:' + targetId); } catch (e) {}
       return 'counter';
     },
@@ -922,6 +928,26 @@
       if (!c) return null;
       var ov = this._otherVillage(c.targetId);
       var nm = (ov && ov.name) || 'them';
+      // A SECOND MASTER (tributeWeek.js): while Haven serves one fire, a
+      // counter that would take Haven is answered refuse, change masters or
+      // send word to the first. Accepting both, or sweetening into a bow,
+      // is not offered.
+      var m2 = (!c.kind && c.asSubordinate && this.secondMasterRead) ? this.secondMasterRead(c.targetId) : null;
+      if (m2) {
+        if (how === 'change') { this.state.pendingCounter = null; return this.changeMasters(c.targetId, c.tributeKcalPerWeek); }
+        if (how === 'word') {
+          if (c.wordSent) { this.say(m2.firstName + ' has already answered.'); return 'counter'; }
+          c.wordSent = true;
+          var w = this.sendWordToMaster(c.targetId);
+          if (w && w.stands) this.state.pendingCounter = null;
+          return w;
+        }
+        if (how === 'accept' || (how === 'sweeten' && (c.opts || {}).asSubordinate)) {
+          this.say('Haven already serves ' + m2.firstName + '. It cannot pay both: refuse ' + nm + ', change masters, or send word to ' + m2.firstName + '.');
+          return 'counter';
+        }
+        if (how === 'refuse') how = 'walk';
+      }
       if (how === 'accept') {
         this.state.pendingCounter = null;
         if (c.kind === 'covenant' || c.kind === 'trade') {
@@ -1654,25 +1680,22 @@
                 // nothing — a copy/engine lie. Tribute is real food (the
                 // metabolism system makes it REAL): it arrives as grain,
                 // spoil-dated, like any other haul.
-                // NATIONAL ROUTES TRIBUTE (2026-10-10): the governance
-                // layer's logistics route the harvest — x1.25, and the
-                // arrival line says the true amount.
+                // TRIBUTE ARRIVES AS SENT (Steve 2026-12-28, C22): the
+                // System's old x1.25 national routing is gone; what their
+                // fields send is what reaches the pantry.
                 // THEIR FIELDS PAY (break-it regional 2026-10-10): the old
                 // code minted the full tribute from nothing — a starving
                 // subordinate paid 4,000+ kcal/week forever while its own
                 // pantry never moved. Same class as the covenant pool's
                 // thin-air pour (fixed the same day): every fire pours
                 // from its own stores. The sub's pantry is debited for
-                // the owed amount; the System's logistics layer still
-                // routes it at x1.25 national (the arrival line names the
-                // true post-route amount). A shortfall is said aloud,
+                // the owed amount; what they send arrives (C22), and
+                // the arrival line names it. A shortfall is said aloud,
                 // costs trust, and accrues arrears — like the pool's
                 // short pours.
                 try {
                   var _v = self.state.village || {}; _v.pantry = _v.pantry || [];
                   var _day = (self.state.scholar || {}).day || 0;
-                  var _mult = 1;
-                  try { if (self.state.nationalLive) _mult = 1.25; } catch (e) {}
                   var _want = link.tributeKcalPerWeek;
                   var _sov = self._otherVillage(link.subordinate);
                   // DEPOSITGATE (2026-10-22, axis food-economy): the tribute
@@ -1703,7 +1726,7 @@
                   var _have = Math.max(0, Math.round((_sov && _sov.pantryKcal) || 0));
                   var _give = Math.min(_want, _have);
                   if (_sov) _sov.pantryKcal = _have - _give;
-                  var _amt = Math.round(_give * _mult);
+                  var _amt = _give;
                   if (_amt > 0) {
                     // PANTRY GRANULARITY (journey-deepening r19 2026-10-19):
                     // tribute is external food — it arrives in ≤500-kcal
@@ -1724,13 +1747,9 @@
                   }
                   if (_give >= _want) {
                     self._trustGain(link, 1);
-                    // THE ONE ALLOWED GAIN, NAMED (w8 2026-12-25, the lead):
-                    // on the national stage the System's roads add a quarter
-                    // on the way; the note says what was sent and what came.
-                    var _gain = (_amt > _give) ? ` They sent ${_give.toLocaleString()} kcal; the System's roads brought ${_amt.toLocaleString()} (a quarter more on the way).` : '';
-                    self._linkNote(link, 'tribute', self._ovName(link.subordinate) + ' paid. The pantry grows.' + _gain);
+                    self._linkNote(link, 'tribute', self._ovName(link.subordinate) + ' paid. The pantry grows.');
                     var _said = (typeof _amt === 'number' && isFinite(_amt)) ? _amt : _want;
-                    if (R() < 0.35) self.say(`🌾 Tribute from ${self._ovName(link.subordinate)} arrives — ${_said.toLocaleString()} kcal of grain into the pantry. Their fields, our fire.${_gain}`);
+                    if (R() < 0.35) self.say(`🌾 Tribute from ${self._ovName(link.subordinate)} arrives — ${_said.toLocaleString()} kcal of grain into the pantry. Their fields, our fire.`);
                   } else if (_give > 0) {
                     var _short = _want - _give;
                     link.arrears = (link.arrears || 0) + _short;
@@ -1749,10 +1768,8 @@
                   // by callInArrears). What their fields can spare AFTER
                   // this week's tribute rides home as back-payment: their
                   // pantry debited, Haven's pantry credited through the
-                  // same deposit path and the same national x1.25 routing
-                  // as weekly tribute, arrears reduced by what they SENT
-                  // (pre-route kcal — the ledger is denominated in what
-                  // was owed, not what the System's routing adds). Full
+                  // same deposit path as weekly tribute, arriving as sent
+                  // (C22), arrears reduced by what they sent. Full
                   // settlement: trust +3 via _trustGain (the payTribute
                   // full-week number; mourning chokes the gain, never the
                   // settlement). Partial: no trust move — they tried.
@@ -1764,7 +1781,7 @@
                     var _ahave = Math.max(0, Math.round((_sov && _sov.pantryKcal) || 0));
                     var _agive = Math.min(link.arrears, _ahave);
                     if (_sov) _sov.pantryKcal = _ahave - _agive;
-                    var _aamt = Math.round(_agive * _mult);
+                    var _aamt = _agive;
                     if (_aamt > 0) {
                       try {
                         if (self.tallySource) self.tallySource('tribute', 'yoke-back-paid', _aamt);
@@ -2050,6 +2067,8 @@
         this.say(`🗡️ The vassal's gambit: Haven breaks with ${this._ovName(other)}. No more tribute, no more calls — and no more protection. Word will travel: Haven broke faith.${this.ovOpinionExplain ? this.ovOpinionExplain(other) : ''}`);
       } else if (how === 'walked') {
         this.say(`🚶 Haven walks from the table cleanly — no blades, no hard words. The bond ends where it stood, honestly.`);
+      } else if (how === 'changed') {
+        // changing masters (tributeWeek.js changeMasters) says it itself
       } else {
         this.say(`The link with ${this._ovName(other)} is broken (${how || 'severed'}). What was built over weeks comes apart in a sentence.`);
       }
@@ -4477,7 +4496,7 @@
     // refuseTheScale: the sixth road — a played, permanent refusal of the
     // national scale. Real benefits (every kcal stays in Haven's pantry:
     // no oath, no court, no tithe, no pool shares) and real costs (no
-    // x1.25 polity logistics, no league to call when the late waves come,
+    // league to call when the late waves come,
     // the table stays distant — coalition-or-death stays honest). The
     // offer never returns: _checkNational skips a refused scale.
     refuseTheScale() {
@@ -4488,7 +4507,7 @@
       this.state.scaleRefusedDay = day;
       this.state.scaleRefusedShape = pn ? pn.shape : 'offered';
       this.say(`◈ SYSTEM: "Noted. The offer is withdrawn — permanently. No court. No oath. No tithe. The audience is... divided. Half of them just subscribed."`);
-      this.say(`🚶 Haven refuses the scale. Every kcal stays in Haven's pantry — no one's court, no one's oath, no pool shares, no tariffs. The price, said plainly: no polity logistics (tribute comes in whole, never ×1.25), no league to call when the late waves come, and the table stays distant. Coalition or death — Haven walks it alone.`);
+      this.say(`🚶 Haven refuses the scale. Every kcal stays in Haven's pantry — no one's court, no one's oath, no pool shares, no tariffs. The price, said plainly: no league to call when the late waves come, and the table stays distant. Coalition or death — Haven walks it alone.`);
       try { if (this.journalNote) this.journalNote('village', 'national', 'Haven REFUSED the national scale — permanently. A free fire, whatever it costs.'); } catch (e) {}
       try { if (this.ledgerAdd) this.ledgerAdd('hierarchy', 'scale-refused'); } catch (e) {}
       try { if (this.recordMoment) this.recordMoment('Haven refused the national scale.'); } catch (e) {}

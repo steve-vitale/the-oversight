@@ -94,7 +94,8 @@ function dress(s) { return Game.useAbility('field_dressing', 'dress_game'); }
       // Field Dressing L1 (x1.3) — the bonus is waste reduction at the
       // cleaning now, so the honest expectation is the shared helper's
       // fraction, not a flat 40%. Skill earns; the gross stays 30000.
-      const yf = Game.butcherYieldFrac('hunted');
+      // (C20: the bear's fat cap binds now that the base is 0.60.)
+      const yf = Game.butcherYieldFrac('hunted', 'black_bear');
       const expNet = Math.round(30000 * yf);
       const expUnits = Math.max(1, Math.ceil(expNet / 500));
       check('bear: portion law at the honest yield fraction (' + expUnits + ' x ~500 kcal)',

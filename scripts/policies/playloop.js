@@ -1532,13 +1532,31 @@ function water(P, ctx) {
 // Whether the beds need anything (read from the status, which the card
 // shows inside or out): ripe, untended, empty with seed, or room for a bed.
 const bedTarget = (gs, ctx) => Math.min((ctx && ctx.plGarden_harvest) ? gs.capacity : 2, gs.capacity);
-const sowable = gc => gc.seeds.find(o => !o.notFood && !o.longWait);
+// A seed the card itself names as worth sowing with garden magic (sowMagic,
+// its Sow note "Best: <seed>, ... with <who> magic"), though its plain
+// growth is a long wait: under a light in the cold, magic is how it grows.
+// The note is on the card outside; inside, sowMagic alone is reason to step
+// out (gardenWork). The old bot (PL_NOGLAZE=1) sowed only seeds with no long wait.
+const magicSeed = gc => {
+  if (process.env.PL_NOGLAZE || !gc.sowMagic) return null;
+  const note = ((gc.choices || []).find(c => c.id === 'sow') || {}).note || '';
+  const m = /^Best: (.+?), a harvest worth/.exec(note);
+  return m ? (gc.seeds.find(o => !o.notFood && o.name === m[1]) || null) : null;
+};
+const sowable = gc => gc.seeds.find(o => !o.notFood && !o.longWait) || magicSeed(gc);
+// THE LIGHT (field lane, 2026-12-29): in the cold the card's own line says
+// "Glaze a light first" when garden magic is known and no bed is under glass
+// (gardenOutlook). A player who reads it gives the day's work to the light
+// (the build step's Glaze option, one press: a resident finishes it, and
+// while they do, or once it stands, the card offers no light to press).
+// PL_NOGLAZE=1 is the old bot, which never pressed it.
+const glazeWanted = gc => !process.env.PL_NOGLAZE && !!(gc && gc.outlook && /Glaze a light first/.test(gc.outlook.say || ''));
 function gardenWork(P, ctx) {
   const gc = P.gardenChoices(), s = P.st().scholar;
   if (!gc) return false;
   const gs = gc.status;
-  return !!(gs.ripe || gs.needsTend || (gs.empty && sowable(gc)) || (gs.dead && (s.kcal || 0) > 400) || (gs.count < bedTarget(gs, ctx) && (s.kcal || 0) > 900)
-    || gc.choices.some(c => c.id === 'cultivate' && c.ok));
+  return !!(gs.ripe || gs.needsTend || (gs.empty && (sowable(gc) || (!process.env.PL_NOGLAZE && gc.sowMagic))) || (gs.dead && (s.kcal || 0) > 400) || (gs.count < bedTarget(gs, ctx) && (s.kcal || 0) > 900)
+    || gc.choices.some(c => c.id === 'cultivate' && c.ok) || glazeWanted(gc));
 }
 
 function garden(P, ctx) {
@@ -1563,6 +1581,7 @@ function garden(P, ctx) {
     else if (ok('sow') && sowable(gc)) did = (P.gardenDo('seed', sowable(gc).pid), 'sow');
     else if (ok('reclaim') && (s.kcal || 0) > 400) did = (P.gardenDo('reclaim'), 'reclaim');
     else if (ok('make') && gc.status.count < bedTarget(gc.status, ctx) && (s.kcal || 0) > 900) did = (P.gardenDo(build ? 'build' : 'make', build ? 'make' : undefined), 'make');
+    else if (ok('glaze') && glazeWanted(gc)) did = P.gardenDo(build ? 'build' : 'glaze', build ? 'glaze' : undefined) && 'glaze';
     if (!did) break;
     bump(ctx, 'plGarden'); bump(ctx, 'plGarden_' + did);
   }
@@ -2331,6 +2350,10 @@ function askChoice(P, a, ctx) {
     // w8 2026-12-25): the bot takes terms that leave its people AFFORD_DAYS
     // of food, and walks away from terms that would leave them short.
     case 'counter': {
+      // A second master (tributeWeek.js secondMasterChoices): Haven pays one
+      // fire, never two. The bot sends word to the first while it can, and
+      // otherwise keeps to the first; it does not change masters.
+      if ((a.choices || []).some(c => c.id === 'change')) { const pick = by('word') || by('refuse'); if (pick) bump(ctx, 'plSecond_' + pick.id); return pick; }
       const left = leavesNights(a.text);
       if (left != null && left < AFFORD_DAYS && by('walk')) { bump(ctx, 'plCounterWalk'); return by('walk'); }
       return by('accept');
@@ -2396,6 +2419,7 @@ function askChoice(P, a, ctx) {
     // raid. PL_NEWCARDS=old is the first-choice bot.
     case 'tribute': {
       if (NEWCARDS_OLD()) return open[0];
+      if ((a.choices || []).some(c => c.id === 'change')) { const pick = by('word') || by('refuse'); if (pick) bump(ctx, 'plSecond_' + pick.id); return pick; }
       if (spare(ask)) return by('pay') || by('refuse');
       if (averse(ctx)) return by('pay') || by('refuse');
       if (H.people >= LINE_PEOPLE) return by('refuse');
@@ -2736,8 +2760,13 @@ function people(P, ctx, days, Game) {
   bump(ctx, 'plPeopleSeen');
   // Who needs you first: a comfort, an amends, a request ready; then the one
   // not spoken with for longest (no coin).
-  const needs = ppl.filter(p => p.acts.some(a => ['comfort', 'amends', 'mediate', 'confront', 'usename'].includes(a.id) || (a.id === 'errand' && a.ok)));
-  const who = needs.slice(0, 2);
+  // Someone whose card says they want a word is heard first, by talking
+  // (their Talk row: "They want a word with you", havenLife.js). A link
+  // idea keeps two days; the rotation alone let most die unheard (the
+  // national-drop diagnostic, 2026-12-28). PL_NOASKED=1 is the old bot.
+  const asked = process.env.PL_NOASKED ? [] : ppl.filter(p => p.acts.some(a => a.id === 'talk' && a.ok !== false && /want a word/i.test(a.sub || ''))).slice(0, 1);
+  const needs = ppl.filter(p => !asked.includes(p) && p.acts.some(a => ['comfort', 'amends', 'mediate', 'confront', 'usename'].includes(a.id) || (a.id === 'errand' && a.ok)));
+  const who = asked.concat(needs.slice(0, 2));
   const seenDay = (ctx.plPersonDay = ctx.plPersonDay || {});
   const quiet = ppl.filter(p => !who.includes(p)).sort((a, b) => (seenDay[a.vid] || 0) - (seenDay[b.vid] || 0))[0];
   if (quiet) who.push(quiet);
@@ -2757,7 +2786,8 @@ function people(P, ctx, days, Game) {
     const has = id => acts.find(a => a.id === id);
     const reread = () => { if (stale) return; const q = (P.havenPeople() || []).find(x => x.vid === p.vid); acts = q ? q.acts.filter(a => a.ok !== false) : []; };
     const act = (id, arg) => { const r = P.havenPersonDo(p.vid, id, arg); pressed = true; bump(ctx, 'plPerson_' + id); if (r && r.ok) bump(ctx, 'plPersonOk_' + id); return r; };
-    if (has('comfort')) { const o = (has('comfort').opts || [])[0]; act('comfort', o && o.id); }
+    if (asked.includes(p0)) { bump(ctx, 'plHeardAsked'); talk(P, ctx, p.vid); pressed = true; }
+    else if (has('comfort')) { const o = (has('comfort').opts || [])[0]; act('comfort', o && o.id); }
     else if (has('amends')) act('amends');
     else if (has('errand') && !(NOFOODCALLS('promise') && !/what you saw/.test(has('errand').label || ''))) act('errand');
     // Diplomatic Incident's row (villager-learning.js takeSides): the one of
@@ -3098,4 +3128,4 @@ function playloopSummary(ctx) {
   return out;
 }
 
-module.exports = { playloop, playloopSummary, SURFACE, night: { sleepOut, meetTrouble, packInFight, fieldStores, legsHome }, fuel: { hearthWood, stashHearthWood, workPlace, finishAtHome }, skills: { SKILL_WHEN, useSkills }, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut, safeKind, fellThere, groundClosed }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, averse: { averse, averseRun, choiceFight }, staff: { staffHaven, askThroughCard, sendHomeWhenOffered, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, strand: { strandWatch, surface }, held: { handleHeld, scoutReason }, knack: { answerKnack }, links: { linkAnswer, courtAtFire }, sense: { debtComfort, DEBT_NIGHTS, DEBT_DAYS, readyUsable, readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, foodAskPick, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered, spotSeen, spotNothing, workPlace } };
+module.exports = { playloop, playloopSummary, SURFACE, garden: { garden, gardenWork, glazeWanted }, night: { sleepOut, meetTrouble, packInFight, fieldStores, legsHome }, fuel: { hearthWood, stashHearthWood, workPlace, finishAtHome }, skills: { SKILL_WHEN, useSkills }, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut, safeKind, fellThere, groundClosed }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, averse: { averse, averseRun, choiceFight }, staff: { staffHaven, askThroughCard, sendHomeWhenOffered, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, strand: { strandWatch, surface }, held: { handleHeld, scoutReason }, knack: { answerKnack }, links: { linkAnswer, courtAtFire }, sense: { debtComfort, DEBT_NIGHTS, DEBT_DAYS, readyUsable, readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, foodAskPick, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered, spotSeen, spotNothing, workPlace } };

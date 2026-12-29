@@ -47,7 +47,12 @@ async function runChild(seed, mode) {
 }
 
 (async () => {
-  const seed = Number(process.argv[2]) || 74411;
+  // Seed 74412 since 2026-12-28 (was 74411): with everyone starting new (C18)
+  // the original body eats as a founder from day 1, Haven's stores run lower
+  // and on 74411 no famine neighbour asks to join in the 20 days, so the
+  // observation check had nothing to observe. Seeds 1, 7, 42, 74412 and 74413
+  // all log requests. The checks are unchanged.
+  const seed = Number(process.argv[2]) || 74412;
   if (process.argv[3] === 'child') { console.log('RESULT ' + JSON.stringify(await runChild(seed, process.argv[4]))); return; }
   const T = K.reporter('join-log');
   const G = await K.load({ seed: 7 });

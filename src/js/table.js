@@ -3,7 +3,7 @@
 // description: The galactic table — integrated endgame. Prices the run (never gates on godhood), offers the eight earned paths (feared, indispensable, beloved, witness, defiant, assimilated, relay, storm: the chaos road's door, 2026-11-19), each a played failable challenge with light/dark branches earned from real behavior. Failure resolves the story (lesser frames, tribute, people) — never deletes the run. Grounding (humanity) is the two-way cost of integration. NPC ascension + facilitation credited honestly.
 // provides:
 //   - tableSeat()
-//   - lesserWaveGaps(detail) -> {early, late}: whether the lesser seat's wave bars still stand short; a kind of wave 3 or higher faced beyond its own bar stands in for a missing wave-1 or wave-2 kind (tableSeat, tableMissingBars and tableTalk read it)
+//   - lesserWaveGaps(detail) -> {early, late}: whether the lesser seat's wave bars still stand short; a kind of a later wave faced beyond its own bar stands in for a missing wave-1, wave-2 or wave-3 kind (tableSeat, tableMissingBars, tableTalk and progression read it)
 //   - lesserShort(detail) -> the lesser seat's terms still short, by name ([] when met); tableSeat decides the lesser seat by it (win-plan.js seatErrand reads it)
 //   - tableSeatLine(seat, words): the sitting's audit; words=true says it with no counts (the Table screen)
 //   - tableShortWords()
@@ -72,7 +72,7 @@
 //   - lateWarNote(who, deed, wave, extra) / lateWarAnswer(how, wave, extra) -> record a wave-4/5 deed or a threat answered without loss (called from shelter.js, comms.js, heldPlaces.js and the battle-rescue hook)
 //   - tableLateWarVeterans() -> {ids, by}; tableLateWarAnswered() -> {n, kills, deeds, by}; tableLateWarDeedLine() -> the Table line naming who did which deed
 // rules:
-//   - lesser_standin: Steve 2026-11-16 (STEVE-ANSWERS.md), "Early sitting should probably be harder." The lesser seat's wave-3, wave-4 and wave-5 bars (3, 2, 1) never ease. Only the first waves' bars (4 and 4) may be met by later kinds: each kind of wave 3 or higher faced beyond those bars stands in for one missing kind of wave 1 or 2, never the other way, never for the late war (code: lesserWaveGaps)
+//   - lesser_standin: Steve 2026-11-16 (STEVE-ANSWERS.md), "Early sitting should probably be harder." The lesser seat's wave-4 and wave-5 bars (2, 1) never ease. The first three waves' bars (4, 4 and 3) may be met by later kinds: each kind of wave 3 or higher faced beyond its own bar stands in for one missing kind of an earlier wave, never the other way, never for the late war. Wave 3 joined waves 1 and 2 by Steve's pick in the question UI, 2026-12-28 (STEVE-ANSWERS, the wave-3 bar; option wording the lead's): wave 3 thins out of the wild once waves 4 and 5 are the spawn, as waves 1 and 2 do (code: lesserWaveGaps)
 //   - late_war_deeds_count: veterans and lateKills read deeds, not only kills (Steve 2026-12-19, "Yes, deeds count"); weights in table-beats.json price.lateWar (code: tableLateWarVeterans, tableLateWarAnswered)
 //   - priced_never_gated: the price only moves a door's opening meter; no run fact refuses a door (code: tablePrice)
 //   - losable: the chosen door fails if its main meter is under the bar at the close (code: tableClose)
@@ -149,18 +149,19 @@
       return out;
     },
     // lesserWaveGaps: the lesser seat's wave bars (4/4/3/2/1 kinds faced).
-    // late: a wave-3, -4 or -5 bar short (these never ease). early: the
-    // wave-1 and wave-2 kinds missing outnumber the kinds of wave 3 or
-    // higher faced beyond their own bars.
+    // late: a wave-4 or -5 bar short (these never ease). early: the
+    // wave-1, wave-2 and wave-3 kinds missing outnumber the kinds of wave 3
+    // or higher faced beyond their own bars (a wave-3 kind can stand in for
+    // waves 1 and 2 only; it is never short and spare at once).
     lesserWaveGaps(d) {
       const w = k => (d && d['w' + k]) | 0;
-      const late = w(3) < 3 || w(4) < 2 || w(5) < 1;
+      const late = w(4) < 2 || w(5) < 1;
       const spare = Math.max(0, w(3) - 3) + Math.max(0, w(4) - 2) + Math.max(0, w(5) - 1);
-      const lack = Math.max(0, 4 - w(1)) + Math.max(0, 4 - w(2));
+      const lack = Math.max(0, 4 - w(1)) + Math.max(0, 4 - w(2)) + Math.max(0, 3 - w(3));
       return { early: lack > spare, late, lack, spare };
     },
     // lesserShort(detail) -> the lesser seat's terms that still stand short,
-    // by name ('waves-early', 'w3', 'w4', 'w5', 'contests', 'crises',
+    // by name ('waves-early', 'w4', 'w5', 'contests', 'crises',
     // 'scale', 'stage', 'food', 'ladder'); [] when the lesser seat is met.
     // tableSeat decides the lesser seat by it, so the two never disagree; a
     // villager who knows the ledger reads it to see when the one thing
@@ -170,7 +171,6 @@
       const gaps = this.lesserWaveGaps(d || {});
       if (gaps.early) out.push('waves-early');
       const w = k => (d && d['w' + k]) | 0;
-      if (w(3) < 3) out.push('w3');
       if (w(4) < 2) out.push('w4');
       if (w(5) < 1) out.push('w5');
       if (!(((d && d.contestsN) | 0) >= 3)) out.push('contests');
@@ -216,6 +216,9 @@
         // short of one wave-2 kind for 80 days. Later kinds beyond their own
         // bars stand in for missing first ones; the late bars never ease
         // (Steve 2026-11-16: "Early sitting should probably be harder").
+        // Wave 3 is a first wave too (Steve's pick in the question UI,
+        // 2026-12-28; seed 27105 sat 2 of 3 wave-3 kinds from day 106 with
+        // every other bar met and 8 later kinds spare): lesserWaveGaps.
         const detail = Object.assign({ w1, w2, w3, w4, w5, contestsN, crisesN, rank, stage, foodDeeds }, ladderDetail);
         const lesser = this.lesserShort(detail).length === 0;
         if (lesser) return { seat: 'lesser', detail };
@@ -524,9 +527,9 @@
         const wg = this.lesserWaveGaps(d);
         // In words, never the counts (lead 2026-12-28): which waves' blood
         // is unpaid, not "(2/4, 4/4, 1/3)".
-        if (wg.early || w3 < 3) {
+        if (wg.early) {
           const where = [];
-          if (wg.early) where.push(w1 < 4 && w2 < 4 ? 'the first two waves' : w1 < 4 ? 'the first wave' : 'the second wave');
+          if (w1 < 4 || w2 < 4) where.push(w1 < 4 && w2 < 4 ? 'the first two waves' : w1 < 4 ? 'the first wave' : 'the second wave');
           if (w3 < 3) where.push('the third wave');
           missing.push(`wave-blood unpaid in ${where.length ? where.join(' and ') : 'the early waves'}`);
         }
