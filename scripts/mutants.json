@@ -55498,6 +55498,90 @@
      "cmd": "scripts/godpath/test-foreign-water.js"
     }
    ]
+  },
+  {
+   "id": "wd-haven-own-burn",
+   "area": "villages",
+   "why": "Haven's hearth burns by its own reckoning (double), not the shared rule",
+   "mustKill": "The lead 2026-12-29 ((c) step 1): \"one shared weighing function, lifted unchanged from objPick and havenWork, called by both sides, built in three steps\"; general rule over special case.",
+   "file": "src/js/havenWork.js",
+   "find": "      return this.hearthBurnFor(living, day, tend);",
+   "replace": "      return this.hearthBurnFor(living, day, tend * 2);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-wood.js"
+    }
+   ]
+  },
+  {
+   "id": "wd-foreign-no-cut",
+   "area": "villages",
+   "why": "a foreign fire short of wood never cuts any",
+   "mustKill": "The lead 2026-12-29 ((c) step 1): \"one shared weighing function, lifted unchanged from objPick and havenWork, called by both sides, built in three steps\"; general rule over special case.",
+   "file": "src/js/game.js",
+   "find": "        for (const p of hands.slice(0, Math.min(jobs, maxN))) {",
+   "replace": "        for (const p of hands.slice(0, 0)) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-wood.js"
+    }
+   ]
+  },
+  {
+   "id": "wd-cutter-also-works",
+   "area": "villages",
+   "why": "a cutter also makes a food trip or a water run the same day",
+   "mustKill": "The lead 2026-12-29 ((c) step 1): \"one shared weighing function, lifted unchanged from objPick and havenWork, called by both sides, built in three steps\"; general rule over special case.",
+   "file": "src/js/game.js",
+   "find": "(p.age | 0) < 16 || cutters.has(p)) continue;",
+   "replace": "(p.age | 0) < 16) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-wood.js"
+    }
+   ]
+  },
+  {
+   "id": "wd-stash-leak",
+   "area": "villages",
+   "why": "a foreign cutter uses Haven's stash axe",
+   "mustKill": "The lead 2026-12-29 ((c) step 1): \"one shared weighing function, lifted unchanged from objPick and havenWork, called by both sides, built in three steps\"; general rule over special case.",
+   "file": "src/js/havenWork.js",
+   "find": "      if (!village) try {\n        const st = this.stashState",
+   "replace": "      if (true) try {\n        const st = this.stashState",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-wood.js"
+    }
+   ]
+  },
+  {
+   "id": "wd-foreign-never-cold",
+   "area": "villages",
+   "why": "a foreign fire's cold hearth never hurts on a freezing night",
+   "mustKill": "The lead 2026-12-29 ((c) step 1): \"one shared weighing function, lifted unchanged from objPick and havenWork, called by both sides, built in three steps\"; general rule over special case.",
+   "file": "src/js/game.js",
+   "find": "          this.hearthColdNight((village.roster",
+   "replace": "          false && this.hearthColdNight((village.roster",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-wood.js"
+    }
+   ]
+  },
+  {
+   "id": "wd-cold-hurt-own",
+   "area": "villages",
+   "why": "a cold night costs other than fire.coldHurt",
+   "mustKill": "The lead 2026-12-29 ((c) step 1): \"one shared weighing function, lifted unchanged from objPick and havenWork, called by both sides, built in three steps\"; general rule over special case.",
+   "file": "src/js/havenWork.js",
+   "find": "      for (const id of ids || []) this.hurtVillager(id, f.coldHurt || 3, 'cold'",
+   "replace": "      for (const id of ids || []) this.hurtVillager(id, (f.coldHurt || 3) + 1, 'cold'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-wood.js"
+    }
+   ]
   }
  ]
 }

@@ -5,6 +5,9 @@
 //   - waterKit(village?) -> 'buckets' | 'yoke' | 'cart', what Haven (or a foreign fire) carries water in
 //   - waterCarryL(vid, eff?, village?) -> litres one person brings back from one creek run
 //   - cisternRoomL(village?) -> litres the cistern (Haven's, or a foreign fire's) can still take
+//   - hearthBurnFor(living, day, tend?) -> {hearths, heat, cook, logs}: the hearth rule for a fire of that many people (Haven's, or a foreign fire's)
+//   - woodJobsFor(burn, boilNeed, wood, keep) -> {want, jobs}: logs short of keep days' fire, in worker-days of cutting
+//   - hearthColdNight(ids, day) -> true on a freezing night: each of ids is hurt by the cold (fire.coldHurt, 1 HP floor)
 //   - waterRunWeight(waterDays, lean) -> how hard a person leans to a water run at this many days of water (0: not today); objPick's WATER weight, shared with a foreign fire's day
 //   - waterLean(vid) -> true when this villager's own road keeps Haven's water
 //   - havenUpkeepDay() -> the day's upkeep, worked by people {workers, cut, burned, mended, built, cold, slow}
@@ -147,17 +150,42 @@
     // boiling burns its own wood (game.js hearthBoil).
     // -> {hearths, heat, cook, logs} logs' worth a day.
     havenHearthBurn(day) {
-      const f = cfg().fire || {};
       const v = this.state.village || {};
       const living = Math.max(1, this.npcIds ? this.npcIds().length : (v.roster || []).length);
+      // A fire-tender at Haven gets the same heat from less wood
+      // (villager-magic.js magicHearth).
+      const tend = this.magicHearth ? this.magicHearth().mult : 1;
+      return this.hearthBurnFor(living, day, tend);
+    },
+    // hearthBurnFor(living, day, tend): the hearth rule above for a fire of
+    // `living` people, Haven's or a foreign fire's ((c) step 1b).
+    hearthBurnFor(living, day, tend) {
+      const f = cfg().fire || {};
+      living = Math.max(1, living | 0);
       const hearths = Math.max(1, Math.ceil(living / (f.seatsPerHearth || 12)));
       const logT = this.FIRE_BURN_TICKS || 192;
       const heat = hearths * (f.nightTicks || 256) / logT * (this.havenColdNow(day) ? (f.coldMult || 2) : 1);
       const cook = hearths * (f.cookTicks || 96) / logT;
-      // A fire-tender at Haven gets the same heat from less wood
-      // (villager-magic.js magicHearth).
-      const tend = this.magicHearth ? this.magicHearth().mult : 1;
-      return { hearths, heat, cook, logs: (heat + cook) * tend };
+      const t = typeof tend === 'number' && isFinite(tend) ? tend : 1;
+      return { hearths, heat, cook, logs: (heat + cook) * t };
+    },
+    // woodJobsFor(burn, boilNeed, wood, keep): the logs a fire is short of
+    // keep days of burning and today's boiling, and the worker-days of
+    // cutting that is, at the cut's midpoint (havenUpkeepDay's rule).
+    woodJobsFor(burn, boilNeed, wood, keep) {
+      const [clo, chi] = (cfg().cut || {}).logsPerWorkerDay || [10, 16];
+      const want = Math.max(0, Math.ceil(burn * keep + (boilNeed || 0) - (wood || 0)));
+      return { want, jobs: want > 0 ? Math.ceil(want / ((clo + chi) / 2)) : 0 };
+    },
+    // hearthColdNight(ids, day): a night the hearth went cold hurts when it
+    // freezes by dawn (temperature.js nightFreezes), not by the season's
+    // label; through the real damage route with its cause, the 1 HP floor
+    // kept (lead 2026-12-27). Haven's people at home and a foreign fire's.
+    hearthColdNight(ids, day) {
+      if (!(this.nightFreezes && this.nightFreezes(day))) return false;
+      const f = cfg().fire || {};
+      for (const id of ids || []) this.hurtVillager(id, f.coldHurt || 3, 'cold', null, { minHealth: 1, nonviolent: true });
+      return true;
     },
     // The hearth is lit while it has fuel: it goes cold on a night the pile
     // and the stash cannot feed (havenUpkeepDay) and is lit again by the
@@ -191,7 +219,7 @@
     // The best wood-cutting edge a cutter has: their own, or one in the
     // hall's stash (items.json tool.woodcut, the tiers storage.js
     // woodcutTier reads for the bearer). -> {tier, mult}
-    havenCutTool(vid) {
+    havenCutTool(vid, village) {
       const tm = (cfg().cut || {}).toolMult || {};
       const rank = { none: 0, whittle: 1, brush: 2, prune: 3, fell: 4 };
       let best = 'none';
@@ -210,7 +238,8 @@
           for (const x of Object.values(p.equipped || {})) consider(idOf(x));
         }
       } catch (e) { console.warn('[havenWork] cutter gear', e); }
-      try {
+      // the hall's stash is Haven's: a foreign fire's cutter has only their own
+      if (!village) try {
         const st = this.stashState ? this.stashState() : null;
         for (const t of ((st && st.tools) || [])) if ((t.units == null ? 1 : t.units) > 0) consider(t.itemId);
       } catch (e) { console.warn('[havenWork] stash tools', e); }
@@ -220,13 +249,13 @@
     // 2026-12-17, verbatim: "ver few things in this should be 'dice3
     // driven"): the cut's midpoint a part, by their skill (eff), their body
     // and their edge. The wood ask and the upkeep cut both use it.
-    havenCutLogs(vid, parts, eff) {
+    havenCutLogs(vid, parts, eff, village) {
       const c = cfg().cut || {};
       const [lo, hi] = c.logsPerWorkerDay || [10, 16];
       const per = (lo + hi) / 2 / (c.partsPerWorkerDay || 2);
       const e = typeof eff === 'number' && isFinite(eff) ? eff : 1;
       const p = typeof parts === 'number' && parts > 0 ? parts : 1;
-      return Math.max(1, Math.round(per * p * e * this.havenBody(vid) * this.havenCutTool(vid).mult));
+      return Math.max(1, Math.round(per * p * e * this.havenBody(vid) * this.havenCutTool(vid, village).mult));
     },
     havenUpkeepBase() {
       try { const p = ((this.data.difficultyCurve || {}).pressure || {}); return typeof p.upkeepBase === 'number' ? p.upkeepBase : 6; } catch (e) { return 6; }
@@ -515,9 +544,7 @@
       const siege = (mustered || seen) && yardOpen;
       out.siege = siege ? (mustered ? 'muster' : 'seen') : null;
       const keep = siege ? (f.musterKeepDays || f.keepDays || 3) : (f.keepDays || 3);
-      const woodWant = Math.max(0, Math.ceil(burn * keep + boilNeed - (v.wood || 0)));
-      const [clo, chi] = cut.logsPerWorkerDay || [10, 16];
-      let woodJobs = woodWant > 0 ? Math.ceil(woodWant / ((clo + chi) / 2)) : 0;
+      let woodJobs = this.woodJobsFor(burn, boilNeed, v.wood || 0, keep).jobs;
       // Under a day's fuel the wood comes first in any season: a cold
       // hearth stops the cooking and the boiling.
       const fuelShort = this.havenFuelLogs() < burn + boilNeed;
@@ -637,12 +664,8 @@
         // The night hurts when it freezes by dawn (temperature.js
         // nightFreezes), not by the season's label; through the real damage
         // route with its cause, the 1 HP floor kept (lead 2026-12-27).
-        if (this.nightFreezes && this.nightFreezes(day)) {
-          v.health = v.health || {};
-          for (const id of (this.npcIds ? this.npcIds() : [])) {
-            if ((v.away || {})[id]) continue;
-            this.hurtVillager(id, f.coldHurt || 3, 'cold', null, { minHealth: 1, nonviolent: true });
-          }
+        v.health = v.health || {};
+        if (this.hearthColdNight((this.npcIds ? this.npcIds() : []).filter(id => !(v.away || {})[id]), day)) {
           try {
             const sch = this.state.scholar;
             if (sch && this.playerAtHaven && this.playerAtHaven()) { this.addHealth(-(f.coldHurt || 3), { scene: 'cold', minHealth: 1 }); hearth.bearerColdNights = (hearth.bearerColdNights || 0) + 1; }

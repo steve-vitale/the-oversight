@@ -11769,8 +11769,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // their fire's days of water, with room in their cistern for half a
       // load), one pick by the top 3 (villager-brain.js vbrainTop3Draw), the
       // roll from this village's own day stream (_villageSeeded).
-      // STAND-IN (R2): wood and chores do not compete yet, and their hunting
-      // is not yet food.
+      // THE WOOD COMES FIRST, HAVEN'S RULE ((c) step 1b, havenUpkeepDay):
+      // their fire burns the night's heat and the day's cooking (havenWork.js
+      // hearthBurnFor); short of fire.keepDays of it, the logs owed are
+      // worker-days of cutting (woodJobsFor), worked by fit grown hands (40
+      // HP and up), at most maxShare of them, a lone hand when the fire is
+      // short today; each cuts a day's logs (havenCutLogs: their body and
+      // their own edge). A cutter's day is the fire's: no food trip or water
+      // run. STAND-IN (R2): chores do not compete yet, and their hunting is
+      // not yet food.
       // COMMONS DEAL (depletion 2026-10-10): tribute halves their take —
       // the deal has teeth because their hands are real. Split deals are
       // kept by the ground rule (rivalStrip).
@@ -11784,11 +11791,25 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const living = (village.roster || []).filter(p => p && p.alive !== false);
       const waterDays = ((vw.clean || 0) + (vw.dirty || 0)) / (2 * Math.max(1, living.length)); // objPick's days of supply
       const waterers = [];
+      const hwc = (this.data && this.data.havenWork) || {};
+      village.wood = village.wood == null ? 10 : village.wood; // Haven's start (setup: 10 logs)
+      const burn = this.hearthBurnFor ? this.hearthBurnFor(living.length, village.day | 0, 1).logs : 0;
+      const cutters = new Set();
+      if (!alreadyTaken && burn > 0) {
+        const jobs = this.woodJobsFor(burn, 0, village.wood, (hwc.fire || {}).keepDays || 3).jobs;
+        const hands = living.filter(p => (p.age | 0) >= 16 && (p.health ?? 100) >= 40);
+        const fuelShort = village.wood < burn;
+        const maxN = Math.max(Math.floor(hands.length * (hwc.maxShare || 0.5)), fuelShort && jobs > 0 && hands.length ? 1 : 0);
+        for (const p of hands.slice(0, Math.min(jobs, maxN))) {
+          cutters.add(p);
+          village.wood += this.havenCutLogs(p.id, (hwc.cut || {}).partsPerWorkerDay || 2, 1, village);
+        }
+      }
       if (alreadyTaken) forage = need;
       else {
         const goers = [];
         for (const p of (village.roster || [])) {
-          if (!p || p.alive === false || (p.age | 0) < 16) continue;
+          if (!p || p.alive === false || (p.age | 0) < 16 || cutters.has(p)) continue;
           const pick = this.foodWorkPick(p.id, village.pantryKcal, { village }) || [];
           const fo = pick.find(o => o.kind === 'FORAGE');
           const cands = [];
@@ -11861,6 +11882,23 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         for (const p of drinkers) {
           const cup = this.drinkCup(vw, ration.perCap);
           if (cup.short > 0) this.thirstBodyDay(p.id);
+        }
+      }
+      // THEIR HEARTH BURNS, HAVEN'S RULE (havenUpkeepDay): the night's heat
+      // and the day's cooking from their pile, a part of a log carried to
+      // tomorrow; short, the hearth goes cold, and a night that freezes by
+      // dawn hurts everyone at their fire (hearthColdNight, 1 HP floor).
+      if (burn > 0) {
+        const hearth = village.hearth = village.hearth || { cold: false, owed: 0 };
+        hearth.owed = (hearth.owed || 0) + burn;
+        const want = Math.floor(hearth.owed + 1e-9);
+        const logs = Math.min(Math.floor(village.wood || 0), want);
+        village.wood = (village.wood || 0) - logs;
+        hearth.owed = Math.max(0, hearth.owed - logs);
+        hearth.cold = logs < want;
+        if (hearth.cold) {
+          hearth.owed = 0;
+          this.hearthColdNight((village.roster || []).filter(p => p && p.alive !== false).map(p => p.id), village.day | 0);
         }
       }
       // AGING: everyone gets older
