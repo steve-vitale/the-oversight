@@ -54054,6 +54054,45 @@
      "cmd": "scripts/test-feast-buff.js"
     }
    ]
+  },
+  {
+   "id": "playloop-glaze-press",
+   "area": "instruments",
+   "why": "The bot reads \"Glaze a light first\" and never presses the light (the old bot): on a cold landing no bed is ever under glass by its hand. Must be seen by test-playloop-glaze.js.",
+   "file": "scripts/policies/playloop.js",
+   "find": "    else if (ok('glaze') && glazeWanted(gc)) did = P.gardenDo(build ? 'build' : 'glaze', build ? 'glaze' : undefined) && 'glaze';",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-glaze.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-magic-seed",
+   "area": "instruments",
+   "why": "The bot sows only seeds with no long wait, so the bed under the light stays empty in the cold though the card names a seed worth it with magic. Must be seen by test-playloop-glaze.js.",
+   "file": "scripts/policies/playloop.js",
+   "find": "const sowable = gc => gc.seeds.find(o => !o.notFood && !o.longWait) || magicSeed(gc);",
+   "replace": "const sowable = gc => gc.seeds.find(o => !o.notFood && !o.longWait);",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-glaze.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-magic-seed-step-out",
+   "area": "instruments",
+   "why": "Inside the hall the bot does not step out to sow a seed the card says magic brings on (sowMagic), so the bed under the light stays empty. Must be seen by test-playloop-glaze.js.",
+   "file": "scripts/policies/playloop.js",
+   "find": "(gs.empty && (sowable(gc) || (!process.env.PL_NOGLAZE && gc.sowMagic)))",
+   "replace": "(gs.empty && sowable(gc))",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-glaze.js"
+    }
+   ]
   }
  ]
 }
