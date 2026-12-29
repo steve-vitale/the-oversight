@@ -13,6 +13,8 @@
 //   - occupationLean(occId) -> {track: xp} from characterGen trackLean
 //   - creditDeed(who, deedId, trackOverride) -> track XP from the deed table for whoever did it ('player' or a villager id); the same n and the same per-day cap per doer
 //   - noteDeed(deedId, trackOverride) -> creditDeed('player', ...)
+//   - deedPractice(vid, deedId) -> skills that deepened: a villager's deed is a day's use of each skill it practises (tracks.json practice), through npcSkillUse on the bearer's thresholds
+//   - practiceSkills(list) -> skill ids for a practice entry ("domain:X" = every knowledge.json skill of domain X)
 //   - creditSynergy(who, synergyId) -> extra track XP when a deed is done synergistically (tracks.json synergies table); capped per day per doer; tele's 'track_synergy' + says a line for the player. The caller judges the shape.
 //   - convertDeedToTrackXP(key, abilityId) -> once-only track XP for a deed that used to grant magic
 //   - levelUpOffers(track, level, opts) -> the level-up sheet (godpath.js kitSheet, the same function villagers use): the real draft from the whole eligible pool, weighted by rarity and by what the bearer holds (godpaths.json rules.offers.draft), or with the draft off the next 6 unheld magic abilities of the track's kit; leaned to a forming god path or, before one, the job path
@@ -585,6 +587,11 @@
         const isPlayer = who === 'player' || (this.villagerId && who === this.villagerId);
         const s = this.state.scholar;
         if (!s) return 0;
+        // PRACTICE (Steve 2026-12-28, question UI: "Yes, count their deeds
+        // as practice, on the bearer's thresholds."): before the XP cap, so a
+        // capped deed is still the day's use. The bearer practises by using
+        // the skill itself (gainSkillLaneXP).
+        if (!isPlayer) this.deedPractice(who, deedId);
         if (d.perDay) {
           const day = s.day || 0;
           let book;
@@ -607,6 +614,33 @@
         if (d.work > 0) this.recordWorkHist(isPlayer ? this.villagerId : who, d.work * (!isPlayer && this.deedForHaven ? this.deedForHaven(who) : 1));
         return this.gainTrackXP(isPlayer ? 'player' : who, trackOverride || d.track, d.n || 1, deedId);
       } catch (e) { warn('creditDeed', e); return 0; }
+    },
+
+    // deedPractice(vid, deedId): doing the thing counts. Each skill the
+    // deed practises (tracks.json practice) and the villager knows gets a
+    // day's use through npcSkillUse: the bearer's thresholds (6 / 12), one
+    // use a skill a day, its top opening the family's evolution.
+    deedPractice(vid, deedId) {
+      try {
+        if (!vid || !this.npcSkillUse) return 0;
+        if (this._knowIsPlayer ? this._knowIsPlayer(vid) : vid === this.villagerId) return 0;
+        const P = ((this.trackData() || {}).practice || {})[deedId];
+        if (!Array.isArray(P)) return 0;
+        let n = 0;
+        for (const sid of this.practiceSkills(P)) if (this.npcSkillUse(vid, sid, 1)) n++;
+        return n;
+      } catch (e) { warn('deedPractice', e); return 0; }
+    },
+    practiceSkills(list) {
+      const out = [];
+      for (const k of (list || [])) {
+        if (typeof k !== 'string') continue;
+        if (k.indexOf('domain:') === 0) {
+          const dom = k.slice(7);
+          for (const e of ((this.data && this.data.knowledge) || [])) if (e && e.domain === dom && out.indexOf(e.id) < 0) out.push(e.id);
+        } else if (out.indexOf(k) < 0) out.push(k);
+      }
+      return out;
     },
 
     // PULLING WEIGHT (Steve 2026-11-15: "most activities should count towards

@@ -664,6 +664,8 @@
         } else kept.push(loot[i]);
       }
       if (t) t.loot = kept;
+      // a ruin searched: practice for old_world_cache (tracks.json practice, Steve 2026-12-28)
+      try { if (this.deedPractice) this.deedPractice(vid, 'ruin_search'); } catch (eP) { console.warn('[objectives] search practice', eP); }
       o.medCarried = taken;
       o.state = 'returning';
       try {

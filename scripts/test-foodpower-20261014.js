@@ -60,7 +60,11 @@ async function main() {
   ok(typeof Game.abilityKcalCost === 'function', 'abilityKcalCost exists');
   if (!FP) {
     ok(Game.abilityKcalCost('scream_cheese', 'scream') === 20, 'data-declared cost wins', Game.abilityKcalCost('scream_cheese', 'scream'));
-    ok(Game.abilityKcalCost('game_sense', 'read_sign') === 40, 'tier default fills gap (tier None → 40)', Game.abilityKcalCost('game_sense', 'read_sign'));
+    // Changed on purpose (Steve 2026-12-28, "Free for everyone. Only abilities
+    // eat."): a human skill (game_sense) has no price; the tier default is
+    // shown on an ability with no tier in the table (trophy_room).
+    ok(Game.abilityKcalCost('game_sense', 'read_sign') === 0, 'a human skill is free (game_sense)', Game.abilityKcalCost('game_sense', 'read_sign'));
+    ok(Game.abilityKcalCost('trophy_room', 'mark') === 40, 'tier default fills gap (no tier price → 40)', Game.abilityKcalCost('trophy_room', 'mark'));
     ok(Game.abilityKcalCost('pocket_sand', 'throw_sand') === 40, 'wacky tier → 40', Game.abilityKcalCost('pocket_sand', 'throw_sand'));
     ok(Game.abilityKcalCost('fear_aura', 'loom') === 120, 'vile tier → 120', Game.abilityKcalCost('fear_aura', 'loom'));
   }
@@ -68,6 +72,7 @@ async function main() {
   // ---------- (b) burn + narration ----------
   console.log('(b) useAbility burns kcal, narrates');
   grant('game_sense');
+  grant('fear_aura');
   // Sense review 2026-12-17 #14 ("If you don't know, it doesn't show."):
   // Read Sign is only offered with an animal to read, so one stands
   // two squares off (a fresh one for each read: a read sign is read).
@@ -76,11 +81,15 @@ async function main() {
   s.kcal = 2000;
   lines.length = 0;
   const before = s.kcal;
-  const r = Game.useAbility('game_sense', 'read_sign');
+  // An ability burns (fear_aura's menace, vile tier 120); a skill does not.
+  const r = Game.useAbility('fear_aura', 'menace');
   if (!FP) {
-    ok(r !== false, 'read_sign fired');
-    ok(s.kcal === before - 40, 'kcal deducted (2000 → 1960)', s.kcal);
-    ok(lines.some(l => /−40 kcal/.test(l)), 'burn narrated', lines.slice(-2).join(' | '));
+    ok(r !== false, 'menace fired');
+    ok(s.kcal === before - 120, 'kcal deducted (2000 → 1880)', s.kcal);
+    ok(lines.some(l => /−120 kcal/.test(l)), 'burn narrated', lines.slice(-2).join(' | '));
+    const b2 = s.kcal;
+    const rs = Game.useAbility('game_sense', 'read_sign');
+    ok(rs !== false && s.kcal === b2, 'a human skill (read_sign) burns nothing', s.kcal);
   }
 
   // ---------- (c) hunger gate ----------
@@ -88,13 +97,15 @@ async function main() {
   s.kcal = 400;
   animalHere();
   lines.length = 0;
-  const r2 = Game.useAbility('game_sense', 'read_sign');
+  const r2 = Game.useAbility('fear_aura', 'menace');
   if (!FP) {
     ok(r2 === false, 'refused below 500 kcal');
     ok(s.kcal === 400, 'nothing deducted on refusal', s.kcal);
     ok(lines.some(l => /Eat first/i.test(l)), 'says eat first', lines.join(' | ').slice(0, 120));
-    const av = Game._actionAvailable('game_sense', { id: 'read_sign', cost: {} });
+    const av = Game._actionAvailable('fear_aura', { id: 'menace', cost: {} });
     ok(!av.ok && /eat first/i.test(av.why), 'button shows eat-first', av.why);
+    const avs = Game._actionAvailable('game_sense', { id: 'read_sign', cost: {} });
+    ok(avs.ok !== false, 'a human skill is not refused hungry', avs.why);
   }
 
   // ---------- (d) overcharge ----------
@@ -190,7 +201,9 @@ async function main() {
     animalHere();
     const acts = Game.activatableAbilities().filter(a => a.abilityId === 'game_sense');
     ok(acts.length > 0, 'game_sense listed');
-    ok(acts.every(a => /kcal/.test(a.desc || '')), 'kcal cost visible on button', (acts[0] && acts[0].desc || '').slice(0, 80));
+    ok(acts.every(a => !/kcal/.test(a.desc || '')), 'a human skill\'s button names no food', (acts[0] && acts[0].desc || '').slice(0, 80));
+    const actsF = Game.activatableAbilities().filter(a => a.abilityId === 'fear_aura');
+    ok(actsF.length > 0 && actsF.every(a => /kcal/.test(a.desc || '')), 'kcal cost visible on an ability\'s button', (actsF[0] && actsF[0].desc || '').slice(0, 80));
     ok(acts.every(a => a.combat ? /OVERCHARGED/.test(a.desc || '') : !/OVERCHARGED/.test(a.desc || '')), 'damage overcharge appears only on combat actions');
     s.kcal = Math.floor(cap * 0.5);
     const acts2 = Game.activatableAbilities().filter(a => a.abilityId === 'game_sense');

@@ -18,7 +18,8 @@
 // rules:
 //   - one_economy: true (code: foodPower.js — kcal only, deducted from scholar.kcal; no mana/ability-point pool anywhere)
 //   - data_cost_wins: true (code: foodPower.js — actions declaring cost.kcal keep their tuned number; the tier table only fills gaps)
-//   - hunger_gate: true (code: foodPower.js — scholar.kcal < 500 refuses every ability with an "eat first" line; nothing is deducted on refusal)
+//   - hunger_gate: true (code: foodPower.js — scholar.kcal < 500 refuses every ability with an "eat first" line; nothing is deducted on refusal; a human skill (lane 'skill') is never refused)
+//   - skills_free: true (code: foodPower.js abilityKcalCost/useKcalFor/foodPowerGate — a human skill asks no food of anybody, the bearer included; Steve 2026-12-28: "Free for everyone. Only abilities eat.")
 //   - overcharge: true (code: foodPower.js — kcal >= 75% of kcalCap → ×1.25 on player-sourced damage; takes the max with feastedMult, never stacks)
 //   - village_tiers: true (code: foodPower.js — pantry days of food → starving/tight/secure/abundant; gates tbVillagerAbility uses, never the player's)
 //   - honest_costs: true (code: foodPower.js — kcal cost shown on every ability button before use; the burn narrated after every real activation)
@@ -61,6 +62,11 @@
         let ab = null;
         for (let i = 0; i < abs.length; i++) if (abs[i].id === abilityId) { ab = abs[i]; break; }
         if (!ab) return DEFAULT_KCAL;
+        // A HUMAN SKILL IS FREE FOR EVERYONE (Steve 2026-12-28, question UI:
+        // "Free for everyone. Only abilities eat."): a haymaker, a stare, a
+        // bandage or an aimed shot asks no food of anybody. Its data carries no
+        // kcal (abilities.json, lane 'skill'), and no tier price fills the gap.
+        if (ab.lane === 'skill') return 0;
         let base = ab.useKcal || TIER_KCAL[ab.tier] || DEFAULT_KCAL;
         if (actionId && ab.actions) {
           for (let j = 0; j < ab.actions.length; j++) {
@@ -83,8 +89,10 @@
 
     // foodPowerGate: the hunger gate. Below the starvation threshold the
     // body refuses to burn — eat first. Checked BEFORE any cost is paid.
-    foodPowerGate() {
+    foodPowerGate(abilityId) {
       try {
+        // Only abilities eat: a human skill is not refused for hunger.
+        if (abilityId && this.isSkillLane && this.isSkillLane(abilityId)) return { ok: true };
         const s = this.state.scholar || {};
         if ((s.kcal || 0) < HUNGER_GATE_KCAL) {
           return { ok: false, why: `Running on empty (${Math.round(s.kcal || 0)} kcal) — your body won't burn what it doesn't have. Eat first. (Abilities need ${HUNGER_GATE_KCAL}+ kcal.)` };
@@ -212,11 +220,11 @@
     },
     // A VILLAGER'S HUMAN SKILL IS NOT PRICED AS A GIFT (our decision, the lead's,
     // 2026-12-25): a haymaker, a stare or a bandage has no gift's price here and
-    // hunger does not refuse it. What a human skill should cost anybody is an
-    // open question for Steve; until he answers, the bearer pays as before.
+    // hunger does not refuse it. Steve answered (2026-12-28): free for everyone,
+    // the bearer too; only abilities eat.
     useKcalFor(who, id, act) {
       const me = who === 'p' || who === 'player' || who === this.villagerId;
-      if (!me && this.isSkillLane(id)) return 0;
+      if (this.isSkillLane(id)) return 0; // free for everyone (Steve 2026-12-28)
       const card = this.data.abilities.find(a => a.id === id) || {};
       // a price stated on the action is what payActionCost takes from the
       // bearer, as stated; only an unstated one rises with a committed path
@@ -230,7 +238,7 @@
       try {
         const me = who === 'p' || who === 'player' || who === this.villagerId;
         const kcal = this.useKcalFor(who, id, act);
-        if (me) return this.foodPowerGate().ok && (this.state.scholar.kcal || 0) >= kcal;
+        if (me) return this.foodPowerGate(id).ok && (this.state.scholar.kcal || 0) >= kcal;
         if (!kcal) return true; // nothing asked of the body
         const n = this.npcNeeds(who);
         return !n || (n.hunger || 0) + kcal / 25 < V_USE_HUNGER_GATE;
@@ -316,7 +324,7 @@
   const _useAbility = Game.useAbility;
   Game.useAbility = function (abilityId, actionId, target) {
     try {
-      const gate = this.foodPowerGate();
+      const gate = this.foodPowerGate(abilityId);
       if (!gate.ok) { this.say(gate.why + ' (' + abilityId + ')'); return false; }
       // declared burn, for the narration (injected burn is captured via _fpCtx)
       let declared = 0;
@@ -363,7 +371,7 @@
   Game.activateAbility = function (id, target) {
     try {
       if (!id || id.indexOf('.') !== -1) return _activateAbility.call(this, id, target);
-      const gate = this.foodPowerGate();
+      const gate = this.foodPowerGate(id);
       if (!gate.ok) { this.say(gate.why + ' (' + id + ')'); return false; }
       if (id === 'blood_magic') return _activateAbility.call(this, id, target);
       const s = this.state.scholar || {};
@@ -378,8 +386,8 @@
       s.kcal -= kc;
       const healingBefore = id === 'field_medicine' ? this._feastPreHp() : null;
       let r;
-      this._foodBill = kc;
-      try { r = _activateAbility.call(this, id, target); } finally { this._foodBill = 0; }
+      this._foodBill = { kcal: kc }; // the branch's own notice waits for this one
+      try { r = _activateAbility.call(this, id, target); } finally { this._foodBill = null; }
       const ab = ((this.data || {}).abilities || []).find(a => a.id === id);
       const native = r === false ? 0 : (((ab || {}).legacyCost || {}).kcal || 0);
       // REFUSALS BURN NOTHING (w10 2026-12-27, the lead's call): a press its
@@ -394,12 +402,12 @@
         // Dowsing on dry ground states only the food it took: nothing
         // became anything (it was always told as a success).
         if (refunded) { /* nothing spent, nothing to bill */ }
-        else if (r === false) this.say(`(\u2212${kc} kcal spent.)`);
+        else if (r === false) { if (kc) this.say(`(\u2212${kc} kcal spent.)`); }
         else if (id === 'field_medicine') {
           const healingAfter = this._feastPreHp();
           const restored = Math.max(0, (healingAfter.fighter ?? healingAfter.scholar) - (healingBefore.fighter ?? healingBefore.scholar));
-          this.say(`Field Medicine: restored ${restored} HP. (−${kc + native} kcal.)${(s.bloodPriceWound || 0) > 0 ? ' Maximum HP lost to Blood Price recovers 10 per night.' : ''}`);
-        } else this.say(`(−${kc + native} kcal — food becomes ${String(id).replace(/_/g, ' ')}.)`);
+          this.say(`Field Medicine: restored ${restored} HP.${kc + native ? ` (−${kc + native} kcal.)` : ''}${(s.bloodPriceWound || 0) > 0 ? ' Maximum HP lost to Blood Price recovers 10 per night.' : ''}`);
+        } else if (kc + native) this.say(`(−${kc + native} kcal — food becomes ${String(id).replace(/_/g, ' ')}.)`);
       } catch (e) { console.warn('[foodPower] activation notice', e); }
       return r;
     } catch (e) { return _activateAbility.call(this, id, target); }
@@ -411,7 +419,7 @@
   if (typeof __actionAvailable === 'function') {
     Game._actionAvailable = function (abilityId, action) {
       try {
-        const gate = this.foodPowerGate();
+        const gate = this.foodPowerGate(abilityId);
         if (!gate.ok) return { ok: false, why: 'Running on empty — eat first. (Abilities need 500+ kcal.)' };
       } catch (e) {}
       return __actionAvailable.call(this, abilityId, action);

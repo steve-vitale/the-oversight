@@ -1,0 +1,82 @@
+{
+ "viewport": "390x736",
+ "seed": 6303,
+ "prepared": "new expedition; evening at Haven; one adult: trust 40, a visit's knowledge of one neighbour, build_standing 2, real stageLinkRaise",
+ "touches": [
+  [
+   195,
+   425
+  ],
+  [
+   195,
+   543
+  ],
+  [
+   195,
+   301
+  ],
+  [
+   195,
+   363
+  ],
+  [
+   346,
+   527
+  ]
+ ],
+ "steps": [
+  {
+   "step": "a new expedition through the start screens",
+   "ok": true,
+   "shot": "01-start-390x736.png"
+  },
+  {
+   "step": "prepared: the evening at Haven, an adult with a link idea (the real stageLinkRaise)",
+   "ok": true,
+   "vid": "gen_sxitgru",
+   "name": "A man, maybe 50s, with a slouched posture",
+   "village": "Emberhold",
+   "staged": true
+  },
+  {
+   "step": "tap Haven's people: the list",
+   "ok": true,
+   "people": 11,
+   "shot": "02-people-list-390x736.png"
+  },
+  {
+   "step": "tap the person: their Talk row says they want a word",
+   "ok": true,
+   "talkRow": "Talk They want a word with you · 10 kcal",
+   "rowBox": {
+    "x": 20,
+    "y": 342.5,
+    "width": 350,
+    "height": 49
+   },
+   "fits": {
+    "scrollH": 736,
+    "innerH": 736
+   },
+   "shot": "03-card-wants-a-word-390x736.png"
+  },
+  {
+   "step": "tap Talk: the idea is heard, the link answers are offered",
+   "ok": true,
+   "replies": [
+    "link:accept: \"Bind them to Haven.\" (They'd likely refuse. Never equals after.)",
+    "link:decline: \"Not them. Not now.\" (We can still win them over and meet as equals later.)",
+    "leave: \"Actually — never mind.\""
+   ],
+   "delivered": true,
+   "shot": "04-talk-link-idea-390x736.png"
+  },
+  {
+   "step": "tap End it: the card again, the line is gone",
+   "ok": true,
+   "talkRow": "Talk again 10 kcal",
+   "shot": "05-card-heard-390x736.png"
+  }
+ ],
+ "pageErrors": []
+}
