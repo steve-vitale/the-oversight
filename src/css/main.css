@@ -2262,3 +2262,34 @@ body.large-text .sheet .small { font-size: 15px; }
   .field-layout .ord-home { padding-left:4px; }
   .field-layout .ord-home .home-open { flex:0 0 36px; width:36px; height:34px; min-height:0; margin:0; padding:0; border:1px solid var(--line); border-radius:6px; background:var(--bg2); color:var(--acc); font-size:16px; }
 }
+
+/* The world band (review 2026-12-29): the world map sits in its own band
+   above the detail grid, covering nothing you would tap, and the detail grid
+   fills the rest of the board's height. */
+@media (max-width: 899px) {
+  .field-layout { grid-template-rows:40px 62px minmax(0,1fr) 36px auto auto 44px;
+    grid-template-areas:"status" "world" "board" "home" "message" "controls" "menu"; }
+  body.in-combat .field-layout { grid-template-rows:40px 0px minmax(0,1fr) 36px 120px 92px 44px; }
+  .field-layout:has(.dialogue-box:not(.narr-box):not(.contest-box)) { grid-template-rows:40px 0px minmax(0,1fr) 36px 132px 144px 44px; }
+  .field-layout:has(.contest-box) { grid-template-rows:40px 0px minmax(0,1fr) 36px 160px 144px 44px; }
+  .field-layout:has(.dialogue-box:not(.narr-box)) .ord-worldinset { display:none; }
+  .field-layout .ord-worldinset { grid-area:world; align-self:stretch; justify-self:stretch; display:flex; align-items:center; gap:10px;
+    margin:2px 0; padding:2px 8px 2px 2px; text-align:left; font:inherit; color:var(--ink, #c9d6c0); }
+  .field-layout .ord-worldinset .wi-grid { display:grid; grid-template-columns:repeat(var(--wi),10px); grid-auto-rows:10px; gap:1px; flex:none; }
+  .field-layout .ord-worldinset .wi-cap { display:flex; flex-direction:column; gap:2px; min-width:0; font-size:12px; line-height:15px; }
+  .field-layout .ord-worldinset .wi-cap b { color:var(--acc); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .field-layout .ord-gridwrap .detail { width:100cqw; height:100cqh; }
+}
+@media (max-width: 899px) {
+  /* The message as a line: whole sentences, up to two lines; more in Messages. */
+  .field-layout .ord-narration .narr-box { flex:none; }
+  .field-layout .ord-narration .narr-box .dlg-line.msg-fit { min-height:0; max-height:none; overflow:visible; }
+  .field-layout .msg-more { font:inherit; font-style:normal; color:var(--acc); background:none; border:0; padding:4px 6px; min-height:28px; text-decoration:underline; }
+}
+@media (max-width: 899px) {
+  /* The home line takes up to three lines, so its sentence is never cut. */
+  .field-layout { grid-template-rows:40px 62px minmax(0,1fr) minmax(36px,auto) auto auto 44px; }
+  .field-layout .ord-home { padding-top:2px; padding-bottom:2px; }
+  .field-layout .ord-home .home-text { -webkit-line-clamp:3; }
+  .field-layout .phone-primary-actions .ab-btn { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+}

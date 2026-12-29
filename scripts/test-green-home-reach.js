@@ -34,6 +34,19 @@ const T = K.reporter('green-home-reach');
   T.ok('the walk back is the way home the game plans', r.legs === plan.legs && r.ticks === plan.ticks, JSON.stringify(r));
   T.ok('inside the day there is no night out, and only the walking costs food', r.nights === 0 && r.needKcal === plan.kcal && r.needHyd === 0, JSON.stringify(r));
 
+  T.section('a short walk home at night');
+  // Dark, but the walk ends before the day's 512th tick: no night on the
+  // road, only the walking (tickAction ends the day at 512, not before).
+  s.dayTicks = G.TIME.TICKS_PER_DAY - plan.ticks - 1;
+  { const keep0 = { kcal: s.kcal, inv: s.inventory, water: s.water, hyd: s.hydration };
+    s.inventory = []; s.water = []; s.kcal = plan.kcal; s.hydration = 1;
+    const r0 = G.homeReach();
+    T.ok('home just before the day ends: no night, the walk alone, and a thin belly is enough', r0.nights === 0 && r0.dark && r0.needKcal === plan.kcal && r0.needHyd === 0 && r0.verdict === 'enough', JSON.stringify(r0));
+    s.dayTicks = G.TIME.TICKS_PER_DAY - plan.ticks;
+    const r1 = G.homeReach();
+    T.ok('arriving on the 512th tick: the day ends on the road, one night', r1.nights === 1 && r1.verdict === 'short', JSON.stringify(r1));
+    Object.assign(s, { kcal: keep0.kcal, inventory: keep0.inv, water: keep0.water, hydration: keep0.hyd }); }
+
   T.section('a walk that crosses the night');
   s.dayTicks = G.TIME.TICKS_PER_DAY - 1;
   r = G.homeReach();
@@ -46,10 +59,14 @@ const T = K.reporter('green-home-reach');
   s.inventory = []; s.water = []; s.kcal = 300; s.hydration = 20;
   r = G.homeReach();
   T.ok('with nothing carried and a thin belly, not enough', r.verdict === 'short' && r.foodKcal === 0 && r.waterL === 0, JSON.stringify(r));
-  // Exactly the night's need: just enough.
-  s.kcal = r.needKcal; s.hydration = r.needHyd;
+  // Exactly the night's food, water one above the night's burn: just enough.
+  s.kcal = r.needKcal; s.hydration = r.needHyd + 1;
   r = G.homeReach();
   T.ok('with exactly what the night takes, just enough', r.verdict === 'tight', JSON.stringify(r));
+  // Water exactly the night's burn: resolveDay dehydrates at 0, so not enough.
+  s.hydration = r.needHyd;
+  r = G.homeReach();
+  T.ok('water that runs out exactly at the night is not enough (resolveDay dehydrates at 0)', r.verdict === 'short', JSON.stringify(r));
   // A night spare, from food carried and water carried.
   s.kcal = 0; s.hydration = 0;
   s.inventory = [{ name: 'Smoked meat', kcalEach: 500, units: Math.ceil((r.needKcal + nightKcal) / 500), edible: true }];

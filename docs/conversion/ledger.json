@@ -9,10 +9,10 @@
    "openWork": 13
   },
   "now": {
-   "classic-only": 0,
+   "classic-only": 1,
    "partial": 0,
    "unwired": 0,
-   "openWork": 5
+   "openWork": 6
   },
   "done": {
    "classic-only": 0,
@@ -1156,6 +1156,18 @@
    "done": [
     "2026-12-28: villager-brain.js expeditionCand weight 2 / 1.2 and candClass far for agency_range. test-expedition-ranging 8/8, and its control (the old candidate on the same slack day) stays out of the pool. test-villager-agency 43/43; before this it was 42/43, with the 40-day expedition check failing. Mutants expedition-weight-before-c47, expedition-scored-as-fight and expedition-outweighs-hunger killed."
    ]
+  },
+  {
+   "id": "C49",
+   "title": "The agreed sketch on the green field (default screen again, 2026-12-29)",
+   "status": "in-progress",
+   "steve": "We want the older game content with the new game easy of playability",
+   "today": "The green field is the default (playloop.js enabled() reads 'on' only). Built inside the classic field from the agreed sketch (a3be39c8): world band above the detail grid, home line weighing the walk back, trip markers, Everyone at Haven, Haven's own view. Trip range that grows over the run is next. This system is classic-only by the census because the classic field is the screen Steve chose; whether the play loop should also draw it is the lead's call.",
+   "doneWhen": [
+    "Each agreed piece has a node test that fails on the old code, a killed mutant, check-wired clean and a 390x844 / 390x736 browser proof by trusted touch",
+    "The lead decides whether green-field stays classic-only (the green field is the game) or the play loop draws it too"
+   ],
+   "sim": "Pure screen over existing reads: no rule changes, no sim needed until a piece changes a rule (then a holdout)."
   }
  ],
  "systems": {
@@ -2292,6 +2304,12 @@
    "work": "C13",
    "disposition": "keep",
    "why": "Built for the play loop (2026-12-28, lane long): the Market God's Name Your Price on one phone screen, the classic market card's steps (app.js renderMarketInline) calling the same godverbs quote and the same activateAbility('god.name_price', itemId)."
+  },
+  "green-field": {
+   "status": "classic-only",
+   "work": "C49",
+   "disposition": "keep",
+   "why": "The agreed sketch's pieces on the green field, which is the default screen again (Steve 2026-12-29): the world map beside the detail grid, can I get home, other villagers' trips, building a party at Haven, Haven in its own view, trip range. It reads existing systems only (journeys.js, party.js, membership.js, calories.js); the play loop, no longer the default, does not draw it."
   }
  },
  "lost": {

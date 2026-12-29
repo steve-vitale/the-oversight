@@ -5,7 +5,7 @@
 //   - worldInset(r) -> {r, rows:[[{x, y, seen:'visited'|'shared'|null, type, haven, village, you, trips:[first names]}]]}: the world map around the bearer, (2r+1) tiles square, for the field's corner; only seen ground has a type
 //   - homeReach() -> {home:true} | {noWay:true, why} | {legs, ticks, nights, dark, needKcal, needHyd, haveKcal, haveHyd, foodKcal, waterL, verdict:'enough'|'tight'|'short'}: what you carry against the walk back to Haven, by the game's own way home (journeyHomePlan) and its own night costs (calories.js dailyNeed, hydrationBurn; metabolicDaily)
 //   - tripMarkers() -> [{vid, name, purpose, nx, ny, seen, reason}]: Haven's people out on trips of their own (village.away), where they are now (npcNode); a marker is placed only on ground the bearer has seen
-//   - havenPeople() -> {formal, open, line, cap, withYou, people:[{vid, name, where:'home'|'out'|'gone'|'with_you', ready:'party'|'following'|'no_party'|'held'|'not_yet'|'full'|'ask'|'may_come', words, holdSay}]}: who could travel with you, by the party's own gates (party.js inviteToParty before its decision; followerCheck before the System)
+//   - partyCandidates() -> {formal, open, line, cap, withYou, people:[{vid, name, where:'home'|'out'|'gone'|'with_you', ready:'party'|'following'|'no_party'|'held'|'not_yet'|'full'|'ask'|'may_come', words, holdSay}]}: who could travel with you, by the party's own gates (party.js inviteToParty before its decision; followerCheck before the System)
 //   - havenView() -> {atHaven, dist, arrow, people:{home, out, withYou, gone}, nights, water:{clean, dirty}, hungryNights, graceNights, trips:[{name, reason, seen}], applications}: Haven in its own view, from anywhere: its people, stores and what waits on you, from the game's own reads
 // consumes:
 //   - tileAt(x, y), mapSeen(x, y) (game.js); the bearer's world tile (map px/py)
@@ -18,9 +18,9 @@
 //   - homeVector(), pantryDaysEstimate(), pantryReserveStatus() (game.js); village.water; mshipState().applications (membership.js)
 // rules:
 //   - knowledge_only: a tile the bearer has not seen (mapSeen null) shows no type, no village and no Haven; fog is fog (Steve 2026-10-06 "only tiles you've WALKED IN reveal"; "If you don't know, it doesn't show.") (code: worldInset)
-//   - home_costs_are_the_nights: the walk back costs its legs' walking kcal (journeyHomePlan); every night it crosses (the day's 512 ticks run out on the way) costs a night's eating and drinking at the overnight rates (dailyNeed + metabolicDaily kcal, hydrationBurn), against the belly (kcal) and food you carry and your hydration plus 50 a carried litre (the drink's own +50 per litre). Enough with a night's food to spare, or no night out, is enough; less spare is tight; less than needed is short (the sketch's own ok / tight / short). (code: homeReach)
+//   - home_costs_are_the_nights: the walk back costs its legs' walking kcal (journeyHomePlan); every night it crosses (the day's 512 ticks run out on the way: tickAction ends the day at 512 and calories.js resolveDay charges the day's dailyNeed, with metabolicDaily, from the belly wherever the bearer is) costs a night's eating and drinking at the overnight rates (dailyNeed + metabolicDaily kcal, hydrationBurn; water must stay above 0, where resolveDay dehydrates); a walk that ends before the day's 512th tick crosses no night and costs only its walking, against the belly (kcal) and food you carry and your hydration plus 50 a carried litre (the drink's own +50 per litre). Enough with a night's food to spare, or no night out, is enough; less spare is tight; less than needed is short (the sketch's own ok / tight / short). (code: homeReach)
 //   - trips_where_known: a person out on a trip of their own (village.away, not one who walked away for good, not one travelling with the bearer, not the dead) is marked at their own map node, only on ground the bearer has seen; elsewhere they are out past what the bearer knows (code: tripMarkers)
-//   - party_by_its_own_gates: after the System a person can be asked once the party exists (partyUnlocked), they are not held home (sendHomeHoldWhy), trust reaches partyTrustFloor (20) and the party has room (partyCap); before it nobody is asked, a person at the follower line (trust 50, party.js followerCheck) may come along on their own while fewer than two follow. Whether they say yes stays the conversation's own decision (inviteToParty); trust shows as words, never the number (code: havenPeople)
+//   - party_by_its_own_gates: after the System a person can be asked once the party exists (partyUnlocked), they are not held home (sendHomeHoldWhy), trust reaches partyTrustFloor (20) and the party has room (partyCap); before it nobody is asked, a person at the follower line (trust 50, party.js followerCheck) may come along on their own while fewer than two follow. Whether they say yes stays the conversation's own decision (inviteToParty); trust shows as words, never the number (code: partyCandidates)
 //   - haven_counts_everyone: Haven's own view counts each living person but the bearer once (home, out, with you, gone), names everyone out on a trip of their own even past what the bearer has seen (Haven knows who left), and reads its stores by the header's one rule (pantryDaysEstimate) and its hungry nights by pantryReserveStatus (code: havenView)
 (function () {
   'use strict';
@@ -84,8 +84,10 @@
       }
       const waterL = (s.water || []).reduce((t, b) => t + (b && b.liters > 0 ? b.liters : 1), 0);
       const haveKcal = Math.max(0, s.kcal || 0) + foodKcal, haveHyd = Math.max(0, s.hydration || 0) + 50 * waterL;
-      const enough = haveKcal >= needKcal && haveHyd >= needHyd;
-      const spare = nights === 0 || (haveKcal - needKcal >= nightKcal && haveHyd - needHyd >= nightHyd);
+      // calories.js resolveDay: the night starves a belly below 0 kcal and
+      // dehydrates at 0 hydration or under, so water must stay above it.
+      const enough = haveKcal >= needKcal && (nights === 0 || haveHyd > needHyd);
+      const spare = nights === 0 || (haveKcal - needKcal >= nightKcal && haveHyd - needHyd > nightHyd);
       return {
         legs: plan.legs, ticks: plan.ticks, nights, dark: at >= 3 * (T.TICKS_PER_PART || 128),
         needKcal, needHyd, haveKcal, haveHyd, foodKcal, waterL,
@@ -121,7 +123,7 @@
     // them along, read from the party's own gates in their own order
     // (inviteToParty, before its decision; followerCheck before the
     // System). Asking stays in the conversation (invite_party).
-    havenPeople() {
+    partyCandidates() {
       const v = this.state.village || {}, away = v.away || {}, trust = v.trust || {};
       let withYou = [];
       try { withYou = this.travelingWith ? this.travelingWith() : []; } catch (e) { console.warn('[greenField] party', e && e.message); }
@@ -163,7 +165,7 @@
     // stores and what waits on you there.
     havenView() {
       const v = this.state.village || {};
-      const hp = this.havenPeople();
+      const hp = this.partyCandidates();
       const count = w => hp.people.filter(p => p.where === w).length;
       let hv = null;
       try { hv = this.homeVector ? this.homeVector() : null; } catch (e) { console.warn('[greenField] home', e && e.message); }

@@ -13255,7 +13255,7 @@
     latestFieldActionFeedback={text:feedback,state:Game.state,actor:Game.state.scholar,last:(Game.log||[]).slice(-1)[0]};
     const line=document.querySelector('.field-layout .ord-narration .narr-box .dlg-line');
     if(line){
-      line.textContent=feedback;line.style.whiteSpace='pre-line';
+      delete line.dataset.full;line.textContent=feedback;line.style.whiteSpace='pre-line';
       document.querySelectorAll('[data-field-recover-garden]').forEach(b=>b.remove());
       // Reuse the real Garden entry. Never offer remote recovery or cover a
       // waiting fight/story choice with an ordinary work shortcut.
@@ -13271,6 +13271,7 @@
         };
         document.querySelector('.phone-primary-actions:not(.reply-actions)')?.prepend(button);
       }
+      fitFieldMessage();
     }
   }
 
@@ -13288,6 +13289,62 @@
     if(receipt&&receipt.state===Game.state&&receipt.actor===Game.state.scholar&&receipt.last===(Game.log||[]).slice(-1)[0])showFieldActionFeedback(receipt.text);
     if (targeting) { notice.textContent = targeting.prompt; notice.hidden = false; }
     return notice;
+  }
+
+  // THE MESSAGE AS A LINE (review 2026-12-29, the sketch's current message):
+  // the latest message shows in whole sentences, up to two lines; what is
+  // left is a tap away in Messages. A sentence is never cut in half: one
+  // longer than two lines shows whole.
+  function fitFieldMessage() {
+    const frame = document.querySelector('.field-layout');
+    if (!frame || !matchMedia('(max-width: 899px)').matches) return;
+    const line = frame.querySelector('.ord-narration .narr-box .dlg-line');
+    if (!line || frame.querySelector('.ord-narration .dialogue-box:not(.narr-box)')) return;
+    line.querySelectorAll('[data-msg-more]').forEach(b => b.remove());
+    const span = line.querySelector('span.narr') || line;
+    const full = (span.dataset.full != null ? span.dataset.full : span.textContent).trim();
+    span.dataset.full = full;
+    const parts = full.match(/[^.!?…]+(?:[.!?…]+["'”’)\]]*|$)\s*/g) || [full];
+    const lh = parseFloat(getComputedStyle(line).lineHeight) || 17.5;
+    const max = lh * 2 + 2;
+    let n = parts.length;
+    span.textContent = full;
+    if (line.scrollHeight > max && parts.length > 1) {
+      n = 1; span.textContent = parts[0].trim();
+      while (n < parts.length) { span.textContent = parts.slice(0, n + 1).join('').trim(); if (line.scrollHeight > max) { span.textContent = parts.slice(0, n).join('').trim(); break; } n++; }
+    }
+    line.classList.add('msg-fit');
+    if (n < parts.length) {
+      const more = document.createElement('button'); more.className = 'msg-more'; more.dataset.msgMore = ''; more.textContent = 'more ›';
+      more.setAttribute('aria-label', 'The rest of the message, in Messages');
+      more.onclick = () => { const m = frame.querySelector('.lm-btn[data-field-panel="messages"]'); if (m) m.click(); };
+      span.appendChild(document.createTextNode(' ')); span.appendChild(more);
+    }
+  }
+  // ALL THE ACTIONS UNDER THE MAP (review 2026-12-29): every action shows
+  // while the detail grid keeps cells at least three quarters as tall as they
+  // are wide; only then do the last ones go behind Actions.
+  function fitPhoneActions(frame, row, bin, open) {
+    const board = frame.querySelector('.ord-gridwrap');
+    if (!board || !row) return;
+    const minH = Math.round(board.clientWidth * 0.75);
+    let more = row.querySelector('[data-field-panel="actions"]');
+    const acts = () => [...row.children].filter(b => b !== more && b.tagName === 'BUTTON' && b.dataset.fieldRecoverGarden == null);
+    const label = () => { const n = bin.querySelectorAll('button').length; more.textContent = n ? `Actions (${n} more)…` : 'Actions…'; };
+    // An action's name on its button; what it does stays in its title (and
+    // in Actions), never an ellipsis through the middle of a sentence.
+    for (const b of acts()) {
+      if (!b.classList.contains('ab-btn') || b.dataset.shortName) continue;
+      const full = b.textContent.trim(), i = full.indexOf(' — ');
+      if (i > 0) { b.dataset.shortName = '1'; if (!b.title) b.title = full; b.setAttribute('aria-label', full); b.textContent = full.slice(0, i); }
+    }
+    let guard = 0;
+    while (board.clientHeight < minH && acts().length > 2 && guard++ < 20) {
+      const b = acts().pop(); bin.prepend(b);
+      if (!more) { more = document.createElement('button'); more.className = 'self-btn'; more.dataset.fieldPanel = 'actions'; more.onclick = open; row.appendChild(more); }
+      label();
+    }
+    row.dataset.shown = String(acts().length);
   }
 
   // One phone frame: board, message area and thumb controls never scroll away.
@@ -13483,7 +13540,7 @@
       ? [...targetButtons.filter(b => b.id === 't-cancel'), ...targetButtons.filter(b => b.id !== 't-cancel')].slice(0,3)
       : st.inCombat
         ? buttons.filter(b => (buttons.some(x => x.id === 'c-swap') ? ['c-strike','c-swap','c-wait'] : ['c-strike','c-study','c-wait']).includes(b.id))
-        : [...actions.querySelectorAll('.ord-danger button'), ...actions.querySelectorAll('.ord-ctx button,.ord-self button')].slice(0,3);
+        : [...new Set([...actions.querySelectorAll('.ord-danger button'), ...actions.querySelectorAll('.ord-ctx button,.ord-self button'), ...actions.querySelectorAll('button')])]; // every action under the map; fitPhoneActions puts back what does not fit
     const row = document.createElement('div'); row.className = 'phone-primary-actions';
     if (deciding) row.classList.add('reply-actions');
     primary.forEach(b => row.appendChild(b));
@@ -13549,6 +13606,9 @@
     if (inlineView && inlineView.kind !== 'person') fieldPanel = null;
     if (st.pendingEncounter) fieldPanel = 'place';
     choose(fieldPanel);
+    const plain = !deciding && !targeting && !st.inCombat && !(inlineView && inlineView.kind === 'person');
+    fitFieldMessage();
+    if (plain) fitPhoneActions(frame, row, contents.actions, () => choose(fieldPanel === 'actions' ? null : 'actions'));
   }
 
   matchMedia('(max-width: 899px)').addEventListener('change', () => {
@@ -13660,11 +13720,11 @@
 
   // BUILDING YOUR PARTY AT HAVEN (the agreed sketch's people list): who is
   // home, out or with you, and what stands between you and asking them
-  // along (Game.havenPeople: the party's own gates). Talk opens their card;
+  // along (Game.partyCandidates: the party's own gates). Talk opens their card;
   // asking them along stays in the conversation (invite_party).
   function renderPeopleInline(slot) {
     let h = null;
-    try { h = Game.havenPeople(); } catch (e) { console.warn('[people]', e); }
+    try { h = Game.partyCandidates(); } catch (e) { console.warn('[people]', e); }
     if (!h) { slot.innerHTML = ''; return; }
     const READY = { party: 'In your party.', following: 'Coming with you.', no_party: 'There is no party to ask them into yet.', full: h.formal ? `Your party is full (${h.cap}).` : 'Two already follow you.', ask: 'Talk, and ask them to travel with you.', may_come: 'They may come along on their own.' };
     const atHaven = (() => { try { const hv = Game.homeVector(); return !hv || hv.dist === 0; } catch (e) { console.warn('[people] home', e); return false; } })();
@@ -20322,10 +20382,10 @@
       else if (hr && hr.noWay) line = `<b class="short">No way home</b> that you know of. Haven ${hv.arrow} ${hv.dist} tile${hv.dist === 1 ? '' : 's'}.`;
       else if (hr && hr.verdict) {
         const word = { enough: 'Enough', tight: 'Just enough', short: 'Not enough' }[hr.verdict];
-        const when = hr.nights ? `${hr.nights} night${hr.nights === 1 ? '' : 's'} out` : hr.dark ? 'home after dark' : 'home before dark';
+        const when = hr.nights ? (hr.nights === 1 ? 'night falls on the way' : `${hr.nights} nights on the way`) : hr.dark ? 'home after dark, before the day ends' : 'home before dark';
         const L = x => Math.ceil(x / 50);
-        line = `<b class="${hr.verdict}" data-home-verdict="${hr.verdict}">${word}</b> to get home: ${hv.arrow} <b>${hr.legs}</b> tile${hr.legs === 1 ? '' : 's'}, ${when}.`
-          + (hr.nights ? ` Needs <b>${n(hr.needKcal)}</b> kcal · <b>${L(hr.needHyd)}</b> L; have ${n(hr.haveKcal)} · ${L(hr.haveHyd)} L.` : ` You carry ${n(hr.foodKcal)} kcal of food, ${hr.waterL} L.`);
+        line = `<b class="${hr.verdict}" data-home-verdict="${hr.verdict}">${word}</b> to get home: ${hv.arrow} <b>${hr.legs}</b> tile${hr.legs === 1 ? '' : 's'}, ${when}${hr.nights ? '' : '.'}`
+          + (hr.nights ? ` (a night's food: <b>${n(hr.needKcal)}</b> kcal · <b>${L(hr.needHyd)}</b> L); you have ${n(hr.haveKcal)} · ${L(hr.haveHyd)} L.` : ` You carry ${n(hr.foodKcal)} kcal of food, ${hr.waterL} L.`);
       } else line = `<b>Haven</b> ${hv.arrow} <b>${hv.dist}</b> tile${hv.dist === 1 ? '' : 's'} away${food ? ' · ' + food : ''}.`;
     } catch (e) { console.warn('[home line]', e); }
     const shown = padShown();
@@ -20350,7 +20410,13 @@
       const who = c.trips && c.trips.length ? ` data-trip="${esc(c.trips.join(', '))}"` : '';
       return `<span class="${cls}"${bg}${who}></span>`;
     }).join('')).join('');
-    return `<button class="ord-worldinset" data-worldinset aria-label="The world around you: open the world map" style="--wi:${2 * w.r + 1}">${cells}</button>`;
+    // The band above the detail grid: the world around you, and what this
+    // world tile is (the compass's own name for it), tapped for the world map.
+    let here = '';
+    try { here = Game.nodeDetail ? String(Game.nodeDetail().epithet || '').split('—')[0].trim() : ''; } catch (e) { console.warn('[world inset] name', e && e.message); }
+    let out = 0;
+    try { out = Game.tripMarkers ? Game.tripMarkers().length : 0; } catch (e) { console.warn('[world inset] trips', e && e.message); }
+    return `<button class="ord-worldinset" data-worldinset aria-label="The world around you: open the world map"><span class="wi-grid" style="--wi:${2 * w.r + 1}">${cells}</span><span class="wi-cap"><b>${esc(here || 'Here')}</b><span>${out ? `🚶 ${out} of Haven's out · ` : ''}World map ›</span></span></button>`;
   }
   function padShown() { try { return localStorage.getItem('oversight.pad') === 'on'; } catch (e) { console.warn('[pad]', e); return false; } }
   function setPadShown(on) { try { localStorage.setItem('oversight.pad', on ? 'on' : 'off'); } catch (e) { console.warn('[pad]', e); } }

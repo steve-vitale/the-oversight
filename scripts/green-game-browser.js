@@ -128,6 +128,18 @@ const scenes = {
       f.board && f.homeRow && f.message && f.actions && f.menu && [f.board, f.homeRow, f.message, f.actions, f.menu].every(r => r.visible) &&
       f.board.bottom <= f.homeRow.top + 1 && f.homeRow.bottom <= f.message.top + 1 && f.message.bottom <= f.actions.top + 1 && f.actions.bottom <= f.menu.top + 1, f);
     H.check('the field fits one phone screen', f.page <= f.inner, f);
+    const fit = await H.page.evaluate(() => {
+      const d = document.querySelector('.ord-gridwrap .detail').getBoundingClientRect(), g = document.querySelector('.ord-gridwrap').getBoundingClientRect();
+      const w = document.querySelector('[data-worldinset]'), wr = w && w.getBoundingClientRect();
+      const line = document.querySelector('.ord-narration .narr-box .dlg-line'), span = line && (line.querySelector('span.narr') || line);
+      const shown = span ? span.firstChild && span.firstChild.textContent !== undefined ? span.childNodes[0].textContent : '' : '';
+      const row = document.querySelector('.phone-primary-actions');
+      return { gapAbove: Math.round(d.top - (wr ? wr.bottom : g.top)), gapBelow: Math.round(g.bottom - d.bottom), full: span && span.dataset.full, shown, more: !!document.querySelector('[data-msg-more]'), lineH: line && Math.round(line.getBoundingClientRect().height),
+        acts: row ? [...row.querySelectorAll('button')].map(b => b.innerText.trim().split('\n')[0]) : [] };
+    });
+    H.check('the detail grid fills the board: no empty band above or below it', fit.gapAbove <= 6 && fit.gapBelow <= 2, fit);
+    H.check('the message shows whole sentences: the full text, or its first sentences with the rest in Messages', fit.full && (fit.shown === fit.full || (fit.more && fit.full.startsWith(fit.shown) && /[.!?…]["'”’)\]]*$/.test(fit.shown))), fit);
+    H.check('the actions show under the map, not all behind Actions', fit.acts.length >= 1 && !(fit.acts.length === 1 && /^Actions/.test(fit.acts[0])), fit);
     H.check('the home line says how Haven stands', /Haven/.test(f.home || '') && /people/.test(f.home || ''), f.home);
     H.check('the walk pad is secondary: put away until asked for', !f.pad, f.pad);
     H.check('the lower menu keeps Pack, You, Place, Messages, Menu', ['Pack', 'You', 'Place', 'Messages', 'Menu'].every(w => f.menuBtns.some(b => b.includes(w))), f.menuBtns);
@@ -188,11 +200,12 @@ const scenes = {
       const b = document.querySelector('[data-worldinset]'), g = document.querySelector('.ord-gridwrap');
       if (!b) return null;
       const r = b.getBoundingClientRect(), gr = g.getBoundingClientRect(), cells = [...b.querySelectorAll('.wi-cell')];
-      return { inBoard: r.left >= gr.left - 1 && r.top >= gr.top - 1 && r.right <= gr.right + 1 && r.bottom <= gr.bottom + 1, n: cells.length,
+      const d = document.querySelector('.ord-gridwrap .detail').getBoundingClientRect();
+      return { inBoard: r.bottom <= d.top + 1 && r.top >= 0, covers: !(r.bottom <= d.top + 1 || r.top >= d.bottom - 1), n: cells.length,
         you: cells.findIndex(c => c.classList.contains('wi-you')), haven: cells.map((c, i) => c.classList.contains('wi-haven') ? i : -1).filter(i => i >= 0), fog: cells.filter(c => c.classList.contains('wi-fog')).length };
     });
     let w = await read();
-    H.check('the world inset sits in the board beside the detail grid', w && w.inBoard && w.n === 25 && w.you === 12, w);
+    H.check('the world map sits in its own band above the detail grid, covering none of it', w && w.inBoard && !w.covers && w.n === 25 && w.you === 12, w);
     H.check('at Haven, Haven is the tile you stand on', w && w.haven.length === 1 && w.haven[0] === 12, w);
     H.check('unseen ground is fog', w && w.fog > 0, w);
     await H.shot('1-at-haven');
@@ -245,7 +258,7 @@ const scenes = {
     await H.tap('[data-open-people]');
     await H.page.waitForTimeout(300);
     const read = () => H.page.evaluate(() => {
-      const G = Scattering.Game, h = G.havenPeople(), vid = localStorage.getItem('green.peopleVid');
+      const G = Scattering.Game, h = G.partyCandidates(), vid = localStorage.getItem('green.peopleVid');
       const row = document.querySelector(`[data-person-row="${vid}"]`);
       return { rows: document.querySelectorAll('.people-row').length, people: h.people.length, ready: row && row.dataset.ready, game: (h.people.find(p => p.vid === vid) || {}).ready,
         talk: !!document.querySelector(`[data-people-talk="${vid}"]`), text: row && row.innerText, inParty: G.inParty(vid), digits: /\b\d+\b/.test(([...document.querySelectorAll('.people-row .small')].map(e => e.innerText).join(' '))) };
@@ -279,7 +292,7 @@ const scenes = {
       await H.tap('button[data-cid="invite_party"], button[data-cid="dlg:invite"]');
       await H.page.waitForTimeout(1200);
       for (let i = 0; i < 6 && await H.has('#dlg-next'); i++) { await H.tap('#dlg-next'); await H.page.waitForTimeout(400); }
-      const after = await H.page.evaluate(() => { const G = Scattering.Game, vid = localStorage.getItem('green.peopleVid'); return { inParty: G.inParty(vid), ready: (G.havenPeople().people.find(p => p.vid === vid) || {}).ready }; });
+      const after = await H.page.evaluate(() => { const G = Scattering.Game, vid = localStorage.getItem('green.peopleVid'); return { inParty: G.inParty(vid), ready: (G.partyCandidates().people.find(p => p.vid === vid) || {}).ready }; });
       H.check('their answer is the conversation\'s own, and the list agrees with it', after.inParty ? after.ready === 'party' : after.ready === 'ask', after);
       await H.shot('4-answer');
       if (after.inParty) {
