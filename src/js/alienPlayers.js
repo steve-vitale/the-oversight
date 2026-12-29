@@ -41,8 +41,9 @@
 //   - strangerRaise() -> the hunter raises their beam at you, seen (fires on their next turn if they still see you)
 //   - strangerFight(opts) -> starts the fight from where they and you stand; a raised beam still on you fires as it opens
 //   - strangerTalk() -> {ok, turned}: talk turns away anyone not cruel you have never beaten
+//   - strangerPaidToLeave(n) -> kcal paid: a hostile talk settled with goods at Haggle's price, the crowd counted, for a holder of Paid to Leave through Crowd Favorite + Haggle (C38)
 //   - strangerName()
-//   - (stranger_beam) the beam is raised one alien turn (pointed down a lane at the bearer) and fires the next; out of the lane or behind beam-blocking ground it finds no one; raised only with a line to the bearer and by who they are (enraged, sadistic/raging, or hurt/long fight/one of theirs fallen); a beam that finds the bearer at 90%+ leaves BEAM_FLOOR of health (review 2026-12-17; Steve: "It should be a fight. A hard one.") (code: apMaybeBeamAttack, apBeamWhy, apFireBeam, apBeamHit, tbAlienTurn)
+//   - (stranger_beam) the beam is raised one alien turn (pointed down a lane at the bearer) and fires the next; out of the lane or behind beam-blocking ground it finds no one; raised only with a line to the bearer and by who they are (enraged, sadistic/raging, or hurt/long fight/one of theirs fallen); the beam is a strong weapon (the Searcaster's strike) that takes the general incoming-damage route, armor included (C45; Steve 2026-12-28: "Why don't they just behave like strong weapons?") (code: apMaybeBeamAttack, apBeamWhy, apFireBeam, apBeamHit, apBeamWeapon, tbAlienTurn)
 //   - (stranger_haunts) strangers keep their own haunts (wild places fixed for the run, more of them later on the difficulty curve) and go out on their own rhythm (sadistic and raging every second day, the rest every third); you meet one on a haunt on their day, a tracker anywhere on theirs, and a group of three or more from next door; tracker first, then the keenest; a team of rivals is two or three of those; no roll (review 2026-12-17) (code: apStrangersHere, apRollEncounter, apRollGroupEncounter)
 //   - (stranger_standoff) a stranger is seen coming on the place (checkEncounter calls strangerSight), never straight into a fight: hunters close on what they see and start the fight beside you, lose you out of sight in 4 turns; watchers keep 3-4 paces and make up their mind after STRANGER_WATCH turns; talk, cover, back off, go on and a first strike from cover all answer them (review 2026-12-17) (code: strangerSight, strangerTurn, standoff.js)
 //   - (stranger_prey) a stranger's off-screen kill takes only a resident alone on one of that stranger's haunts on a day they are out, carrying no weapon; no one like that, no kill (dice census 2026-12-17) (code: apPlaygroundPrey, apPlaygroundKill)
@@ -88,13 +89,11 @@
 //   - apFactionAligned()
 //   - apVillagerFear()
 //   - apBeamResistPieces()
-//   - apBeamResistLevel()
 //   - apBeamResistText()
 //   - apReadinessCheck()
 //   - apHasBeam(pid)
 //   - apStasisFieldLive()
 //   - apBeamHit(targetKey, dmg, sourceLabel, opts)
-//   - apArmorName()
 //   - apMaybeBeamAttack(fighter)
 //   - apIsArsonist()
 //   - apExperience()
@@ -194,12 +193,20 @@
   var G = (_g.Scattering && _g.Scattering.Game) ? _g.Scattering.Game : null;
   if (!G) return;
   var S = _g.Scattering;
-  // The share of max health a beam leaves the bearer when it finds them
-  // at 90%+ (apBeamHit). Set by the round 6 stranger panels.
   // Where someone who cannot buy another body starts thinking of leaving
   // (apWealthStance), and where a look can turn them (apStareRead).
   var CAUTIOUS_BROKE = 0.6, CAUTIOUS_COMFORTABLE = 0.45;
-  var BEAM_FLOOR = 0.1;
+  // THE BEAM IS A WEAPON (C45; Steve 2026-12-28: "Why don't they just behave
+  // like strong weapons? Are we throwing all other armor mechanics out the
+  // window?"): a stranger's beam is the alien beam weapon in items.json, the
+  // Searcaster ("A beam of focused starlight", origin alien, tier 4), and
+  // hits as that weapon hits in anyone's hands (tbPlayerStrike: 10-16 plus
+  // its bonus), then takes the one incoming-damage route (tbDamage:
+  // wornDamage, armor, the body's own guard, the fall).
+  var BEAM_WEAPON = 'searcaster';
+  // The engine's tbDamage as it was before this module's alien_beam wrap
+  // (set where the wrap is installed): the beam's hit goes in there.
+  var _baseTbDamage = null;
   // What a stranger's written wealth buys: bodies past the one they are in.
   // Never shown as a number (apReturnLook says it in what they wear).
   var PURSE = { rich: 3, comfortable: 1, broke: 0 };
@@ -3476,32 +3483,17 @@
       return pieces;
     },
 
-    // apBeamResistLevel: none (0), partial (1-2), substantial (3-4), full (5+).
-    // 5 armor slots; a full set on torso counts per covered slot, so 5 is the
-    // practical max. Only EQUIPPED armor counts (break-it 2026-10-10: the old
-    // comment claimed bonded keepsakes in inventory could push beyond 5 —
-    // the engine only scans equipped slots, so the comment was the lie).
-    apBeamResistLevel: function () {
-      var n = this.apBeamResistPieces().length;
-      if (n <= 0) return 'none';
-      if (n <= 2) return 'partial';
-      if (n <= 4) return 'substantial';
-      return 'full';
-    },
-
     // apBeamResistText: player-facing resistance readout.
     // The player should KNOW when they're not ready.
+    // C45: it says what the beam would do through what you wear now (the
+    // beam is a weapon; any armor takes its share), against your health.
     apBeamResistText: function () {
-      var level = this.apBeamResistLevel();
-      var pieces = this.apBeamResistPieces();
-      if (level === 'none') {
-        return '⚠ BEAM VULNERABILITY: CRITICAL — no resistant gear. Alien beam weapons will nearly kill you outright.';
-      } else if (level === 'partial') {
-        return '⚠ Beam resistance: PARTIAL (' + pieces.length + '/5). You might survive a glancing hit. You will not survive a second.';
-      } else if (level === 'substantial') {
-        return '◈ Beam resistance: SUBSTANTIAL (' + pieces.length + '/5). You can take a hit. Don\'t get cocky.';
-      }
-      return '◈ Beam resistance: FULL (' + pieces.length + '). You can stand against beam weapons. Still a hard fight.';
+      var s = this.state.scholar || {};
+      var most = this.apBeamMost({ kind: 'player' });
+      var hp = s.health || 0;
+      if (most >= hp) return '⚠ Their beam hits like nothing you carry. Through what you wear, one hit could end you.';
+      if (most * 2 >= hp) return '⚠ Their beam hits hard. Through what you wear, you could take one. Not two.';
+      return '◈ Their beam hits hard, and what you wear takes most of it. Still a hard fight.';
     },
 
     // apReadinessCheck: spawn gating. Don't spawn alien players until the
@@ -3544,11 +3536,18 @@
       return { ready: ready, score: Math.round(score), reasons: reasons };
     },
 
-    // apBeamHit: alien beam weapon damage resolution.
-    // Called from the tbDamage wrap when damageType is 'alien_beam'.
-    // Normal armor does NOTHING. Only beam-resistant gear helps.
-    // 0 pieces: nearly instant lethal (90-110% of max HP).
-    // Each piece multiplies damage by 0.7. Full set (5): ~17% — hard but fair.
+    // apBeamWeapon(): the beam's weapon bonus, read from its item (C45).
+    apBeamWeapon: function () {
+      var def = null;
+      try { def = (this.data.items || []).find(function (i) { return i.id === BEAM_WEAPON; }); } catch (e) { console.warn('[alien] beam weapon', e); }
+      return { id: BEAM_WEAPON, bonus: (def && def.weapon && def.weapon.bonus) || 0, name: (def && def.name) || 'beam' };
+    },
+
+    // apBeamHit: a stranger's beam lands (C45). It hits as its weapon hits
+    // (apBeamWeapon: 10-16 plus the weapon's bonus, the strike every weapon
+    // makes) and goes through tbDamage like any blow: worn avoidance, armor,
+    // the body's guard, and the one route to falling. Called from the
+    // tbDamage wrap when damageType is 'alien_beam'.
     apBeamHit: function (targetKey, dmg, sourceLabel, opts) {
       var s = this.state.scholar || {};
       // Engine keys the player fighter as 'p'; 'player' is the module's
@@ -3559,77 +3558,19 @@
       var t = this.tbFighter(engineKey);
       if (!t || !t.alive || !(t.hp > 0)) return 0;
       var player = t.kind === 'player';
-      var maxHp = t.maxHp || (player ? s.maxHp : null) || 100;
-      var holder = player ? s : (!t._echoed && t.villagerId ? this.getPerson(t.villagerId) : t);
-      var pieces = this.apBeamResistPieces(holder);
-      var n = pieces.length;
-      // (The most it can do is apBeamMost, below.)
-      // Base beam damage: devastating. This is the "oh shit" weapon.
-      var base = Math.round(maxHp * (0.9 + Math.random() * 0.2));
-      // Each resistant piece multiplies by 0.7
-      var mult = Math.pow(0.7, n);
-      var final = Math.max(1, Math.round(base * mult));
-      // THE "OH SHIT" MOMENT: first beam hit with no resistance.
-      // The game tells you, clearly: your armor will not save you from this.
-      if (player && n === 0 && !s._beamHorrorSeen) {
-        s._beamHorrorSeen = true;
-        this.say('💀 The beam doesn\'t care about your armor. It goes through like it isn\'t there.');
-        // KNOWLEDGE GATE (break-it 2026-10-09 r7): "alien armor" names the
-        // alien truth. Pre-reveal the lesson is wordless: their armor stops
-        // it, yours doesn't. (The raise above already gates "The stranger" /
-        // "a beam weapon" the same way.)
-        var _beamKnown = false;
-        try { _beamKnown = !!((opts && opts.pid) && this.apKnowsAlien(opts.pid)); } catch (e0b) {}
-        this.say('💀 Your ' + this.apArmorName() + ' might as well be paper. ' + (_beamKnown ? 'You need alien armor — or something you love enough to resonate.' : 'Whatever they\'re wearing stops this. Yours doesn\'t.'));
-        this.say('💀 THIS IS NOT A FAIR FIGHT. Run, or find resistant gear.');
-        try { this.drama('beamHorror', s.mx, s.my); } catch (e) {}
-      } else if (player && n > 0 && n < 5 && !s._beamPartialSeen) {
-        s._beamPartialSeen = true;
-        this.say('◈ Your resistant gear flares — ' + n + ' ' + (n === 1 ? 'piece' : 'pieces') + ' catching the beam. It helps. It\'s not enough for a second hit.');
-      } else if (player && n >= 5 && !s._beamFullSeen) {
-        s._beamFullSeen = true;
-        this.say('◈ Your full resistant set sings — the beam breaks across it like water on stone. You can fight them now. It\'s still going to hurt.');
-      }
-      // Apply the damage via the normal path (bypassing armor since we
-      // already calculated final — damage is applied directly below).
-      // DEAD CODE (break-it 2026-10-10): an orphaned flag object used to be
-      // built here and marked "beam final", but nothing ever read it — the
-      // tbDamage wrap's matching branch was removed (break-it 2026-10-08)
-      // and apBeamHit never re-enters tbDamage.
+      var w = this.apBeamWeapon();
+      var base = S.combat.roll([10, 16]) + w.bonus;
       // AUDIO (break-it 2026-10-09): the beam DISCHARGES here — the resolve
-      // sounds like any machine beam (droneBeam via the impact dispatcher),
-      // whether or not the target is still standing to take it. Was: the
-      // game's most devastating attack played nothing.
-      try { this.audioEvent('impact', { pattern: 'beam' }); } catch (e) {}
+      // sounds like any machine beam (droneBeam via the impact dispatcher).
+      try { this.audioEvent('impact', { pattern: 'beam' }); } catch (e) { console.warn('[alien] beam audio', e); }
+      var final = 0;
       try {
-        if (t && t.alive) {
-          final = this.wornDamage(player ? this.villagerId : t.villagerId, final, { scene: 'tactical', body: t });
-          // FROM FULL, ALIVE (review 2026-12-17: 8 of 11 stranger kills
-          // came from 90+ HP): a beam that finds the bearer whole leaves
-          // them standing on BEAM_FLOOR of their health. A fight, a hard
-          // one: the next beam, or a blow, still kills.
-          var hp0 = (t.hp || maxHp);
-          if (player && final > 0 && hp0 >= maxHp * 0.9) {
-            var floorHp = Math.max(1, Math.round(maxHp * BEAM_FLOOR));
-            if (hp0 - final < floorHp) {
-              final = Math.max(0, hp0 - floorHp);
-              this.say('💀 It should have killed you. Something in you refuses — you are still on your feet, barely.');
-            }
-          }
-          t.hp = Math.max(0, hp0 - final);
-          if (player) s.health = t.hp;
-          var who = player ? 'You take' : (t.name || 'They take');
-          this.say('🔆 ' + who + ' ' + final + ' beam damage' + (n > 0 ? ' (' + n + ' resistant ' + (n === 1 ? 'piece' : 'pieces') + ' absorbing)' : ' (no resistance)') + ' — ' + sourceLabel + '.');
-          // ONE ROUTE TO DEATH (w6, 2026-12-24: two people holding Molt and
-          // Ember Heart died to a beam and nothing asked). A beam used to do
-          // its own killing here; it now asks and falls the way any blow does
-          // (game.js tbWouldFall, tbPersonFalls). The bearer's own refusals
-          // are asked in tbEndCheck, as after any blow.
-          this.tbWouldFall(t);
-          if (t.hp <= 0 && !this.tbPersonFalls(t, { cause: 'alien_beam' })) t.alive = false;
-          this.tbSyncHumanHealth(t);
-          if (!t.alive) this.trig('onKill', { actor: (opts && opts.by) || null, target: t, amount: final, label: sourceLabel });
-        }
+        // The original tbDamage (below the alien_beam wrap): worn avoidance,
+        // armor or a villager's worn gear, the body's guard, the fall.
+        var hp0 = t.hp;
+        var r = _baseTbDamage ? _baseTbDamage.call(this, engineKey, base, sourceLabel, (opts && opts.by) || null, { beam: true, cause: 'alien_beam' }) : 0;
+        final = typeof r === 'number' ? r : Math.max(0, hp0 - (t.hp || 0));
+        // tbDamage says the hit ("A beam weapon hits X for N"), as for any blow.
       } catch (e) { console.warn('apBeamHit damage', e && e.message); return 0; }
       return final;
     },
@@ -3865,6 +3806,11 @@
       var cruel = per.disposition === 'sadistic' || per.disposition === 'raging';
       var beaten = rec.lastOutcome === 'won' || rec.lastOutcome === 'killed';
       if (cruel || beaten) {
+        // PAID TO LEAVE (C38; Steve's pick 2026-12-28: "Settle a hostile talk
+        // with goods at Haggle's price, the crowd counted."): a holder of the
+        // Crowd Favorite + Haggle pairing ends it here instead.
+        var paid = this.strangerPaidToLeave(n);
+        if (paid) return { ok: true, turned: true, paid: paid };
         this.say('💬 You call out. ' + (cruel ? 'They smile, and keep coming. Talk is the part they skip.' : 'They remember the last time. They keep coming.'));
         n.intent = 'hunt';
         return { ok: true, turned: false };
@@ -3874,22 +3820,56 @@
       return { ok: true, turned: true };
     },
 
-    // apArmorName: what the player is currently wearing (for the horror text).
-    apArmorName: function () {
+    // strangerPaidToLeave(n) -> kcal paid, or 0. PAID TO LEAVE through Crowd
+    // Favorite + Haggle (C38; Steve's pick 2026-12-28: "Settle a hostile talk
+    // with goods at Haggle's price, the crowd counted."). Neither half acts
+    // on the board, so this pairing pays off in the talk: the price is the
+    // System's own for sending a foe back (Bribe's Pay Off), at Haggle's
+    // price (trade.price_mult), divided by the watching crowd as Crowd
+    // Favorite counts it (buildarounds socialMult). Paid in trade goods as a
+    // trader is paid, pantry first, then the pack; short, nothing is taken.
+    // strangerPaidToLeaveOffer(n) -> {price, base, crowd} or null: what a
+    // holder would offer, if their stores cover it; nothing is taken. The
+    // Talk choice shows it before you press (C38; a price shown before it
+    // is paid, as an ability's is).
+    strangerPaidToLeaveOffer: function (n) {
       try {
         var s = this.state.scholar || {};
-        var eq = (s.equipped || {}).torso;
-        if (eq) {
-          var def = null;
-          var items = this.data.items || [];
-          var id = eq.itemId || eq.id;
-          for (var i = 0; i < items.length; i++) {
-            if (items[i].id === id) { def = items[i]; break; }
-          }
-          if (def) return def.name.toLowerCase();
+        if (!n || (s.activeSynergies || []).indexOf('paid_to_leave') < 0) return null;
+        if (!this.hasAbility('crowd_favorite') || !this.hasAbility('haggle')) return null;
+        var bribe = (this.data.abilities || []).find(function (a) { return a.id === 'bribe'; }) || {};
+        var act = (bribe.actions || []).find(function (a) { return a.id === 'pay_off'; }) || {};
+        var base = (act.cost || {}).kcal || 0;
+        if (!(base > 0)) return null;
+        var BA = (globalThis.Scattering || {}).buildarounds;
+        var crowd = BA && BA.socialMult ? Math.max(1, BA.socialMult(this) || 1) : 1;
+        var price = Math.max(1, Math.round(this.modTarget('trade.price_mult', base, {}) / crowd));
+        var stock = function (items) { return (items || []).reduce(function (t, i) { return t + ((i && i.kcalEach > 0 && i.units > 0) ? i.kcalEach * i.units : 0); }, 0); };
+        var pack = (s.inventory || []).filter(function (i) { return i && !i.bonded && !i.bookId; });
+        if (stock((this.state.village || {}).pantry) + stock(pack) < price) return null;
+        return { price: price, base: base, crowd: crowd };
+      } catch (e) { console.warn('[stranger] paid offer', e); return null; }
+    },
+
+    strangerPaidToLeave: function (n) {
+      try {
+        var s = this.state.scholar || {};
+        var offer = this.strangerPaidToLeaveOffer(n);
+        if (!offer) return 0;
+        var price = offer.price, base = offer.base, crowd = offer.crowd;
+        var fromPantry = this._evTakePantryKcal(price);
+        var fromPack = fromPantry < price ? this._evTakePlayerFoodKcal(price - fromPantry) : 0;
+        if (fromPantry + fromPack < price) {
+          if (fromPantry > 0) { try { this.stockPantry(fromPantry, 'Goods taken back'); } catch (eR) { console.warn('[stranger] paid refund', eR); } }
+          return 0;
         }
-      } catch (e) {}
-      return 'armor';
+        var fans = s.fans || 0;
+        var given = fromPantry + fromPack; // food goes in whole pieces, as a trader is paid
+        this.say('💬 You call out, and hold up what you have. ' + price + ' kcal of goods, a price you name and they take' + (given > price ? ' (' + given + ' in whole pieces)' : '') + '.' + (fans ? ' People are watching who know your face; nobody wants to be the one who robbed you in front of them.' : '') + ' They take it, and go.');
+        this.state.strangerNear = null;
+        try { this.tele('paid_to_leave', { kcal: price, base: base, crowd: crowd }); } catch (eT) { console.warn('[stranger] paid tele', eT); }
+        return price;
+      } catch (e) { console.warn('[stranger] paid to leave', e); return 0; }
     },
 
     // apMaybeBeamAttack: called when an alien fighter attacks. Chance to use
@@ -4011,12 +3991,16 @@
       } catch (e) { console.warn('[alien] beam why', e); return ''; }
     },
 
-    // The most a beam can do to them as they stand (apBeamHit's own sum).
+    // The most a beam can do to them as they stand (C45): its weapon's best
+    // strike (16 plus the bonus) through their armor, as tbDamage takes it
+    // (armorReduction of the bearer's armorBonus or a person's worn varmor).
     apBeamMost: function (t) {
       if (!t) return 0;
-      var player = t.kind === 'player';
-      var holder = player ? this.state.scholar : (!t._echoed && t.villagerId ? this.getPerson(t.villagerId) : t);
-      return Math.round((t.maxHp || 100) * 1.1 * Math.pow(0.7, this.apBeamResistPieces(holder).length));
+      var most = 16 + this.apBeamWeapon().bonus;
+      var prot = 0;
+      try { prot = t.kind === 'player' ? (this.armorBonus ? this.armorBonus() : 0) : (t.varmor || 0); } catch (e) { console.warn('[alien] beam most armor', e); }
+      var r = prot > 0 && this.armorReduction ? this.armorReduction(prot, 0) : 0;
+      return most - Math.min(most - 1, Math.round(most * r));
     },
 
     // The beam's name, as far as you know who holds it.
@@ -4283,8 +4267,8 @@
       } catch (e) { return false; }
     };
 
-    // 2. BEAM DAMAGE INTERCEPT: alien_beam damage type bypasses normal armor.
-    // Only beam-resistant gear (alien armor) reduces it.
+    // 2. BEAM DAMAGE INTERCEPT: alien_beam damage goes to apBeamHit, which
+    // makes the weapon's strike and hands it to the original tbDamage (C45).
     // VETERAN PLATE (break-it 2026-10-08): Sarge's tech "reduces all damage
     // by 2" was pure copy — no reduction existed in the damage path. Applied
     // here, on the target fighter's alien tech (base or upgraded id).
@@ -4292,6 +4276,7 @@
     // is removed — apBeamHit applies beam damage directly and never re-enters
     // tbDamage, so no caller could ever set that flag.
     var _tbDamage = G.tbDamage;
+    _baseTbDamage = _tbDamage;
     G.tbDamage = function (targetKey, dmg, sourceLabel, sourceKey, opts) {
       try {
         if (opts && opts.damageType === 'alien_beam') {

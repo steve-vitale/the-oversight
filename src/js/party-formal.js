@@ -534,7 +534,7 @@
       if (t.kind === 'direct') return t.targetKey === o.key;
       if (t.only && t.only !== o.key) return false;
       if ((t.pattern || {}).sweep || t.unavoidable || type === 'lockon') return null;
-      if (t.kind === 'squares' && type !== 'beam' && type !== 'line' && !t.commitCells && !((this.encConfig && this.encConfig(m)) || {}).commitCharge) return null;
+      if (t.kind === 'squares' && type !== 'beam' && type !== 'line' && type !== 'patches' && !t.commitCells && !((this.encConfig && this.encConfig(m)) || {}).commitCharge) return null;
       return (t.cells || []).some(c => c.cx === x && c.cy === y);
     },
     // What a carry does about the known blows coming at the one carried: 'lands'

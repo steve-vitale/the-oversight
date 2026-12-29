@@ -236,7 +236,9 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
   T.ok('Sable does not point it at someone already afraid', !raises('countess_sable', 60, true).up && /puts the weapon away/.test(said.slice(-1)[0]));
   T.ok('and does at someone who is not', raises('countess_sable', 60).up);
   T.ok('Rax does not point it at someone it would finish', !raises('rax_dentist', 60).up && /end of it/.test(said.slice(-1)[0]));
-  T.ok('and does at someone it would leave standing', raises('rax_dentist', 100).up);
+  // C45: a beam is the Searcaster's strike (130 or more through nothing), so only a body that
+  // can take one is left standing by it.
+  T.ok('and does at someone it would leave standing', raises('rax_dentist', 200).up);
   T.ok('Howl raises it at anyone, as before', raises('howl', 100).up && raises('howl', 30).up);
 
   T.section('the scope');

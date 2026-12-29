@@ -20,6 +20,7 @@
 //   - journeyPlanPick(kind, x, y) -> {plan} | {why} | null: a known place picked on the dawn map, planned as journeyPlanTo plans an offered way (same route, reach and costs); why says what stops it; null for ground you do not know
 //   - journeyRouteStops(path, at) -> [{name, done, here, x, y, tiles}]: a route's places in order, neighbouring tiles that read the same as one stop (a plan's names are these stops' names)
 //   - placeRecord(x,y) -> {visits, firstDay, lastDay, met:[...]}: what this place has shown you
+//   - arrivedToday(who) -> whether the bearer (or a party member with them) came to where the bearer stands by a journey today (C39)
 //   - placeRisk(x,y,when) -> {level:'none'|'low'|'some'|'high', why, say, who, darkUnknown}: say is the reason in a few words, as the one who heard it knows it ("the Jaguar that killed Gina"), for the dawn row and the place title; learned only from survivor accounts of that place; when 'light'|'dark' weighs accounts from the other half of the day less
 //   - placeTaught(x,y) -> [{d, id, day, up, text}]: what this place has taught, newest first, in the codex's own words (ledger C3)
 //   - placeLessonsSettle(): credit what was learned since the last look to where it was learned
@@ -306,6 +307,8 @@
     return out;
   }
 
+  // The leg walking in now (journeyLeg, before travelTo): never saved.
+  let arriving = null;
   function rec(x, y) {
     const st = G.state;
     st.places = st.places || {};
@@ -851,6 +854,9 @@
         if (sd && sd.aware !== 'lurking') tell('met', sd.mid);
       } catch (e) { console.warn('[journeys] met account', e); }
       const r = rec(next.x, next.y);
+      // Coming in off the road (arrivedToday): a fight travelTo opens on the
+      // way in is an arrival's, before the place record is written.
+      arriving = { day: s.day, x: next.x, y: next.y };
       const res = G.travelTo(next.x, next.y);
       if (G.map.px !== next.x || G.map.py !== next.y) {
         return { ok: false, blocked: (res && res.blockType) ? res : null, interrupted: (res && res.blockType) ? null : 'refused', at: next };
@@ -930,6 +936,21 @@
     journeyRouteStops: routeStops,
 
     placeRecord(x, y) { return rec(x, y); },
+    // arrivedToday(who): the bearer, or someone of the party walking with
+    // them, came to the place where the bearer stands by a journey today
+    // (Sand and Knuckles' arrival shove, C39). The place's own record, or
+    // the leg walking in now.
+    arrivedToday(who) {
+      try {
+        const v = G.state.village || {}, s = G.state.scholar || {};
+        const me = who == null || who === 'p' || who === 'player' || who === G.villagerId;
+        if (!me && !(v.party || []).includes(who)) return false;
+        const x = G.map.px, y = G.map.py;
+        if (arriving && arriving.day === s.day && arriving.x === x && arriving.y === y) return true;
+        const st = (G.state.places || {})[x + ',' + y];
+        return !!st && st.lastDay === s.day;
+      } catch (e) { console.warn('[journeys] arrivedToday', e); return false; }
+    },
 
     // What this place has taught (C3), newest first, one line per thing,
     // in the codex's own words for it. Counts what was learned here since

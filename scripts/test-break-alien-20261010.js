@@ -184,8 +184,8 @@ function personaNames() {
       };
       const pieces = G.apBeamResistPieces();
       ok(pieces.length === 5, `seed ${seed}: 5 equipped alien pieces -> 5 resist pieces (got ${pieces.length})`);
-      ok(G.apBeamResistLevel() === 'full', `seed ${seed}: 5 pieces reads FULL`);
-      ok(G.apBeamResistText().indexOf('(5)') >= 0, `seed ${seed}: FULL text shows the real count`);
+      // C45: the readout says what the beam does through what you wear, not a piece count.
+      ok(/takes most of it/.test(G.apBeamResistText()), `seed ${seed}: five alien pieces read as taking most of it`);
       // Inventory keepsakes do NOT count (stale comment claimed they push beyond 5)
       const before = pieces.length;
       s.inventory = s.inventory || [];
@@ -270,7 +270,7 @@ function personaNames() {
   // ================= T4: dead code — _beamFinal (static, seed-independent) =================
   {
     const src = fs.readFileSync(H.ROOT + '/src/js/alienPlayers.js', 'utf8');
-    const beamHitBody = src.slice(src.indexOf('apBeamHit: function'), src.indexOf('apArmorName: function'));
+    const beamHitBody = src.slice(src.indexOf('apBeamHit: function'), src.indexOf('apMaybeBeamAttack: function'));
     ok(beamHitBody.indexOf('_beamFinal') < 0, `[PRE-FIX-FAILS] dead newOpts._beamFinal removed from apBeamHit`);
     ok(src.indexOf('opts._beamFinal') < 0, `[PRE-FIX-FAILS] no _beamFinal reader remains anywhere`);
   }

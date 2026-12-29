@@ -54,7 +54,9 @@ const K = require('./lib'), T = K.reporter('villager-magic');
   T.ok('...and it is on record as theirs', did.some(x => x.who === vid && x.id === 'green_thumb' && x.d.kcal > 0));
   T.ok('...and they lean to gathering', (() => { const a = G.foodRoleLean(vid).gather; hold([]); const b = G.foodRoleLean(vid).gather; return a > b || b === 0; })());
   hold(['green_thumb', 'photosynthesis'], ['sun_garden']);
-  T.ok('a pairing is worth more than the card alone (sun_garden x1.25 on top)', Math.abs(trip('gather') / plain - 1.875) < 0.03);
+  // C37 (2026-12-28): the pairing's x1.25 at the forage family's strength.
+  const kS = globalThis.Scattering.modifiers.combinationStrength(G.data.synergies.find(x => x.id === 'sun_garden'));
+  T.ok('a pairing is worth more than the card alone (sun_garden x1.25 on top, at strength)', Math.abs(trip('gather') / plain - 1.5 * Math.pow(1.25, kS)) < 0.03, trip('gather') / plain);
   hold(['squirrel_friend']);
   { const got = []; G.state.causeTally = {}; for (let i = 0; i < 8; i++) got.push(G.magicWork(vid, 'gather').gift > 0 ? 1 : 0);
     T.ok('gifts come as the card says, one trip in four, with no draw', got.reduce((a, b) => a + b, 0) === 2, got.join('')); }

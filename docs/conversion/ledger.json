@@ -12,7 +12,7 @@
    "classic-only": 0,
    "partial": 1,
    "unwired": 0,
-   "openWork": 3
+   "openWork": 4
   },
   "done": {
    "classic-only": 0,
@@ -628,6 +628,157 @@
    ],
    "done": [
     "2026-12-28: tbHostileFallsToAlly (game.js); test 11/11, the game before fails 6; mutants charge-books-ally-blow-on-bearer and charge-fleeing-kill-justified killed; quick 950 passed, the known 7 failed."
+   ]
+  },
+  {
+   "id": "C37",
+   "title": "Combinations pay off strongly and eat when an ability is in them",
+   "status": "in-progress",
+   "steve": "Free for everyone. Only abilities eat.",
+   "today": "2026-12-28 (lane fights): found combinations (synergies.json, 67) formed early and widely but changed nothing measurable (C15). None cost food. The bearer's were almost all social; fight ones fired 41 times in 16 runs. Now each has a family; godpaths.json rules.combinations sets a strength and a price per family. An add moves strength times as far and a multiply is raised to the power strength. A trigger's amounts, turns and multiplier scale too. One with numbers eats a day as an ability's metabolic price, and one with triggers eats each time it fires. Only a combination with an ability leg eats (the lead's call).",
+   "doneWhen": [
+    "Every family pays off at a strength the C37 grid set and, where an ability is a leg, has a price the grid set.",
+    "synergies-make-or-break is met with no goal slipping (64-seed holdout and goals-eval)."
+   ],
+   "calls": [
+    "The lead, 2026-12-28: skill-only combinations stay free and still get the stronger payoff; no tuning of offers or the build brain under C37; the grid sets the numbers by the agreed rule.",
+    "The lead, 2026-12-28: take the strongest arm with no slip in wins, deaths, hunger or Havens lost on the 64-seed holdout; S3P1, else S2P1, else S2P0.5. The lead took S3P1."
+   ],
+   "sim": "The S x P grid on non-goal seeds 27201-27216, then the 64-seed holdout on 27301-27364 and goals-eval.",
+   "proof": [
+    "scripts/godpath/test-combination-strength-price.js"
+   ],
+   "done": [
+    "2026-12-28: the strength and price engine at starting values (strength 2; forage, hunt and healing 40, food, travel and words 25, fight 60). Test 15/15, the game before fails 12. Mutants combination-strength-ignored, combination-eats-nothing, combination-skills-eat and combination-fires-unfed killed. The grid is running.",
+    "2026-12-28: numbers set from the grid and the 64-seed holdout (27301-27364, 150 days, one collector): strength 3 for every family, prices as started (S3P1). Against BASE: wins 55 to 59, bearer deaths 9 to 8, Havens lost 2 to 1, hungry residents 0.124 to 0.120. To review: the first bearer alive at day 30 falls 62 to 60 of 64; Haven's side loses more people (beam deaths 34 to 42, residents dying off the card 42 to 50) while the village is bigger. S2P1 slipped on bearer deaths and hunger. The goal synergies-make-or-break is still unmet: no grid arm met it, and at 16 seeds it cannot see combinations. Fight combinations: in a run about 8 of 28 have every leg somewhere in the village, 9 in 10 of those across two god paths, so one person must walk two fight paths (evidence/2026-12-28/c37-holdout).",
+    "2026-12-28: goals-eval on 7229f0b770: no confirmed slip (food-limits playloop missed on confirmation inside the interval, as before C37; three screen misses met on confirmation); synergies-make-or-break still unmet."
+   ]
+  },
+  {
+   "id": "C38",
+   "title": "Paid to Leave settles a hostile talk",
+   "status": "done",
+   "steve": "Settle a hostile talk with goods at Haggle's price, the crowd counted.",
+   "today": "2026-12-28 (lane fights): the Crowd Favorite + Haggle pairing of Paid to Leave did nothing (neither half acts on the board; OPEN-QUESTIONS w13). Now a cruel or beaten stranger who would keep coming, met by a holder in a talk, takes goods and goes: the System's own price for sending a foe back (Bribe's Pay Off, 150 kcal), at Haggle's price (trade.price_mult), divided by the watching crowd as Crowd Favorite counts it (buildarounds socialMult); paid in trade goods as a trader is paid, pantry first, then the pack, in whole pieces. Short of goods, nothing is taken and they keep coming.",
+   "doneWhen": [
+    "A holder of Crowd Favorite + Haggle settles a hostile stranger talk with goods at Haggle's price, cheaper with an audience; others and the short of goods are not."
+   ],
+   "calls": [
+    "The lead, 2026-12-28: one commit per item, C38 after C37."
+   ],
+   "sim": "A prepared stranger talk (scripts/godpath/test-paid-to-leave-talk.js).",
+   "proof": [
+    "scripts/godpath/test-paid-to-leave-talk.js"
+   ],
+   "done": [
+    "2026-12-28: strangerPaidToLeave (alienPlayers.js); test 10/10, the game before fails 5; mutants paid-to-leave-talk-ignored, paid-to-leave-crowd-ignored, paid-to-leave-full-price killed.",
+    "2026-12-28: the phone pass showed Talk took goods with no word before you pressed it. The Talk choice now says the price to a holder whose stores cover it (\"if words won't do, N kcal of goods\"), without saying whether this stranger is cruel; alienPlayers strangerPaidToLeaveOffer is the one price read. Test 14/14; mutant paid-to-leave-price-unshown killed."
+   ]
+  },
+  {
+   "id": "C39",
+   "title": "Sand and Knuckles: the arrival shove",
+   "status": "done",
+   "steve": "The arrival shove: once a fight on an arrival day.",
+   "today": "2026-12-28 (lane fights): the Second Skin + Adrenaline Control pairing of Sand and Knuckles waited for a blind neither half causes, so it never fired (OPEN-QUESTIONS w13). Now, in a fight on the day the holder came to that place by a journey (journeys.js arrivedToday: the place record, or the leg walking in), the first foe whose blow comes at them is knocked back a tile and bound, once in that fight: the pair's own push 1 and bound, at the fight family's strength (C37). The holder is the bearer or a party member walking with them.",
+   "doneWhen": [
+    "On an arrival day the first foe to come at a holder is shoved a tile and bound, once a fight; on another day nothing."
+   ],
+   "calls": [
+    "The lead, 2026-12-28: in a fight starting on the holder's arrival day after a journey, the first foe to come at them is knocked back a tile and bound for one turn, once per fight."
+   ],
+   "sim": "Prepared fights through tbDamage (scripts/godpath/test-sand-and-knuckles-arrival.js).",
+   "proof": [
+    "scripts/godpath/test-sand-and-knuckles-arrival.js"
+   ],
+   "done": [
+    "2026-12-28: arrivedToday (journeys.js), the arrived trigger condition (engine/triggers.js), the onIncoming trigger (synergies.json). Test 9/9, the game before fails 6; mutants arrival-shove-any-day and arrival-read-never killed. Bound lasts 1 turn at strength 1; at the C37 starting strength 2 it is 2."
+   ]
+  },
+  {
+   "id": "C40",
+   "title": "The Reunion's repetition rule is on",
+   "status": "done",
+   "steve": "On, reset by switching to a different act.",
+   "today": "2026-12-28 (lane fights): the Reunion's rule (from the third strike each lands 15% softer) was written in sigW4.js but never reached the bearer's own strike, which reaches tbDamage as 'you' with no key, and it counted every strike of the fight with nothing to reset it (OPEN-QUESTIONS w15). Now each turn's act is counted on from the last turn's when it is the same (noteTurn, f.sigW4run), and the third strike in a row and each after lands 15% softer than the last; any other act (a step, a shout, an ability) starts the count again. An ability's damage is not a strike.",
+   "doneWhen": [
+    "Against the Reunion, strikes in a row land whole, whole, then 15% softer each; another act resets it; other beasts take every strike whole."
+   ],
+   "calls": [
+    "The lead, 2026-12-28: from the third repeat of the same strike, each lands 15% softer; a different act resets it."
+   ],
+   "sim": "Turns noted as tbPlayerStrike notes them, blows through the real tbDamage (scripts/godpath/test-reunion-repetition.js).",
+   "proof": [
+    "scripts/godpath/test-reunion-repetition.js"
+   ],
+   "done": [
+    "2026-12-28: sigW4.js noteTurn and sameActRun; the unused sigVerbCount removed. Test 7/7, the game before fails 2; mutants reunion-repetition-never-resets and reunion-repetition-misses-your-strike killed."
+   ]
+  },
+  {
+   "id": "C41",
+   "title": "Second Omen whitens two patches, so a party splits",
+   "status": "done",
+   "steve": "Yes, two patches, so a party splits.",
+   "today": "2026-12-28 (lane fights): the Herald's Second Omen telegraphed its original line (two patches of sky go white, split up) but struck one burst, so the line was set aside (telegraphUnused). Now the pattern is 'patches': the first patch lands on the one it aims at, each next on whoever of that side stands nearest the aim outside the white already, so a party standing together takes it all and a party split apart takes it once each at most. It lands from where the Herald is, not only beside it. Where people stand decides, no draw. The patches hold where they went white when it lands (they are not aimed again at whoever is nearest), so stepping out of them works. The original telegraph is back.",
+   "doneWhen": [
+    "Two people standing apart are both under a white patch; one standing alone gets one patch; the telegraph says two patches; the Herald reaches them from range."
+   ],
+   "calls": [
+    "Steve 2026-12-28: two patches, so a party splits (STEVE-ANSWERS)."
+   ],
+   "sim": "Herald fights through the shared kit (scripts/godpath/test-second-omen-patches.js).",
+   "proof": [
+    "scripts/godpath/test-second-omen-patches.js",
+    "scripts/godpath/test-beasts-close-to-reach.js",
+    "scripts/godpath/test-herald-small-party.js"
+   ],
+   "done": [
+    "2026-12-28: combat.js patternCells 'patches'; game.js tbPatchCells and tbBlowReach; monsters.json Second Omen. Test 7/7, the game before fails 7; the fire-time re-aim (game.js), the card (fightChoices.js) and orders (party-formal.js) treat patches as held. Mutants second-omen-one-patch, second-omen-patches-short-reach and second-omen-patches-follow killed. The beasts-close-to-reach control no longer lists the Herald among beasts the old stop kept off a bearer 4 away, since its patches now reach."
+   ]
+  },
+  {
+   "id": "C42",
+   "title": "Two companions who plan to turn on you strike together, with a tell first",
+   "status": "done",
+   "steve": "Yes, with a tell beforehand.",
+   "today": "2026-12-28 (lane fights): each plotter in your party struck alone, one betrayal at a time. Now two who walk with you, both plan it and hold less than 20 against each other (grievanceBetween, the level motiveBetween calls a grievance) speak of it: the sweep records the pact once (partyState().pact) and you see them do it (the tell). On a later sweep, when one strikes, the other strikes beside them: both leave the party and both are hostiles in one betrayal fight (tbfight.betrayers, saved with the fight; tbLeader reads it). A pact spoken of on the striking sweep gives the tell and one strikes alone. A partner falling is not the betrayer dying. No roll.",
+   "doneWhen": [
+    "Two plotters with no grudge get a tell and, on a later strike, both fight you; with a grudge, or alone, one strikes alone; the same scene gives the same answer every time."
+   ],
+   "calls": [
+    "Steve 2026-12-28, two traitors striking together: \"Yes, with a tell beforehand.\" (STEVE-ANSWERS)"
+   ],
+   "sim": "Real betrayalSweep, npcBetrays and startBetrayalCombat with the moment held still (scripts/godpath/test-betrayal-pact.js).",
+   "proof": [
+    "scripts/godpath/test-betrayal-pact.js"
+   ],
+   "done": [
+    "2026-12-28: party.js betrayalPactCheck, betrayalPartner, npcBetrays partner, startBetrayalCombat second hostile, tbLeader betrayers; game.js saves betrayers. Test 17/17, the game before fails 9; mutants betrayal-pact-strikes-alone, betrayal-pact-no-tell-first and betrayal-pact-grudge-ignored killed.",
+    "2026-12-28: the phone pass (390x736/844, trusted touch) showed a lone cue on screen instead of the tell; the pact is now weighed before the cues and both plotters give no lone cue that day, so the tell is the line shown. Mutant betrayal-pact-tell-drowned killed; test 18/18."
+   ]
+  },
+  {
+   "id": "C45",
+   "title": "A stranger's beam is a strong weapon, through armor like any blow",
+   "status": "done",
+   "steve": "Why don't they just behave like strong weapons? Are we throwing all other armor mechanics out the window? Why resolve this problem when we've answered it generally already.",
+   "today": "2026-12-28 (lane fights): a beam did 0.9 to 1.1 of its target's whole health, normal armour did nothing, only beam-resist pieces cut it (x0.7 each), and a bearer at 90%+ was left on 10% (BEAM_FLOOR). Now the beam is the Searcaster's strike (items.json searcaster, the alien beam weapon already in the game: 10-16 plus its bonus, the strike every weapon makes) and goes through the original tbDamage like any blow: worn avoidance, armor (armorBonus/armorReduction; a villager's worn gear), an Aegis link, the body's guard, and the one route to falling (cause alien_beam). BEAM_FLOOR, the piece multiplier, the armor-is-paper lines and apBeamResistLevel are gone. The raise/fire telegraph and the line of sight are as they were. The readout before a fight says what the beam would do through what you wear (apBeamMost), and a stranger who keeps the beam for someone it would not finish (Rax) reads the same sum. Worn armour now matters a great deal: one alien piece takes about 80% of a beam, as it takes 80% of any blow. Beam-resist pieces still count towards readiness to meet strangers (apReadinessCheck), not damage.",
+   "doneWhen": [
+    "Armor reduces a beam hit by the same curve as any blow; nothing worn, the whole strike lands; no floor."
+   ],
+   "calls": [
+    "Steve 2026-12-28, the stranger's beam: \"Why don't they just behave like strong weapons? Are we throwing all other armor mechanics out the window? Why resolve this problem when we've answered it generally already.\" (STEVE-ANSWERS, commit dc5f3199cb). Anchor: the Searcaster, the lead's call."
+   ],
+   "sim": "Real apFireBeam/apBeamHit through tbDamage on a seeded fight (scripts/godpath/test-beam-armor.js); refusals and the beam death record (test-beam-death.js); worn avoidance (test-phase-shawl.js).",
+   "proof": [
+    "scripts/godpath/test-beam-armor.js",
+    "scripts/godpath/test-beam-death.js",
+    "scripts/godpath/test-phase-shawl.js"
+   ],
+   "done": [
+    "2026-12-28: alienPlayers.js apBeamWeapon, apBeamHit through the original tbDamage, apBeamMost and apBeamResistText on it; BEAM_FLOOR and apBeamResistLevel removed; minds.js apBeamKept without the floor; equipment.js armorOf reads bare-id saved gear; game.js passes a fall's cause. test-beam-armor 10/10, the game before fails it; mutants beam-whole-health, beam-skips-armor, armor-bare-id-ignored and beam-death-cause-lost killed. Old beam tests that asserted the floor or the x0.7 pieces were rewritten to the new rule in the same commit.",
+    "2026-12-28: 32-seed check (27101-27132, 150 days, tip vs C45, one collector): bearer deaths unchanged, the same four seeds on the same days, none a beam; Table wins 30 to 29 (27106 stalls short of the Table, alive, at the cap), flagged for review (evidence/2026-12-28/c45-beam-weapon)."
    ]
   }
  ],

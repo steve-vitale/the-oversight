@@ -5146,19 +5146,6 @@
      "cmd": "scripts/test-stranger-standoff.js"
     }
    ],
-   "id": "stranger-beam-kills-from-full",
-   "why": "a beam that finds the bearer whole kills them outright again (8 of 11 stranger kills from 90+ HP)",
-   "file": "src/js/alienPlayers.js",
-   "find": "          if (player && final > 0 && hp0 >= maxHp * 0.9) {",
-   "replace": "          if (false) {"
-  },
-  {
-   "area": "combat",
-   "checks": [
-    {
-     "cmd": "scripts/test-stranger-standoff.js"
-    }
-   ],
    "id": "stranger-straight-to-fight",
    "why": "a stranger steps out straight into a fight again, no standoff",
    "file": "src/js/encounters.js",
@@ -22830,10 +22817,10 @@
   {
    "id": "beam-kills-unasked",
    "area": "combat",
-   "why": "A stranger's beam kills without asking what the person holds; scripts/godpath/test-beam-death.js must see it.",
+   "why": "A stranger's beam kills without asking what the person holds (C45: it now falls through tbDamage, which asks); scripts/godpath/test-beam-death.js must see it.",
    "file": "src/js/alienPlayers.js",
-   "find": "          this.tbWouldFall(t);\n",
-   "replace": "",
+   "find": "var r = _baseTbDamage ? _baseTbDamage.call(this, engineKey, base, sourceLabel, (opts && opts.by) || null, { beam: true, cause: 'alien_beam' }) : 0;",
+   "replace": "var r = (t.hp -= base, (player && (s.health = t.hp)), (t.hp <= 0 && (t.alive = false)), base);",
    "checks": [
     {
      "cmd": "scripts/godpath/test-beam-death.js"
@@ -22856,10 +22843,10 @@
   {
    "id": "beam-fall-off-the-record",
    "area": "combat",
-   "why": "A beam death skips the shared fall (roster, the fallen, the record); scripts/godpath/test-beam-death.js must see it.",
-   "file": "src/js/alienPlayers.js",
-   "find": "!this.tbPersonFalls(t, { cause: 'alien_beam' })",
-   "replace": "!!t",
+   "why": "A beam death skips the shared fall (roster, the fallen, the record); C45: the fall is tbDamage's; scripts/godpath/test-beam-death.js must see it.",
+   "file": "src/js/game.js",
+   "find": "if (this.tbPersonFalls(t, { byPerson: _byPerson, cause: (opts && opts.cause) || null })) {",
+   "replace": "if ((opts && opts.cause === 'alien_beam') ? (t.alive = false, true) : this.tbPersonFalls(t, { byPerson: _byPerson, cause: (opts && opts.cause) || null })) {",
    "checks": [
     {
      "cmd": "scripts/godpath/test-beam-death.js"
@@ -54052,6 +54039,308 @@
    "checks": [
     {
      "cmd": "scripts/test-route-one-stop.js"
+    }
+   ]
+  },
+  {
+   "id": "combination-strength-ignored",
+   "area": "abilities",
+   "why": "C37 (Steve 2026-12-28, \"every combination family pays off strongly\"): a found combination's numbers go back to the card's own value",
+   "file": "src/js/engine/modifiers.js",
+   "find": "    return Object.assign({}, m, { value: m.op === 'multiply' ? Math.pow(m.value, k) : m.value * k });",
+   "replace": "    return m;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-combination-strength-price.js"
+    }
+   ]
+  },
+  {
+   "id": "combination-eats-nothing",
+   "area": "food",
+   "why": "C37 (Steve 2026-12-28, \"has a food price like abilities\"): a combination with a System leg costs nothing a day",
+   "file": "src/js/engine/modifiers.js",
+   "find": "    if (price && price.per === 'day') card.metabolic = { daily: price.kcal };",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-combination-strength-price.js"
+    }
+   ]
+  },
+  {
+   "id": "combination-skills-eat",
+   "area": "food",
+   "why": "C37 (the lead's call: a pairing of human skills only stays free, Steve: \"Free for everyone. Only abilities eat.\"): skill legs are priced as abilities",
+   "file": "src/js/engine/modifiers.js",
+   "find": "      return !!ab[l] && ab[l].lane !== 'skill';",
+   "replace": "      return !!ab[l];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-combination-strength-price.js"
+    }
+   ]
+  },
+  {
+   "id": "combination-fires-unfed",
+   "area": "food",
+   "why": "C37: a combination's trigger fires for free, whatever the body holds",
+   "file": "src/js/engine/triggers.js",
+   "find": "      if (price && price.per === 'fire' && game.feedCombination && !game.feedCombination(L.isPlayer ? 'player' : L.id, entry.id, price.kcal, { quiet: true })) return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-combination-strength-price.js"
+    }
+   ]
+  },
+  {
+   "id": "paid-to-leave-talk-ignored",
+   "area": "combat",
+   "why": "C38 (Steve 2026-12-28, \"Settle a hostile talk with goods at Haggle's price, the crowd counted.\"): the Crowd Favorite + Haggle pairing does nothing in a hostile talk again",
+   "file": "src/js/alienPlayers.js",
+   "find": "        if (paid) return { ok: true, turned: true, paid: paid };",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-paid-to-leave-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "paid-to-leave-crowd-ignored",
+   "area": "combat",
+   "why": "C38: the watching crowd no longer counts toward the price",
+   "file": "src/js/alienPlayers.js",
+   "find": "        var crowd = BA && BA.socialMult ? Math.max(1, BA.socialMult(this) || 1) : 1;",
+   "replace": "        var crowd = 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-paid-to-leave-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "paid-to-leave-full-price",
+   "area": "combat",
+   "why": "C38: the price is the full price, not Haggle's",
+   "file": "src/js/alienPlayers.js",
+   "find": "        var price = Math.max(1, Math.round(this.modTarget('trade.price_mult', base, {}) / crowd));",
+   "replace": "        var price = Math.max(1, Math.round(base / crowd));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-paid-to-leave-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "arrival-shove-any-day",
+   "area": "combat",
+   "why": "C39 (Steve 2026-12-28, \"The arrival shove: once a fight on an arrival day.\"): the shove fires on any day, arrived or not",
+   "file": "src/js/engine/triggers.js",
+   "find": "    if (c.arrived != null && !!(game.arrivedToday && game.arrivedToday(L.isPlayer ? 'p' : L.id)) !== !!c.arrived) return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-sand-and-knuckles-arrival.js"
+    }
+   ]
+  },
+  {
+   "id": "arrival-read-never",
+   "area": "journeys",
+   "why": "C39: coming in by a journey today is never read",
+   "file": "src/js/journeys.js",
+   "find": "        return !!st && st.lastDay === s.day;",
+   "replace": "        return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-sand-and-knuckles-arrival.js"
+    }
+   ]
+  },
+  {
+   "id": "reunion-repetition-never-resets",
+   "area": "combat",
+   "why": "C40 (Steve 2026-12-28, \"On, reset by switching to a different act.\"): another act no longer starts the count again",
+   "file": "src/js/sigW4.js",
+   "find": "    else f.sigW4run = { round: f.round, verb: verb, n: run && run.verb === verb ? run.n + 1 : 1, pv: run ? run.verb : null, pn: run ? run.n : 0 };",
+   "replace": "    else f.sigW4run = { round: f.round, verb: verb, n: run && verb === 'strike' ? run.n + 1 : (run ? run.n : 1), pv: run ? run.verb : null, pn: run ? run.n : 0 };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reunion-repetition.js"
+    }
+   ]
+  },
+  {
+   "id": "reunion-repetition-misses-your-strike",
+   "area": "combat",
+   "why": "C40: the rule again misses the bearer's own strike, which comes as 'you' with no key",
+   "file": "src/js/sigW4.js",
+   "find": "            if (t && t.mdef && t.mdef.id === 'reunion' && (sourceKey === 'p' || (sourceKey == null && sourceLabel === 'you')) && !this.__sigW4using) {",
+   "replace": "            if (t && t.mdef && t.mdef.id === 'reunion' && sourceKey === 'p' && !this.__sigW4using) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reunion-repetition.js"
+    }
+   ]
+  },
+  {
+   "id": "second-omen-one-patch",
+   "area": "combat",
+   "why": "C41 (Steve 2026-12-28, \"Yes, two patches, so a party splits.\"): Second Omen whitens only one patch again, so standing apart does nothing",
+   "file": "src/js/game.js",
+   "find": "      for (let n = 1; n < (pattern.count || 2); n++) {",
+   "replace": "      for (let n = 1; n < 1; n++) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-second-omen-patches.js"
+    }
+   ]
+  },
+  {
+   "id": "second-omen-patches-short-reach",
+   "area": "combat",
+   "why": "C41: the patches land only beside the Herald, not where people stand",
+   "file": "src/js/game.js",
+   "find": "      if (t === 'patches') return pat.range == null ? Infinity : pat.range;",
+   "replace": "      if (t === 'patches') return 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-second-omen-patches.js"
+    }
+   ]
+  },
+  {
+   "id": "second-omen-patches-follow",
+   "area": "combat",
+   "why": "C41: the white patches re-aim at whoever is nearest as the blow lands, so stepping out of them is no use",
+   "file": "src/js/game.js",
+   "find": "          } else if (ptype !== 'beam' && ptype !== 'line' && ptype !== 'patches' && !rcfg.commitCharge && !tg.commitCells) {",
+   "replace": "          } else if (ptype !== 'beam' && ptype !== 'line' && !rcfg.commitCharge && !tg.commitCells) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-herald-small-party.js"
+    }
+   ]
+  },
+  {
+   "id": "betrayal-pact-strikes-alone",
+   "area": "combat",
+   "why": "C42 (Steve 2026-12-28, \"Yes, with a tell beforehand.\"): the one they spoke with never strikes beside them",
+   "file": "src/js/party.js",
+   "find": "          const partner = pactNow ? null : this.betrayalPartner(vid);",
+   "replace": "          const partner = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-betrayal-pact.js"
+    }
+   ]
+  },
+  {
+   "id": "betrayal-pact-no-tell-first",
+   "area": "combat",
+   "why": "C42: two plotters strike together on the sweep they first speak of it, before any tell",
+   "file": "src/js/party.js",
+   "find": "          const partner = pactNow ? null : this.betrayalPartner(vid);",
+   "replace": "          const partner = this.betrayalPartner(vid);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-betrayal-pact.js"
+    }
+   ]
+  },
+  {
+   "id": "betrayal-pact-grudge-ignored",
+   "area": "combat",
+   "why": "C42: two who hold a grudge against each other still conspire",
+   "file": "src/js/party.js",
+   "find": "        if (g >= PACT_GRUDGE) continue;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-betrayal-pact.js"
+    }
+   ]
+  },
+  {
+   "id": "betrayal-pact-tell-drowned",
+   "area": "combat",
+   "why": "C42: on the sweep two speak of it, a lone cue from one of them is said too, and the screen shows that instead of the tell",
+   "file": "src/js/party.js",
+   "find": "bs.suspicion = Math.min(100, (bs.suspicion || 0) + 30); bs.cueDay = day; }",
+   "replace": "bs.suspicion = Math.min(100, (bs.suspicion || 0) + 30); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-betrayal-pact.js"
+    }
+   ]
+  },
+  {
+   "id": "paid-to-leave-price-unshown",
+   "area": "combat",
+   "why": "C38: the Talk choice no longer shows the goods it may cost before you press it",
+   "file": "src/js/standoff.js",
+   "find": "(offer ? `; if words won't do, ${offer.price} kcal of goods` : '')",
+   "replace": "''",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-paid-to-leave-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "beam-whole-health",
+   "area": "combat",
+   "why": "C45 (Steve 2026-12-28, \"Why don't they just behave like strong weapons?\"): the beam hits for 90-110% of whole health again, not its weapon's strike",
+   "file": "src/js/alienPlayers.js",
+   "find": "      var base = S.combat.roll([10, 16]) + w.bonus;",
+   "replace": "      var base = Math.round((t.maxHp || 100) * (0.9 + Math.random() * 0.2));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beam-armor.js"
+    }
+   ]
+  },
+  {
+   "id": "beam-skips-armor",
+   "area": "combat",
+   "why": "C45: the beam goes around the general route again (armor does nothing to it)",
+   "file": "src/js/alienPlayers.js",
+   "find": "_baseTbDamage.call(this, engineKey, base, sourceLabel, (opts && opts.by) || null, { beam: true, cause: 'alien_beam' })",
+   "replace": "(t.hp -= base, (player && (s.health = t.hp)), base)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beam-armor.js"
+    },
+    {
+     "cmd": "scripts/godpath/test-aegis-recipient.js"
+    }
+   ]
+  },
+  {
+   "id": "armor-bare-id-ignored",
+   "area": "combat",
+   "why": "C45: a worn piece saved as its bare id protects nobody again (the beam's own reader used to take it; armor is one reader now)",
+   "file": "src/js/equipment.js",
+   "find": "      const def = defOf(itemDefs, typeof e === 'string' ? e : e.itemId);",
+   "replace": "      const def = defOf(itemDefs, e.itemId);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-phase-shawl.js"
+    }
+   ]
+  },
+  {
+   "id": "beam-death-cause-lost",
+   "area": "combat",
+   "why": "C45: a beam now kills through tbDamage's one route; without the cause passed through, a beam death is recorded as plain combat",
+   "file": "src/js/game.js",
+   "find": "if (this.tbPersonFalls(t, { byPerson: _byPerson, cause: (opts && opts.cause) || null })) {",
+   "replace": "if (this.tbPersonFalls(t, { byPerson: _byPerson })) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beam-death.js"
     }
    ]
   }

@@ -1079,3 +1079,19 @@ the implementation trimmed outcomes instead of changing decisions.
 - Finding (evidence/2026-12-28/field-surplus): Haven's pantry fed at most one resident's growth a night; in 16 runs 7.1M kcal spoiled while Feed it spent 0.84M.
 - Change: villageFeedTick feeds every resident whose own gate allows it, while the plenty line holds. tracks.json feed.pantryPerNight is removed. The fresh-only plenty line and the winter put-by are unchanged.
 - Measured on non-goal seeds 72001-72064 (evidence/2026-12-28/field-feed-nightly): wins 46 to 50, deaths 148 to 146, hungry resident-days 12.4% to 11.5%, spoilage 17.4M to 13.3M kcal, levels per villager 4.02 to 4.79. Register row: docs/SURVIVAL-LEVERS.md, top.
+
+## 2026-12-28 — Combinations: stronger, and they eat when an ability is in them (the lead's calls, fights lane; not Steve's words)
+- Steve 2026-12-28 (his pick, STEVE-ANSWERS question UI): "Yes, all at once: every combination family pays off strongly and has a food price like abilities."
+- The lead's call: a combination eats only if at least one of its legs is an ability. A combination of human skills only stays free and still gets the stronger payoff. Steve: "let's not confuse human skills and alien abilities" and his pick "Free for everyone. Only abilities eat." These outrank the game's line that synergies are System grants.
+- Form (C37). Each synergy has a family. godpaths.json rules.combinations holds a strength and a price per family.
+  - An add moves strength times as far; a multiply is raised to the power strength, the engine's own level rule.
+  - A trigger's amounts, turns and multiplier scale the same way; push tiles stay.
+  - A combination with numbers eats a day, as an ability's metabolic price. It lies still with its holder's gifts on a hungry day unless it brings food in.
+  - A combination with triggers eats each time it fires, and does not fire in a body too hungry to cast.
+- Numbers come from the C37 grid (strength 1, 2 or 3 against 0.5, 1 or 2 times the starting price, non-goal seeds 27201-27216). The selection rule is the lead's: the smallest strength that meets synergies-make-or-break with no goal slipping; then the highest price that keeps it met; then step down any family that eats more than it returns.
+- The lead's call: no tuning of offers or the build brain under C37.
+- Set 2026-12-28 (the lead took it): strength 3 for every family, prices as started (S3P1).
+  - The grid (27201-27216): no arm met synergies-make-or-break. The best was S3P1 at residentDaysLoss 0.006 against the 0.1 needed. At 16 seeds the goal cannot see combinations.
+  - The holdout (27301-27364, 150 days): against BASE, wins 55 to 59, bearer deaths 9 to 8, Havens lost 2 to 1, hungry residents 0.124 to 0.120. S2P1 slipped on bearer deaths and hunger.
+  - The cost, named: more of Haven's side die (beam deaths 34 to 42, residents off the card 42 to 50) as they fight and win more. The first bearer alive at day 30 falls 62 to 60 of 64.
+  - The goal stays unmet; recorded, not tuned around. Evidence: evidence/2026-12-28/c37-holdout.

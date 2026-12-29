@@ -4,6 +4,7 @@
     "flags": [],
     "flavor": "Your ears and eyes agree. Nothing hides.",
     "id": "apex_sense",
+    "family": "hunt",
     "minLevel": 1,
     "modifiers": [
       {
@@ -38,6 +39,7 @@
     "flags": [],
     "flavor": "The plants feed you. You feed the plants. The System is confused and delighted.",
     "id": "sun_garden",
+    "family": "forage",
     "minLevel": 1,
     "modifiers": [
       {
@@ -63,6 +65,7 @@
     "flags": [],
     "flavor": "Nothing wasted. Everything returns.",
     "id": "closed_loop",
+    "family": "forage",
     "minLevel": 1,
     "modifiers": [
       {
@@ -97,6 +100,7 @@
     "flags": [],
     "flavor": "You speak and rooms settle.",
     "id": "peacemakers_voice",
+    "family": "words",
     "minLevel": 1,
     "modifiers": [
       {
@@ -133,6 +137,7 @@
     ],
     "flavor": "Blood in, blood out. The circuit closes. (Blood Price costs 3 less HP.)",
     "id": "crimson_circuit",
+    "family": "healing",
     "minLevel": 1,
     "modifiers": [
       {
@@ -164,6 +169,7 @@
     ],
     "flavor": "When Second Wind triggers during rage, you return at FULL health and the rage does not end.",
     "id": "undying_fury",
+    "family": "fight",
     "minLevel": 1,
     "modifiers": [],
     "name": "Undying Fury",
@@ -183,6 +189,7 @@
     "flags": [],
     "flavor": "You don't find water. Water finds you.",
     "id": "rain_catcher",
+    "family": "food",
     "minLevel": 1,
     "modifiers": [
       {
@@ -208,6 +215,7 @@
     "flags": [],
     "flavor": "Shed and harden. Shed and harden. (+25 max HP.)",
     "id": "perfect_chrysalis",
+    "family": "healing",
     "minLevel": 1,
     "modifiers": [
       {
@@ -233,6 +241,7 @@
     "flags": [],
     "flavor": "The world has seams. You see them.",
     "id": "sees_the_weave",
+    "family": "forage",
     "minLevel": 1,
     "modifiers": [
       {
@@ -263,6 +272,7 @@
     "flags": [],
     "flavor": "The dead don't mind. Much.",
     "id": "delver",
+    "family": "travel",
     "minLevel": 1,
     "modifiers": [
       {
@@ -288,6 +298,7 @@
     "flags": [],
     "flavor": "Less fuel. Same distance. The System takes notes.",
     "id": "efficient_machine",
+    "family": "travel",
     "minLevel": 1,
     "modifiers": [
       {
@@ -315,6 +326,7 @@
     ],
     "flavor": "Your death cheats recharge twice as fast. Death is getting annoyed.",
     "id": "refuses_death",
+    "family": "fight",
     "minLevel": 1,
     "modifiers": [],
     "name": "Refuses Death",
@@ -335,6 +347,7 @@
   },
   {
     "id": "field_pharmacy",
+    "family": "healing",
     "name": "Field Pharmacy",
     "requires": [
       "field_medicine",
@@ -364,6 +377,7 @@
   },
   {
     "id": "surgeons_calm",
+    "family": "healing",
     "name": "Surgeon's Calm",
     "requires": [
       "triage",
@@ -393,6 +407,7 @@
   },
   {
     "id": "critter_network",
+    "family": "forage",
     "name": "Critter Network",
     "requires": [
       "bird_whisperer",
@@ -418,6 +433,7 @@
   },
   {
     "id": "cornered_fury",
+    "family": "fight",
     "name": "Cornered Fury",
     "requires": [
       "adrenaline_control",
@@ -455,6 +471,7 @@
   },
   {
     "id": "clean_plate",
+    "family": "food",
     "name": "Clean Plate",
     "requires": [
       "purify",
@@ -480,6 +497,7 @@
   },
   {
     "id": "polyglots_ledger",
+    "family": "words",
     "name": "Polyglot's Ledger",
     "requires": [
       "translator",
@@ -505,6 +523,7 @@
   },
   {
     "id": "tidecaller",
+    "family": "hunt",
     "name": "Tidecaller",
     "requires": [
       "tech:tide_reading",
@@ -540,6 +559,7 @@
   },
   {
     "id": "wildreader",
+    "family": "forage",
     "name": "Wildreader",
     "requires": [
       "tech:plant_tracking",
@@ -575,6 +595,7 @@
   },
   {
     "id": "ringcraft",
+    "family": "fight",
     "name": "Ringcraft",
     "requires": [
       "brawler_instinct",
@@ -615,6 +636,7 @@
   },
   {
     "id": "trade_of_blows",
+    "family": "fight",
     "name": "Trade of Blows",
     "requires": [
       "brawler_instinct",
@@ -652,6 +674,7 @@
   },
   {
     "id": "rooms_go_quiet",
+    "family": "words",
     "name": "Rooms Go Quiet",
     "requires": [
       "intimidating_presence",
@@ -683,6 +706,7 @@
   },
   {
     "id": "borrowed_surge",
+    "family": "fight",
     "name": "Borrowed Surge",
     "requires": [
       "adrenaline_control",
@@ -727,6 +751,7 @@
   },
   {
     "id": "everybodys_friend",
+    "family": "words",
     "name": "Everybody's Friend",
     "requires": [
       "silver_tongue",
@@ -756,6 +781,7 @@
   },
   {
     "id": "word_of_mouth",
+    "family": "words",
     "name": "Word of Mouth",
     "requires": [
       "gossip_network",
@@ -790,6 +816,7 @@
   },
   {
     "id": "talked_down",
+    "family": "words",
     "name": "Talked Down",
     "requires": [
       "silver_tongue",
@@ -820,6 +847,7 @@
   },
   {
     "id": "trailblazers_promise",
+    "family": "travel",
     "name": "Trailblazer's Promise",
     "requires": [
       "tech:trail_blazing",
@@ -849,6 +877,7 @@
   },
   {
     "id": "farsight",
+    "family": "hunt",
     "name": "Farsight",
     "requires": [
       "eagle_eye",
@@ -883,6 +912,7 @@
   },
   {
     "id": "owl_hours",
+    "family": "hunt",
     "name": "Owl Hours",
     "requires": [
       "eagle_eye",
@@ -913,6 +943,7 @@
   },
   {
     "id": "trails_end",
+    "family": "hunt",
     "name": "Trail's End",
     "requires": [
       "pathfinder",
@@ -942,6 +973,7 @@
   },
   {
     "id": "tells",
+    "family": "words",
     "name": "Tells",
     "requires": [
       "lie_detector",
@@ -967,6 +999,7 @@
   },
   {
     "id": "string_wall",
+    "family": "words",
     "name": "String Wall",
     "requires": [
       "evidence_board",
@@ -997,6 +1030,7 @@
   },
   {
     "id": "airtight",
+    "family": "words",
     "name": "Airtight",
     "requires": [
       "lie_detector",
@@ -1026,6 +1060,7 @@
   },
   {
     "id": "stones_remember",
+    "family": "travel",
     "name": "Stones Remember",
     "requires": [
       "tech:ruin_reading",
@@ -1055,6 +1090,7 @@
   },
   {
     "id": "smokehouse",
+    "family": "food",
     "name": "Smokehouse",
     "requires": [
       "tech:smoke_preserving",
@@ -1090,6 +1126,7 @@
   },
   {
     "id": "green_highway",
+    "family": "forage",
     "name": "Green Highway",
     "requires": [
       "tech:trail_blazing",
@@ -1125,6 +1162,7 @@
   },
   {
     "id": "read_the_patch",
+    "family": "forage",
     "name": "Read the Patch",
     "requires": [
       "tech:plant_tracking",
@@ -1160,6 +1198,7 @@
   },
   {
     "id": "clean_kill",
+    "family": "hunt",
     "name": "Clean Kill",
     "description": "One shot. The animal never knew. Full yield, no suffering.",
     "flavor": "The perfect hunt ends before it begins.",
@@ -1207,6 +1246,7 @@
   },
   {
     "id": "blood_tracker",
+    "family": "hunt",
     "name": "Blood Tracker",
     "description": "Wounded prey doesn't escape. You follow until it's done.",
     "flavor": "The trail doesn't lie. Neither do you.",
@@ -1245,6 +1285,7 @@
   },
   {
     "id": "apex_predator",
+    "family": "hunt",
     "name": "Apex Predator",
     "description": "You are the thing other things fear. Animals sense it.",
     "flavor": "The woods go quiet when you walk through. That's respect.",
@@ -1284,6 +1325,7 @@
   },
   {
     "id": "unstoppable",
+    "family": "fight",
     "name": "Unstoppable",
     "description": "Pain is information. You read it and keep moving.",
     "flavor": "They hit you. You noticed. Then you hit back harder.",
@@ -1326,6 +1368,7 @@
   },
   {
     "id": "fear_itself",
+    "family": "fight",
     "name": "Fear Itself",
     "description": "You don't fight. You arrive, and the fight is over.",
     "flavor": "The scariest thing about you isn't what you do. It's what everyone knows you could do.",
@@ -1369,6 +1412,7 @@
   },
   {
     "id": "one_person_army",
+    "family": "fight",
     "name": "One-Person Army",
     "description": "You are the line. You are the reinforcements. You are enough.",
     "flavor": "Armies have supply lines. You have spite and scar tissue.",
@@ -1414,6 +1458,7 @@
   },
   {
     "id": "war_chest",
+    "family": "food",
     "name": "War Chest",
     "requires": [
       "deep_reserves",
@@ -1442,6 +1487,7 @@
   },
   {
     "id": "iron_gut",
+    "family": "food",
     "name": "Iron Gut",
     "requires": [
       "extra_stomach",
@@ -1470,6 +1516,7 @@
   },
   {
     "id": "loud_and_proud",
+    "family": "fight",
     "name": "Loud and Proud",
     "requires": [
       "loud_chewer",
@@ -1511,6 +1558,7 @@
   },
   {
     "id": "master_of_flame",
+    "family": "fight",
     "name": "Master of Flame",
     "requires": [
       "pyrokinesis",
@@ -1551,6 +1599,7 @@
   },
   {
     "id": "the_long_con",
+    "family": "hunt",
     "name": "The Long Con",
     "requires": [
       "scarecrow",
@@ -1579,6 +1628,7 @@
   },
   {
     "id": "living_armor",
+    "family": "fight",
     "name": "Living Armor",
     "requires": [
       "second_skin",
@@ -1619,6 +1669,7 @@
   },
   {
     "id": "fevers_end",
+    "family": "healing",
     "name": "Fever's End",
     "requires": [
       "field_medicine",
@@ -1650,6 +1701,7 @@
   },
   {
     "id": "stand_together",
+    "family": "fight",
     "name": "Stand Together",
     "flavor": "Draw the eye. Hold the line. The village learns the shape of it.",
     "requires": [
@@ -1673,6 +1725,7 @@
   },
   {
     "id": "blood_rage",
+    "family": "fight",
     "name": "Blood Rage",
     "flavor": "The rage finds the hammer. Every swing lands like the first one did \u2014 when you were angry. (A strike that lands for 25 or more knocks its target back a tile and leaves it bleeding.)",
     "requires": [
@@ -1719,6 +1772,7 @@
   },
   {
     "id": "shattering_blow",
+    "family": "fight",
     "name": "Shattering Blow",
     "flavor": "Sand in the eyes, steel in the gaps. A blinded monster can't guard its seams.",
     "requires": [
@@ -1742,6 +1796,7 @@
   },
   {
     "id": "impaling_scream",
+    "family": "fight",
     "name": "Impaling Scream",
     "flavor": "Freeze it with a scream, pin it with a spear. The still heart is an easy target.",
     "requires": [
@@ -1765,6 +1820,7 @@
   },
   {
     "id": "blood_iron",
+    "family": "fight",
     "name": "Blood Iron",
     "flavor": "The blade drinks what you spend. Blood price, blood edge. (Each kill gives back 8 HP.)",
     "requires": [
@@ -1799,6 +1855,7 @@
   },
   {
     "id": "static_edge",
+    "family": "fight",
     "name": "Static Edge",
     "flavor": "The pact hums in the hardlight. Your strikes arc to the nearest other monster.",
     "requires": [
@@ -1818,6 +1875,7 @@
   },
   {
     "id": "hammer_and_anvil",
+    "family": "fight",
     "name": "Hammer and Anvil",
     "description": "A duo of two god paths (brawler and shieldbearer): You hit; you hold. Whatever lays a hand on one of yours near you is thrown a step back and loses the blow it was winding up.",
     "requires_any": [
@@ -1880,6 +1938,7 @@
   },
   {
     "id": "sanctuary",
+    "family": "fight",
     "name": "Sanctuary",
     "description": "A duo of two god paths (shieldbearer and caregiver): Once a fight, when one of yours falls under a third of their strength near you, the ground shoves everything off them and holds the one that did it.",
     "requires_any": [
@@ -1958,6 +2017,7 @@
   },
   {
     "id": "mourners_chorus",
+    "family": "fight",
     "name": "Mourners' Chorus",
     "description": "A duo of two god paths (caregiver and socialite): Hurt one of yours hard and the whole camp wails for them: the one that did it is blinded for a turn and loses its mark.",
     "requires_any": [
@@ -2029,6 +2089,7 @@
   },
   {
     "id": "paid_to_leave",
+    "family": "fight",
     "name": "Paid to Leave",
     "description": "A duo of two god paths (socialite and miser): A frightened foe is a foe you can pay: a foe you frighten backs two tiles out of the fight.",
     "requires_any": [
@@ -2127,6 +2188,7 @@
   },
   {
     "id": "thorn_purse",
+    "family": "fight",
     "name": "Thorn Purse",
     "description": "A duo of two god paths (miser and forager): What you keep keeps you. Strike the keeper and roots take your feet: rooted for a turn, once a turn.",
     "requires_any": [
@@ -2199,6 +2261,7 @@
   },
   {
     "id": "ember_harvest",
+    "family": "fight",
     "name": "Ember Harvest",
     "description": "A duo of two god paths (forager and survivalist): A furnace that grows its own fuel: every foe you drop bursts into a harvest fire that burns and scatters whatever stood beside it.",
     "requires_any": [
@@ -2280,6 +2343,7 @@
   },
   {
     "id": "last_breath_stalk",
+    "family": "fight",
     "name": "Last Breath Stalk",
     "description": "A duo of two god paths (survivalist and hunter): Hurt badly, the prey becomes the hunter: once a fight, the blow that takes you under a third blinds the striker and hands you three free steps.",
     "requires_any": [
@@ -2356,6 +2420,7 @@
   },
   {
     "id": "called_shot",
+    "family": "fight",
     "name": "Called Shot",
     "description": "A duo of two god paths (hunter and explorer): You read the wind-up before it lands: a strike on a foe that is winding up breaks its attack and knocks it back a tile.",
     "requires_any": [
@@ -2430,6 +2495,7 @@
   },
   {
     "id": "slipstream",
+    "family": "fight",
     "name": "Slipstream",
     "description": "A duo of two god paths (explorer and drifter): You see the swing coming and are already gone: a blow you slip leaves its dealer a tile off balance and hesitating.",
     "requires_any": [
@@ -2502,6 +2568,7 @@
   },
   {
     "id": "sand_and_knuckles",
+    "family": "fight",
     "name": "Sand and Knuckles",
     "description": "A duo of two god paths (drifter and brawler): Dirty and proud of it: a foe you blind is shoved a tile and rooted for a turn.",
     "requires_any": [
@@ -2628,6 +2695,34 @@
           }
         ],
         "say": "{name}: {target} swings at where you were, eats a shove and goes down on one knee for a turn."
+      },
+      {
+        "on": "onIncoming",
+        "_why": "Steve 2026-12-28 (his pick): \"The arrival shove: once a fight on an arrival day.\" Second Skin is the road and Adrenaline Control the blow: the first foe to come at you the day you arrive by a journey is knocked back a tile and bound (C39).",
+        "if": {
+          "targetKind": "foe",
+          "arrived": true,
+          "selfHolds": [
+            "second_skin",
+            "adrenaline_control"
+          ],
+          "oncePerFight": true
+        },
+        "do": [
+          {
+            "op": "push",
+            "to": "target",
+            "tiles": 1
+          },
+          {
+            "op": "status",
+            "id": "bound",
+            "to": "target",
+            "turns": 1,
+            "source": "you came in still moving"
+          }
+        ],
+        "say": "{name}: you came in off the road still moving, and {target} eats a shove and goes down on one knee for a turn."
       }
     ],
     "flags": [

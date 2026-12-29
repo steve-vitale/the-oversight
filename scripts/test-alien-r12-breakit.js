@@ -324,8 +324,8 @@ async function main() {
         'apProgressLevel apProgressiveKit apProgressiveTech apGroupEligible apRollGroupEncounter apGroupBanter ' +
         'apStartGroupEncounter apOnCombatEnd apDailyTick apActive apPlaygroundTick apMaybeActivate apMaybeDeactivate ' +
         'apPlaygroundAction apPlaygroundKill apPlaygroundBurn apPlaygroundRaid apPlaygroundRookieMistake ' +
-        'apPlaygroundDuel apFactionAligned apVillagerFear apBeamResistPieces apBeamResistLevel apBeamResistText ' +
-        'apReadinessCheck apHasBeam apStasisFieldLive apBeamHit apArmorName apMaybeBeamAttack apIsArsonist ' +
+        'apPlaygroundDuel apFactionAligned apVillagerFear apBeamResistPieces apBeamResistText ' +
+        'apReadinessCheck apHasBeam apStasisFieldLive apBeamHit apMaybeBeamAttack apIsArsonist ' +
         'apExperience apFavor apFanLane apTopLane apClubName apAdjustFavor apPackageClubLine apClubBoon ' +
         'apDeadDrop apFeedMessage apContestInterference apPersonaPackage apEventFeed apCodexEntry apVillageGossip ' +
         'apContactedVillager apContactWarning apKnowsAlien apRevealAlien apCarePackage apWackyGift apGrantItem ' +
@@ -335,7 +335,7 @@ async function main() {
         if (typeof Game[fn] !== 'function') missing.push(fn);
       }
       assert(missing.length === 0, 'seed ' + seed + ': missing provides fns: ' + missing.join(','));
-      assert(provides.length === 74, 'seed ' + seed + ': provides count ' + provides.length + ' (want 74)');
+      assert(provides.length === 72, 'seed ' + seed + ': provides count ' + provides.length + ' (want 72; C45 removed apBeamResistLevel and apArmorName)');
       // Hooks: the module self-wires into the engine.
       assert(Game.tbEnd !== undefined, 'seed ' + seed + ': tbEnd wrap installed');
       // Runtime smoke: safe calls return sane values.
@@ -344,8 +344,8 @@ async function main() {
       assert(Game.apEncounterEligible() === true, 'seed ' + seed + ': apEncounterEligible true off safe tile');
       assert(typeof Game.apFavor() === 'number', 'seed ' + seed + ': apFavor numeric');
       assert(Game.apTopLane() === 'showbiz', 'seed ' + seed + ': top lane defaults showbiz');
-      assert(Game.apBeamResistLevel() === 'none', 'seed ' + seed + ': no gear = no resist');
-      assert(/CRITICAL/.test(Game.apBeamResistText()), 'seed ' + seed + ': resist text honest at 0 pieces');
+      assert(Game.apBeamResistPieces().length === 0, 'seed ' + seed + ': no gear = no resist');
+      assert(/one hit could end you/.test(Game.apBeamResistText()), 'seed ' + seed + ': resist text honest at 0 pieces (C45: a beam through nothing can end you)');
       const rc = Game.apReadinessCheck();
       assert(rc && typeof rc.ready === 'boolean' && Array.isArray(rc.reasons), 'seed ' + seed + ': readiness check shaped');
       assert(Game.apProgressLevel('vex_marlowe') === 0, 'seed ' + seed + ': level 0 before encounters');

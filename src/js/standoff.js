@@ -280,7 +280,14 @@
     // Lie low: out of its sight, wait it out. It loses the trail in time.
     if (a === 'lost') out.push({ id: 'low', label: 'Lie low', why: 'Wait for it to lose your trail', risky: false, steps: [] });
     // Talk: a stranger is a person; you can call out to them.
-    if (m.stranger && a !== 'lost') out.push({ id: 'talk', label: 'Talk', why: a === 'coming' ? 'Call out before they reach you' : 'Call out to them', risky: false, steps: [] });
+    if (m.stranger && a !== 'lost') {
+      // A holder of Paid to Leave (C38) sees the price before pressing; it is
+      // paid only if words alone would not turn them (alienPlayers strangerTalk).
+      let offer = null;
+      try { offer = G.strangerPaidToLeaveOffer ? G.strangerPaidToLeaveOffer(G.state.strangerNear) : null; } catch (e) { warn('talk offer', e); }
+      const why = (a === 'coming' ? 'Call out before they reach you' : 'Call out to them') + (offer ? `; if words won't do, ${offer.price} kcal of goods` : '');
+      out.push({ id: 'talk', label: 'Talk', why, risky: false, steps: [] });
+    }
     return out;
   }
 

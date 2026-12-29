@@ -7,6 +7,7 @@
 //   - foodPowerGate()
 //   - canFeedUse(who, id, act), feedUse(who, id, act) -> a use outside useAbility: the bearer's price from the asker's own body, or it does not happen
 //   - burnFood(vid, kcal), burnBook(vid), burnOwed(vid), burnEaten(vid, paid) -> what a villager's gifts burned, owed to and eaten at their next meal; the book goes below zero when a whole piece gave more than was owed
+//   - feedCombination(who, synId, kcal) -> a found combination's price each time it fires, from its holder's own body, or it does not fire (C37)
 //   - overcharged()
 //   - abilityPowerMult()
 //   - overchargeMult()
@@ -246,6 +247,31 @@
         this.tele('gift_fed', { who: me ? 'player' : who, ability: id, act: act || null, kcal });
         return true;
       } catch (e) { console.warn('[foodPower] feedUse', e); return false; }
+    },
+    // feedCombination(who, synId, kcal): A COMBINATION EATS WHEN IT FIRES
+    // (C37; Steve's pick 2026-12-28: "a food price like abilities"). The
+    // same gates as any use outside useAbility (canFeedUse): the bearer's
+    // "eat first" and enough in the belly; a villager not carried past the
+    // use's hunger gate. Paid, it fires; refused, it does not, and nothing
+    // is taken. The bearer is told what it burned.
+    feedCombination(who, synId, kcal, o) {
+      try {
+        if (!(kcal > 0)) return true;
+        const me = who === 'p' || who === 'player' || who === this.villagerId;
+        if (me) {
+          const s = this.state.scholar;
+          if (!this.foodPowerGate().ok || (s.kcal || 0) < kcal) return false;
+          s.kcal -= kcal;
+          const syn = ((this.data && this.data.synergies) || []).find(x => x.id === synId);
+          if (!(o && o.quiet)) this.say(`(${(syn && syn.name) || synId} burned ${kcal} kcal.)`);
+        } else {
+          const n = this.npcNeeds ? this.npcNeeds(who) : null;
+          if (n && (n.hunger || 0) + kcal / 25 >= V_USE_HUNGER_GATE) return false;
+          this.burnFood(who, kcal);
+        }
+        this.tele('combination_fed', { who: me ? 'player' : who, synergy: synId, kcal });
+        return true;
+      } catch (e) { console.warn('[foodPower] feedCombination', e); return false; }
     },
   };
 

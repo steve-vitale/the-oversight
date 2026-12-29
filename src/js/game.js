@@ -10496,6 +10496,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             // hit real players, not just save-scummers.
             betrayal: !!f.betrayal,
             betrayer: f.betrayer || null,
+            betrayers: f.betrayers || null,
             aggressor: f.aggressor || null,
             playerFled: !!f.playerFled,
             godpathApexHunt: f._gpApexHunt || null,
@@ -11075,6 +11076,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             // fight (free 'won').
             betrayal: !!tbS.betrayal,
             betrayer: tbS.betrayer || null,
+            betrayers: tbS.betrayers || null,
             aggressor: tbS.aggressor || null,
             playerFled: !!tbS.playerFled,
             _gpApexHunt: tbS.godpathApexHunt || null,
@@ -33853,6 +33855,18 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (this.state.scholar.giftRest && this.giftOn && !this.giftOn(aid)) continue; // it lies still (villager-magic.js)
         if (ab && ab.metabolic && ab.metabolic.daily) total += ab.metabolic.daily;
       }
+      // COMBINATIONS (C37): a found one with a System leg eats a day, as an
+      // ability does, and lies still with the gifts (engine/modifiers.js).
+      const M = globalThis.Scattering.modifiers || {};
+      if (M.combinationCard) {
+        for (const sid of (this.state.scholar.activeSynergies || [])) {
+          const syn = (this.data.synergies || []).find(x => x.id === sid);
+          const c = syn ? M.combinationCard(syn) : null;
+          if (!c || !c.metabolic || !c.metabolic.daily) continue;
+          if (this.state.scholar.giftRest && M.giftRests && M.giftRests(c)) continue;
+          total += c.metabolic.daily;
+        }
+      }
       return total;
     },
 
@@ -45102,7 +45116,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // KILL XP (2026-12-18): the person whose blow it was, if a person
         // (tbPersonOf), is the killer registerDeath pays (tracks.js harvestKill).
         const _byPerson = this.tbPersonOf ? this.tbPersonOf(sourceKey, sourceLabel) : null;
-        if (this.tbPersonFalls(t, { byPerson: _byPerson })) { /* yours or an ally: the one route */ }
+        if (this.tbPersonFalls(t, { byPerson: _byPerson, cause: (opts && opts.cause) || null })) { /* yours or an ally: the one route */ }
         else if (t.kind === 'hostile' || t.kind === 'kneeling') this.tbHostileFalls(t, _byPerson);
         else {
           // STRIKEFALL (sim-strikefall-a 2026-11-13, finding #2303): the
@@ -45503,6 +45517,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     },
     tbPatternCells(f, pattern, tx, ty) {
       if (pattern.burstStyle === 'discharge') return this.tbShockCells(f, this.tbPatternCells(f, { ...pattern, burstStyle: null }, tx, ty));
+      if (pattern.type === 'patches') return this.tbPatchCells(f, pattern, tx, ty);
       if (f.battleSize) {
         const size = this.fighterSize(f);
         if (pattern.type === 'burst' || pattern.type === 'ambush') {
@@ -45514,6 +45529,28 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         return S.combat.patternCells(pattern,x,y,tx,ty,this.tbGridMax());
       }
       return S.combat.patternCells(pattern,f.mx,f.my,tx,ty,this.tbGridMax());
+    },
+    // tbPatchCells(f, pattern, tx, ty): SECOND OMEN'S TWO PATCHES (C41;
+    // Steve's pick 2026-12-28: "Yes, two patches, so a party splits."). The
+    // first patch lands on the one it aims at; each next one on whoever of
+    // that side stands nearest the aim and outside the patches already
+    // white, so standing together is standing in it. Nobody else there: one
+    // patch. Where people stand decides, not a draw.
+    tbPatchCells(f, pattern, tx, ty) {
+      const C = globalThis.Scattering.combat, gm = this.tbGridMax();
+      const cells = new Map();
+      const put = (x, y) => { for (const c of C.patternCells(pattern, x, y, x, y, gm)) cells.set(c.cx + ',' + c.cy, c); };
+      put(tx, ty);
+      const fight = this.tbfight;
+      const foeOf = (o) => (f.kind === 'monster' || f.kind === 'hostile') ? (o.kind === 'player' || o.kind === 'villager' || o.kind === 'ally') : (o.kind === 'monster' || o.kind === 'hostile');
+      const side = ((fight && fight.fighters) || []).filter(o => o && o.alive && !o.fled && o !== f && foeOf(o));
+      for (let n = 1; n < (pattern.count || 2); n++) {
+        const out = side.filter(o => !this.fighterTiles(o).some(([x, y]) => cells.has(x + ',' + y)));
+        if (!out.length) break;
+        out.sort((a, b) => Math.max(Math.abs(a.mx - tx), Math.abs(a.my - ty)) - Math.max(Math.abs(b.mx - tx), Math.abs(b.my - ty)));
+        put(out[0].mx, out[0].my);
+      }
+      return [...cells.values()];
     },
     // All [x,y] tiles occupied by fighter f.
     fighterTiles(f) {
@@ -47172,6 +47209,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const t = (pat || {}).type;
       if (t === 'line' || t === 'beam' || t === 'charge') return pat.sweep ? Infinity : (pat.length || 5);
       if (t === 'burst' || t === 'ambush') return pat.radius || 1;
+      // Patches land where people stand, from where it is (C41).
+      if (t === 'patches') return pat.range == null ? Infinity : pat.range;
       if (t === 'melee') return pat.reach || 1;
       if (t === 'direct' || t === 'lunge') return pat.range || 3;
       // A single blow lands no farther than its written range (combat.js patternCells).
@@ -49016,7 +49055,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               // The re-locked square flashes: the gaze moved with you.
               this.warnCells(tg.cells, 1);
             }
-          } else if (ptype !== 'beam' && ptype !== 'line' && !rcfg.commitCharge && !tg.commitCells) {
+          } else if (ptype !== 'beam' && ptype !== 'line' && ptype !== 'patches' && !rcfg.commitCharge && !tg.commitCells) {
+            // (Patches hold where the sky went white, C41: they show you
+            // where not to stand, so they do not follow you.)
             const foe = S.combat.nearestEnemy(f.fighters, m);
             if (foe) tg.cells = this.tbPatternCells(m, tg.pattern, foe.f.mx, foe.f.my);
           }

@@ -79,13 +79,20 @@
     const v = (g.state && g.state.village) || {}, C = cards(g);
     if (isPlayer(g, vid)) {
       const own = g._buildOwned ? g._buildOwned('player') : [], still = g.magicResting('player');
-      return own.map(id => C[id]).filter(c => c && !(still && rests(c))).concat((((g.state || {}).scholar || {}).activeSynergies || []).map(id => C['syn:' + id])).filter(Boolean);
+      return own.map(id => C[id]).filter(c => c && !(still && rests(c))).concat(combos(g, (((g.state || {}).scholar || {}).activeSynergies || []), still));
     }
     const rest = g.magicResting(vid);
     return ((v.npcAbilities || {})[vid] || []).map(id => C[id]).filter(c => c && !(rest && rests(c) && !empty(g, c)))
       .flatMap(c => { const e = turned(g, vid, c.id); return e ? [c, { id: c.id, modifiers: e.modifiers }] : [c]; })
       .concat(skillTurned(g, vid).map(e => ({ id: e.id, modifiers: e.modifiers || [] })))
-      .concat(((v.npcSynergies || {})[vid] || []).map(id => C['syn:' + id])).filter(Boolean);
+      .concat(combos(g, ((v.npcSynergies || {})[vid] || []), rest));
+  }
+  // A person's found combinations as they work now (C37, engine/modifiers.js
+  // combinationCard): the family's strength, a day price as an ability's,
+  // lying still with their gifts on a hungry day.
+  function combos(g, ids, still) {
+    const C = cards(g), M = S.modifiers || {};
+    return ids.map(id => C['syn:' + id]).filter(Boolean).map(c => M.combinationCard ? M.combinationCard(c) : c).filter(c => !(still && rests(c)));
   }
   // What a villager's skills at their top turned into (npcSkillTopsOut).
   function skillTurned(g, vid) {
@@ -247,7 +254,8 @@
           this.giftWorked('player', 'meal', [['food.bank_mult', 1, x => Math.min(ate, plain * e * x)], ['food.eat_target_mult', 1, x => Math.min(ate, plain * b * x)]]);
         }
         if (me) this.nextEvolution(); // a gift that came or went: whichever choice is oldest is open
-        const holds = own.some(e => { const c = C[(e && e.id) || e]; return rests(c) && (me || !empty(this, c)); }), was = this.magicResting(who);
+        const found = combos(this, me ? (s.activeSynergies || []) : ((v.npcSynergies || {})[who] || []), false);
+        const holds = own.some(e => { const c = C[(e && e.id) || e]; return rests(c) && (me || !empty(this, c)); }) || found.some(rests), was = this.magicResting(who);
         const still = holds && hungry(this, ate, need);
         if (still === was) return still;
         if (!me) { v.npcRest = v.npcRest || {}; if (still) v.npcRest[who] = 1; else delete v.npcRest[who]; return still; }

@@ -32,7 +32,10 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 9;
     K.fight(G, 'moderator', { party: true, px: 4, py: 7, mx: 8, my: 4 });
     f = G.tbfight; f.noFlee = true; p = G.tbFighter('p');
     n = f.fighters.find(x => x.villagerId === id); a = f.fighters.find(x => x.villagerId === other); m = f.fighters.find(x => x.kind === 'monster');
-    Object.assign(n, { mx: 5, my: 4 }); Object.assign(a, { mx: 4, my: 8 }); Object.assign(m, { mx: 8, my: 4 });
+    Object.assign(n, { mx: 5, my: 4 });
+    // C45: a beam is a weapon now, and worn gear takes some of it
+    // (test-beam-armor). They stand bare here: what is tested is the refusal.
+    n.varmor = 0; a.varmor = 0; Object.assign(a, { mx: 4, my: 8 }); Object.assign(m, { mx: 8, my: 4 });
     f.order = ['p', n.key, a.key, m.key]; f.turnIdx = 0;
   }
   // The raised beam, fired down its lane from where the shooter stands.
@@ -46,7 +49,7 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 9;
 
   fresh([]);
   let r = fire(n, 40);
-  T.ok('control: with nothing held, the beam that finds them kills them', !!r && r.hit === n.key && !n.alive && n.hp === 0, JSON.stringify(r));
+  T.ok('control: with nothing held, the beam that finds them kills them', !!r && r.hit === n.key && !n.alive && n.hp <= 0, JSON.stringify(r));
   T.ok('they are off the roster and once in the fallen', !v.roster.includes(id) && v.fallen.filter(x => x.villagerId === id).length === 1);
   T.ok('and on record as a beam death', record().length === 1 && record()[0].cause === 'alien_beam', JSON.stringify(record().map(e => e.cause)));
 

@@ -53,8 +53,10 @@ const K = require('./lib'), T = K.reporter('alien-party-readiness');
     finally { Math.random = random; }
   }
   const b = beam({}), resistant = beam({ head: { itemId: 'alien_helm' }, torso: { itemId: 'alien_carapace' }, legs: { itemId: 'alien_greaves' }, hands: { itemId: 'alien_gauntlets' }, shoes: { itemId: 'alien_boots' } });
-  T.ok('unprotected companion takes the current declared full-HP central beam hit', b.damage === 100 && b.hp === 0, JSON.stringify(b));
-  T.ok('actual resistant gear protects the targeted companion against beams', resistant.pieces === 5 && resistant.damage === 17 && resistant.hp === 83, JSON.stringify(resistant));
+  // C45: the beam is the Searcaster's strike (10-16 + its bonus) through armor like any blow.
+  const bonus = (G.data.items.find(i => i.id === 'searcaster') || {}).weapon.bonus;
+  T.ok('unprotected companion takes the whole Searcaster strike', b.damage >= 10 + bonus && b.damage <= 16 + bonus && b.hp === 100 - b.damage, JSON.stringify(b));
+  T.ok('actual resistant gear protects the targeted companion against beams', resistant.pieces === 5 && resistant.damage >= 1 && resistant.damage < b.damage / 2 && resistant.hp === 100 - resistant.damage, JSON.stringify(resistant));
   c = scene('alien', 77);
   G.tbDamage(c.ally.key, 20, 'prepared injury', c.foe.key, { undodgeable: true });
   const survivor = c.ally.hp;

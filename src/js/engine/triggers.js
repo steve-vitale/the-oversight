@@ -403,6 +403,9 @@
     // The holder holds these gifts now (a pair that pays off by one of its
     // part sets names that set here).
     if (c.selfHolds != null && ![].concat(c.selfHolds).every(id => L.isPlayer ? !!(game.hasAbility && game.hasAbility(id)) : !!(game.npcHasAbility && game.npcHasAbility(L.id, id)))) return false;
+    // Came in off the road today (journeys.js arrivedToday): a fight on the
+    // day the holder arrived somewhere by a journey.
+    if (c.arrived != null && !!(game.arrivedToday && game.arrivedToday(L.isPlayer ? 'p' : L.id)) !== !!c.arrived) return false;
     // A blow taken on a brace (onBlocked raised by the brace, not by armor).
     if (c.brace != null && !!ctx.brace !== !!c.brace) return false;
     if (c.feasted != null && !!(game.feastedActive && game.feastedActive()) !== !!c.feasted) return false;
@@ -550,10 +553,34 @@
     return n < want ? `backs ${steps} out of the fight, and something behind it stops the rest` : `backs ${steps} out of the fight`;
   }
 
+  // atStrength(d, k): one effect of a combination at its family's strength
+  // (C37): amount, pct and turns k times, a swing's multiplier to the power
+  // k, as engine/modifiers.js combinationScaled. Tiles and chances stay.
+  function atStrength(d, k) {
+    const o = Object.assign({}, d);
+    if (typeof o.amount === 'number') o.amount = o.amount * k;
+    if (typeof o.pct === 'number') o.pct = o.pct * k;
+    if (typeof o.turns === 'number') o.turns = Math.max(1, Math.round(o.turns * k));
+    if (o.op === 'mult' && typeof o.value === 'number') o.value = Math.pow(o.value, k);
+    return o;
+  }
   function fire(game, event, ctx, L, entry, trig, i) {
     const role = roleOf(L, ctx);
     const key = L.id + '|' + entry.kind + ':' + entry.id + '|' + i;
     if (!check(game, trig.if, event, ctx, L, role, key, entry)) return false;
+    // COMBINATIONS (C37): a found combination with a System leg eats each
+    // time it fires, from its holder's own body, and a body too hungry to
+    // pay does not fire it (foodPower feedCombination). Its amounts, turns
+    // and multiplier work at the family's strength.
+    let k = 1, paidKcal = 0;
+    if (entry.kind === 'synergy') {
+      const def = dataIndex(game).synergies.get(entry.id);
+      const M = S.modifiers || {};
+      const price = def && M.combinationPrice ? M.combinationPrice(def) : null;
+      if (price && price.per === 'fire' && game.feedCombination && !game.feedCombination(L.isPlayer ? 'player' : L.id, entry.id, price.kcal, { quiet: true })) return false;
+      if (price && price.per === 'fire' && L.isPlayer) paidKcal = price.kcal;
+      k = def && M.combinationStrength ? M.combinationStrength(def) : 1;
+    }
     stats.fired[entry.id] = (stats.fired[entry.id] || 0) + 1;
     // Alien gear that just acted for the player names itself (once).
     if (entry.kind === 'gear' && L.isPlayer && game.challengeRevealGear) {
@@ -569,12 +596,15 @@
     if (!after) speak();
     const list = Array.isArray(trig.do) ? trig.do : (trig.do ? [trig.do] : []);
     if (after) ctx._pushed = null;
-    for (const d of list) {
+    for (const d0 of list) {
+      const d = k === 1 ? d0 : atStrength(d0, k);
       const op = ops[d.op];
       if (!op) { fail('unknown op ' + d.op + ' on ' + entry.id, null); continue; }
       try { op(game, d, ctx, L, entry); } catch (e) { fail('op ' + d.op + ' on ' + entry.id, e); }
     }
     if (after) speak();
+    // What it burned, said after what it did (foodPower honest_costs).
+    if (paidKcal) game.say(`(${entry.name || entry.id} burned ${paidKcal} kcal.)`);
     try { if (game.tele) game.tele('trigger', { id: entry.id, kind: entry.kind, on: event, who: L.id }); } catch (e) { fail('tele', e); }
     return true;
   }
