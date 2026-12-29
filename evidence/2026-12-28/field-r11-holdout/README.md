@@ -26,15 +26,37 @@ resident and task figures for all five arms, the ablation, and both traces.
 | deaths | 161 | 170 | 170 | 154 | 148 |
 | hungry person-days | 10126 | 9944 | 10469 | 9671 | 9903 |
 | resident-days | 83336 | 80528 | 84532 | 73455 | 73659 |
-| food eaten (kcal) | 22.0M | 18.0M | 18.7M | 15.8M | 15.8M |
+| given through Feed it (kcal; surplus-obs fed, offered only from plenty) | 22.0M | 18.0M | 18.7M | 15.8M | 15.8M |
 | pantry at the end | 34.8M | 27.3M | 28.1M | 28.2M | 27.4M |
 | joins / leaves | 1176/348 | 1106/319 | 1143/329 | 1058/297 | 1060/301 |
 | levels per villager | 4.85 | 4.74 | 4.86 | 4.55 | 4.56 |
 
-Over the whole round, a to e: wins 50 to 49, deaths 161 to 148; Haven is
-smaller and eats less (resident-days -12%, food eaten -28%, levels per
-villager 4.85 to 4.56). The tables with every metric and each seed whose
-outcome moved are below.
+Over the whole round, a to e: wins 50 to 49, deaths 161 to 148. Resident-days
+fall 12%, Feed it gives 28% less and levels per villager fall 4.85 to 4.56.
+(An earlier wording of this note called the Feed it figure "food eaten"; it is
+not: food in per resident-day is 4165, 3961, 3925, 3959, 3941.) Broken down by
+step, from these runs:
+
+| step | run-days | resident-days | mean size (res-days a run-day) | mean size days 1-60 (runs of 60+ days) | food in per res-day | joins (migrants/named/kin/pets) | joins a run-day | leaves | deaths | levels per 30 villager-days | plenty days |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| a base | 4490 | 83336 | 18.56 | 17.98 | 4165 | 1176 (284/239/415/238) | 0.262 | 348 | 161 | 3.21 | 2199 |
+| b C20 | 4538 | 80528 | 17.75 | 17.00 | 3961 | 1106 (268/260/378/200) | 0.244 | 319 | 170 | 3.13 | 2058 |
+| c C21 | 4676 | 84532 | 18.08 | 16.86 | 3925 | 1143 (268/256/410/209) | 0.244 | 329 | 170 | 3.12 | 2083 |
+| d C22+C18 | 4195 | 73455 | 17.51 | 17.00 | 3959 | 1058 (248/250/369/191) | 0.252 | 297 | 154 | 3.20 | 1933 |
+| e C19 | 4237 | 73659 | 17.38 | 16.63 | 3941 | 1060 (252/250/380/178) | 0.252 | 301 | 148 | 3.20 | 1960 |
+
+- C20 is the one step where Haven is smaller at the same run length (-4 to -5%):
+  fewer arrivals (joins a run-day -7%; kin -37, pets -38, migrants -16), not
+  more leaving (-29) or deaths (+9). The arrivals that follow plenty fall with
+  the food (plenty days -6%, food in a resident-day -5%, garden -29.9M). Steve's
+  rule says nothing that would shrink the garden, so it is not called intended.
+  The test is SIM-QUEUE line 18: the base and C20 roots under the new glaze bot.
+- C22+C18's fall in resident-days and levels per villager is run length: 8 more
+  wins, sooner (median win day 66 to 62), and the two scatterings. Per day,
+  Haven's size, arrivals, food and levelling are unchanged. The scatterings
+  follow from Steve's rule as written (C18 below).
+
+The tables with every metric and each seed whose outcome moved are below.
 
 What each step did, read from the runs:
 
@@ -46,7 +68,7 @@ What each step did, read from the runs:
   ablation below takes it apart.
 - **C21 (b to c).** The five lost wins are all runs that lived to day 90
   without winning (73021, 73026, 73033, 73060, 73063: W to L90); deaths are
-  unchanged (170) and Haven ate more. It is slower progress, not more danger.
+  unchanged (170) and Feed it gave more. It is slower progress, not more danger.
   Left as the run judged it, Steve's "about 0.10, judged by a run".
 - **C22 + C18 (c to d).** Wins 42 to 50, deaths 170 to 154. Two runs now end
   early with the scattering: 73045 (day 9) and 73057 (day 8). See the C18

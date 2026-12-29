@@ -41,7 +41,7 @@ Left as they were, with the reason in docs/OPEN-QUESTIONS.md: founders knowing
 Haven's nearest water on day 0 (a w12 lead decision), the founders' 5-20
 starting trust against the leave bar of 12, and later arrivals' higher trust.
 
-Holdout (64 seeds, measured together with C22 against the C21 commit): wins 42 to 50, deaths 170 to 154, hungry person-days 10469 to 9671, resident-days 84532 to 73455, food eaten 18.7M to 15.8M kcal. Two runs (73045, 73057) now scatter on day 8-9: the founder bearer eats about 7,000 kcal more in the first week, and both seeds came within a night of it before. Not tuned; asked in docs/OPEN-QUESTIONS.md.
+Holdout (64 seeds, measured together with C22 against the C21 commit): wins 42 to 50, deaths 170 to 154, hungry person-days 10469 to 9671, resident-days 84532 to 73455, given through Feed it 18.7M to 15.8M kcal (food in a resident-day unchanged; the fall in resident-days is shorter runs). Two runs (73045, 73057) now scatter on day 8-9: the founder bearer eats about 7,000 kcal more in the first week, and both seeds came within a night of it before. Not tuned; asked in docs/OPEN-QUESTIONS.md.
 
 ## A vassal's tribute arrives as sent (2026-12-28, field lane C22, agent/goal-field)
 
@@ -98,7 +98,7 @@ evidence/2026-12-28/field-r11-holdout.
 The fat cap (0.75 for bear, boar, javelina) and the 0.95 ceiling are
 unchanged. A villager's fish is not cleaned (share 1), unchanged.
 
-Holdout (64 seeds against the base): wins 50 to 47, deaths 161 to 170, food eaten 22.0M to 18.0M kcal; by source garden -29.9M, meat +2.29M, fish +1.39M. The ablation (16 seeds) puts 5.0M of the garden loss on the bearer's own cleaning yield and none on the practice credit; the rest is no glazed light in the cold and fewer garden hands, with a bot that never pressed Glaze (a bot defect, fixed in the bot with its own holdout).
+Holdout (64 seeds against the base): wins 50 to 47, deaths 161 to 170, given through Feed it 22.0M to 18.0M kcal, food in a resident-day -5%, Haven 4-5% smaller from fewer plenty-driven arrivals (kin, pets, migrants); by source garden -29.9M, meat +2.29M, fish +1.39M. The ablation (16 seeds) puts 5.0M of the garden loss on the bearer's own cleaning yield and none on the practice credit; the rest is no glazed light in the cold and fewer garden hands, with a bot that never pressed Glaze (a bot defect, fixed in the bot with its own holdout).
 
 ## Feed it feeds everyone the plenty line allows, not one a night (2026-12-28, field lane, agent/goal-field)
 
