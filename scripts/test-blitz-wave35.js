@@ -247,7 +247,10 @@ function strike(Game, id) {
       waitPlayerTurn(Game); if (!Game.tbfight || Game.tbfight.over) break;
       const seg = monPhase(Game, said);
       if (/IT WILL STEP|IT WILL STRIKE/.test(seg)) announced = true;
-      if (announced && /exactly where it said it would|empty air|flails at the air/.test(seg)) honored = true;
+      // A step into a square somebody holds is still the step it announced:
+      // since 00b1a6e22a (one body a square) it stops against them and says
+      // so ("It steps down, where it said it would, and somebody is there").
+      if (announced && /exactly where it said it would|, where it said it would, and somebody is there|empty air|flails at the air/.test(seg)) honored = true;
     }
     ok('buffering: telegraphs announce the future truthfully', announced);
     ok('buffering: the announced future actually happens', honored);
