@@ -564,6 +564,10 @@ const BASELINE = {
   // (18 to 27); the fix averages HUNT 17.2 (12 to 22), SEEK 19.3 (18 to 22);
   // WATER 72 vs 69, EAT 25 vs 26, FORAGE 7 vs 8, LEAVE 1 vs 1. Same
   // distribution, so the pin moves to the fix's averages, as on 2026-12-27.
+  // The pin is a two-sided snapshot (withinTol: want x 0.75 to x 1.25), not a
+  // floor: HUNT 17 passes 12.75 to 21.25, SEEK 19 passes 14.25 to 23.75. The
+  // old faces rule's own draw-0 run (HUNT 24, SEEK 27) fails it on both, as
+  // any single draw order at the top of the range would; its average passes.
   // Only the failing kinds move; tolerance stays 25%; nothing loosened.
   kinds: { LEAVE: 1, WATER: 59, EAT: 20, VISIT: 50, FORAGE: 8, SEEK: 19, HUNT: 17 },
 
