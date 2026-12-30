@@ -13,7 +13,7 @@ trip. No roll and no ranged 60%.
 Holdout: SIM-QUEUE line 34. 64 seeds 64200-64263, 150 days, playloop and
 capable, base 713adf9c98 vs candidate 4cbfe3ae43, one read-only observer for both roots
 (world-out/p2c/measure.js). Then goals-eval on the candidate. Summary:
-summary.json.gz. Raw runs stay in world-out/p2c/h.
+summary.json.gz. Raw runs were in world-out/p2c/h and were deleted on 2026-12-30 after this summary was written.
 
 ## Panels (64 runs each)
 

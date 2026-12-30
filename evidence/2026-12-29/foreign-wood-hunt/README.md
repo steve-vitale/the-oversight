@@ -12,7 +12,7 @@ numbers from that rerun.
 Holdout: SIM-QUEUE line 39. 64 seeds 64465-64528, 150 days, playloop and
 capable, base 87ac582287 vs candidate c341ae665b, one read-only observer for both roots
 (world-out/c12/measure.js). Then goals-eval on the candidate. Summary:
-summary.json.gz. Raw runs stay in world-out/c12/h.
+summary.json.gz. Raw runs were in world-out/c12/h and were deleted on 2026-12-30 after this summary was written.
 
 ## Panels (64 runs each)
 

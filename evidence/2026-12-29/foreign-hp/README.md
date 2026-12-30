@@ -10,7 +10,7 @@ a hunger death as a 30% roll.
 Holdout: SIM-QUEUE line 32. 64 seeds 64065-64128, 150 days, playloop and
 capable, base d84ee9eeaa vs candidate d3178db2b6, one read-only observer for both roots
 (world-out/p2/measure.js). Then goals-eval on the candidate. Summary:
-summary.json.gz. Raw runs stay in world-out/p2/h.
+summary.json.gz. Raw runs were in world-out/p2/h and were deleted on 2026-12-30 after this summary was written.
 
 ## Panels (64 runs each)
 

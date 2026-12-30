@@ -11,7 +11,7 @@ and the generated filter on havens trying held places.
 Holdout: SIM-QUEUE line 24. 64 seeds 62301-62364, 150 days, playloop and
 capable, base 9866ae3414 vs candidate 25c44173f8, one read-only observer for
 both roots (world-out/p1/measure.js). Then goals-eval on the candidate.
-Summary with all panels: summary.json.gz. Raw runs stay in world-out/p1/h.
+Summary with all panels: summary.json.gz. Raw runs were in world-out/p1/h and were deleted on 2026-12-30 after this summary was written.
 
 ## Panels (64 runs each)
 

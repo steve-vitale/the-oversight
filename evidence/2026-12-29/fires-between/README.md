@@ -15,7 +15,7 @@ capable, base 94d8d65295 (P1 + 5a8b3cb553, no R6/R7) vs candidate
 f338cff502 (the same + R6/R7), one read-only observer for both roots
 (world-out/r67/measure.js). Then goals-eval on the candidate, and line 40:
 goals-eval on the base alone for the one goal that slipped. Summary:
-summary.json.gz. Raw runs stay in world-out/r67/h.
+summary.json.gz. Raw runs were in world-out/r67/h and were deleted on 2026-12-30 after this summary was written.
 
 ## Panels (64 runs each)
 

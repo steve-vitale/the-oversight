@@ -11,7 +11,7 @@ Gone: a village learning of Haven only when Haven's people visit it.
 Holdout: SIM-QUEUE line 36. 64 seeds 64264-64327, 150 days, playloop and
 capable, base f63e8fc6cc vs candidate 0b5f8e7cfb, one read-only observer for both roots
 (world-out/r11/measure.js). Then goals-eval on the candidate. Summary:
-summary.json.gz. Raw runs stay in world-out/r11/h.
+summary.json.gz. Raw runs were in world-out/r11/h and were deleted on 2026-12-30 after this summary was written.
 
 ## Panels (64 runs each)
 

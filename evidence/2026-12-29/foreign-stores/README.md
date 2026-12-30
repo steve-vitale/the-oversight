@@ -9,7 +9,7 @@ cap a head.
 Holdout: SIM-QUEUE line 33. 64 seeds 64129-64192, 150 days, playloop and
 capable, base d3178db2b6 vs candidate 713adf9c98, one read-only observer for both roots
 (world-out/p2b/measure.js). Then goals-eval on the candidate. Summary:
-summary.json.gz. Raw runs stay in world-out/p2b/h.
+summary.json.gz. Raw runs were in world-out/p2b/h and were deleted on 2026-12-30 after this summary was written.
 
 ## Panels (64 runs each)
 

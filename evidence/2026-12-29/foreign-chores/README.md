@@ -9,7 +9,7 @@ scripts/godpath/test-foreign-chores.js, with six ch-* mutants killed.
 Holdout: SIM-QUEUE line 41. 64 seeds 64530-64593, 150 days, playloop and
 capable, base c341ae665b vs candidate 9172a57605, one read-only observer for both roots
 (world-out/c3/measure.js). Then goals-eval on the candidate. Summary:
-summary.json.gz. Raw runs stay in world-out/c3/h.
+summary.json.gz. Raw runs were in world-out/c3/h and were deleted on 2026-12-30 after this summary was written.
 
 ## Panels (64 runs each)
 

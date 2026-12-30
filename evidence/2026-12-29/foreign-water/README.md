@@ -14,7 +14,7 @@ and brings waterCarryL a load; they drink and go thirsty by Haven's rule
 Holdout: SIM-QUEUE line 38. 64 seeds 64399-64462, 150 days, playloop and
 capable, base 7865547a8d vs candidate d5f586db63, one read-only observer for both roots
 (world-out/c1a/measure.js). Then goals-eval on the candidate. Summary:
-summary.json.gz. Raw runs stay in world-out/c1a/h.
+summary.json.gz. Raw runs were in world-out/c1a/h and were deleted on 2026-12-30 after this summary was written.
 
 ## Panels (64 runs each)
 
