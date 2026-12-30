@@ -55332,6 +55332,45 @@
      "cmd": "scripts/test-producer-known-sign.js"
     }
    ]
+  },
+  {
+   "id": "seek-met-producer-count",
+   "area": "brain",
+   "why": "C49: a wave-4 seek after two Producers faced is still sought; the blind sweep reading the Producer count leaves it with no way out",
+   "file": "src/js/win-plan.js",
+   "find": "      if (seekMet(self, plan, faced5)) return false;",
+   "replace": "      if (faced5 >= 2) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-producer-known-sign.js"
+    }
+   ]
+  },
+  {
+   "id": "seek-met-ignores-waves",
+   "area": "brain",
+   "why": "C49: seekMet reads the seat's missing list for a wave-3/4 seek",
+   "file": "src/js/win-plan.js",
+   "find": "    if (w && w.length && w.indexOf(5) === -1) {\n      try { return !seatErrand(",
+   "replace": "    if (false) {\n      try { return !seatErrand(",
+   "checks": [
+    {
+     "cmd": "scripts/test-producer-known-sign.js"
+    }
+   ]
+  },
+  {
+   "id": "sweep-voice-says-producer",
+   "area": "brain",
+   "why": "C49: a sweep for a wave-3/4 kind says what it seeks, not a Producer",
+   "file": "src/js/win-plan.js",
+   "find": "      if (waves && waves.length && waves.indexOf(5) === -1) {\n        var late = [",
+   "replace": "      if (false) {\n        var late = [",
+   "checks": [
+    {
+     "cmd": "scripts/test-producer-known-sign.js"
+    }
+   ]
   }
  ]
 }

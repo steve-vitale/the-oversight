@@ -2726,6 +2726,17 @@
 
   // Distinct wave-5 species faced, from the deed ledger —
   // the same read meetDirectedDeedUnmet uses. Pure read.
+  // SEEK MET (C49, the lead 2026-12-29: one errand rule reads the seat's
+  // missing list): a seek for wave-3 or wave-4 kinds (plan.seekWaves
+  // without 5) is met when the seat lacks nothing it can seek
+  // (seatErrand); any other seek is met at two Producers faced, as before.
+  function seekMet(self, plan, faced5) {
+    var w = plan && plan.seekWaves;
+    if (w && w.length && w.indexOf(5) === -1) {
+      try { return !seatErrand(self, self.tableSeat ? self.tableSeat() : null).want; } catch (e) { warnWP('seek met', e); return true; }
+    }
+    return faced5 >= 2;
+  }
   function deedFaced5(self) {
     try {
       var faced = (((self.state.scholar || {}).prog || {}).deeds || {}).wavesFaced || {};
@@ -2998,11 +3009,21 @@
     } catch (e) { return false; }
   }
   var FIRSTCONTACT_COOLDOWN_DAYS = 5;
-  function firstContactVoice(self, vid, cid, dirName, day, faced5) {
+  function firstContactVoice(self, vid, cid, dirName, day, faced5, waves) {
     try {
       if (typeof self.say !== 'function') return false;
       var holder = beatName(self, vid);
       var comp = beatName(self, cid);
+      // A seek for wave-3 or wave-4 kinds says so, not "Producer" (C49).
+      if (waves && waves.length && waves.indexOf(5) === -1) {
+        var late = [
+          holder + ': "' + comp + ', with me. Nobody has brought word of the kinds the ledger still wants, so we sweep far ' + dirName + ' and listen. Meeting one counts, even if we run."',
+          '"No sign worth walking," ' + holder + ' says to ' + comp + '. "The ledger still wants a kind of the late war we have never faced. We range far ' + dirName + ' together."',
+        ];
+        self.say(late[meetHash(String(vid) + ':firstcontact:' + day) % late.length]);
+        bump(self, 'firstContactVoices');
+        return true;
+      }
       var facedPhrase = faced5 === 0 ? 'we have faced none of them yet'
         : 'we have faced only one kind so far';
       var lines = [
@@ -3023,7 +3044,7 @@
       var day = meetDay(self);
       if (plan.firstContactTryDay === day) return false;
       var faced5 = deedFaced5(self);
-      if (faced5 >= 2) return false;
+      if (seekMet(self, plan, faced5)) return false;
       var uw = 0;
       try { uw = self.unlockedWave ? self.unlockedWave() : 0; } catch (e) {}
       if ((uw | 0) < 5) return false;
@@ -3121,7 +3142,7 @@
         plan.windowHeldDays = 0;
       } else {
         if (windowrestraintOn()) plan.windowHeldDays = 0;
-        firstContactVoice(self, vid, cid, d[2], day, faced5);
+        firstContactVoice(self, vid, cid, d[2], day, faced5, plan.seekWaves);
       }
       try {
         if (typeof self.winPlanDepartLaunchBeat === 'function') self.winPlanDepartLaunchBeat(vid, [cid]);
