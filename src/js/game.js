@@ -81,6 +81,7 @@
 //   - stablePersonKey(vid) -> string (deterministic per-person key for variation hashes: data.villagers index, append-only in creation order; villager IDs embed Date.now() so the ID string is NOT stable across runs)
 //   - ensureRosterPerson(nid, hint) -> person (recruit-ghost fix: hydrate arrivals once so every roster id resolves)
 //   - villagePersonTemperament(u) -> temperament: a foreign roster person's temperament by migration.json villagePeople weights, one rule for a first roster, a settler, and a Haven walker with none known
+//   - sharedMealEase(n) -> void: a meal in company eases the social need by the shared meal's value (32, r13), for two at the fire and for a feast's table
 //   - markSeen(x, y, kind, by), mapSeen(x, y) -> 'visited'|'shared'|null (player map knowledge: fog of war display)
 //   - sharedTileNote(x, y) -> honest provenance parenthetical for 'shared' tiles (dowsing / echo_location / someone)
 //   - hiveSight() -> bool (hive_mind map reveal: overlay renders all tiles at 'shared' level, display-only, never writes seenTiles)
@@ -36627,7 +36628,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (!vidReactor) this.recordHarvestDraw(this.captureIntakeEater(vid),drawn,'feast',
             Math.min(drawn.taken*seatShare,Math.max(0,Math.min(30,n.hunger || 0))*25),seatShare);
           if (!vidReactor) n.hunger = Math.max(0, (n.hunger || 0) - Math.min(30, drawn.taken * seatShare / 25));
-          n.social = Math.min(100, (n.social || 0) + 10);
+          // A SHARED TABLE (Steve 2026-12-30, the feast: "Give it a social
+          // purpose too"): everyone who ate together has company, by the
+          // shared meal's own rule (sharedMealEase). Was +10, which made
+          // every guest lonelier (social > 78 reads lonely), the sign the
+          // shared meal had before r12.
+          if (!vidReactor) this.sharedMealEase(n);
         } catch (e) { console.warn('[food] feast needs failed',e); }
       }
       // the feast is communal: everyone who ate together warms to each other.
@@ -36771,6 +36777,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         },
       };
     },
+    // sharedMealEase(n): a meal eaten in company eases the social need by
+    // the shared meal's value (r13 2026-10-18: one shared meal satisfies
+    // more than a day of accrual, 32 against +24 a day). One rule for every
+    // shared table: two at the fire (logSitting) or a feast (hostFeast).
+    sharedMealEase(n) {
+      if (!n) return;
+      n.social = Math.max(0, (n.social || 0) - 32);
+    },
     // logSitting(v, vid, part): one sitting at the fire. Company isn't
     // scheduled (Steve 2026-10-08: no big daily communal feast) — but when
     // villagers land at the same fire at the same part of day, some linger.
@@ -36812,8 +36826,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // together daily drain toward honest-steady; villagers who eat
         // alone still climb to honest-lonely. The 22%-tick talk-seeking at
         // social>78 keeps firing for the genuinely isolated.
-        n.social = Math.max(0, (n.social || 0) - 32);
-        try { const on = this.npcNeeds(o.vid); on.social = Math.max(0, (on.social || 0) - 32); } catch (e) {}
+        this.sharedMealEase(n);
+        try { this.sharedMealEase(this.npcNeeds(o.vid)); } catch (e) { console.warn('[food] shared meal ease', e && e.message); }
         // SHARING (sim-prosefix-b, #438): stamp the co-eater's vid on the meal
         // memory so the EAT beat can name today's company honestly. The note
         // text is unchanged; the field is additive and unread by anything else.

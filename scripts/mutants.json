@@ -56519,6 +56519,19 @@
      "cmd": "scripts/test-faces-are-people.js"
     }
    ]
+  },
+  {
+   "id": "feast-company-ease",
+   "area": "food",
+   "why": "Feast social purpose (Steve 2026-12-30: 'Give it a social purpose too'): feast guests have company and are eased by the shared meal's rule. Restoring the old +10 must be seen by test-feast-company.js.",
+   "file": "src/js/game.js",
+   "find": "          if (!vidReactor) this.sharedMealEase(n);",
+   "replace": "          n.social = Math.min(100, (n.social || 0) + 10);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-feast-company.js"
+    }
+   ]
   }
  ]
 }
