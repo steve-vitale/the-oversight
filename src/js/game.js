@@ -80,6 +80,7 @@
 //   - getPerson(id) -> person | null (unified lookup: villagers + hydrated seeds)
 //   - stablePersonKey(vid) -> string (deterministic per-person key for variation hashes: data.villagers index, append-only in creation order; villager IDs embed Date.now() so the ID string is NOT stable across runs)
 //   - ensureRosterPerson(nid, hint) -> person (recruit-ghost fix: hydrate arrivals once so every roster id resolves)
+//   - villagePersonTemperament(u) -> temperament: a foreign roster person's temperament by migration.json villagePeople weights, one rule for a first roster, a settler, and a Haven walker with none known
 //   - markSeen(x, y, kind, by), mapSeen(x, y) -> 'visited'|'shared'|null (player map knowledge: fog of war display)
 //   - sharedTileNote(x, y) -> honest provenance parenthetical for 'shared' tiles (dowsing / echo_location / someone)
 //   - hiveSight() -> bool (hive_mind map reveal: overlay renders all tiles at 'shared' level, display-only, never writes seenTiles)
@@ -11602,6 +11603,17 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // Each gets a roster of named individuals with ages and relationships.
     // When you return after 20 days, you hear "Mara died of hunger" — not "pop 14→12".
     // (Steve 2026-10-07: the world must live whether you're there or not.)
+    // villagePersonTemperament(u): a neighbour's grown person's temperament
+    // from migration.json villagePeople.temperaments (weights), for a draw u
+    // in [0, 1). One rule for everyone who joins a foreign roster: the first
+    // roster, a settling wanderer, someone who walked from Haven without one.
+    villagePersonTemperament(u) {
+      const tw = (((this.data || {}).migration || {}).villagePeople || {}).temperaments || {};
+      const keys = Object.keys(tw); let tot = 0; for (const k of keys) tot += tw[k];
+      let roll = u * tot;
+      for (const k of keys) { roll -= tw[k]; if (roll < 0) return k; }
+      return null;
+    },
     genVillageRoster(village) {
       const roster = [];
       const n = village.population || 8;
@@ -11616,12 +11628,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // villages that spawn and the people that spawn in them"): adults get
         // a temperament (migration.json villagePeople), read by vaCharacter.
         let temperament = null;
-        if (!isChild) {
-          const tw = (((this.data || {}).migration || {}).villagePeople || {}).temperaments || {};
-          const keys = Object.keys(tw); let tot = 0; for (const k of keys) tot += tw[k];
-          let roll = Math.random() * tot;
-          for (const k of keys) { roll -= tw[k]; if (roll < 0) { temperament = k; break; } }
-        }
+        if (!isChild) temperament = this.villagePersonTemperament(Math.random());
         roster.push({
           id: `${village.id}_p${i}`,
           name: nm.name,

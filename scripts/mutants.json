@@ -16299,7 +16299,7 @@
    "area": "combat",
    "why": "fight is fought, not drawn",
    "file": "src/js/villageAgency.js",
-   "find": "        try { rec = this.fieldFight(vid, mdef, hm, { allies: allies.length, allyVids: allies, cornered: true }); }",
+   "find": "        try { rec = this.fieldFight(vid, mdef, hm, { allies: allies.length, allyVids: allies, cornered: cornered, allyCause: cause }); }",
    "replace": "        try { rec = { outcome: Math.random() < 0.15 ? 'vDie' : 'vKill', vTaken: 0 }; }",
    "checks": [
     {
@@ -16794,19 +16794,6 @@
    "file": "src/js/betrayal.js",
    "find": "        face = adults.slice().sort((a, b) => came(a) - came(b))[0];",
    "replace": "        face = adults[0];",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-world-causes.js"
-    }
-   ]
-  },
-  {
-   "id": "raids-strike-hurt-fighter-unharmed",
-   "area": "combat",
-   "why": "a fighter already hurt who meets a defender lives through a strike as if hale",
-   "file": "src/js/raidSources.js",
-   "find": "const falls = met[i] >= 2 || hOf(id) <= num(A.ableHealth, 40);",
-   "replace": "const falls = met[i] >= 2;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-world-causes.js"
@@ -31873,10 +31860,10 @@
   {
    "id": "death-place-raid-node-dropped",
    "area": "journeys",
-   "why": "The raid dead lie at the fire they raided.",
-   "file": "src/js/roads.js",
-   "find": "        try { self.registerDeath({ kind: 'person', villagerId: vid, name: dnm, cause: 'raid', node: (ov && ov.x != null) ? { x: ov.x, y: ov.y } : undefined }); } catch (e) { console.warn('[roads] plunder death', e && e.message); }\r\n",
-   "replace": "        try { self.registerDeath({ kind: 'person', villagerId: vid, name: dnm, cause: 'raid' }); } catch (e) { console.warn('[roads] plunder death', e && e.message); }\r\n",
+   "why": "The raid dead lie at the fire they raided (F1: the war party stands there for the real fight, raidSources strikeMeet).",
+   "file": "src/js/raidSources.js",
+   "find": "          try { this.npcSetNode(id, ov.x, ov.y); } catch (e) { warn('strike place', e); }",
+   "replace": "",
    "checks": [
     {
      "cmd": "scripts/test-death-place.js"
@@ -56101,6 +56088,435 @@
    "checks": [
     {
      "cmd": "scripts/test-producer-known-sign.js"
+    }
+   ]
+  },
+  {
+   "id": "strike-real-fight",
+   "area": "food",
+   "why": "F1: Haven's strike stops being the real line fight and becomes a headcount tally (everyone met is hurt, no blow lands). Must be seen by test-strike-real-fight.js.",
+   "file": "src/js/raidSources.js",
+   "find": "        try { t = this._raidLineFight(ov, stood, ours, { cause: 'raid', cornered: false }) || t; } catch (e) { warn('strike fight', e); }",
+   "replace": "        t = { dead: [], wounded: ours.slice(), fled: [], theirDead: 0, fallenFoes: [], standing: 0, left: ours.length };",
+   "checks": [
+    {
+     "cmd": "scripts/test-strike-real-fight.js"
+    }
+   ]
+  },
+  {
+   "id": "strike-at-their-fire",
+   "area": "food",
+   "why": "F1: the war party is never placed at the village it strikes, so one killed there lies at Haven. Must be seen by test-strike-real-fight.js.",
+   "file": "src/js/raidSources.js",
+   "find": "          try { this.npcSetNode(id, ov.x, ov.y); } catch (e) { warn('strike place', e); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-strike-real-fight.js"
+    }
+   ]
+  },
+  {
+   "id": "strike-living-walk-home",
+   "area": "food",
+   "why": "F1: the living are left at the village they struck instead of their own place. Must be seen by test-strike-real-fight.js.",
+   "file": "src/js/raidSources.js",
+   "find": "          if (was[id].np) v.nodePos[id] = was[id].np; else delete v.nodePos[id];",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-strike-real-fight.js"
+    }
+   ]
+  },
+  {
+   "id": "strike-repulsed-takes-nothing",
+   "area": "food",
+   "why": "F1: a strike their people outlast still carries off spoils. Must be seen by test-world-causes.js.",
+   "file": "src/js/raidSources.js",
+   "find": "const carriers = failed ? 0 : Math.max(0,",
+   "replace": "const carriers = Math.max(0,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "strike-repulsed-no-yoke",
+   "area": "food",
+   "why": "F1: a repulsed strike still conquers the village. Must be seen by test-strike-real-fight.js.",
+   "file": "src/js/hierarchy.js",
+   "find": "      if (meet.failed) {\n        // They held: no yoke, no spoils, no captives.",
+   "replace": "      if (false) {\n        // They held: no yoke, no spoils, no captives.",
+   "checks": [
+    {
+     "cmd": "scripts/test-strike-real-fight.js"
+    }
+   ]
+  },
+  {
+   "id": "raid-line-cause",
+   "area": "food",
+   "why": "F1: the line fight ignores the strike's cause and calls every death a raid on Haven. Must be seen by test-strike-real-fight.js.",
+   "file": "src/js/villageAgency.js",
+   "find": "var cause = (o && o.cause) || 'raid-defense',",
+   "replace": "var cause = 'raid-defense',",
+   "checks": [
+    {
+     "cmd": "scripts/test-strike-real-fight.js"
+    }
+   ]
+  },
+  {
+   "id": "raid-line-ally-dead",
+   "area": "food",
+   "why": "F1: one who falls beside a fighter in the line fight is counted hurt, not dead, and stays on the line. Must be seen by test-strike-real-fight.js.",
+   "file": "src/js/villageAgency.js",
+   "find": "          if (dead.indexOf(av) < 0 && ((ah != null && ah <= 0)",
+   "replace": "          if (false && ((ah != null && ah <= 0)",
+   "checks": [
+    {
+     "cmd": "scripts/test-strike-real-fight.js"
+    }
+   ]
+  },
+  {
+   "id": "field-ally-cause",
+   "area": "food",
+   "why": "F1: an ally's death in a field fight is always settled as a monster's, whatever the fight was. Must be seen by test-strike-real-fight.js.",
+   "file": "src/js/fieldFights.js",
+   "find": "this.hurtVillager(_hVid, 30, opts.allyCause || 'monster',",
+   "replace": "this.hurtVillager(_hVid, 30, 'monster',",
+   "checks": [
+    {
+     "cmd": "scripts/test-strike-real-fight.js"
+    }
+   ]
+  },
+  {
+   "id": "yoke-spare-own-week",
+   "area": "food",
+   "why": "F1b: a conquered village gives up the nights of food a master leaves a hungry fire. Must be seen by test-yoke-spare.js.",
+   "file": "src/js/raidSources.js",
+   "find": "      out.spare = Math.max(0, have - Math.round(day * num(TW.hungryNights, 3)));",
+   "replace": "      out.spare = have;",
+   "checks": [
+    {
+     "cmd": "scripts/test-yoke-spare.js"
+    }
+   ]
+  },
+  {
+   "id": "yoke-spare-used",
+   "area": "food",
+   "why": "F1b: the weekly yoke goes back to the flat figure on the link, whatever the village has. Must be seen by test-yoke-spare.js.",
+   "file": "src/js/hierarchy.js",
+   "find": "                    if (_yoke) { _want = _yoke.send; link.tributeKcalPerWeek = _yoke.send; }",
+   "replace": "                    _yoke = null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-yoke-spare.js"
+    }
+   ]
+  },
+  {
+   "id": "yoke-nothing-owed",
+   "area": "food",
+   "why": "F1b: a village with nothing to spare is thanked as if it paid (trust +1). Must be seen by test-yoke-spare.js.",
+   "file": "src/js/hierarchy.js",
+   "find": "                  } else if (_yoke && _want <= 0) {",
+   "replace": "                  } else if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-yoke-spare.js"
+    }
+   ]
+  },
+  {
+   "id": "yoke-sabotage-hunger",
+   "area": "food",
+   "why": "F3: sabotage stops following failing food: a village whose stores hold hides its tribute too. Must be seen by test-yoke-spare.js.",
+   "file": "src/js/raidSources.js",
+   "find": "      if (underDuress && (ov.famine || (lastKcal != null && have < lastKcal))) out.hide = out.spare;",
+   "replace": "      if (underDuress) out.hide = out.spare;",
+   "checks": [
+    {
+     "cmd": "scripts/test-yoke-spare.js"
+    }
+   ]
+  },
+  {
+   "id": "yoke-revolt-grudge",
+   "area": "food",
+   "why": "F3: a village that does not hate Haven throws off the yoke. Must be seen by test-yoke-spare.js.",
+   "file": "src/js/raidSources.js",
+   "find": "      if (op >= 0) return null;\n      let stand = 0, strength = 0;",
+   "replace": "      let stand = 0, strength = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-yoke-spare.js"
+    }
+   ]
+  },
+  {
+   "id": "yoke-revolt-strength",
+   "area": "food",
+   "why": "F3: a hating village rises however few would stand. Must be seen by test-yoke-spare.js.",
+   "file": "src/js/raidSources.js",
+   "find": "      return stand > strength ? { stand, strength, opinion: op } : null;",
+   "replace": "      return { stand, strength, opinion: op };",
+   "checks": [
+    {
+     "cmd": "scripts/test-yoke-spare.js"
+    }
+   ]
+  },
+  {
+   "id": "yoke-strike-sets",
+   "area": "food",
+   "why": "F1b: a strike's yoke is a flat 7,000 again. Must be seen by test-yoke-spare.js.",
+   "file": "src/js/hierarchy.js",
+   "find": "      slink.tributeKcalPerWeek = ssp ? ssp.send : 0;",
+   "replace": "      slink.tributeKcalPerWeek = 7000;",
+   "checks": [
+    {
+     "cmd": "scripts/test-yoke-spare.js"
+    }
+   ]
+  },
+  {
+   "id": "aid-answer-stores",
+   "area": "food",
+   "why": "F2: a village whose stores will not last until its people are home sends them anyway. Must be seen by test-aid-answer.js.",
+   "file": "src/js/comms.js",
+   "find": "      if (ov.famine || out.days < out.need) { out.why = 'food'; return out; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-aid-answer.js"
+    }
+   ]
+  },
+  {
+   "id": "aid-answer-leader-stays",
+   "area": "food",
+   "why": "F2: the leader marches off too, so a village with only its leader to stand still sends help. Must be seen by test-aid-answer.js.",
+   "file": "src/js/comms.js",
+   "find": "      var go = stand.filter(function (p) { return !lead || String(p.name || '').split(' ')[0] !== lead; });",
+   "replace": "      var go = stand.slice();",
+   "checks": [
+    {
+     "cmd": "scripts/test-aid-answer.js"
+    }
+   ]
+  },
+  {
+   "id": "aid-answer-no-nerve",
+   "area": "food",
+   "why": "F2 (option a): a leader's goBold nerve gate is put back, so a timid leader's people stay home from a wave 3 or a plea that sounds small. Who walks must be who would stand. Must be seen by test-aid-answer.js.",
+   "file": "src/js/comms.js",
+   "find": "      out.ok = true;\n      out.party = out.free;",
+   "replace": "      if (this.villageLeaderBold(ov) < 0.6 && (wave >= 3 || out.small)) { out.why = 'people'; return out; }\n      out.ok = true;\n      out.party = out.free;",
+   "checks": [
+    {
+     "cmd": "scripts/test-aid-answer.js"
+    }
+   ]
+  },
+  {
+   "id": "aid-answer-party-people",
+   "area": "food",
+   "why": "F2: the party is capped at four instead of everyone who would stand. Must be seen by test-aid-answer.js.",
+   "file": "src/js/comms.js",
+   "find": "      out.party = out.free;",
+   "replace": "      out.party = Math.min(4, out.free);",
+   "checks": [
+    {
+     "cmd": "scripts/test-aid-answer.js"
+    }
+   ]
+  },
+  {
+   "id": "aid-relay-nearest",
+   "area": "food",
+   "why": "F2: the System's shout reaches a stranger farther than every linked fire. Must be seen by test-aid-answer.js.",
+   "file": "src/js/comms.js",
+   "find": "return o.x != null && near(o) < linkedNear; })",
+   "replace": "return o.x != null; })",
+   "checks": [
+    {
+     "cmd": "scripts/test-aid-answer.js"
+    }
+   ]
+  },
+  {
+   "id": "switchboard-honest-first",
+   "area": "food",
+   "why": "F2: an honest holder no longer puts a plea for help first. Must be seen by test-aid-answer.js.",
+   "file": "src/js/comms.js",
+   "find": "      if (honest >= 10) { if (msg.kind === 'aid-call') decision = 'priority'; }",
+   "replace": "      if (honest >= 10) { }",
+   "checks": [
+    {
+     "cmd": "scripts/test-aid-answer.js"
+    }
+   ]
+  },
+  {
+   "id": "switchboard-schemer-bad-news",
+   "area": "food",
+   "why": "F2: a scheming holder softens good news as well as bad. Must be seen by test-aid-answer.js.",
+   "file": "src/js/comms.js",
+   "find": "      else if (honest <= -10) decision = bad ? 'edited' : 'delayed';",
+   "replace": "      else if (honest <= -10) decision = 'edited';",
+   "checks": [
+    {
+     "cmd": "scripts/test-aid-answer.js"
+    }
+   ]
+  },
+  {
+   "id": "switchboard-cautious-holds",
+   "area": "food",
+   "why": "F2: a cautious holder carries a refusal straight home. Must be seen by test-aid-answer.js.",
+   "file": "src/js/comms.js",
+   "find": "      if (decision === 'routed' && temp === 'cautious' && msg.kind === 'return-news' && msg.accepted === false) decision = 'delayed';",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-aid-answer.js"
+    }
+   ]
+  },
+  {
+   "id": "switchboard-admits",
+   "area": "food",
+   "why": "F2: clean hands own several softened messages. Must be seen by test-aid-answer.js.",
+   "file": "src/js/comms.js",
+   "find": "      var admits = honest < 0 || sw.edited === 1;",
+   "replace": "      var admits = true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-aid-answer.js"
+    }
+   ]
+  },
+  {
+   "id": "aid-small-plea-champion",
+   "area": "food",
+   "why": "F2: a plea that sounds small brings everyone who would stand, not the champion alone. Must be seen by test-aid-answer.js.",
+   "file": "src/js/comms.js",
+   "find": "      if (out.small) go = go.filter(function (p) { return champ && String(p.name || '').split(' ')[0] === champ; });",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-aid-answer.js"
+    }
+   ]
+  },
+  {
+   "id": "yoke-last-week-kept",
+   "area": "food",
+   "why": "F3: the week does not remember what a conquered village held, so falling stores are never seen. Must be seen by test-yoke-spare.js.",
+   "file": "src/js/hierarchy.js",
+   "find": "                    link.yokeLastKcal = Math.max(0, Math.round(_sov.pantryKcal || 0));",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-yoke-spare.js"
+    }
+   ]
+  },
+  {
+   "id": "faces-roster-first",
+   "area": "food",
+   "why": "F2 faces: a village with no roster gets its people before its faces are drawn, so no face is an invented name. Must be seen by test-faces-are-people.js.",
+   "file": "src/js/villageAgency.js",
+   "find": "      if (!Array.isArray(v.roster) && !v.extinct && typeof this.genVillageRoster === 'function') {",
+   "replace": "      if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-faces-are-people.js"
+    }
+   ]
+  },
+  {
+   "id": "faces-succession-redraw",
+   "area": "food",
+   "why": "F2 faces: a face who died or left is replaced at the next read by a living person. Must be seen by test-faces-are-people.js.",
+   "file": "src/js/villageAgency.js",
+   "find": "        if (!names.length) continue;\n        var held",
+   "replace": "        continue;\n        var held",
+   "checks": [
+    {
+     "cmd": "scripts/test-faces-are-people.js"
+    }
+   ]
+  },
+  {
+   "id": "faces-redraw-skips-held",
+   "area": "food",
+   "why": "F2 faces: the replacement holds no other face. Must be seen by test-faces-are-people.js.",
+   "file": "src/js/villageAgency.js",
+   "find": "        var next = names.filter(function (n) { return held.indexOf(n) < 0; })[0] || names[0];",
+   "replace": "        var next = names[0];",
+   "checks": [
+    {
+     "cmd": "scripts/test-faces-are-people.js"
+    }
+   ]
+  },
+  {
+   "id": "faces-leader-dies",
+   "area": "food",
+   "why": "F2 faces: the leader who dies in a succession is a roster person who dies. Must be seen by test-faces-are-people.js.",
+   "file": "src/js/villageAgency.js",
+   "find": "          lp.alive = false; lp.deathDay = day;",
+   "replace": "          lp.deathDay = day;",
+   "checks": [
+    {
+     "cmd": "scripts/test-faces-are-people.js"
+    }
+   ]
+  },
+  {
+   "id": "faces-splinter-roster",
+   "area": "food",
+   "why": "F2 faces: a splinter's people are the ones who walked. Must be seen by test-faces-are-people.js.",
+   "file": "src/js/villageAgency.js",
+   "find": "      nv.roster = (remainers || []).map(",
+   "replace": "      if (false) nv.roster = (remainers || []).map(",
+   "checks": [
+    {
+     "cmd": "scripts/test-faces-are-people.js"
+    }
+   ]
+  },
+  {
+   "id": "temper-settler",
+   "area": "food",
+   "why": "A settling wanderer gets a temperament by the foreign roster rule. Must be seen by test-faces-are-people.js.",
+   "file": "src/js/membership.js",
+   "find": "            p.temperament = this.villagePersonTemperament ? this.villagePersonTemperament(R()) : null;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-faces-are-people.js"
+    }
+   ]
+  },
+  {
+   "id": "temper-haven-walker",
+   "area": "food",
+   "why": "Someone who walks from Haven to a foreign roster keeps their own temperament. Must be seen by test-faces-are-people.js.",
+   "file": "src/js/membership.js",
+   "find": "      var tmp = person.temperament || (",
+   "replace": "      var tmp = (",
+   "checks": [
+    {
+     "cmd": "scripts/test-faces-are-people.js"
     }
    ]
   }

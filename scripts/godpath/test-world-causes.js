@@ -451,7 +451,16 @@ const T = K.reporter('test-world-causes');
   T.ok('the gentle defenders stood fewer spears than came and lost people; the bold stood more than came and lost no one', boldHungry.popB < 50 && gentleHungry.popB === 50, boldHungry.popB + ' / ' + gentleHungry.popB);
 
   // ---------------------------------------------------------------- 13
-  T.section('13. Haven\'s strike and plunder: who stands decides who falls; the spoils come out of their stores');
+  T.section('13. Haven\'s strike and plunder: a real fight with the people who stand; the spoils come out of their stores');
+  // DESIGN CHANGE ON PURPOSE (F1 2026-12-29; Steve: "Rivals need to play the
+  // game like any other village. You keep describing cheap mechanics instead
+  // of a living world competing against you."): the headcount rule (the met
+  // are wounded, the outnumbered die, the hurt one dies) is gone. Haven's war
+  // party now fights the village's people blow by blow (villageAgency
+  // _raidLineFight through fieldFight, as a raid on Haven is fought). Its
+  // wounds are village.health and mend; who died, died in it; if their people
+  // outlast Haven's line, nothing is taken. The old "no roll" check went with
+  // the headcount: the blows are the fight engine's, the same as every fight.
   {
     const tv = ovs[2] || ovs[0];
     if (!Array.isArray(tv.roster) || !tv.roster.length) G.genVillageRoster(tv);
@@ -461,55 +470,80 @@ const T = K.reporter('test-world-causes');
       setTemper(tv, t); tv.extinct = false; tv.population = 50; tv.pantryKcal = pantry; tv.disarray = null;
     };
     const carry = G.data.migration.raids.spoilsCarry;
-    const living = G.npcIds().filter(id => !(G.getPerson(id) || {}).dead && !(v.away || {})[id]);
-    const four = living.slice(0, 4);
     v.health = v.health || {};
+    const livingNow = () => G.npcIds().filter(id => !(G.getPerson(id) || {}).dead && !(v.away || {})[id] && (v.roster || []).includes(id));
+    const four = livingNow().slice(0, 4);
     four.forEach(id => { v.health[id] = 100; });
     reset('gentle', 100000);
-    const gentle = G.strikeMeet(four, tv);
-    const S = gentle.stood.length;
-    T.ok('a gentle village: only its leader and champion stand (fewer than our four); those met are wounded, none of ours die, the unmet strike defenders down', S >= 1 && S < 4 && gentle.dead.length === 0 && gentle.wounded.length === S && gentle.theirFallen.length === Math.min(S, 4 - S), JSON.stringify({ S, d: gentle.dead.length, w: gentle.wounded.length, f: gentle.theirFallen.length }));
-    T.ok('the spoils are what the living carry, a full larder', gentle.loot === 4 * carry, String(gentle.loot));
+    const gStood = G.villageRaidParty(tv);
     reset('bold', 100000);
-    const bold = G.strikeMeet(four, tv);
-    T.ok('a bold village: everyone grown stands; outnumbered, ours die and none of theirs fall', bold.stood.length > 4 && bold.dead.length > 0 && bold.theirFallen.length === 0 && bold.loot === (4 - bold.dead.length) * carry, JSON.stringify({ S: bold.stood.length, d: bold.dead.length, loot: bold.loot }));
+    const bStood = G.villageRaidParty(tv);
+    T.ok('who stands is the village\'s own: a gentle one stands its leader and champion, a bold one everyone grown', gStood.length >= 1 && gStood.length < 4 && bStood.length > 4, gStood.length + ' / ' + bStood.length);
+    // The bookkeeping around the fight, with the fight's tally prepared.
+    const lf0 = G._raidLineFight;
+    let seen = null, tally = null;
+    G._raidLineFight = function (ov, foes, muster, o) { seen = { ov, foes, muster: muster.slice(), o }; return tally; };
+    reset('gentle', 100000);
+    v.health[four[3]] = 60;
+    tally = { dead: [four[0]], wounded: [four[2]], fled: [four[1]], theirDead: 1, theirFled: 0, fallenFoes: [gStood[0].id], standing: gStood.length - 1, left: 2 };
+    const m1 = G.strikeMeet(four, tv);
+    T.ok('the fight is the line fight: their standing people against our fighters, the hale first, a raid that may fall back', seen && seen.ov === tv && seen.foes.length === gStood.length && seen.muster.length === 4 && seen.muster[3] === four[3] && seen.o && seen.o.cause === 'raid' && seen.o.cornered === false, JSON.stringify(seen && { f: seen.foes.length, m: seen.muster, o: seen.o }));
+    T.ok('the dead, the hurt and those who fell back are the fight\'s', m1.dead[0] === four[0] && m1.wounded[0] === four[2] && m1.fled[0] === four[1] && !m1.failed, JSON.stringify(m1.failed));
+    T.ok('their fallen are the ones the fight felled', m1.theirFallen.length === 1 && m1.theirFallen[0].id === gStood[0].id, JSON.stringify(m1.theirFallen.map(p => p.id)));
+    T.ok('the spoils are what the living who stayed carry', m1.loot === 2 * carry, String(m1.loot));
     reset('gentle', 500);
     T.ok('a thin larder: the spoils are what is there, no more', G.strikeMeet(four, tv).loot === 500);
     reset('gentle', 100000);
-    // As many fighters as stand: each is met once; the one already hurt dies.
-    const even = four.slice(0, S), sore = even[even.length - 1];
-    v.health[sore] = 30;
-    const hurt = G.strikeMeet(even, tv);
-    T.ok('a fighter already hurt who is met dies; the hale ones met are wounded', hurt.dead.length === 1 && hurt.dead[0] === sore && hurt.wounded.length === S - 1 && hurt.wounded.indexOf(sore) < 0, JSON.stringify({ dead: hurt.dead, w: hurt.wounded.length, S }));
-    v.health[sore] = 100;
-    const rnd = Math.random;
-    Math.random = () => 0.001; const lo = JSON.stringify(G.strikeMeet(four, tv));
-    Math.random = () => 0.999; const hi = JSON.stringify(G.strikeMeet(four, tv));
-    Math.random = rnd;
-    T.ok('no roll: the same people meet the same way whatever the dice', lo === hi && lo === JSON.stringify(gentle));
-    // Through the live strike: their stores pay the spoils.
+    tally = { dead: [four[0]], wounded: [], fled: [four[1]], theirDead: 0, theirFled: 0, fallenFoes: [], standing: 3, left: 2 };
+    const m2 = G.strikeMeet(four, tv);
+    T.ok('when their people outlast our line the strike fails and carries nothing', m2.failed === true && m2.loot === 0, JSON.stringify({ failed: m2.failed, loot: m2.loot }));
+    G._raidLineFight = lf0;
+    // A real fight: health, not a flag; deaths only from the fight.
+    const rd0 = G.registerDeath, causes = [];
+    G.registerDeath = function (o) { causes.push(o && o.cause); return rd0.apply(this, arguments); };
+    const realOnce = (n, pantry) => {
+      reset('gentle', pantry);
+      const us = livingNow().slice(0, n);
+      us.forEach(id => { v.health[id] = 100; });
+      const wu0 = JSON.stringify(G.mshipState().woundedUntil || {});
+      causes.length = 0;
+      const m = G.strikeMeet(us, tv);
+      return { us, m, wu0 };
+    };
+    const r = realOnce(4, 100000);
+    const hurtNow = r.us.filter(id => !(G.getPerson(id) || {}).dead && (v.health[id] == null ? 100 : v.health[id]) < 100);
+    const deadNow = r.us.filter(id => (G.getPerson(id) || {}).dead);
+    T.ok('a real fight: the hurt are those whose health fell; no week-long flag is written', JSON.stringify(hurtNow.slice().sort()) === JSON.stringify(r.m.wounded.slice().sort()) && JSON.stringify(G.mshipState().woundedUntil || {}) === r.wu0, JSON.stringify({ hurt: hurtNow, w: r.m.wounded }));
+    T.ok('a real fight: those who died were killed in it, as a raid', JSON.stringify(deadNow.slice().sort()) === JSON.stringify(r.m.dead.slice().sort()) && causes.length === deadNow.length && causes.every(c => c === 'raid'), JSON.stringify({ dead: deadNow, causes }));
+    T.ok('a real fight: what is carried follows who is left standing', r.m.loot === (r.m.failed ? 0 : Math.min(100000, (4 - r.m.dead.length - r.m.fled.length) * carry)), JSON.stringify({ loot: r.m.loot, d: r.m.dead.length, f: r.m.fled.length, failed: r.m.failed }));
+    G.registerDeath = rd0;
+    // Through the live strike: their stores pay the spoils, once.
+    const meet0 = G.strikeMeet;
+    let want = null;
+    G.strikeMeet = function () { want = meet0.apply(this, arguments); return want; };
     reset('gentle', 100000);
-    const three = four.slice(0, 3);
-    const want = G.strikeMeet(three, tv);
+    const three = livingNow().slice(0, 3);
+    three.forEach(id => { v.health[id] = 100; });
     const hk0 = G.pantryKcalLive(v);
     G.state.pendingRaid = { target: tv.id, fighters: three.slice(), day: day() };
-    G.answerRaid('strike');
-    // IN PIECES (agent/w10-granary-pieces 2026-12-23): the spoils land as
-    // 500-kcal pieces (depositPantryPieces, as tribute grain), so their sum
-    // is the loot and no piece is larger than 500.
+    const sr = G.answerRaid('strike');
     const spoilRows = (v.pantry || []).filter(it => /Raid spoils/.test(it.name || ''));
     const spoilSum = spoilRows.reduce((t, it) => t + (it.kcalEach || 0) * (it.units || 1), 0);
-    T.ok('the strike takes its spoils out of their stores and into Haven\'s', tv.pantryKcal === 100000 - want.loot && spoilRows.length > 0 && spoilSum === want.loot && spoilRows.every(it => it.kcalEach <= 500) && G.pantryKcalLive(v) - hk0 === want.loot, JSON.stringify({ left: tv.pantryKcal, loot: want.loot, spoils: spoilRows.map(it => [it.kcalEach, it.units]) }));
-    T.ok('their fallen are the defenders no fighter of ours met', tv.population <= 50 - want.theirFallen.length, String(tv.population));
+    T.ok('the strike takes its spoils out of their stores and into Haven\'s (nothing if repulsed)', want && (want.failed ? sr === 'repulsed' && tv.pantryKcal === 100000 && !spoilRows.length
+      : tv.pantryKcal === 100000 - want.loot && spoilSum === want.loot && spoilRows.every(it => it.kcalEach <= 500) && G.pantryKcalLive(v) - hk0 === want.loot), JSON.stringify({ sr: typeof sr, failed: want && want.failed, left: tv.pantryKcal, loot: want && want.loot }));
+    T.ok('their fallen (and any captives) leave their count', tv.population <= 50 - want.theirFallen.length, tv.population + ' vs ' + want.theirFallen.length);
     // The plunder: their fallen, then the fire takes its share of what is left.
     G.breakLink && G.linkWith && G.linkWith(tv.id) && G.breakLink(G.linkWith(tv.id).id, 'test');
     reset('gentle', 100000);
-    four.forEach(id => { delete (G.mshipState().woundedUntil || {})[id]; });
-    const wantP = G.strikeMeet(three, tv);
-    G.state.pendingRaid = { target: tv.id, fighters: three.slice(), day: day() };
+    const threeP = livingNow().slice(0, 3);
+    threeP.forEach(id => { v.health[id] = 100; });
+    G.state.pendingRaid = { target: tv.id, fighters: threeP.slice(), day: day() };
+    want = null;
     const pl = G.roadsPlunder(G.state.pendingRaid);
+    G.strikeMeet = meet0;
     const burnShare = G.roadsCfg().plunder.theirPantryLoss;
-    T.ok('the plunder: their dead are the unmet defenders, the spoils what our living carry, then the fire takes its share', pl.theirDead === wantP.theirFallen.length && pl.loot === wantP.loot && pl.burned === Math.round((100000 - wantP.loot) * burnShare) && pl.dead === wantP.dead.length, JSON.stringify(pl));
+    T.ok('the plunder: their dead are the fight\'s, the spoils what our living carry, then the fire takes its share', want && (want.failed ? pl.failed === true && tv.pantryKcal === 100000
+      : pl.theirDead === want.theirFallen.length && pl.loot === want.loot && pl.burned === Math.round((100000 - want.loot) * burnShare) && pl.dead === want.dead.length), JSON.stringify(pl));
     tv.roster = keep.slice(); keep.forEach((p, i) => { p.alive = keepAlive[i]; }); tv.disarray = null;
   }
 

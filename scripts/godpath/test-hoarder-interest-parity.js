@@ -63,8 +63,11 @@ const K=require('./lib'),T=K.reporter('hoarder-interest-parity');
  // VILLAGE PRESSURE (2026-11-15, design change on purpose): day 85 is winter on this seed, so the lean-season
 // food cut and upkeep empty the 10000 kcal before dawn. The parity question is the payoff itself: hold both neutral here.
 // WORK FOOD (2026-12-17, design change on purpose): with work food on there is no flat day production; this check is about the flat day path (WORKFOOD off), work food has its own proof in scripts/test-work-food.js.
-const _lean=G.seasonFoodFactor,_upk=G.villageUpkeepDue,_wf=G.data.characterGen.workFood.on;G.seasonFoodFactor=()=>1;G.villageUpkeepDue=()=>0;G.data.characterGen.workFood.on=false;
-try{G.endDay();}finally{BA.dayTick=original;G.seasonFoodFactor=_lean;G.villageUpkeepDue=_upk;G.data.characterGen.workFood.on=_wf;}
+// VILLAGERS' MEALS (2026-12-30, the same hold): who is at Haven to eat that night follows the world's
+// draws (a neighbour's faces became its people and the draws moved); 2,000 kcal more eaten left 500, under
+// the payoff's 1,000 opening floor. Held neutral too (what the meal draws is put back before dawn): the question is the payoff, not the meal.
+const _lean=G.seasonFoodFactor,_upk=G.villageUpkeepDue,_wf=G.data.characterGen.workFood.on,_vmd=G.villagerMealDay;G.seasonFoodFactor=()=>1;G.villageUpkeepDue=()=>0;G.data.characterGen.workFood.on=false;G.villagerMealDay=function(){const b0=G.pantryKcal();const r=_vmd.apply(this,arguments);const d=b0-G.pantryKcal();if(d>0)G.stockPantry(d,'test hold: meal neutral');return r;};
+try{G.endDay();}finally{BA.dayTick=original;G.seasonFoodFactor=_lean;G.villageUpkeepDue=_upk;G.data.characterGen.workFood.on=_wf;G.villagerMealDay=_vmd;}
  T.ok('real endDay invokes the payoff once at the next dawn',calls===1&&s.day===86&&v.hoarderInterest?.day===86);
  T.ok('actual dawn food movement equals the clipped NPC interest',closing-opening===v.hoarderInterest?.paid[npc]?.kcal&&closing>opening);
  { // THE CARD SAYS THE REAL RATE (2026-12-18; it said "5% per day" and deepened to 1.5%/2%, while the

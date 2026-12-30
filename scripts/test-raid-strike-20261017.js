@@ -3,9 +3,10 @@
 // (journey scale r6 2026-10-17): the warcourt policy always gets bloodless
 // TERMS (competent standing outranks fresh villages), so STRIKE's casualty
 // mechanics had zero journey coverage. This test drives the real verbs
-// directly: raidVillage + answerRaid('strike') must exact blood — deaths via
-// registerDeath, wounds marked 7 days, raiders gone 3 days, trust 15,
-// opinion -40, 7,000 kcal/week duress, loot as real pantry food, and the
+// directly: raidVillage + answerRaid('strike') must exact blood — deaths and
+// wounds from the real line fight (F1 2026-12-29: hurtVillager, village.health,
+// no 7-day woundedUntil flag), raiders gone 3 days, trust 15,
+// opinion -40, duress tribute from what they can spare, loot as real pantry food, and the
 // cost said plainly (no silent actions).
 //
 // Usage: node scripts/test-raid-strike-20261017.js
@@ -58,32 +59,49 @@ async function main() {
   // few things in this should be 'dice3 driven"): who dies, who is wounded
   // and what is carried home come from who meets whom (raidSources.js
   // strikeMeet), not 15%/30% rolls and a 3,000-6,000 roll from nothing.
-  const want = Game.strikeMeet(fighters, target);
+  // DESIGN CHANGE ON PURPOSE (F1 2026-12-29; Steve: "Rivals need to play the
+  // game like any other village."): strikeMeet now runs the real fight, so it
+  // runs once, inside answerRaid, and the test reads what it returned.
+  let want = null;
+  const meet0 = Game.strikeMeet;
+  Game.strikeMeet = function (...a) { want = meet0.apply(this, a); return want; };
+  const hp0 = {};
+  for (const f of fighters) hp0[f] = (st.village.health || {})[f] == null ? 100 : st.village.health[f];
   const theirKcal0 = target.pantryKcal || 0;
+  const wu0 = JSON.stringify((Game.mshipState() || {}).woundedUntil || {});
   const link = Game.answerRaid('strike');
+  Game.strikeMeet = meet0;
+  assert.ok(want, 'the strike ran the meeting');
+  assert.strictEqual(JSON.stringify((Game.mshipState() || {}).woundedUntil || {}), wu0, 'no 7-day wound flag is written; wounds are health');
+  if (want.failed) {
+    assert.strictEqual(link, 'repulsed', 'a strike their people outlast is repulsed');
+    assert.strictEqual(Math.round(target.pantryKcal || 0), Math.round(theirKcal0), 'a repulsed strike takes nothing');
+    assert.ok(!(st.village.pantry || []).some(i => /Raid spoils/.test(i.name || '')), 'no spoils from a repulsed strike');
+    console.log('GREEN: the strike was repulsed by the real fight; nothing taken.');
+    return;
+  }
   assert.ok(link && link.id, 'strike returns the subjugation link');
   assert.strictEqual(link.conquered, true, 'link flagged conquered');
   assert.strictEqual(link.trust, 15, 'trust 15, got ' + link.trust);
-  assert.strictEqual(link.tributeKcalPerWeek, 7000, 'duress tribute 7000, got ' + link.tributeKcalPerWeek);
+  // F1b (2026-12-29, design change on purpose): the yoke is what they can
+  // spare past the next few nights' food once the spoils are gone, not 7,000.
+  assert.strictEqual(link.tributeKcalPerWeek, Game.yokeSpare(target, true).send, 'duress tribute is what they can spare, got ' + link.tributeKcalPerWeek);
 
-  // casualties: dead via registerDeath, wounded marked 7 days
+  // casualties: dead from the fight, wounded as lost health
   const mm = Game.mshipState();
-  const wounded = Object.keys(mm.woundedUntil || {}).filter(id => fighters.includes(id));
+  const wounded = fighters.filter(id => { try { if (Game.getPerson(id).dead) return false; } catch (e) { return false; } const h = (st.village.health || {})[id]; return (h == null ? 100 : h) < hp0[id]; });
   const deadNames = [];
   for (const f of fighters) {
     try { if (Game.getPerson(f).dead) deadNames.push(f); } catch (e) {}
   }
   console.log(`war party of ${fighters.length}: dead=${deadNames.length} wounded=${wounded.length}`);
-  for (const w of wounded) {
-    assert.strictEqual(mm.woundedUntil[w], day + 7, 'wounded 7 days');
-  }
   // raiders gone 3 days (away-party mechanism)
   const away = (mm.awayParties || []).find(p => (p.vids || []).some(v => fighters.includes(v)));
   assert.ok(away, 'raid party registered as away');
   assert.strictEqual(away.untilDay, day + 3, 'raiders gone 3 days');
 
-  assert.deepStrictEqual(deadNames.slice().sort(), want.dead.slice().sort(), 'the dead are the outnumbered and the hurt who were met');
-  assert.deepStrictEqual(wounded.slice().sort(), want.wounded.slice().sort(), 'the wounded are the rest who were met');
+  assert.deepStrictEqual(deadNames.slice().sort(), want.dead.slice().sort(), 'the dead are the fight\'s dead');
+  assert.deepStrictEqual(wounded.slice().sort(), want.wounded.slice().sort(), 'the wounded are those the fight hurt');
   // loot as real pantry food, out of their stores: what the living carry
   // IN PIECES (agent/w10-granary-pieces 2026-12-23): 500-kcal pieces, as
   // tribute grain; their sum is what the living carry.
@@ -96,14 +114,14 @@ async function main() {
   const costLine = said.find(s => /burns, and then it kneels/.test(s));
   assert.ok(costLine, 'the strike cost is narrated');
   console.log('cost line:', costLine.slice(0, 200));
-  assert.ok(/dead|no dead/.test(costLine) && /wounded|none wounded/.test(costLine), 'cost names dead and wounded');
+  assert.ok(/dead|no dead/.test(costLine) && /hurt|none hurt/.test(costLine), 'cost names dead and hurt');
 
   // opinion -40
   const ov = (st.otherVillages || []).find(v => v.id === target.id);
   assert.ok((ov.opinion || 0) <= -30, 'hatred marked, opinion=' + ov.opinion);
 
   console.log(`GREEN: strike exacts blood — pop ${pop0}→${(st.village.roster||[]).length}, ` +
-    `${deadNames.length} dead, ${wounded.length} wounded 7d, loot ${lootSum} kcal in ${lootRows.length} stack(s), trust 15, tribute 7000/wk.`);
+    `${deadNames.length} dead, ${wounded.length} hurt, loot ${lootSum} kcal in ${lootRows.length} stack(s), trust 15, tribute ${link.tributeKcalPerWeek}/wk (what they can spare).`);
 }
 
 main().catch(e => { console.error('RED:', e && e.message); process.exit(1); });

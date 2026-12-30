@@ -126,15 +126,18 @@ const J = (o) => JSON.stringify(o);
   const c8 = corpseOf(roster[5]);
   ok('errand death: the body lies on the errand\'s node', !!c8 && c8.node.x === errand.x && c8.node.y === errand.y, c8 && J(c8.node));
 
-  // 9. Killed raiding another fire (roadsPlunder, the meeting prepared).
+  // 9. Killed raiding another fire (roadsPlunder). F1 2026-12-29: the death is
+  // the real line fight's (hurtVillager inside _raidLineFight), so the blow is
+  // prepared there and the real strikeMeet places the party at their fire.
   const ovs = (Game.state.otherVillages || []).filter(o => o && o.x != null && !(o.x === hav.x && o.y === hav.y));
   ok('scene: another fire to raid', ovs.length > 0, J(ovs.length));
   if (ovs.length && roster[6]) {
     const ov = ovs[0];
-    const meet0 = Game.strikeMeet;
-    Game.strikeMeet = () => ({ dead: [roster[6]], wounded: [], theirFallen: [], loot: 0 });
+    const lf0 = Game._raidLineFight, rp0 = Game.villageRaidParty;
+    Game.villageRaidParty = () => [{ id: 'foe9', name: 'Foe', hp: 80 }];
+    Game._raidLineFight = function (v, foes, muster) { this.hurtVillager(muster[0], 500, 'raid'); return { dead: [muster[0]], wounded: [], fled: [], theirDead: 0, theirFled: 0, fallenFoes: [], standing: 1, left: 0 }; };
     try { Game.roadsPlunder({ target: ov.id, fighters: [roster[6]] }); } catch (e) { console.log('plunder threw: ' + e.message); }
-    Game.strikeMeet = meet0;
+    Game._raidLineFight = lf0; Game.villageRaidParty = rp0;
     const c9 = corpseOf(roster[6]);
     ok('raid death: the body lies at the fire they raided', !!c9 && c9.node.x === ov.x && c9.node.y === ov.y, c9 && J([c9.node, ov.x, ov.y]));
   } else ok('raid death: a seventh resident to send', false, J(roster.length));

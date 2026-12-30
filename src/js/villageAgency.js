@@ -6,6 +6,7 @@
 //   - fireWaitDays() -> 2: how long someone waits at your fire for an answer; fireWaitWords(n) -> 'two days'; fireWaitSays(openDay) -> the card's line, "They'll wait two days for an answer.", from the same number, so words and rule cannot differ
 //   - fireWaitOver(openDay, day) -> bool: someone waiting at your fire for an answer has waited two days and walks home; the begging speaker's rule, shared by the aid offer and the aid beg (safetynets.js aidCardsWaitOut)
 //   - ensureFaces(v)
+//   - vaLivingFaceNames(v) -> [first name]: a village's living grown people in roster order (its faces are drawn from them)
 //   - havenRoom()
 //   - openPetition(pet)
 //   - petitionInterview(petitionId, qid)
@@ -136,28 +137,54 @@
 
   var methods = {
     // ensureFaces: the camera rule — max 3 named faces per village
-    // (speaker, leader, champion). Lazy, stable, drawn from their roster
-    // when they have one. Every beat goes through these three.
+    // (speaker, leader, champion). Every beat goes through these three.
+    // THE FACES ARE ITS PEOPLE (F2, 2026-12-30; Steve: "Rivals need to play
+    // the game like any other village."): each face is a living, grown
+    // person on the village's roster, in roster order. A village with no
+    // roster yet gets its people first (genVillageRoster, as catchUpSim and
+    // rivals do), so no face is an invented name. Was: faces drawn on day 0
+    // before any roster existed, from invented names, never checked again;
+    // a champion who was nobody never stood (evidence/2026-12-30).
+    // SUCCESSION: a face who died or left is replaced when next read by the
+    // first living person in roster order who holds no other face; the
+    // leader waits while the fire's own succession is under way. The
+    // village's news records it (Haven hears it as it hears their news).
     ensureFaces(v) {
       if (!v) return null;
+      if (!Array.isArray(v.roster) && !v.extinct && typeof this.genVillageRoster === 'function') {
+        try { this.genVillageRoster(v); } catch (e) { console.warn('[villageAgency] faces roster', e && e.message); }
+      }
+      var names = this.vaLivingFaceNames(v);
       if (!v.faces) {
-        var names = [];
-        try {
-          var roster = (v.roster || []).filter(function (p) { return p && p.alive !== false && !p.left && (p.age || 20) >= 16; });
-          for (var i = 0; i < roster.length && names.length < 3; i++) {
-            var nm = firstOf(roster[i].name);
-            if (nm && names.indexOf(nm) < 0) names.push(nm);
-          }
-        } catch (e) {}
-        var guard = 0;
-        while (names.length < 3 && guard++ < 20) {
-          var fn = 'Ash';
-          try { var g = this.genNameForOrigin('village', true); if (g && g.name) fn = firstOf(g.name); } catch (e2) {}
-          if (names.indexOf(fn) < 0) names.push(fn);
-        }
-        v.faces = { leader: { name: names[0] }, speaker: { name: names[1] }, champion: { name: names[2] } };
+        v.faces = { leader: { name: names[0] || null }, speaker: { name: names[1] || names[0] || null }, champion: { name: names[2] || names[1] || names[0] || null } };
+        return v.faces;
+      }
+      var inner = v.inner || {};
+      var keys = ['leader', 'speaker', 'champion'];
+      for (var k = 0; k < keys.length; k++) {
+        var key = keys[k], cur = v.faces[key];
+        if (cur && cur.name && names.indexOf(firstOf(cur.name)) >= 0) continue;
+        if (key === 'leader' && inner.crisis && inner.crisis.type === 'succession') continue;
+        if (!names.length) continue;
+        var held = keys.filter(function (o) { return o !== key && v.faces[o] && v.faces[o].name; }).map(function (o) { return firstOf(v.faces[o].name); });
+        var next = names.filter(function (n) { return held.indexOf(n) < 0; })[0] || names[0];
+        v.faces[key] = { name: next };
+        if (key === 'leader') v.faces.leaderTemper = null;
+        v.news = v.news || [];
+        if (v.news.length < 20) v.news.push((key === 'leader' ? '🔥 ' + next + ' holds the fire now.' : key === 'champion' ? '🛡️ ' + next + ' stands for them now.' : '🗣️ ' + next + ' speaks for them now.'));
       }
       return v.faces;
+    },
+    // vaLivingFaceNames(v): the first names of a village's living, grown
+    // people (16 and over, as the faces always were), in roster order.
+    vaLivingFaceNames(v) {
+      var names = [];
+      var roster = ((v && v.roster) || []).filter(function (p) { return p && p.alive !== false && !p.left && (p.age || 20) >= 16; });
+      for (var i = 0; i < roster.length; i++) {
+        var nm = firstOf(roster[i].name);
+        if (nm && names.indexOf(nm) < 0) names.push(nm);
+      }
+      return names;
     },
 
     // _vaInner: hidden inner-life state. Tension 0-100, driven by hunger,
@@ -376,6 +403,17 @@
       var day = 0;
       try { day = (this.state.scholar || {}).day || 0; } catch (e) {}
       var faces = this.ensureFaces(v);
+      // The leader is a person on their roster: they die (cause, day, one
+      // fewer), as a death of hunger or old age is kept (game.js catchUpSim).
+      try {
+        var lp = (v.roster || []).find(function (p) { return p && p.alive !== false && !p.left && firstOf(p.name) === faces.leader.name; });
+        if (lp) {
+          lp.alive = false; lp.deathDay = day; lp.cause = 'leader-' + (cause || 'death');
+          v.population = Math.max(0, (v.population || 0) - 1);
+          v.news = v.news || [];
+          if (v.news.length < 20) v.news.push('💀 ' + faces.leader.name + ', who led them, died on day ' + day + '.');
+        }
+      } catch (e) { console.warn('[villageAgency] leader death', e && e.message); }
       var claimants = [], tempers = [], claimantIds = [];
       try {
         var roster = (v.roster || []).filter(function (p) { return p && p.alive !== false && !p.left && (p.age || 20) >= 18; });
@@ -384,12 +422,9 @@
           if (nm !== faces.leader.name && claimants.indexOf(nm) < 0) { claimants.push(nm); tempers.push(roster[i].temperament || 'steady'); claimantIds.push(roster[i].id || null); }
         }
       } catch (e) { console.warn('[villageAgency] claimants', e && e.message); }
-      var guard = 0;
-      while (claimants.length < 2 && guard++ < 20) {
-        var fn = 'Ash';
-        try { var g = this.genNameForOrigin('village', true); if (g && g.name) fn = firstOf(g.name); } catch (e2) {}
-        if (fn !== faces.leader.name && claimants.indexOf(fn) < 0) { claimants.push(fn); tempers.push('steady'); }
-      }
+      // Claimants are their people only (was: invented names made up two).
+      // With nobody left to claim it, the faces rule finds who holds the fire.
+      if (!claimants.length) { faces.leader = { name: null }; faces.leaderTemper = null; this.ensureFaces(v); return; }
       // WHO LEADS DECIDES (raid design, Steve 2026-12-17): each claimant is
       // who they are; the one who wins leads the village's choices, raids
       // on Haven among them (raidSources.js villageLeaderBold).
@@ -532,7 +567,7 @@
         var roster = (v.roster || []).filter(function (p) { return p && p.alive !== false && !p.left && (p.age || 20) >= 14; });
         for (var i = 0; i < roster.length && out.length < n; i++) {
           var p = roster[i];
-          out.push({ name: p.name || 'Ash River', age: p.age || 30, id: p.id || null });
+          out.push({ name: p.name || 'Ash River', age: p.age || 30, id: p.id || null, fromTemper: p.temperament || null });
           p.left = true;
           p.cause = 'schism';
           v.news = v.news || [];
@@ -581,6 +616,9 @@
         isSplinter: true, splinterCause: cause, parentVillage: v.id, foundedDay: day,
         opinion: cause === 'hardline' ? -10 : 0,
       };
+      // Its people are the ones who walked (was: no roster, invented faces).
+      nv.roster = (remainers || []).map(function (r, i) { return { id: r.id || (id + '_p' + i), name: r.name, age: r.age || 30, alive: true, partner: null, children: [], temperament: r.fromTemper || r.temperament || null }; });
+      nv.population = Math.max(nv.roster.length, nv.population);
       this.ensureFaces(nv);
       try { (this.state.otherVillages || []).push(nv); } catch (e) {}
       return nv;
@@ -1135,7 +1173,7 @@
         }
         if (left.length && !pet.mergeVillage && this.migrantLands) {
           // no bed for them: they land in a real village, never into nothing
-          for (var li = 0; li < left.length; li++) this.migrantLands({ name: left[li].name, from: pet.originVillage }, 'left', pet.originVillage);
+          for (var li = 0; li < left.length; li++) this.migrantLands({ name: left[li].name, age: left[li].age, temperament: left[li].fromTemper || left[li].temperament, from: pet.originVillage }, 'left', pet.originVillage);
         }
         if (left.length) {
           var leftNames = left.map(function (p) { return firstOf(p.name); }).join(', ');
@@ -1204,7 +1242,7 @@
         } else if (this.migrantLands) {
           // PEOPLE ARE FINITE (2026-11-17): with no remnant fire they land in
           // a real village, never into nothing.
-          for (var pi = 0; pi < pet.petitioners.length; pi++) this.migrantLands({ name: pet.petitioners[pi].name, from: pet.originVillage }, 'left', pet.originVillage);
+          for (var pi = 0; pi < pet.petitioners.length; pi++) this.migrantLands({ name: pet.petitioners[pi].name, age: pet.petitioners[pi].age, temperament: pet.petitioners[pi].fromTemper || pet.petitioners[pi].temperament, from: pet.originVillage }, 'left', pet.originVillage);
         }
       } catch (e) {}
       this._vaPetitionConsequences(pet, false);
@@ -1615,7 +1653,9 @@
 
     // _raidLineFight: each of Haven's line against one of theirs, one at a
     // time. A foe already met (foe.hp, from the board) fights with what is left.
-    _raidLineFight(v, foes, muster) {
+    _raidLineFight(v, foes, muster, o) {
+      // o (raidSources.js strikeMeet, F1): {cause, cornered}; the defence's own call passes none.
+      var cause = (o && o.cause) || 'raid-defense', cornered = !(o && o.cornered === false);
       var RD = ((((this.data.migration || {}).raids) || {}).raider) || {};
       var dead = [], wounded = [], fled = [], theirDead = 0, theirFled = 0, standing = foes.length;
       var fallenFoes = [];
@@ -1641,15 +1681,21 @@
         var hm = { id: 'raider_human', hp: Math.round((foe.hp || most) * hard), maxHp: Math.round(most * hard), tx: 0, ty: 0, human: true };
         var allies = line.filter(function (x) { return x !== vid; }).slice(0, 1);
         var rec = null;
-        try { rec = this.fieldFight(vid, mdef, hm, { allies: allies.length, allyVids: allies, cornered: true }); } catch (e) { console.warn('[villageAgency] raid fight', e && e.message); }
+        try { rec = this.fieldFight(vid, mdef, hm, { allies: allies.length, allyVids: allies, cornered: cornered, allyCause: cause }); } catch (e) { console.warn('[villageAgency] raid fight', e && e.message); }
         if (!rec || !rec.outcome) continue;
-        try { this.hurtVillager(vid, rec.vTaken, 'raid-defense', rec, { killerId: foe.id || null, killerName: foe.name || null }); } catch (e) { console.warn('[villageAgency] raid hurt', e && e.message); }
+        try { this.hurtVillager(vid, rec.vTaken, cause, rec, { killerId: foe.id || null, killerName: foe.name || null }); } catch (e) { console.warn('[villageAgency] raid hurt', e && e.message); }
         // Their people fought too: the same fight deeds as Haven's (rivals.js).
         try { if (this.rivalCreditFight && v && foe.id && rec.outcome !== 'vKill') this.rivalCreditFight(v, foe.id, rec.outcome === 'vDie' ? 'fight_won' : 'fight_survived'); } catch (e) { console.warn('[villageAgency] raid rival deed', e && e.message); }
         if (rec.outcome === 'vKill') { theirDead++; standing--; if (foe.id) fallenFoes.push(foe.id); }
         else if (rec.outcome === 'mFlee') { theirFled++; standing--; }
         else if (rec.outcome === 'vDie') { dead.push(vid); line = line.filter(function (x) { return x !== vid; }); }
         else if (rec.outcome === 'vFlee') { fled.push(vid); line = line.filter(function (x) { return x !== vid; }); }
+        // The one who stood beside them can fall too (fieldFight settles the
+        // ally's blows): they are dead in this fight, not hurt, and off the line.
+        for (var ai = 0; ai < allies.length; ai++) {
+          var av = allies[ai], ah = hh[av];
+          if (dead.indexOf(av) < 0 && ((ah != null && ah <= 0) || (this.state.village.roster || []).indexOf(av) < 0)) { dead.push(av); line = line.filter(function (x) { return x !== av; }); }
+        }
       }
       for (var wi = 0; wi < muster.length; wi++) {
         var w0 = muster[wi];

@@ -3487,3 +3487,19 @@ an agent decision on the lead's call ("what someone asks you should be shown").
 | Decision | Evidence |
 |---|---|
 | Keep all four. National access fell to 0.672 with C31-C35 alone, from link ideas dying unheard; with the Talk row it is 0.828 against the base's 0.875 (regression_watch), global 32 against 21. Wins 55 to 53, entry 0.9375 to 0.875 (regression_watch), player deaths 0.172 to 0.156, hunger and reserve unchanged; villager deepens 1,753 to 4,269, villager evolutions 1,660 to 1,865 | playloop 64 holdout seeds 63101-63164, 120 days (evidence/2026-12-28/long-villager-parity) [needs-eyes] |
+
+## A neighbour answers by who would walk; its faces are its people (2026-12-29/30, field, agent/goal-field)
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| Whether a linked village answers Haven's aid call (F2, 7aa390f0b2, d032bc454c) | comms.js aidAnswerOf, aidAskVillage | trust plus a roll of 24, less for smoke, a softened plea or wave 3 | their famine and stores against the days their people are away, and the people who would stand (villageRaidParty) less their leader; a small plea brings the champion alone; no nerve line, no roll |
+| Who a neighbour's leader, speaker and champion are (aefe5dc95e) | villageAgency.js ensureFaces, vaLivingFaceNames, _vaStartSuccession, _vaMakeSplinterVillage | drawn on day 0 before any roster, from invented names, never checked again | living grown people on its roster in roster order; replaced when they die or leave; a leader's death is a real roster death |
+| A foreign roster person's temperament (aefe5dc95e) | game.js villagePersonTemperament; membership.js villageGrowthTick, migrantLands, removeVillager | settlers none (null), people from Haven none (undefined); both counted 0.5 | settlers by the villagePeople weights; people from Haven keep their own |
+
+Steve's words: "Rivals need to play the game like any other village." The nerve line was
+dropped on the lead's call (option (a), 2026-12-29); the faces rule on the lead's approval
+(2026-12-30).
+
+| Decision | Evidence |
+|---|---|
+| Keep all three. Line 42 (5a8b3cb553 vs d032bc454c): playloop wins 0.94 to 0.95, aid accepted 470 to 383, 35 refusals for nobody free to send, all from champions who were nobody. Line 48 (d032bc454c vs aefe5dc95e): playloop wins 0.95 to 0.95, aid accepted 383 to 497, accepted per answered ask 0.88 to 0.94 (0.955 on 5a8b3cb553), nobody-to-send refusals 35 to 1; playloop end day +11.4 (wins later), alive +1.1, deaths flat, hungry +52 (t 1.5); capable wins 0.58 to 0.61, deaths -0.42 (t -2.58), Haven people killed in raids 6 to 2. skills-make-or-break (playloop) misses on all three roots (pre-existing, not from this change). No strikes, plunders, conquests or yoke weeks on any root: F1a, F1b, F3 have node proof only | capable + playloop, 64 seeds 73401-73464, 150 days, varied landing (evidence/2026-12-30/f2-faces) [needs-eyes] |

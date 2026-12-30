@@ -475,6 +475,8 @@
     //   vid: villager id. mdef: monster definition (monsters.json).
     //   m: world-monster entity or null (ephemeral meeting). Wounds persist
     //      onto m.hp when the monster lives.
+    //   opts.allyCause: the death cause an ally's blows are settled under
+    //      (villageAgency _raidLineFight: a raid); default 'monster'.
     //   opts.awareness: run the pre-fight evade check ("saw it, gave it
     //      room"). Decides CONTACT, not outcome.
     // Returns: { outcome, rounds, vTaken, mDealt, vHpLeft, mHpLeft,
@@ -2485,7 +2487,7 @@
                   try {
                     var _fad = (opts.foreignAllies || {})[_hVid];
                     if (_fad && this.aidAllyDown) this.aidAllyDown(_fad.villageId, _fad.face, _hName);
-                    else if (_hVid && this.hurtVillager) this.hurtVillager(_hVid, 30, 'monster', this.sealDamageResult({}, [[_hVid, 30]]),
+                    else if (_hVid && this.hurtVillager) this.hurtVillager(_hVid, 30, opts.allyCause || 'monster', this.sealDamageResult({}, [[_hVid, 30]]),
                       // HURTID (2026-10-22, #788): the 9th 'monster' site — thread the field-fight monster through damageContext like the game.js cluster.
                       { monsterId: (mdef && mdef.id) || null, monsterName: mName || null });
                   } catch (e) {}
@@ -4354,13 +4356,13 @@
       if (ally3Settles) _sealEntries.push([ally3Vid, ally3Taken, { start: ally3EntryHp, end: Math.max(0, ally3Hp) }]);
       var _sealed = this.sealDamageResult(rec, _sealEntries);
       if (allySettles) {
-        try { this.hurtVillager(allyVid, allyTaken, 'monster', rec, { monsterId: (mdef && mdef.id) || null, monsterName: mName || null }); } catch (e) {}
+        try { this.hurtVillager(allyVid, allyTaken, opts.allyCause || 'monster', rec, { monsterId: (mdef && mdef.id) || null, monsterName: mName || null }); } catch (e) {}
       }
       if (ally2Settles) {
-        try { this.hurtVillager(ally2Vid, ally2Taken, 'monster', rec, { monsterId: (mdef && mdef.id) || null, monsterName: mName || null }); } catch (e) {}
+        try { this.hurtVillager(ally2Vid, ally2Taken, opts.allyCause || 'monster', rec, { monsterId: (mdef && mdef.id) || null, monsterName: mName || null }); } catch (e) {}
       }
       if (ally3Settles) {
-        try { this.hurtVillager(ally3Vid, ally3Taken, 'monster', rec, { monsterId: (mdef && mdef.id) || null, monsterName: mName || null }); } catch (e) {}
+        try { this.hurtVillager(ally3Vid, ally3Taken, opts.allyCause || 'monster', rec, { monsterId: (mdef && mdef.id) || null, monsterName: mName || null }); } catch (e) {}
       }
       // PLANRESEED (sim-reseed-b, finding #2626): a live contact
       // with this type — the village saw it alive today (vKill /

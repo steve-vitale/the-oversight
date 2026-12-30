@@ -599,7 +599,28 @@ const BASELINE = {
   // with the wood alone; Haven's 10 living and its 57k-59k pantry are alike,
   // its people's HAVEN_CHORE errands go 77 -> 68 and their eating 36 -> 47.
   // Measured twice, identical. Only the failing kind moves; tolerance stays 25%.
-  kinds: { LEAVE: 1, WATER: 59, EAT: 47, VISIT: 50, FORAGE: 11, SEEK: 20, HUNT: 23 },
+  // Re-pinned 2026-12-30 (field lane, a neighbour's faces are its people, on
+  // purpose: Steve "Rivals need to play the game like any other village."):
+  // the faces are no longer invented names drawn on day 0, so the shared
+  // draws move. HUNT 24 -> 16 and SEEK 27 -> 19 leave the bar. The old pin sat
+  // at the top of its own range: d032bc454c (before the fix), run 12 times with
+  // 0 to 11 draws burned after setup, averages HUNT 17.6 (12 to 24), SEEK 21.9
+  // (18 to 27); the fix averages HUNT 17.2 (12 to 22), SEEK 19.3 (18 to 22);
+  // WATER 72 vs 69, EAT 25 vs 26, FORAGE 7 vs 8, LEAVE 1 vs 1. Same
+  // distribution, so the pin moves to the fix's averages, as on 2026-12-27.
+  // The pin is a two-sided snapshot (withinTol: want x 0.75 to x 1.25), not a
+  // floor: HUNT 17 passes 12.75 to 21.25, SEEK 19 passes 14.25 to 23.75. The
+  // old faces rule's own draw-0 run (HUNT 24, SEEK 27) fails it on both, as
+  // any single draw order at the top of the range would; its average passes.
+  // Only the failing kinds move; tolerance stays 25%; nothing loosened.
+  // Re-pinned 2026-12-30 (lead, merging the field lane's faces fix onto the
+  // world lane's step 3, on purpose: a neighbour's faces and people are real
+  // from day 0, genVillageRoster before ensureFaces). On the merged tree the
+  // panel reads EAT 47 -> 27, FORAGE 11 -> 7; HUNT 21 and SEEK 20 stay inside
+  // their bars. Measured twice, identical. Trajectory, not a trust writer:
+  // every trust check above passes unchanged. Only the failing kinds move;
+  // tolerance stays 25%; nothing loosened.
+  kinds: { LEAVE: 1, WATER: 59, EAT: 27, VISIT: 50, FORAGE: 7, SEEK: 20, HUNT: 23 },
 
 
 };

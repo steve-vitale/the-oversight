@@ -72,9 +72,15 @@ function setupAid(opts) {
   const ovs = Game.state.otherVillages || [];
   ovs.forEach(v => { v.generated = true; v.rumored = true; v.crisis = null; v.aidFaces = null; });
   const v0 = ovs[0];
+  // F2 (2026-12-29, design change on purpose): a village answers from what it
+  // is (comms aidAnswerOf): its people, and stores that last until they are
+  // home. The fresh run's first village has no roster yet and a day of food;
+  // give it its people and five days, so the asks below test the tiers.
+  if (!Array.isArray(v0.roster) || !v0.roster.length) Game.genVillageRoster(v0);
+  v0.pantryKcal = Math.max(v0.pantryKcal || 0, Math.max(1, v0.population | 0) * 2000 * 5); v0.famine = false;
   Game._formLink(v0.id, {}, null);
   const link = Game.linkWith(v0.id);
-  link.trust = opts.trust != null ? opts.trust : 70; // 70-12=58 >= 45: acceptance forced unless the test says otherwise
+  link.trust = opts.trust != null ? opts.trust : 70; // above the ask (35); the answer is theirs (aidAnswerOf)
   link.aidDebtKcal = 0;
   if (ovs[1]) ovs[1].opinion = opts.hostileOpinion != null ? opts.hostileOpinion : -40;
   return { v0, link, ovs };
@@ -295,7 +301,10 @@ sec('5. tier 4 — ability cry');
   advance(1);
   ok('cry help arrives next part', Game.aidCrisis().helpAtDoor.length > 0);
   const hp = Game.aidCrisis().helpAtDoor[0];
-  ok('party capped, led by a named face', hp.partySize <= 4 && !!hp.leader && hp.leader !== 'Someone');
+  // F2 (2026-12-29, on purpose): no cap of four; everyone who would stand
+  // for them comes, less their leader (comms aidAnswerOf).
+  const st0 = Game.villageRaidParty(Game.state.otherVillages[0]).length;
+  ok('the party is who would stand, less their leader, led by a named face', hp.partySize >= 1 && hp.partySize <= st0 && !!hp.leader && hp.leader !== 'Someone', JSON.stringify({ n: hp.partySize, st0 }));
 }
 
 // ================= 6. REFUSALS =================
@@ -321,7 +330,7 @@ sec('6. refusals aloud and fast');
 // ================= 7. COST REMEMBERED =================
 sec('7. cost to them — trust or tribute owed');
 {
-  setupAid({ trust: 58 }); raise(); // 58-12=46 >= 45: accepted, but < 60: debt path
+  setupAid({ trust: 58 }); raise(); // accepted (their answer), but < 60: debt path
   Game.state.scholar.abilities.push({ id: 'war_cry', name: 'War Cry', desc: 'x', level: 1, xp: 0 });
   Game.callForHelp('cry', { abilityId: 'war_cry' });
   const link = Game.linkWith(Game.state.otherVillages[0].id);
