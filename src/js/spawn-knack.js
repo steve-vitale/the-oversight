@@ -47,7 +47,7 @@
 (function () {
   const Game = (globalThis.Scattering || {}).Game;
   if (!Game) return;
-  const R = Math.random;
+  const R = Math.random, R0 = R;
   const pick = (a) => a[Math.floor(R() * a.length)];
 
   const methods = {
@@ -277,13 +277,20 @@
     // brain (buildScore), and it lands in slot 1 of their abilities, counting
     // toward their build. v.npcKnacks keeps the record gossip reads — the
     // player learns of it through what the village has seen, never UI.
-    grantVillagerKnacks() {
+    // fire: another fire (STEVE 2026-12-30: "Of course other participants in
+    // this alien game show have the same opportunities."): its people get
+    // their first gift the same way, on their own fire's books, the draw
+    // from that fire's own stream (game.js _villageSeeded), so Haven's draws
+    // are as they were.
+    grantVillagerKnacks(fire) {
       try {
-        const v = this.state.village;
+        const v = fire || this.state.village;
         if (!v) return;
+        const R = fire ? (() => Math.random()) : R0;
         v.npcKnacks = v.npcKnacks || {};
         v.npcAbilities = v.npcAbilities || {};
-        const roster = (v.roster || []).filter(id => id !== this.villagerId);
+        const roster = fire ? (v.roster || []).filter(p => p && p.alive !== false).map(p => p.id)
+          : (v.roster || []).filter(id => id !== this.villagerId);
         for (const vid of roster) {
           const vp = this.vpOf ? this.vpOf(vid) : null;
           if (vp && vp.dead) continue;

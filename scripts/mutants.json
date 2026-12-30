@@ -233,7 +233,7 @@
     },
     {
      "file": "src/js/tracks.js",
-     "find": "try { return ((((this.state.village || {}).npcSkills) || {})[vid] || []).indexOf(skillId) >= 0; }",
+     "find": "try { return ((((this.personBooks ? this.personBooks(vid) : this.state.village) || {}).npcSkills || {})[vid] || []).indexOf(skillId) >= 0; }",
      "replace": "try { return false; }"
     },
     {
@@ -40187,8 +40187,8 @@
    "id": "garden-seed-gathering-free",
    "why": "gathering seed costs the garden day no time",
    "file": "src/js/game.js",
-   "find": "          budget -= this.gardenLabour(this.gardenLastSown, 'sow') + (this.gardenLastSeedWork || 0);",
-   "replace": "          budget -= this.gardenLabour(this.gardenLastSown, 'sow');"
+   "find": "        budget -= this.gardenLabour(this.gardenLastSown, 'sow') + (this.gardenLastSeedWork || 0);",
+   "replace": "        budget -= this.gardenLabour(this.gardenLastSown, 'sow');"
   },
   {
    "area": "food",
@@ -47052,7 +47052,7 @@
    "area": "gardens",
    "why": "A resident's garden cast takes the bearer's cast time from their day (gardenCastTime, the lead 2026-12-27: villagers and players are treated the same). Without it, a resident casts for no time at all.",
    "file": "src/js/gardenCultivation.js",
-   "find": "      if(npc)this.gardenCastTime(vid);\n",
+   "find": "      if(npc&&!far)this.gardenCastTime(vid);\n",
    "replace": "",
    "checks": [
     {
@@ -54783,7 +54783,7 @@
    "area": "gardens",
    "why": "Steve 2026-12-28: residents learn Seed Saving, and a resident who learned it keeps seed",
    "file": "src/js/gardenCultivation.js",
-   "find": "if (vid !== this.villagerId) return !!(((this.state.village || {}).seedSavers || {})[vid]);",
+   "find": "if (vid !== this.villagerId) return !!((booksOf(this, vid).seedSavers || {})[vid]);",
    "replace": "if (vid !== this.villagerId) return false;",
    "checks": [
     {
@@ -55719,11 +55719,11 @@
   {
    "id": "pf-haven-history",
    "area": "villages",
-   "why": "a foreign person reads Haven's food history",
+   "why": "a foreign person reads Haven's food history (2026-12-30: a foreign person now reads their own fire's books, so the mutant reads Haven's instead)",
    "mustKill": "Coordinator 2026-12-29 (P2 foraging): \"Use foodWorkPick weights against Haven's 0.05 threshold. foodTripCatch on rivalStrip ground, one take per trip, with workerBody reading their own body. Remove the hands-out roll and the 60% ranged food.\"",
    "file": "src/js/foodStore.js",
-   "find": "        if (this.foreignPerson && this.foreignPerson(vid)) return prior;\n",
-   "replace": "",
+   "find": "        const fr = ((this.personBooks ? this.personBooks(vid) : this.state.village) || {}).foodReturns || {};",
+   "replace": "        const fr = (this.state.village || {}).foodReturns || {};",
    "checks": [
     {
      "cmd": "scripts/godpath/test-foreign-work-food.js"
@@ -55750,8 +55750,8 @@
    "why": "their food trip draws its spread",
    "mustKill": "Coordinator 2026-12-29 (P2 foraging): \"Use foodWorkPick weights against Haven's 0.05 threshold. foodTripCatch on rivalStrip ground, one take per trip, with workerBody reading their own body. Remove the hands-out roll and the 60% ranged food.\"",
    "file": "src/js/game.js",
-   "find": "purpose: role === 'hunt' ? 'hunt' : 'forage', role }, 3, 0.5);",
-   "replace": "purpose: role === 'hunt' ? 'hunt' : 'forage', role }, 3, Math.random());",
+   "find": "purpose: role === 'hunt' ? 'hunt' : 'forage', role }, partsOf(p), 0.5);",
+   "replace": "purpose: role === 'hunt' ? 'hunt' : 'forage', role }, partsOf(p), Math.random());",
    "checks": [
     {
      "cmd": "scripts/godpath/test-foreign-work-food.js"
@@ -55890,8 +55890,8 @@
    "why": "a cutter also makes a food trip or a water run the same day",
    "mustKill": "The lead 2026-12-29 ((c) step 1): \"one shared weighing function, lifted unchanged from objPick and havenWork, called by both sides, built in three steps\"; general rule over special case.",
    "file": "src/js/game.js",
-   "find": "(p.age | 0) < 16 || cutters.has(p)) continue;",
-   "replace": "(p.age | 0) < 16) continue;",
+   "find": "(p.age | 0) < 16 || cutters.has(p) || gardeners.has(p)) continue;",
+   "replace": "(p.age | 0) < 16 || gardeners.has(p)) continue;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-foreign-wood.js"
@@ -55959,7 +55959,7 @@
    "area": "villages",
    "why": "a foreign hunter's trails are kept in Haven's books",
    "mustKill": "The lead 2026-12-29 ((c) step 2, hunting): STAND-INS R2 \"their hunting is not yet food\"; Haven's own rule, called by both sides.",
-   "file": "src/js/foodStore.js",
+   "file": "src/js/game.js",
    "find": "        if (fp) return fp.ov;\n      }\n      return hv;",
    "replace": "        if (fp) return hv;\n      }\n      return hv;",
    "checks": [
@@ -56530,6 +56530,155 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-feast-company.js"
+    }
+   ]
+  },
+  {
+   "id": "fg-no-first-gift",
+   "area": "villages",
+   "why": "a foreign fire's people are never sent their first gift (spawn-knack grantVillagerKnacks), so they never hold the System's gifts",
+   "mustKill": "Steve 2026-12-30: \"Of course other participants in this alien game show have the same opportunities. Haven is just one of hundreds of millions of little game mandated settlements.\"",
+   "file": "src/js/game.js",
+   "find": "try { if (this.grantVillagerKnacks) this.grantVillagerKnacks(village); }",
+   "replace": "try { if (false) this.grantVillagerKnacks(village); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-gifts.js"
+    }
+   ]
+  },
+  {
+   "id": "fg-tele-leak",
+   "area": "villages",
+   "why": "a foreign person's gift events land in Haven's telemetry, so Haven's numbers count their gifts",
+   "mustKill": "Steve 2026-12-30: \"Of course other participants in this alien game show have the same opportunities. Haven is just one of hundreds of millions of little game mandated settlements.\"",
+   "file": "src/js/game.js",
+   "find": "        if (id && this.isForeign(id)) return this.fireTally(id, type, data);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-gifts.js"
+    }
+   ]
+  },
+  {
+   "id": "fg-magic-haven-books",
+   "area": "villages",
+   "why": "a foreign person's gifts are read and rested on Haven's books, not their own fire's",
+   "mustKill": "Steve 2026-12-30: \"Of course other participants in this alien game show have the same opportunities. Haven is just one of hundreds of millions of little game mandated settlements.\"",
+   "file": "src/js/villager-magic.js",
+   "find": "const books = (g, who) => (g.personBooks ? g.personBooks(who) : (g.state && g.state.village)) || {};",
+   "replace": "const books = (g, who) => (g.state && g.state.village) || {};",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-gifts.js"
+    }
+   ]
+  },
+  {
+   "id": "fg-xp-haven-books",
+   "area": "villages",
+   "why": "a foreign person's track XP and sheets are kept in Haven's books",
+   "mustKill": "Steve 2026-12-30: \"Of course other participants in this alien game show have the same opportunities. Haven is just one of hundreds of millions of little game mandated settlements.\"",
+   "file": "src/js/tracks.js",
+   "find": "const v = this.personBooks ? this.personBooks(vid) : this.state.village; // their own fire's books",
+   "replace": "const v = this.state.village; // their own fire's books",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-gifts.js"
+    }
+   ]
+  },
+  {
+   "id": "fg-feed-no-line",
+   "area": "villages",
+   "why": "a foreign fire feeds its growth below its plenty line (Haven's feed.plentyDays)",
+   "mustKill": "Steve 2026-12-30: \"Of course other participants in this alien game show have the same opportunities. Haven is just one of hundreds of millions of little game mandated settlements.\"",
+   "file": "src/js/foodStore.js",
+   "find": "const F = feedCfg(), line = (F.plentyDays || 4) * perDay, day = dayOf(this);",
+   "replace": "const F = feedCfg(), line = 0, day = dayOf(this);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-gifts.js"
+    }
+   ]
+  },
+  {
+   "id": "fg-no-feed-day",
+   "area": "villages",
+   "why": "a foreign fire's lived day never offers its plenty to its growth",
+   "mustKill": "Steve 2026-12-30: \"Of course other participants in this alien game show have the same opportunities. Haven is just one of hundreds of millions of little game mandated settlements.\"",
+   "file": "src/js/game.js",
+   "find": "try { if (!famine && this.fireFeedTick) this.fireFeedTick(village, need); }",
+   "replace": "try { }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-gifts.js"
+    }
+   ]
+  },
+  {
+   "id": "fg-no-settle",
+   "area": "villages",
+   "why": "a foreign person's paid gifts never lie on a hungry day: the 60% rule is not applied to them",
+   "mustKill": "Steve 2026-12-30: \"Of course other participants in this alien game show have the same opportunities. Haven is just one of hundreds of millions of little game mandated settlements.\"",
+   "file": "src/js/game.js",
+   "find": "if (this.settleGifts) this.settleGifts(p.id, n * share, n);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-gifts.js"
+    }
+   ]
+  },
+  {
+   "id": "fg-garden-haven-beds",
+   "area": "villages",
+   "why": "a foreign fire's garden works Haven's beds, not its own",
+   "mustKill": "Steve 2026-12-30: \"Of course other participants in this alien game show have the same opportunities.\" and gardenCultivation.js: \"Growing things without garden magic should be basically pointless.\"",
+   "file": "src/js/game.js",
+   "find": "      if (this._fireGarden) return (this._fireGarden.plots = this._fireGarden.plots || []);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-gifts.js"
+    }
+   ]
+  },
+  {
+   "id": "fg-garden-not-worked",
+   "area": "villages",
+   "why": "a foreign fire's lived day never works its garden",
+   "mustKill": "Steve 2026-12-30: \"Of course other participants in this alien game show have the same opportunities.\" and gardenCultivation.js: \"Growing things without garden magic should be basically pointless.\"",
+   "file": "src/js/game.js",
+   "find": "gardenKcal = this.fireGardenWork(village, gardenKeeper, home).kcal || 0;",
+   "replace": "gardenKcal = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-gifts.js"
+    }
+   ]
+  },
+  {
+   "id": "fg-break-for-nothing",
+   "area": "villages",
+   "why": "a foreign keeper breaks ground with no crop they would sow in it (no garden magic, no plant trade): Steve \"Growing things without garden magic should be basically pointless.\"",
+   "mustKill": "Steve 2026-12-30: \"Of course other participants in this alien game show have the same opportunities.\" and gardenCultivation.js: \"Growing things without garden magic should be basically pointless.\"",
+   "edits": [
+    {
+     "file": "src/js/gardenCultivation.js",
+     "find": "return plots.length < this.gardenCapacity() && !plots.some(p => !p.pid && !p.dead) && !!this.gardenSowChoice(vid);",
+     "replace": "return plots.length < this.gardenCapacity() && !plots.some(p => !p.pid && !p.dead);"
+    },
+    {
+     "file": "src/js/gardenCultivation.js",
+     "find": "if (pick && (plots.length || this.gardenSowChoice(pick))) ov.gardenKeeper = pick;",
+     "replace": "if (pick) ov.gardenKeeper = pick;"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-gifts.js"
     }
    ]
   }

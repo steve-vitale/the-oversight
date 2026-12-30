@@ -620,6 +620,21 @@ const BASELINE = {
   // their bars. Measured twice, identical. Trajectory, not a trust writer:
   // every trust check above passes unchanged. Only the failing kinds move;
   // tolerance stays 25%; nothing loosened.
+  // Re-pinned 2026-12-30 (world, foreign gifts and step 4, on purpose:
+  // Steve 2026-12-30 "Of course other participants in this alien game show
+  // have the same opportunities."): the neighbours' people now hold the
+  // System's gifts and work their own gardens by Haven's rules, so their
+  // trips and takes on the shared ground move. FORAGE 11 -> 15, HUNT
+  // 23 -> 17. Bisected: with no foreign gift granted and no foreign garden
+  // the panel still reads FORAGE 13, HUNT 21 (their deeds, sheets and
+  // remembered returns alone move it), and none of src/js's other changed
+  // files moves it alone; Haven's garden duty, its books and its telemetry
+  // are as they were (test-foreign-gifts.js 8). Haven's 10 living are
+  // alike. Measured twice, identical. Only the failing kinds move;
+  // tolerance stays 25%.
+  // Checked 2026-12-30 (lead, merging world's foreign gifts onto the faces
+  // fix): the merged tree reads FORAGE 7, EAT 27, HUNT 21, SEEK 20, the same
+  // as the faces merge, measured twice; inside every bar, so nothing moves.
   kinds: { LEAVE: 1, WATER: 59, EAT: 27, VISIT: 50, FORAGE: 7, SEEK: 20, HUNT: 23 },
 
 

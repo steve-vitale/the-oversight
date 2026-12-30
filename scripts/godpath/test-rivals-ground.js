@@ -183,6 +183,10 @@ const T = K.reporter('test-rivals-ground');
   G.catchUpSim(ov, { how: 'seen-nearby' });
   T.ok('seeing them takes no day their nights took', caught === 0);
   ov.day = (ov.day | 0) - 2;
+  // (foreign gifts, 2026-12-30, on purpose: their own gifts now work their
+  // gathering, and ten good nights can fill their store past the line where
+  // nobody goes out; the control's two days start from fresh()'s store)
+  ov.pantryKcal = (ov.population | 0) * 6000;
   G.catchUpSim(ov, { how: 'seen-nearby' });
   T.ok('CONTROL: a day they had not lived is lived, and takes', caught >= 1, caught);
   G.rivalStrip = rs3;

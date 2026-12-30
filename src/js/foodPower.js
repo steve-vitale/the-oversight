@@ -195,15 +195,18 @@
     // pays for the next one. They feel only what they still owe.
     burnFood(vid, kcal) {
       try {
-        const v = this.state.village, n = this.npcNeeds(vid);
-        if (!v || !n || !kcal) return;
+        // a foreign person's burn is on their own fire's books, eaten at its
+        // next meal (game.js simVillageDay); they keep no hunger meter of their own
+        const far = !!(this.isForeign && this.isForeign(vid));
+        const v = far ? this.personBooks(vid) : this.state.village, n = far ? null : this.npcNeeds(vid);
+        if (!v || (!n && !far) || !kcal) return;
         const B = v.npcBurn = v.npcBurn || {}, was = this.burnOwed(vid);
         B[vid] = (B[vid] || 0) + kcal;
         if (!B[vid]) delete B[vid];
-        n.hunger = Math.max(0, Math.min(100, (n.hunger || 0) + Math.round((this.burnOwed(vid) - was) / 25)));
+        if (n) n.hunger = Math.max(0, Math.min(100, (n.hunger || 0) + Math.round((this.burnOwed(vid) - was) / 25)));
       } catch (e) { console.warn('[foodPower] burnFood', e); }
     },
-    burnBook(vid) { return (((this.state.village || {}).npcBurn || {})[vid]) || 0; },
+    burnBook(vid) { return ((((this.personBooks ? this.personBooks(vid) : this.state.village) || {}).npcBurn || {})[vid]) || 0; },
     burnOwed(vid) { return Math.max(0, this.burnBook(vid)); },
     // The day's eating is done: the body eats first, so what is short is short
     // of the burn, stays owed, and stays felt. What was covered eases the
@@ -212,9 +215,10 @@
       const owed = this.burnOwed(vid);
       if (!owed) return 0;
       const book = owed - paid, left = Math.max(0, book), eaten = owed - left;
-      const B = this.state.village.npcBurn, n = this.npcNeeds(vid);
+      const far = !!(this.isForeign && this.isForeign(vid));
+      const B = (far ? this.personBooks(vid) : this.state.village).npcBurn, n = far ? null : this.npcNeeds(vid);
       if (Math.abs(book) >= 1) B[vid] = book; else delete B[vid];
-      n.hunger = Math.max(Math.round(left / 25), (n.hunger || 0) - Math.round(eaten / 25));
+      if (n) n.hunger = Math.max(Math.round(left / 25), (n.hunger || 0) - Math.round(eaten / 25));
       if (eaten > 0) this.tele('gift_eaten', { who: vid, kcal: Math.round(eaten), left: Math.round(left) });
       return eaten;
     },

@@ -1273,6 +1273,27 @@
    "done": [
     "7865547a8d (linked week), d5f586db63 (water), bdf24ef7f7 and c341ae665b (wood, hunting), 9172a57605 (upkeep). Over the four steps, foreign thirst deaths per 64 runs went 0 to 232/319 when water was first owed (line 38), then 275 to 72 and 301 to 183 with upkeep (line 41). The late famine that remains is the living world (STAND-INS R2), pending Steve's answer in docs/OPEN-QUESTIONS.md on whether other villages hold the System's abilities. Wins at line 41: 51 to 62 and 38 to 43. Line 39's capable full-seat drop (37 to 27, p about 0.04) is a bot gap, recorded under Lower. goals-eval: no confirmed slip on any step; skills-make-or-break (playloop) missed on confirmation at lines 39 and 41 but met in 18.7% and 13.5% of resamples, so it is not confirmed. Bands unchanged."
    ]
+  },
+  {
+   "id": "C54",
+   "title": "Foreign people hold the System's gifts by Haven's rules, and a foreign fire works its own garden",
+   "status": "done",
+   "steve": "Of course other participants in this alien game show have the same opportunities.",
+   "today": "Done (2026-12-30).",
+   "doneWhen": [
+    "A foreign person's records live on their own fire's books (game.js personBooks) and Haven's own rules give, grow, price and rest their gifts: grantVillagerKnacks, creditDeed/gainTrackXP, villagerResolveLevelUps, villagerSeekKnowledge, npcSynergyTick, giftTurns, fireFeedTick, magicBody, settleGifts (STAND-INS R2)",
+    "A foreign keeper works the fire's beds by Haven's garden rules (fireGardenKeeper, fireGardenWork through gardenWorkDay, fireGardenTick), and every green hand there casts",
+    "A test with failing controls and killed mutants; a 64-seed holdout and goals-eval reported"
+   ],
+   "sim": "SIM-QUEUE line 54: 64 seeds 86901-86964, 150 days, playloop and capable, 5327aa8a18 vs 41d20dbfa4, one observer; goals-eval on 41d20dbfa4.",
+   "proof": [
+    "scripts/godpath/test-foreign-gifts.js",
+    "scripts/mutants.json",
+    "evidence/2026-12-30/foreign-gifts/README.md"
+   ],
+   "done": [
+    "41d20dbfa4 and 2732689e4c. Holdout: foreign famine days 4,596 to 2,721 (playloop) and 8,366 to 4,389 (capable); end pantries 45k to 128k and 28k to 82k kcal; foreign gardens 93M and 89M kcal; nearly every living foreign person holds a gift. Haven wins 61 to 60 (4 lost, 3 gained) and 42 to 34 (19 lost, 11 gained, p about 0.2); capable full seat 39 to 28; raids on Haven 9 to 17 and 333 to 228. goals-eval: no confirmed slip; skills-make-or-break (playloop) missed on confirmation but met in 20.9% of resamples, not confirmed. Bands unchanged."
+   ]
   }
  ],
  "systems": {

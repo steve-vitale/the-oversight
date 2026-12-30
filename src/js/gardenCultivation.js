@@ -88,6 +88,7 @@
 //   - gardenForageWords(kcal, forageDay)
 //   - gardenMagicWho(known)
 //   - gardenOutlook() -> {say, cold, lights, magic}
+//   - fireGardenKeeper(ov, hands) -> {keeper, due}; fireGardenWork(ov, keeper, home) -> {kcal, casts, broke, sown, n}; fireGardenTick(ov); fireGardenBreakDue(vid): ANOTHER FIRE'S GARDEN by Haven's rules (2026-12-30, step 4), its keeper and green hands its own people, its beds ov.plots, read through fireOf while it is worked
 //   - gardenKnows() -> {magic, glass}: the garden magic (gardenMagicKnown) and whether glass (a light at Haven, or one the player can build) are known to the player; the card's line and the sow refusal both read it
 // rules:
 //   - owned_magic: cultivation uses the actual player's or resident's own held abilities and food; per-bed daily limits survive replanting (code: gardenMagicPlan, gardenMagicGate, cultivateGarden)
@@ -129,21 +130,33 @@
   const castTicks = () => Math.max(1, Number((rules().magic || {}).castTicks) || 16);
   const castPartNow = g => (((g.state.scholar || {}).day) || 0) * 4 + (g.dayPart || 0);
   let paidPlayerDispatch = false;
+  // ANOTHER FIRE'S GARDEN (2026-12-30, step 4; Steve 2026-12-30: "Of course
+  // other participants in this alien game show have the same opportunities.
+  // Haven is just one of hundreds of millions of little game mandated
+  // settlements."). While a foreign fire works its beds (fireGardenDay), the
+  // garden these rules read is that fire's: its beds (ov.plots), its people,
+  // its store, its own books. Nothing of it is told here.
+  const fireOf = g => g._fireGarden || null;
+  const living = ov => (ov.roster || []).filter(p => p && p.alive !== false);
+  const onFire = (g, vid) => { const ov = fireOf(g); return !!ov && living(ov).some(p => p.id === vid); };
+  const booksOf = (g, vid) => (g.personBooks ? g.personBooks(vid) : g.state.village) || {};
   // Growth by day for the landing's calendar, remembered (the calendar is
   // fixed for a landing; the key carries region and start).
   const rateMemo = new Map();
   const methods = {
     gardenCapacity() {
-      return rules().capacityByTier[Math.max(0, Math.min(3, this.havenTier()))] + this.gardenPeopleBeds();
+      // a foreign fire has no Haven buildings: the beds Haven's own start has (tier 0)
+      return rules().capacityByTier[fireOf(this) ? 0 : Math.max(0, Math.min(3, this.havenTier()))] + this.gardenPeopleBeds();
     },
     // More people at Haven, more hands and more mouths: one more bed for each
     // residentsPerBed living residents, up to maxBeds in all (Steve: "garden
     // rows/number should upgrade with haven size").
     gardenPeopleBeds() {
-      const r = rules(), tierCap = r.capacityByTier[Math.max(0, Math.min(3, this.havenTier()))];
+      const ov = fireOf(this), r = rules(), tierCap = r.capacityByTier[ov ? 0 : Math.max(0, Math.min(3, this.havenTier()))];
       if (!r.residentsPerBed) return 0;
       const v = this.state.village || {};
-      const living = (v.roster || []).filter(id => { const p = this.getPerson(id); return p && !p.dead; }).length;
+      const living = ov ? (ov.roster || []).filter(p => p && p.alive !== false).length
+        : (v.roster || []).filter(id => { const p = this.getPerson(id); return p && !p.dead; }).length;
       return Math.max(0, Math.min((r.maxBeds || tierCap) - tierCap, Math.floor(living / r.residentsPerBed)));
     },
     gardenCapacityHint() {
@@ -217,14 +230,14 @@
       const P = rules().practices || {}, out = {};
       const occ = String(this.getPerson?.(vid)?.formerOccupation || '').toLowerCase();
       for (const [w, list] of Object.entries(P.occupations || {})) if (occ.includes(w)) for (const k of list) out[k] = true;
-      const v = this.state.village || {};
+      const v = booksOf(this, vid);
       const n = vid === this.villagerId ? (this.state.scholar.gardenHarvests || 0) : ((v.gardenHarvests || {})[vid] || 0);
       for (const [k, need] of Object.entries(P.byHarvests || {})) if (n >= need) out[k] = true;
       return out;
     },
     gardenNoteHarvest(vid = this.villagerId) {
       if (vid === this.villagerId) { this.state.scholar.gardenHarvests = (this.state.scholar.gardenHarvests || 0) + 1; return; }
-      const v = this.state.village; v.gardenHarvests = v.gardenHarvests || {};
+      const v = booksOf(this, vid); v.gardenHarvests = v.gardenHarvests || {};
       v.gardenHarvests[vid] = (v.gardenHarvests[vid] || 0) + 1;
     },
     // Person-days a bed asks for this cycle: sow, weed or harvest share of
@@ -309,7 +322,7 @@
       const more = G2.residentsPerLight ? Math.floor(living / G2.residentsPerLight) : 0;
       return Math.max(0, Math.min(this.gardenPlots().length, tierCap + more));
     },
-    gardenLights() { return Math.max(0, ((this.state.village || {}).greenhouse || {}).lights || 0); },
+    gardenLights() { return Math.max(0, (((fireOf(this) || this.state.village) || {}).greenhouse || {}).lights || 0); },
     gardenUnderGlass(plot) {
       const i = this.gardenPlots().indexOf(plot);
       return i >= 0 && i < this.gardenLights();
@@ -415,6 +428,7 @@
     // Worth a day: a light is wanted only where someone at Haven can work
     // garden magic (nothing grows in the cold without it).
     gardenGlazeDue(vid) {
+      if (fireOf(this)) return false; // STAND-IN (R2): a foreign fire glazes no light yet (no stash of glazing to build from)
       if (!this.gardenGlazeGate(vid).ok) return false;
       return this.gardenMagicAtHaven();
     },
@@ -453,6 +467,8 @@
     },
     // Someone at Haven (the bearer or a living resident) works garden magic.
     gardenMagicAtHaven() {
+      const ov = fireOf(this);
+      if (ov) return living(ov).some(p => this.gardenMagicPlan(p.id));
       const v = this.state.village || {};
       if (this.gardenMagicPlan(this.villagerId)) return true;
       return (v.roster || []).some(id => { const p = this.getPerson(id); return p && !p.dead && this.gardenMagicPlan(id); });
@@ -614,6 +630,8 @@
       const c = plot ? this.gardenCropProfile(plot) : null;
       if (!c || c.version !== 2 || !c.groundKeepDays) return false;
       if (d - (plot.ripeOn || d) >= c.groundKeepDays) return false;
+      const ov = fireOf(this); // a foreign store is full at its cap (food.js pantryCapKcal)
+      if (ov) return (ov.pantryKcal || 0) >= this.pantryCapKcal(ov) * 0.95;
       return !!(this.prodThrottleEngaged && this.prodThrottleEngaged());
     },
     // A bed's weeds are due: a version 2 bed in a growing season whose last
@@ -639,6 +657,8 @@
     // its people's garden duty had nothing to tend. Home is
     // state.village px/py, (4,4) when unset: the playerAtHaven rule.
     gardenHome() {
+      const ov = fireOf(this);
+      if (ov) return { x: ov.x, y: ov.y };
       const v = (this.state && this.state.village) || {};
       return { x: v.px ?? 4, y: v.py ?? 4 };
     },
@@ -674,7 +694,8 @@
     // worked; gardenLastWork holds the person-days it took.
     gardenMaintain(vid) {
       this.gardenLastWork = 0;
-      if(vid!=null&&vid!==this.villagerId&&(!(this.state.village.roster||[]).includes(vid)||!this.getPerson(vid)||this.getPerson(vid).dead))return 0;
+      if(fireOf(this)){if(!onFire(this,vid))return 0;}
+      else if(vid!=null&&vid!==this.villagerId&&(!(this.state.village.roster||[]).includes(vid)||!this.getPerson(vid)||this.getPerson(vid).dead))return 0;
       const d = day(), P = rules().practices || {}, prac = this.gardenPractices(vid ?? this.villagerId), m2 = rules().plot?.m2 || 0;
       const live = this.gardenPlots().filter(p => p.pid && !p.dead);
       let changed = 0, work = 0;
@@ -726,7 +747,7 @@
       const trade = this.gardenPlantTrade(vid);
       const magic = !!this.gardenMagicPlan(vid);
       const need = Number((rules().sowing || {}).learnedHarvests);
-      const n = ((this.state.village || {}).gardenHarvests || {})[vid] || 0;
+      const n = (booksOf(this, vid).gardenHarvests || {})[vid] || 0;
       const learned = Number.isFinite(need) && need > 0 && n >= need;
       return { trade, magic, learned };
     },
@@ -741,7 +762,7 @@
     // it from a farming village's codex (studyVillageCodex).
     knowsSeedSaving(vid = this.villagerId) {
       if (this.gardenPlantTrade(vid)) return true;
-      if (vid !== this.villagerId) return !!(((this.state.village || {}).seedSavers || {})[vid]);
+      if (vid !== this.villagerId) return !!((booksOf(this, vid).seedSavers || {})[vid]);
       return !!((this.state.codex || {}).techniques || {}).seed_saving;
     },
     // LEARNING IT (Steve 2026-12-28, question UI: "From the bearer or each
@@ -787,12 +808,12 @@
     gardenSeedWanted(vid, pid, units) {
       if (!pid || !this.knowsSeedSaving(vid)) return 0;
       const full = Math.max(1, Number((rules().sowing || {}).seedUnits) || 2);
-      const held = ((this.state.village || {}).seedStore || {})[pid] || 0;
+      const held = (((fireOf(this) || this.state.village) || {}).seedStore || {})[pid] || 0;
       return Math.max(0, Math.min(full - held, Math.floor(units || 0) - 2));
     },
     gardenSaveSeed(vid, pid, n) {
       if (!(n > 0)) return 0;
-      const v = this.state.village, store = v.seedStore || (v.seedStore = {});
+      const v = fireOf(this) || this.state.village, store = v.seedStore || (v.seedStore = {});
       store[pid] = (store[pid] || 0) + n;
       return n;
     },
@@ -825,7 +846,7 @@
     },
     gardenSeedSpend(pid, n, from, item) {
       if (from === 'dry') {
-        const store = (this.state.village || {}).seedStore || {}, took = Math.min(n, store[pid] || 0);
+        const store = ((fireOf(this) || this.state.village) || {}).seedStore || {}, took = Math.min(n, store[pid] || 0);
         store[pid] = (store[pid] || 0) - took;
         if (!(store[pid] > 0)) delete store[pid];
         return took;
@@ -877,7 +898,9 @@
       const fresh = i => i && i.plantId === pid && (i.units || 0) > 0 && !(i.spoilDay != null && i.spoilDay <= d);
       const have = rows => rows.filter(fresh).reduce((t, i) => t + (i.units || 0), 0);
       // Dry seed before anything that is food. Whoever sows may use it.
-      if ((((this.state.village || {}).seedStore || {})[pid] || 0) >= units) return { how: 'dry', labourDays: 0, units };
+      const ovS = fireOf(this);
+      if ((((ovS || this.state.village || {}).seedStore || {})[pid] || 0) >= units) return { how: 'dry', labourDays: 0, units };
+      if (ovS) return null; // a foreign store is food without names: it holds no seed
       const own = ((this.state.village || {}).ownStores || {})[vid] || [];
       if (have(own) >= units) return { how: 'carried', labourDays: 0, units };
       const pantry = (this.state.village || {}).pantry || [];
@@ -982,7 +1005,7 @@
           if (!p.ripeOn && this.gardenGrowthNeed(p, d + 1) <= 0) p.ripeOn = d + 1;
         }
         if ((p.weeds || 0) >= care.untendedDeathDays) died.push({ p, why: 'weeds' });
-        else if (p.weeds === care.warnAtWeeds && this.playerAtHaven && this.playerAtHaven()) {
+        else if (!fireOf(this) && p.weeds === care.warnAtWeeds && this.playerAtHaven && this.playerAtHaven()) {
           const name = this.plantCalledName ? this.plantCalledName(p.pid) : p.pid;
           this.say(`The garden is going weedy. Your ${name || 'crop'} gives less each day it waits for a hand.`);
         }
@@ -990,7 +1013,7 @@
       for (const { p, why } of died) {
         const name = this.plantCalledName ? this.plantCalledName(p.pid) : p.pid;
         p.dead = true; p.pid = null;
-        this.say(why === 'frost' ? `The garden: the cold killed your ${name || 'crop'}. It is a warm-country crop and cannot stand a frost.`
+        if (!fireOf(this)) this.say(why === 'frost' ? `The garden: the cold killed your ${name || 'crop'}. It is a warm-country crop and cannot stand a frost.`
           : `The garden: your untended ${name || 'crop'} drowned in weeds and died. (${care.untendedDeathDays} days without a hand on it.)`);
       }
       return died.length;
@@ -1187,11 +1210,11 @@
       const plot = this.gardenPlots().find(p => p.dead);
       if (!plot) { if(!npc)this.say('No dead bed needs clearing.'); return false; }
       if (!npc && this.state.scholar.kcal < 40) { this.say('Clearing a dead bed needs 40 kcal.'); return false; }
-      if (npc && (!(this.state.village.roster || []).includes(vid) || !this.getPerson(vid) || this.getPerson(vid).dead)) return false;
+      if (npc && (fireOf(this) ? !onFire(this, vid) : (!(this.state.village.roster || []).includes(vid) || !this.getPerson(vid) || this.getPerson(vid).dead))) return false;
       Object.assign(plot,{pid:null,dead:false,weeds:0,plantedDay:0,lastHarvest:0,lastTend:day(),cultivation:null,magicGrowth:0,magicYield:1});
       if (npc) {
         this.burnFood(vid,40);
-        this.say(`${this.displayName(vid)} clears a dead bed. The soil is ready for new seed.`);
+        if (!fireOf(this)) this.say(`${this.displayName(vid)} clears a dead bed. The soil is ready for new seed.`);
       } else {
         this.state.scholar.kcal -= 40;
         this.say('You clear a dead bed. Sow fresh seed to start a new crop. (40 kcal.)');
@@ -1202,7 +1225,7 @@
     gardenMagicPlan(vid = this.villagerId) {
       // A villager's abilities are held as plain ids, as deep as their
       // practice has made them (npcAbilityLevel); the player's are records.
-      const abilities = (vid === this.villagerId ? this.state.scholar.abilities || [] : this.state.village.npcAbilities?.[vid] || []).map(a => typeof a === 'string' ? { id: a, level: this.npcAbilityLevel?.(vid,a) || 1 } : a).filter(Boolean);
+      const abilities = (vid === this.villagerId ? this.state.scholar.abilities || [] : booksOf(this, vid).npcAbilities?.[vid] || []).map(a => typeof a === 'string' ? { id: a, level: this.npcAbilityLevel?.(vid,a) || 1 } : a).filter(Boolean);
       const level = id => Math.max(0,...abilities.filter(a=>a.id===id||a.evolvedFrom===id).map(a=>Math.min(3,a.level||1)));
       const thumb=level('green_thumb'),whisper=level('green_whisper'),corn=level('cornucopia'),magic=rules().magic;
       if (!thumb && !whisper) return null;
@@ -1214,7 +1237,7 @@
     },
     gardenMagicGate(vid = this.villagerId) {
       if (vid === this.villagerId) { const gate=this.gardenWorkGate(); if(!gate.ok)return{ok:false,why:gate.reason}; }
-      else if (!(this.state.village.roster || []).includes(vid) || !this.getPerson(vid) || this.getPerson(vid).dead)
+      else if (fireOf(this) ? !onFire(this, vid) : (!(this.state.village.roster || []).includes(vid) || !this.getPerson(vid) || this.getPerson(vid).dead))
         return {ok:false,why:'Only a living resident can tend these beds.'};
       const plan=this.gardenMagicPlan(vid);
       if (!plan) return {ok:false,why:'Cultivation magic needs your own Green Thumb or Green Whisper.'};
@@ -1225,6 +1248,11 @@
       if (vid === this.villagerId) {
         const gate=this.foodPowerGate(); if(!gate.ok)return gate;
         if(this.state.scholar.kcal<plan.costKcal)return{ok:false,why:`Cultivation needs ${plan.costKcal} kcal.`};
+      } else if (fireOf(this)) {
+        // A foreign person keeps no hunger meter: too hungry is the day they
+        // went hungry and their paid gifts lie (settleGifts), or a store that
+        // cannot pay the cast (fireOf's pantry).
+        if(this.magicResting(vid)||(fireOf(this).pantryKcal||0)<plan.costKcal)return{ok:false,why:'Too hungry to burn food on garden magic.'};
       } else {
         const needs=this.npcNeeds(vid);
         if(!needs || (needs.hunger||0)+plan.costKcal/25>=rules().magic.npcHungerLimit)return{ok:false,why:'Too hungry to burn food on garden magic.'};
@@ -1242,9 +1270,12 @@
       const plan=this.gardenMagicPlan(vid),npc=vid!==this.villagerId;
       // Player cost is paid by useAbility before dispatch. NPCs use their own
       // belly, at the same kcal-to-hunger conversion as other NPC spell casts.
-      if(npc)this.npcNeeds(vid).hunger=Math.min(100,(this.npcNeeds(vid).hunger||0)+plan.costKcal/25);
+      // A foreign person's cast is food burned, eaten at their fire's next meal (foodPower.js burnFood).
+      const far=npc&&!!fireOf(this);
+      if(far)this.burnFood(vid,plan.costKcal);
+      else if(npc)this.npcNeeds(vid).hunger=Math.min(100,(this.npcNeeds(vid).hunger||0)+plan.costKcal/25);
       // ...and their time, the bearer's cast time (gardenCastTime).
-      if(npc)this.gardenCastTime(vid);
+      if(npc&&!far)this.gardenCastTime(vid);
       let n=0;
       for(const plot of this.gardenPlots()){
         if(!this.gardenMagicTakes(plot))continue;
@@ -1259,15 +1290,85 @@
       if(npc){
         // Practice: the gift deepens with the cast, as the bearer's does in useAbility.
         this.practiceGift?.(vid,plan.source,2,'food');
-        if(this.map.px===this.gardenHome().x&&this.map.py===this.gardenHome().y&&!this.state.scholar.insideHaven){
+        if(far)this.tele('garden_cast',{who:vid,ability:plan.source,beds:n,kcal:plan.costKcal});
+        if(!far&&this.map.px===this.gardenHome().x&&this.map.py===this.gardenHome().y&&!this.state.scholar.insideHaven){
           this.noteVillagerAbilityUse(vid,plan.source);
           // The player stood by: they know this person works garden magic (gardenMagicKnown).
           (this.state.village.gardenMagicSeen=this.state.village.gardenMagicSeen||{})[vid]=day();
         }
       }
-      this.say(`${npc?this.displayName(vid):'You'} coax ${n} growing bed${n===1?'':'s'} forward by ${plan.growth} days. The next harvest carries the growth magic.`);
+      if(!far)this.say(`${npc?this.displayName(vid):'You'} coax ${n} growing bed${n===1?'':'s'} forward by ${plan.growth} days. The next harvest carries the growth magic.`);
       if(!npc){this.tickAction(castTicks());this.save();}
       return true;
+    },
+    // fireGardenDay(ov, hands): ANOTHER FIRE'S GARDEN, BY HAVEN'S RULES
+    // (2026-12-30, step 4). Inside it every garden rule reads that fire
+    // (fireOf): its beds, people, store and books. -> {keeper, due} for the
+    // morning: who keeps the beds (gardenHands' order: garden magic, then a
+    // plant trade, then the plants they know; a keeper who died keeps none),
+    // and whether today has garden work for them (gardenWorkDue, or a bed to
+    // break for a crop they would sow). Their day is then the garden's.
+    // hands: the fire's fit grown people free for work today.
+    fireGardenKeeper(ov, hands) {
+      return this._withFireGarden(ov, () => {
+        const ids = (hands || []).map(p => p.id);
+        if (ov.gardenKeeper && !ids.includes(ov.gardenKeeper) && !living(ov).some(p => p.id === ov.gardenKeeper)) ov.gardenKeeper = null;
+        const plots = this.gardenPlots();
+        const magic = id => !!this.gardenMagicPlan(id), trade = id => !!this.gardenPlantTrade(id);
+        const knows = id => ((this.villagerKnowsPlants && this.villagerKnowsPlants(id)) || []).length;
+        if (!ov.gardenKeeper) {
+          const pick = ids.slice().sort((a, b) => (magic(b) - magic(a)) || (trade(b) - trade(a)) || (knows(b) - knows(a)) || String(a).localeCompare(String(b)))[0];
+          // the beds are taken up once there are beds, or someone who could sow one
+          if (pick && (plots.length || this.gardenSowChoice(pick))) ov.gardenKeeper = pick;
+        }
+        const k = ov.gardenKeeper;
+        if (!k || !ids.includes(k)) return { keeper: null, due: false }; // away, hurt or on other work today
+        const due = this.gardenWorkDue(k) || this.fireGardenBreakDue(k);
+        return { keeper: k, due };
+      });
+    },
+    // A bed to break (game.js makePlot, the bearer's at Haven, 120 kcal and
+    // 64 ticks): under the beds this fire's size allows (gardenCapacity),
+    // none empty, and a crop the keeper would sow in it (gardenSowChoice).
+    fireGardenBreakDue(vid) {
+      const plots = this.gardenPlots();
+      return plots.length < this.gardenCapacity() && !plots.some(p => !p.pid && !p.dead) && !!this.gardenSowChoice(vid);
+    },
+    // fireGardenWork(ov, keeper, home): the day in the rows. First every green
+    // hand at the fire casts, strongest first (gardenMagicTurn's order and
+    // gate), then the keeper's garden day (game.js gardenWorkDay), a bed
+    // broken first when one is due. The harvest goes to their store.
+    // home: who is at the fire today. -> {kcal, casts, broke, sown, n}
+    fireGardenWork(ov, keeper, home) {
+      return this._withFireGarden(ov, () => {
+        const out = { kcal: 0, casts: 0, broke: 0, sown: 0, n: 0 };
+        const casters = (home || []).filter(p => (p.health ?? 100) >= 40 && this.gardenMagicPlan(p.id))
+          .map(p => ({ vid: p.id, plan: this.gardenMagicPlan(p.id) }))
+          .sort((a, b) => (b.plan.growth - a.plan.growth) || (b.plan.yield - a.plan.yield) || String(a.vid).localeCompare(String(b.vid)));
+        for (const { vid } of casters) if (this.gardenMagicGate(vid).ok && this.cultivateGarden(vid)) out.casts++;
+        if (!keeper) return out;
+        let budget = 1;
+        if (this.fireGardenBreakDue(keeper)) {
+          // the bearer's 120 kcal, burned by the keeper; 64 ticks of the day's three working parts
+          const part = (this.TIME && this.TIME.TICKS_PER_PART) || 128;
+          this.gardenPlots().push({ pid: null, plantedDay: 0, lastTend: 0, lastHarvest: 0, weeds: 0, dead: false });
+          this.burnFood(keeper, 120);
+          budget -= 64 / (3 * part);
+          out.broke++;
+        }
+        const gw = this.gardenWorkDay(keeper, 1, k => { out.kcal += k; }, budget);
+        out.sown = gw.sown; out.n = gw.n;
+        if (gw.n || gw.sown || gw.tended || gw.cleared || out.broke) { try { this.creditDeed && this.creditDeed(keeper, 'gardening'); } catch (e) { console.warn('[garden] fire deed', e); } }
+        for (const p of this.gardenPlots()) { p.knownBy = p.knownBy || {}; p.knownBy[keeper] = day(); }
+        return out;
+      });
+    },
+    // fireGardenTick(ov): the end of the day for that fire's beds (gardenTickBeds).
+    fireGardenTick(ov) { return (ov && (ov.plots || []).length) ? this._withFireGarden(ov, () => this.gardenTickBeds()) : 0; },
+    _withFireGarden(ov, fn) {
+      const was = this._fireGarden;
+      this._fireGarden = ov;
+      try { return fn(); } finally { this._fireGarden = was; }
     },
     // ONE CAST, ONE TIME (w8 2026-12-27, the lead: villagers and players are
     // treated the same). The bearer's cast moves their clock castTicks; a
