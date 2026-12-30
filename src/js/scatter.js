@@ -122,7 +122,7 @@
   function skillBar(g, ov, C) {
     let lvl = 0;
     try {
-      const lived = Math.max(0, Math.round(((ov && ov.day) || 1) - 1));
+      const lived = Math.max(0, Math.round((ov && ov.day) || 0)); // days lived (P1 2026-12-29)
       const xp = g.farRecordKnows ? Math.round(g.farRecordKnows('expertField', lived)) : 0;
       lvl = g.villagerTrackLevel ? g.villagerTrackLevel(xp) : 0;
     } catch (e) { console.warn('[scatter] skill bar', e); lvl = 0; }

@@ -852,7 +852,8 @@
       const L = { gather: 0, hunt: 0, fish: 0, cook: 0 };
       try {
         const cfg = this.workFoodCfg();
-        const p = (this.getPerson ? this.getPerson(vid) : null) || {};
+        const fp = this.foreignPerson ? this.foreignPerson(vid) : null;
+        const p = fp ? fp.p : ((this.getPerson ? this.getPerson(vid) : null) || {});
         const occ = String(p.formerOccupation || p.occupation || '').toLowerCase();
         L.gather = (this.occupationFoodSkill ? this.occupationFoodSkill(occ) : 1) / 1.5;
         const jl = cfg.jobLean || {};
@@ -863,12 +864,14 @@
         const pl = (cfg.pathLean || {})[path] || {};
         for (const k in pl) if (k in L) L[k] += Number(pl[k]) || 0;
         let temp = null;
-        try { temp = this.npcTemper ? this.npcTemper(vid) : null; } catch (e) { warn('lean temper', e); }
+        // a foreign person's temperament is on their own roster record
+        if (fp) temp = p.temperament || null;
+        else try { temp = this.npcTemper ? this.npcTemper(vid) : null; } catch (e) { warn('lean temper', e); }
         temp = temp || (p.personality && p.personality.temperament) || 'steady';
         const tl = (cfg.temperLean || {})[temp] || {};
         for (const k in tl) if (k in L) L[k] += Number(tl[k]) || 0;
         let prof = null;
-        try { prof = this.npcRangeProfile ? this.npcRangeProfile(vid) : null; } catch (e) { warn('lean range', e); }
+        if (!fp) try { prof = this.npcRangeProfile ? this.npcRangeProfile(vid) : null; } catch (e) { warn('lean range', e); }
         if (prof === 'homebody') { L.cook += Number(cfg.homebodyCook) || 0; L.gather *= 0.5; L.hunt *= 0.5; L.fish *= 0.5; }
         const body = this.ageCapacity ? this.ageCapacity(p.age) : 1;
         L.gather *= body; L.hunt *= body; L.fish *= body;
@@ -979,9 +982,18 @@
     // havenFoodNeed(pantryKcal): 0..1, how short Haven is of targetDays of
     // food for its living people (the winter put-by asks for leanReserveDays).
     // A full pantry with racks full needs nothing more brought in.
-    havenFoodNeed(pantryKcal) {
+    // village: another fire's need by the same rule (P2, 2026-12-29), its
+    // living people, its stores and its cap; it does not rot and puts
+    // nothing by for a lean season it was not told of.
+    havenFoodNeed(pantryKcal, village) {
       try {
         const cfg = this.workFoodCfg();
+        if (village) {
+          const alive = (village.roster || []).filter(p => p && p.alive !== false).length;
+          const target = Number(cfg.targetDays) || 6, pk = Number(pantryKcal) || 0;
+          if (pk >= this.pantryCapKcal(village) * 0.95) return 0;
+          return Math.max(0, Math.min(1, (target - pk / (Math.max(1, alive) * 2000)) / target));
+        }
         const v = this.state.village || {};
         let living = 0;
         for (const id of (v.roster || [])) { const q = this.vpOf ? this.vpOf(id) : null; if (q && !q.dead) living++; }
@@ -1016,10 +1028,14 @@
     // nothing brought in. Weight = their lean x Haven's need x leanWeight.
     foodWorkPick(vid, pantryKcal, opts) {
       try {
-        if (!this.workFoodOn()) return null;
+        // WORKFOOD=0 keeps Haven's old food day; another fire's food is its
+        // work either way (P2 foraging, 2026-12-29: there is no old day for
+        // it to keep)
+        const ov = opts && opts.village;
+        if (!this.workFoodOn() && !ov) return null;
         // sent home to help with food (opts.owed): they came home because the
         // pantry needs filling, so they weigh it as the whole need
-        const need = (opts && opts.owed) ? 1 : this.havenFoodNeed(pantryKcal);
+        const need = (opts && opts.owed) ? 1 : this.havenFoodNeed(pantryKcal, ov);
         const cfg = this.workFoodCfg();
         const L = this.foodRoleLean(vid);
         const out = [];
@@ -1028,7 +1044,7 @@
         // (their own trips, else what Haven's people have brought), so an
         // unarmed hunter whose snares come home light turns to the ground.
         const ex = this.foodReturnExpect ? this.foodReturnExpect(vid) : { gather: 1, hunt: 1, fish: 1 };
-        const fishOk = !!(this.fishWaterNear && this.fishWaterNear());
+        const fishOk = !ov && !!(this.fishWaterNear && this.fishWaterNear());
         let role = 'gather', lw = L.gather, sc = L.gather * ex.gather;
         if (L.hunt * ex.hunt > sc) { role = 'hunt'; lw = L.hunt; sc = L.hunt * ex.hunt; }
         if (fishOk && L.fish * ex.fish > sc) { role = 'fish'; lw = L.fish; sc = L.fish * ex.fish; }
@@ -1038,7 +1054,7 @@
         if (w > 0.05) out.push({ kind: 'FORAGE', w: Math.round(w * 1000) / 1000, foodRole: role });
         // cooks process what is in: they work the racks when fresh food is
         // in the pantry to put by (more so when a hard season is ahead).
-        if (L.cook > 0) {
+        if (L.cook > 0 && !ov) {
           let fresh = 0;
           try { fresh = this.pantryFreshKcal ? this.pantryFreshKcal() : 0; } catch (e) { warn('pick fresh', e); }
           // putting by is for a hard season still AHEAD; once it is here the
@@ -1153,6 +1169,8 @@
       const prior = { gather: Number(cfg.kcalPerPart) || 1300, hunt: Number(cfg.kcalPerPart) || 1300, fish: Number((cfg.fish || {}).landKcalPerPart) || 1500 };
       const out = {};
       try {
+        // a foreign person has no Haven history to read: the priors
+        if (this.foreignPerson && this.foreignPerson(vid)) return prior;
         const fr = (this.state.village || {}).foodReturns || {};
         const mine = fr[vid] || {}, all = fr._haven || {};
         for (const k of ['gather', 'hunt', 'fish']) out[k] = mine[k] != null ? mine[k] : all[k] != null ? all[k] : prior[k];
@@ -1213,11 +1231,15 @@
     workerBody(vid) {
       try {
         const v = this.state.village || {};
-        const p = (this.getPerson ? this.getPerson(vid) : null) || {};
+        // a foreign person's own body (P2, 2026-12-29): their record and
+        // their health; Haven's settling, teaching and rally are Haven's
+        const fp = this.foreignPerson ? this.foreignPerson(vid) : null;
+        const p = fp ? fp.p : ((this.getPerson ? this.getPerson(vid) : null) || {});
         let b = (this.occupationFoodSkill ? this.occupationFoodSkill(p.formerOccupation || p.occupation) : 1)
           * (this.ageCapacity ? this.ageCapacity(p.age) : 1);
-        const hp = (v.health && v.health[vid] !== undefined) ? v.health[vid] : 100;
+        const hp = fp ? (p.health ?? 100) : (v.health && v.health[vid] !== undefined) ? v.health[vid] : 100;
         b *= Math.max(0, hp) / 100;
+        if (fp) return b;
         if (this.strangerFactor && this.villagerDaysHere) b *= this.strangerFactor(this.villagerDaysHere(v));
         b *= 1 + (p.mentorBonus || 0);
         if (v.rally && v.rally.until >= dayOf(this)) b *= 1.5;

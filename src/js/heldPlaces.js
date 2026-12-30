@@ -668,7 +668,9 @@
     for (const p of heldEnsure()) {
       if (p.cleared) continue;
       if (G.map.px === p.x && G.map.py === p.y) continue; // your fight is yours
-      const vs = (G.state.otherVillages || []).filter(v => v && v.generated && v.x != null && !v.dead && !v.gone &&
+      // Every haven in reach, met by Haven or not: whether Haven has seen a
+      // village is what Haven knows, never whether it lives (P1 2026-12-29).
+      const vs = (G.state.otherVillages || []).filter(v => v && v.x != null && !v.dead && !v.gone && !v.extinct &&
         Math.max(Math.abs(v.x - p.x), Math.abs(v.y - p.y)) <= C.havenReach);
       for (const v of vs) {
         if (p.cleared) break;

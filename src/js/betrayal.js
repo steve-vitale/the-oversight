@@ -3717,7 +3717,9 @@
     const C = ((this.data || {}).migration || {}).adoptKnow || {};
     const at = (key, d) => this.farRecordKnows(key, d);
     const prof = ov.knowledgeProfile || {};
-    const lived = Math.max(0, Math.round((ov.day || 1) - 1));
+    // Their day counts the days they have lived (every village lives each
+    // night, P1 2026-12-29; the old catch-up lived today early, hence the -1).
+    const lived = Math.max(0, Math.round(ov.day || 0));
     const experts = Math.min(people.length, Math.max(0, (prof.experts || []).length));
     const task = ((C.focusTask || {})[prof.focus || 'forager']) || null;
     const plants = [];

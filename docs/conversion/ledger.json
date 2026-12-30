@@ -1186,6 +1186,68 @@
     "2026-12-29 (lane fights): the seat errand narrowed after a plan trace (63104 and 63111). The first form (25a46abb52) armed the errand whenever every lacked term was a wave leg, so from about day 77 it turned ordinary hunt plans into errands before any Producer was met. In 63104 that cut errand departures from 14 to 3, and the run sat short of a Producer to day 201. Now FIRST PRODUCER arms as before (only when the Producer is the one term lacked), and an errand continues after the wave-3 and wave-4 kinds only once the Producer leg is met. An initial stamp keeps seeking a second Producer as before. seatNeedWaves decides which kinds count as sign, aim and gate: the lacked wave legs, else a second Producer. Test 34 checks; mutants seat-need-producer-only (new) and the moved ones rewritten, all killed; quick: the known 7. The holdout on 25a46abb52 was stopped and is superseded.",
     "2026-12-29 (lane fights): the holdout of the narrowed seat errand (SIM-QUEUE line 27). 64 fresh seeds 27601-27664, 150 days, d87b5c7861 vs 29d037534e, one collector; review_required. Wins rise 57 to 62 (6 gained, 1 lost), entry 0.9375 to 0.9844, community loss 1 to 0, and mean game days fall 115 to 109. Of the 56 seeds won on both roots, 29 sit earlier, 11 later and 16 on the same day; bearer survival and player deaths are unchanged. National scale access falls 0.7813 to 0.7188 (regression_signal). All four seeds that lost it won 16 to 30 days earlier and ended at regional rank, since the panel reads rank at the run end. The lost win, 27606, met the Producer before its second crisis. It then sat short of crises alone to the 272-day cap; BASE had its first burial on day 92. Re-traces: 27505, 27562, 63129 and 63146 sit 21 to 86 days sooner. 27550 (to d271) and 27564 (no seat by d235) wait at a lone w3 with the errand armed. 63104 waits at [w4, w5] (188, BASE 126). 63120 waits at crises (no seat by d263). A crisis trace (line 31, 22 runs) answers the world lane. Only schism, breach, first-grave and hunger-winter ever fire. Schism comes in 20 of 22 runs (whose exile is not traced). Both crisis stalls lack the first-grave that BASE got from a death, so the crisis leg leans on accidents as blind ranging did for wave kinds; no bar has been changed. goals-eval on 29d037534e: food-limits (playloop) misses on screen and confirmation (27.9% of resamples), the same verdict as the knowing tip and field/feed; there is no base run, so it is not attributed. The other three screen misses are met on confirmation. Still open: the crisis leg, the slow lone-w3 waits, and [w3, w5] arming no errand. Evidence: evidence/2026-12-29/producer-known-sign/README.md."
    ]
+  },
+  {
+   "id": "C50",
+   "title": "Every village lives every day from day 0; \"generated\" is only what Haven has seen",
+   "status": "done",
+   "steve": "Rivals need to play the game like any other village.",
+   "today": "Done (2026-12-29).",
+   "doneWhen": [
+    "Every village lives its own day each night from day 0, met or not, from its own seeded stream; seeing it lives no day twice",
+    "The flat unmet drain, the turf famine timer, the replay on approach and the unapproached strip are gone (STAND-INS R1)",
+    "A test with a failing control and killed mutants; a 64-seed holdout and goals-eval reported"
+   ],
+   "sim": "SIM-QUEUE line 24: 64 seeds 62301-62364, 150 days, playloop and capable, 9866ae3414 vs 25c44173f8, one observer; goals-eval on 25c44173f8.",
+   "proof": [
+    "scripts/godpath/test-villages-live.js",
+    "scripts/mutants.json",
+    "evidence/2026-12-29/villages-live/README.md"
+   ],
+   "done": [
+    "25c44173f8. Mutants p1-* killed. Holdout: village famine days a run 51.2 to 7.6 (playloop) and 13.6 to 2.6 (capable); village days behind the clock 3,316 to 80 and 1,256 to 0; wins 63 to 62 and 43 to 41. capable's full seat fell 40 to 28 runs: traced to fewer crises (the schism, Haven exiling one of its own, missing in 4 of 6 traced seeds), most likely because fed villages send fewer refugees; reported, not tuned. goals-eval: two screen misses, neither confirmed on 64 seeds; bands unchanged."
+   ]
+  },
+  {
+   "id": "C51",
+   "title": "Any two fires meet by one drive: demands, yokes, raids, answers and courting",
+   "status": "done",
+   "steve": "Rivals need to play the game like any other village.",
+   "today": "Done (2026-12-29).",
+   "doneWhen": [
+    "Demands, yokes, raids, answers and courting between any two fires come out of one drive (raidSources.js villageDriveToward): shared-ground strain, the demander's hunger and the other's surplus",
+    "The feud-only-when-Haven-sows-it and the fixed tribute and yoke rates are gone (STAND-INS R6, R7; half of R10)",
+    "A test with a failing control and killed mutants; a 64-seed holdout and goals-eval reported"
+   ],
+   "sim": "SIM-QUEUE line 29: 64 seeds 64001-64064, 150 days, playloop and capable, 94d8d65295 (P1 + lead 5a8b3cb553) vs f338cff502 (the same + R6/R7), one observer; goals-eval on the candidate; line 40: goals-eval for food-limits on the base.",
+   "proof": [
+    "scripts/godpath/test-fires-between.js",
+    "scripts/mutants.json",
+    "evidence/2026-12-29/fires-between/README.md"
+   ],
+   "done": [
+    "f68756fb94 and e323732a6c. Holdout: village pairs that know each other 0 to 3.8 (playloop) and 3.4 (capable); pairs with a grudge 0 to 1.3 and 0.7; raids between two foreign fires 0 to 0.22 and 0.03; wins 62 to 62 and 45 to 44. goals-eval: food-limits (playloop) slipped (confirm 0.006); line 40 showed the base without R6/R7 slips too (confirm 0.019, met in 0.2%) where P1 alone met it (0.046): the slip came with lead 5a8b3cb553, not this change. Bands unchanged."
+   ]
+  },
+  {
+   "id": "C52",
+   "title": "A village learns of Haven by sight, the same rule as for any fire",
+   "status": "done",
+   "steve": "Rivals need to play the game like any other village.",
+   "today": "Done (2026-12-29).",
+   "doneWhen": [
+    "A village sees Haven when one of its takes lands within sightReach of Haven's fire, the rule it uses for any fire (STAND-INS R11)",
+    "A test with a failing control and a killed mutant; a 64-seed holdout and goals-eval reported"
+   ],
+   "sim": "SIM-QUEUE line 36: 64 seeds 64264-64327, 150 days, playloop and capable, f63e8fc6cc vs 0b5f8e7cfb, one observer; goals-eval on 0b5f8e7cfb.",
+   "proof": [
+    "scripts/godpath/test-fires-between.js",
+    "scripts/mutants.json",
+    "evidence/2026-12-29/sight-of-haven/README.md"
+   ],
+   "done": [
+    "0b5f8e7cfb. Mutant r11-haven-unseen killed. Holdout: wins 60 to 61 and 43 to 40 (5 lost, 2 gained: churn). goals-eval: food-limits (playloop) met on confirmation (0.054); skills-make-or-break missed on confirmation for capable and playloop, met in 29% and 48.1% of resamples: neither confirmed. Bands unchanged."
+   ]
   }
  ],
  "systems": {

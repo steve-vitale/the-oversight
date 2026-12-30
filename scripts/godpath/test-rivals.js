@@ -8,17 +8,17 @@
 //   1. a rival's people earn the deeds of their own work at tracks.json's
 //      rates and caps; a hungry fire forages; the boldest drill under a
 //      dominating leader
-//   2. the road is the leader's: who leads, and whether the fire is hungry
+//   2. the road is read from its deeds (R6/R7): gifts, demands paid, raids
 //   3. the System ranks a rival on Haven's ladder: no rung before it has
 //      arrived, the per-track cap binds, the rungs are Haven's thresholds
 //   4. a rung reached before Haven is a first (rivalFirsts); one Haven
 //      already holds is not; a Haven that knows them hears of it
 //   5. a rival held at National takes a Table seat first; not once Haven sat
-//   6. a dominating rival above Haven that knows Haven asks tribute (the
-//      tribute ask); paying moves the food; refusing, or letting it lapse,
-//      feeds their warned raid resolve; one that does not know Haven asks
-//      nothing
-//   7. it yokes a weaker fire it knows nearby, which then pays it each week
+//   6. a village's envoy asks Haven (rivalAsk; when it asks is its drive,
+//      test-fires-between.js): paying moves the food and is a deed of
+//      domination; refusing, or letting it lapse, feeds their warned raid
+//      resolve; one envoy at a time
+//   7. a demand between two fires paid twice is a yoke; a refusal ends it
 //   8. raid deaths carry their killer (registerDeath killerId)
 //   9. a raid at the treeline: the one who killed is named on the death and
 //      earns the fight deed; the one who fell is the one marked dead
@@ -66,15 +66,18 @@ const T = K.reporter('test-rivals');
   T.ok('a fire in famine forages, whoever they are', (r.xp[warm.id].field || 0) === before + D.foraging.n);
   ov.famine = false;
 
-  T.section('2. the road is the leader\'s');
-  lead(ov, 'steady');
-  T.ok('a steady leader leads toward cooperation', G.rivalRoad(ov).road === 'cooperation');
+  T.section('2. the road is read from what it has done (R6/R7)');
   lead(ov, 'hotheaded');
-  T.ok('a hotheaded leader leads toward domination', G.rivalRoad(ov).road === 'domination', G.rivalRoad(ov).why);
-  ov.famine = true;
-  T.ok('hungry and led by the bold: chaos', G.rivalRoad(ov).road === 'chaos');
+  T.ok('nothing done to another fire yet: no road, whoever leads', G.rivalRoad(ov).road === null, JSON.stringify(G.rivalRoad(ov)));
+  G._rivalDeed(ov, 'gift');
+  T.ok('a gift given: cooperation, under a hotheaded leader too', G.rivalRoad(ov).road === 'cooperation', G.rivalRoad(ov).why);
+  G._rivalDeed(ov, 'demand'); G._rivalDeed(ov, 'demand');
+  T.ok('more demands paid to it than gifts: domination', G.rivalRoad(ov).road === 'domination', G.rivalRoad(ov).why);
+  G._rivalDeed(ov, 'raid'); G._rivalDeed(ov, 'raid');
+  T.ok('as many raids as demands, the raid the latest: chaos', G.rivalRoad(ov).road === 'chaos', G.rivalRoad(ov).why);
+  G._rivalDeed(ov, 'demand');
   ov.famine = false;
-  lead(ov, 'hotheaded');
+  lead(ov, 'steady');
   ov.roster.forEach(p => { p.temperament = 'bold'; });
   tick();
   T.ok('under domination the boldest drill (patrol, combat XP)', (r.xp[adults(ov)[0].id].combat || 0) === D.patrol.n && r.road === 'domination');
@@ -149,68 +152,52 @@ const T = K.reporter('test-rivals');
   T.ok('before Haven knows of the Table, the news names neither table nor seat', unset.length === 1 && !/table|seat/i.test(unset[0]), JSON.stringify(unset));
   T.ok('CONTROL: once it is set, the news says so', known.length === 1 && /a seat at the Table/.test(known[0]), JSON.stringify(known));
 
-  T.section('6. tribute');
+  T.section('6. a demand of Haven');
   fresh();
   G._rivalOf(ov).xp = big;
   lead(ov, 'hotheaded');
   const kvv = G.villageKnowsVillage;
-  let knowsHaven = true;
-  G.villageKnowsVillage = function (a, b) { if (a === ov.id && b === 'haven') return knowsHaven; return kvv.call(this, a, b); };
-  knowsHaven = false;
   tick();
-  T.ok('CONTROL: a rival that does not know Haven asks nothing', G.rivalDemands().length === 0);
-  knowsHaven = true;
-  tick();
+  T.ok('CONTROL: rank and road alone ask nothing (no tribute from standing)', G.rivalDemands().length === 0);
+  T.ok('nothing to ask is no envoy', G.rivalAsk(ov, 0) === false && G.rivalDemands().length === 0);
+  T.ok('the envoy comes with what its drive asks', G.rivalAsk(ov, 4321) === true);
   let q = G.rivalDemands()[0];
-  T.ok('a dominating rival above Haven asks tribute for each of its people', q && q.villageId === ov.id && q.kcal === R0.tributePerHead * adults(ov).length, JSON.stringify(q));
+  T.ok('asked: the kcal its drive wants', q && q.villageId === ov.id && q.kcal === 4321, JSON.stringify(q));
+  T.ok('one envoy at a time: a second ask while it waits changes nothing', G.rivalAsk(ov, 99) === true && G.rivalDemands().length === 1 && G.rivalDemands()[0].kcal === 4321);
   const ask = (G.havenAsks() || []).find(a => a.id === 'tribute:' + ov.id);
   T.ok('Haven is asked (the tribute ask), pay or refuse', ask && ask.choices.map(c => c.id).join() === 'pay,refuse');
   G.state.village.pantry = [{ id: 'test_food', kcalEach: 1000, units: 50, spoilDay: 999 }];
   const theirs0 = ov.pantryKcal;
   const paid = G.havenAnswer('tribute:' + ov.id, 'pay');
   T.ok('paying moves the food to them', paid.ok && ov.pantryKcal - theirs0 === q.kcal, JSON.stringify(paid));
+  T.ok('a demand paid to it is a deed of domination', (G._rivalOf(ov).deeds || {}).demand === 1 && G.rivalRoad(ov).road === 'domination');
   const RS = G.raidState();
   RS.villages[ov.id] = { intent: 0, stage: 0, stageDay: 0, lastRaid: -999 };
-  for (let i = 0; i < R0.tributeDays; i++) tick();
-  q = G.rivalDemands()[0];
-  T.ok('a week on, they ask again', q && q.day > paid.result.day ? true : !!q);
+  tick();
+  T.ok('answered, a new envoy can come', G.rivalAsk(ov, 4000) === true && G.rivalDemands().length === 1);
   G.answerRivalDemand(ov.id, 'refuse');
   T.ok('refusing feeds their warned raid resolve (raidSources intent)', RS.villages[ov.id].intent >= R0.refuseIntent - 1e-9, String(RS.villages[ov.id].intent));
   T.ok('a refusal is no raid at once', RS.villages[ov.id].stage === 0);
   RS.villages[ov.id].intent = 0;
-  for (let i = 0; i < R0.tributeDays; i++) tick();
+  G.rivalAsk(ov, 4000);
   T.ok('asked again', G.rivalDemands().length === 1);
   for (let i = 0; i <= R0.answerDays + 1; i++) tick();
   T.ok('unanswered, it lapses into a refusal', RS.villages[ov.id].intent > 0 && G.rivalsState().log.some(l => l.kind === 'tribute-refused'));
-  fresh();
-  G._rivalOf(ov).xp = big;
-  lead(ov, 'steady');
-  tick();
-  T.ok('CONTROL: led toward cooperation, no tribute', G.rivalDemands().length === 0);
-  G.villageKnowsVillage = kvv;
 
-  T.section('7. yokes');
+  T.section('7. a yoke is a demand paid again and again');
   fresh();
-  lead(ov, 'hotheaded');
-  G._rivalOf(ov).xp = big;
   const weak = ovs.find(o => o !== ov);
-  weak.population = Math.min(weak.population, (ov.population | 0) - 1);
-  weak.x = ov.x; weak.y = ov.y;
-  for (const o of ovs) if (o !== ov && o !== weak) { o.x = 0; o.y = 0; if (ov.x < R0.yokeReach + 1) { o.x = 8; o.y = 8; } }
-  G.villageKnowsVillage = function (a, b) { if (a === ov.id && b === weak.id) return true; return kvv.call(this, a, b); };
-  tick();
-  T.ok('a dominating rival yokes a weaker fire it knows nearby', G.rivalsState().v[weak.id].yoked && G.rivalsState().v[weak.id].yoked.by === ov.id);
-  weak.pantryKcal = 10000;
-  const m0 = ov.pantryKcal;
-  for (let i = 0; i < 7; i++) tick();
-  T.ok('a yoked fire sends its master a share of its stores each week', ov.pantryKcal > m0 && G.rivalsState().log.some(l => l.kind === 'yoke-paid' && l.village === weak.id));
-  fresh();
-  lead(ov, 'hotheaded');
-  G._rivalOf(ov).xp = big;
-  G.villageKnowsVillage = kvv;
-  G.villageKnowsVillage = function (a, b) { if (a === ov.id && b === weak.id) return false; return kvv.call(this, a, b); };
-  tick();
-  T.ok('CONTROL: a fire it does not know is not yoked', !G.rivalsState().v[weak.id].yoked);
+  ov.roster.forEach(p => { p.temperament = 'bold'; });
+  weak.roster.forEach(p => { p.temperament = 'cautious'; p.age = 30; });
+  G.ensureFaces(weak); weak.faces.leader = null; weak.faces.champion = null;
+  for (const o of ovs) o.allies = [];
+  weak.pantryKcal = 50000;
+  const pair = { intent: 0, lastRaid: -999, paid: 0 };
+  T.ok('the weaker, who cannot stand, pays', G._pairDemand(ov, weak, 3000, pair, day(), ovs) === 'pay' && weak.pantryKcal === 47000);
+  T.ok('CONTROL: paid once is no yoke yet', !G.rivalsState().v[weak.id].yoked);
+  T.ok('paid again: the yoke', G._pairDemand(ov, weak, 3000, pair, day(), ovs) === 'pay' && G.rivalsState().v[weak.id].yoked && G.rivalsState().v[weak.id].yoked.by === ov.id);
+  weak.pantryKcal = 100;
+  T.ok('a fire that cannot pay refuses, and the yoke is off', G._pairDemand(ov, weak, 3000, pair, day(), ovs) === 'refuse' && !G.rivalsState().v[weak.id].yoked && pair.paid === 0);
   G.villageKnowsVillage = kvv;
   G.ladderPeakStage = hp;
 

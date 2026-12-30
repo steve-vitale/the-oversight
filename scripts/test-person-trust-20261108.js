@@ -555,7 +555,37 @@ const BASELINE = {
   // 25; agent/goal-field 3f43a1474c (before C18) gives HUNT 18, SEEK 17. Burning
   // 0 to 11 draws after setup moves nothing on either tree. Only the failing
   // kinds move; tolerance stays 25%; nothing loosened.
-  kinds: { LEAVE: 1, WATER: 59, EAT: 20, VISIT: 50, FORAGE: 8, SEEK: 27, HUNT: 24 },
+  // Re-pinned 2026-12-29 (world P1, on purpose: every village lives each
+  // day, and a haven Haven has not met goes after held ground near it as a
+  // met one does): EAT 20 -> 46, FORAGE 8 -> 11, HUNT 24 -> 17. Bisected to
+  // the held-place try: with its old gate (met havens only) the panel reads
+  // EAT 21, HUNT 17; with it, an unmet neighbour clears a second held place
+  // in the 30 days (havenClears 1 -> 2), Haven takes one prize fewer (takes
+  // 3 -> 2, its pantry 368k -> 318k) and its people go to eat more. Measured
+  // twice, identical. Only the failing kinds move; tolerance stays 25%.
+  // Re-pinned 2026-12-29 (world P2 foraging, on purpose: a neighbour's people
+  // feed it by their own food trips, Haven's foodWorkPick and foodTripCatch,
+  // so even on this WORKFOOD=0 panel the neighbours' stores sit near
+  // targetDays, 110k-150k, where they sat at 17k-23k): EAT 46 -> 33, SEEK
+  // 27 -> 20, HUNT 17 -> 23. Haven's own 30 days are otherwise alike (11
+  // living on both, nobody fallen, no raids or demands, the same two held
+  // places cleared, its pantry 65k vs 61k). Parted on this tree: the
+  // neighbours' remembered ground (no foreign notePlace) changes nothing
+  // (33); their trips taking no stock gives EAT 36 (the base, the same: 44);
+  // holding their stores to the old 4 days a head gives EAT 21. The count
+  // moves through 21-46 under each of these: trajectory, not a trust
+  // writer. Measured twice, identical. Only the failing kinds move;
+  // tolerance stays 25%.
+  // Re-pinned 2026-12-29 (world R11, 0b5f8e7cfb, on purpose: a village
+  // learns of Haven by sight, its people working within 2 tiles of Haven's
+  // fire): EAT 33 -> 21, HUNT 23 -> 13. On this panel two neighbours now
+  // know Haven by sight (village_1 on day 1, village_0 on day 7) where
+  // before one had a rumor and one knew nothing; Haven's people's VISIT
+  // errands go 64 -> 83 and EXPEDITION 9 -> 0, and their eat and hunt
+  // errands give way. Haven's 30 days are otherwise alike (11 living on
+  // both, no famine acts, its pantry 54k vs 65k). Measured twice,
+  // identical. Only the failing kinds move; tolerance stays 25%.
+  kinds: { LEAVE: 1, WATER: 59, EAT: 21, VISIT: 50, FORAGE: 11, SEEK: 20, HUNT: 13 },
 
 
 };

@@ -7,15 +7,12 @@
     "disarrayDays": 30
   },
   "feud": {
-    "_doc": "Set two neighbours against each other with gifts and lies. The lie is caught at a fire whose leader checks a story (checkTempers) and does not trust Haven's envoy (opinion under trustedOpinion), and costs caughtOpinion with both; otherwise it takes. No roll (w8 2026-12-18): baseChance 0.6 and trustedBonus 0.2 are gone; two of the ten temperaments check, so an untrusted envoy is caught about a third of the time and a trusted one at one fire about a fifth, near the old 40% and 20%. Feuding villages raid each other, not Haven, and cannot bind into a realm; if both stand in one foreign realm, it breaks. No roll (Steve 2026-12-17: \"ver few things in this should be 'dice3 driven\"): the side with less food a head has the reason to raid the fuller (equal larders, no raid); each week its resolve grows by weeklyRaidChance x twice its boldness (its people and who leads them; an even-tempered village raids about weeklyRaidChance a week, as the old coin did), x1.5 in famine, and at 1 it raids. A raid burns raidPantryLoss of the stores, and when the raiders who would come outnumber the defenders who would stand, the one at the front dies (raidDeadMax).",
+    "_doc": "Set two neighbours against each other with gifts and lies. The lie is caught at a fire whose leader checks a story (checkTempers) and does not trust Haven's envoy (opinion under trustedOpinion), and costs caughtOpinion with both; otherwise it takes. No roll (w8 2026-12-18): baseChance 0.6 and trustedBonus 0.2 are gone; two of the ten temperaments check, so an untrusted envoy is caught about a third of the time and a trusted one at one fire about a fifth, near the old 40% and 20%. Feuding villages raid each other, not Haven, and cannot bind into a realm; if both stand in one foreign realm, it breaks. The lies, believed, set each one's regard of the other at caughtOpinion, what a lie found out costs Haven (R6/R7, 2026-12-29: the feud's own weekly resolve, weeklyRaidChance, raidPantryLoss and raidDeadMax are gone). Its raids come from the one drive between fires (raidSources.js villageDriveToward: that grudge, each side's hunger and greed, who they are; rivals.js _rivalPairsDaily) and are settled as every raid between fires is (villageRaidsVillage). A feuding fire looks to nobody but the other side of its feud. No roll.",
     "cost": 1500,
     "days": 40,
     "trustedOpinion": 10,
     "checkTempers": ["cautious", "stoic"],
-    "caughtOpinion": -25,
-    "weeklyRaidChance": 0.5,
-    "raidDeadMax": 1,
-    "raidPantryLoss": 0.25
+    "caughtOpinion": -25
   },
   "viewership": { "_doc": "The audience loves a fire that spreads.", "plunder": 4, "feud": 3, "polity": 6, "bait": 5 },
   "chaosRegional": { "_doc": "The Storm Front: Haven has broken the order of this many distinct neighbours, and the first fire was set this many days ago (a bond takes 21 days to make Haven regional).", "distinctVictims": 2, "sinceFirstDays": 21 },

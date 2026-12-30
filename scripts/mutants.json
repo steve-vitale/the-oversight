@@ -4311,22 +4311,9 @@
    "id": "far-hands-kinder-year",
    "area": "food",
    "why": "a neighbour off-screen makes food at the flat old rate whatever the curve and season, a kinder world than Haven lives in",
-   "file": "src/js/game.js",
-   "find": "const fromTurf = Math.min(village.population * perPerson * strategyBonus * land, turf);",
-   "replace": "const fromTurf = Math.min(village.population * perPerson * strategyBonus, turf);",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-far-season.js"
-    }
-   ]
-  },
-  {
-   "id": "far-ranging-kinder-year",
-   "area": "food",
-   "why": "a neighbour's unmapped ranging covers 60% of need in any season",
-   "file": "src/js/game.js",
-   "find": "const ranged = Math.min(stillHungry, need * 0.6 * land);",
-   "replace": "const ranged = Math.min(stillHungry, need * 0.6);",
+   "file": "src/js/foodStore.js",
+   "find": "      try { if (this.seasonFoodFactor) season *= this.seasonFoodFactor(); } catch (e) { warn('trip season', e); }\n",
+   "replace": "",
    "checks": [
     {
      "cmd": "scripts/godpath/test-far-season.js"
@@ -4340,19 +4327,6 @@
    "file": "src/js/game.js",
    "find": "try { if (this.seasonFoodFactor) { const s = this.seasonFoodFactor(day);",
    "replace": "try { if (false) { const s = this.seasonFoodFactor(day);",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-far-season.js"
-    }
-   ]
-  },
-  {
-   "id": "far-land-haven-day",
-   "area": "food",
-   "why": "a catch-up reads today's land for every past day it lives, not the day being lived",
-   "file": "src/js/game.js",
-   "find": "const land = this.farLandFactor(village.day);",
-   "replace": "const land = this.farLandFactor((this.state.scholar || {}).day);",
    "checks": [
     {
      "cmd": "scripts/godpath/test-far-season.js"
@@ -6468,19 +6442,6 @@
    "why": "a stranger takes an armed resident as easily",
    "file": "src/js/alienPlayers.js",
    "find": "        if (armed) continue;\n",
-   "replace": ""
-  },
-  {
-   "area": "combat",
-   "checks": [
-    {
-     "cmd": "scripts/test-causes-not-coins.js"
-    }
-   ],
-   "id": "feud-raids-equal-larders",
-   "why": "feuding villages raid even with nothing to gain",
-   "file": "src/js/roads.js",
-   "find": "        if (perHead(va) === perHead(vb)) continue;\n",
    "replace": ""
   },
   {
@@ -16288,8 +16249,8 @@
    "area": "brain",
    "why": "an ally does not build toward raiding Haven",
    "file": "src/js/raidSources.js",
-   "find": "      try { if (this.isAllied && this.isAllied('haven', ov.id)) { out.checked = 'allied'; return out; } } catch (e) { warn('allied', e); }",
-   "replace": "",
+   "find": "      try { if (this.isAllied && (T.haven ?",
+   "replace": "      try { if (false && (T.haven ?",
    "checks": [
     {
      "cmd": "scripts/godpath/test-raid-sources.js"
@@ -16678,26 +16639,26 @@
   {
    "id": "combat-feud-dead-regardless",
    "area": "combat",
-   "why": "a feud raid kills a defender even when the defenders outnumber the raiders",
-   "file": "src/js/roads.js",
-   "find": "        if ((dv.population | 0) > 1 && (F.raidDeadMax | 0) > 0 && came.length > stood.length) {",
-   "replace": "        if ((dv.population | 0) > 1 && (F.raidDeadMax | 0) > 0) {",
+   "why": "a raid between fires kills a defender even when the defenders outnumber the raiders",
+   "file": "src/js/raidSources.js",
+   "find": "      if (came.length > stood.length && (def.population | 0) > 1) {",
+   "replace": "      if ((def.population | 0) > 1) {",
    "checks": [
     {
-     "cmd": "scripts/godpath/test-world-causes.js"
+     "cmd": "scripts/godpath/test-fires-between.js"
     }
    ]
   },
   {
    "id": "agency-feud-temper-blind",
    "area": "brain",
-   "why": "who the hungry feuding village is does not move how soon it raids",
-   "file": "src/js/roads.js",
-   "find": "        f.resolve[side] += (F.weeklyRaidChance || 0) * 2 * boldOf(av) * (av.famine ? 1.5 : 1);",
-   "replace": "        f.resolve[side] += (F.weeklyRaidChance || 0) * 2 * 0.5 * (av.famine ? 1.5 : 1);",
+   "why": "who a village is (its boldness, its giving, who leads it) does not move its drive toward any fire",
+   "file": "src/js/raidSources.js",
+   "find": "      out.mult = (out.band ? Math.max(bold, num(A.bandBold, 1)) : bold) * (1.5 - ch.giving);",
+   "replace": "      out.mult = 1;",
    "checks": [
     {
-     "cmd": "scripts/godpath/test-world-causes.js"
+     "cmd": "scripts/godpath/test-raid-sources.js"
     }
    ]
   },
@@ -17008,7 +16969,7 @@
    "area": "combat",
    "why": "a starving village comes as a band whatever Haven's stores",
    "file": "src/js/raidSources.js",
-   "find": "      return this.havenAsSeen().perHeadDays - theirDays - num(A.greedGapDays, 5) > 0;",
+   "find": "      return this._targetAsSeen(T).perHeadDays - theirDays - num(A.greedGapDays, 5) > 0;",
    "replace": "      return true;",
    "checks": [
     {
@@ -17160,19 +17121,6 @@
    ]
   },
   {
-   "id": "rivals-road-blind-to-leader",
-   "area": "brain",
-   "why": "the road ignores who leads the fire",
-   "file": "src/js/rivals.js",
-   "find": "      const bold = t && BOLD[t] != null ? BOLD[t] : 0.5;",
-   "replace": "      const bold = 0.5;",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-rivals.js"
-    }
-   ]
-  },
-  {
    "id": "rivals-ranked-before-system",
    "area": "brain",
    "why": "a rival holds rungs before the System has arrived",
@@ -17238,25 +17186,12 @@
    ]
   },
   {
-   "id": "rivals-tribute-from-strangers",
-   "area": "brain",
-   "why": "a rival that does not know Haven demands its tribute",
-   "file": "src/js/rivals.js",
-   "find": "&& L.stage > havenPeak && knowsHaven) {",
-   "replace": "&& L.stage > havenPeak) {",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-rivals.js"
-    }
-   ]
-  },
-  {
    "id": "rivals-refusal-free",
    "area": "brain",
    "why": "refusing a rival's tribute costs nothing: their raid resolve does not grow",
    "file": "src/js/rivals.js",
-   "find": "s.intent = +(num(s.intent, 0) + num(C.refuseIntent, 0.3)).toFixed(4);",
-   "replace": "s.intent = num(s.intent, 0);",
+   "find": "            s.intent = +(num(s.intent, 0) + num(C.refuseIntent, 0.3)).toFixed(4);",
+   "replace": "            s.intent = +(num(s.intent, 0)).toFixed(4);",
    "checks": [
     {
      "cmd": "scripts/godpath/test-rivals.js"
@@ -17283,32 +17218,6 @@
    "file": "src/js/rivals.js",
    "find": "if (ov) this._rivalRefused(ov, q); else q.answered = 'lapsed';",
    "replace": "q.answered = 'lapsed';",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-rivals.js"
-    }
-   ]
-  },
-  {
-   "id": "rivals-yoke-strangers",
-   "area": "brain",
-   "why": "a dominating rival yokes fires it does not know",
-   "file": "src/js/rivals.js",
-   "find": "          if (!knows) continue;\n          if ((o.population | 0) >= (ov.population | 0)) continue;",
-   "replace": "          if ((o.population | 0) >= (ov.population | 0)) continue;",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-rivals.js"
-    }
-   ]
-  },
-  {
-   "id": "rivals-yoke-pays-nothing",
-   "area": "brain",
-   "why": "a yoked fire sends its master nothing",
-   "file": "src/js/rivals.js",
-   "find": "            by.pantryKcal = (by.pantryKcal || 0) + take;\n",
-   "replace": "",
    "checks": [
     {
      "cmd": "scripts/godpath/test-rivals.js"
@@ -17843,51 +17752,12 @@
    ]
   },
   {
-   "id": "rivals-catchup-learns-twice",
-   "area": "brain",
-   "why": "the catch-up sim rolls a random lesson on a day the rival already learned by work",
-   "file": "src/js/game.js",
-   "find": "if (Math.random() < 0.3 && !rivalsWorked) {",
-   "replace": "if (Math.random() < 0.3) {",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-rivals-ground.js"
-    }
-   ]
-  },
-  {
    "id": "rivals-court-fond-allies",
    "area": "brain",
-   "why": "a rival courts an ally still fond of Haven",
+   "why": "a courted ally leaves Haven even when it thinks better of Haven than of its suitor",
    "file": "src/js/rivals.js",
-   "find": "        if (num(o.opinion, 0) >= line) {\n",
-   "replace": "        if (false) {\n",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-rivals-ground.js"
-    }
-   ]
-  },
-  {
-   "id": "rivals-court-any-road",
-   "area": "brain",
-   "why": "a dominating rival courts Haven's allies",
-   "file": "src/js/rivals.js",
-   "find": "          if (ov === o || this._rivalOf(ov).road !== 'cooperation') continue;",
-   "replace": "          if (ov === o) continue;",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-rivals-ground.js"
-    }
-   ]
-  },
-  {
-   "id": "rivals-court-below-haven",
-   "area": "brain",
-   "why": "courting is gated on rank again: a rival below Haven never courts",
-   "file": "src/js/rivals.js",
-   "find": "          const t = this._courtTie(ov, o);\n          if (!t) continue;",
-   "replace": "          const t = this._courtTie(ov, o);\n          if (!t || this.rivalLadder(ov).stage <= (this.ladderPeakStage ? this.ladderPeakStage() | 0 : 0)) continue;",
+   "find": "          if (toBy > toHaven) {",
+   "replace": "          if (true) {",
    "checks": [
     {
      "cmd": "scripts/godpath/test-rivals-ground.js"
@@ -17977,8 +17847,8 @@
    "area": "food",
    "why": "the catch-up's take ignores where the rival's people work (the old random take)",
    "file": "src/js/game.js",
-   "find": "if (rivalsOn) this.rivalStrip(village, takeN);",
-   "replace": "if (false) this.rivalStrip(village, takeN);",
+   "find": "          this.rivalStrip(village, 1, e => {",
+   "replace": "          this.depleteRandomTile(1, village.x, village.y, { byVillage: village }); (e => {",
    "checks": [
     {
      "cmd": "scripts/godpath/test-rivals-ground.js"
@@ -17990,60 +17860,8 @@
    "area": "food",
    "why": "the catch-up takes again a day already taken before Haven approached",
    "file": "src/js/game.js",
-   "find": "      if (!alreadyTaken) {\n",
-   "replace": "      if (true) {\n",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-rivals-ground.js"
-    }
-   ]
-  },
-  {
-   "id": "food-rivals-unapproached-idle",
-   "area": "food",
-   "why": "a fire Haven has not approached takes nothing from its ground while it lives",
-   "file": "src/js/rivals.js",
-   "find": "if (n > 0) { try { this.rivalStrip(ov, n); }",
-   "replace": "if (false) { try { this.rivalStrip(ov, n); }",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-rivals-ground.js"
-    }
-   ]
-  },
-  {
-   "id": "food-rivals-unapproached-after-approach",
-   "area": "food",
-   "why": "an approached fire keeps its daily take beside the catch-up (taken twice)",
-   "file": "src/js/rivals.js",
-   "find": "if (C.stripUnapproached !== false && !ov.generated && !ov.extinct) {",
-   "replace": "if (C.stripUnapproached !== false && !ov.extinct) {",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-rivals-ground.js"
-    }
-   ]
-  },
-  {
-   "id": "food-rivals-unapproached-switch-ignored",
-   "area": "food",
-   "why": "the stripUnapproached switch does not restore the tip's way",
-   "file": "src/js/rivals.js",
-   "find": "if (C.stripUnapproached !== false && !ov.generated && !ov.extinct) {",
-   "replace": "if (!ov.generated && !ov.extinct) {",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-rivals-ground.js"
-    }
-   ]
-  },
-  {
-   "id": "food-rivals-unapproached-no-carry",
-   "area": "food",
-   "why": "an unapproached fire's daily take drops its fraction (below its food sim's mean)",
-   "file": "src/js/rivals.js",
-   "find": "        r.stripCarry -= n;\n",
-   "replace": "        r.stripCarry = 0;\n",
+   "find": "      if (alreadyTaken) forage = need;\n      else {",
+   "replace": "      if (false) forage = need;\n      else {",
    "checks": [
     {
      "cmd": "scripts/godpath/test-rivals-ground.js"
@@ -18094,8 +17912,8 @@
    "area": "brain",
    "why": "Haven is not warned when a rival starts courting its ally",
    "file": "src/js/rivals.js",
-   "find": "        try { this.sayHavenNews(`${best.name} is courting ${o.name}, Haven's ally, through ${TIE[tie]}. ${o.name}'s people say Haven has done little for them lately. Gifts, aid or trade could keep them; they decide in ${wait} days.`, 'rival'); } catch (e) { warn('courting news', e); }\n",
-   "replace": "",
+   "find": "        try { this.sayHavenNews(`${best.name} is courting ${o.name}",
+   "replace": "        try { void (`${best.name} is courting ${o.name}",
    "checks": [
     {
      "cmd": "scripts/godpath/test-rivals-ground.js"
@@ -18118,10 +17936,10 @@
   {
    "id": "rivals-court-gift-ignored",
    "area": "brain",
-   "why": "a courted ally whose regard recovers (a gift) still leaves",
+   "why": "a suitor's gift of food moves nothing in the ally it feeds",
    "file": "src/js/rivals.js",
-   "find": "        if (num(o.opinion, 0) >= line) {\n          if (c) {",
-   "replace": "        if (num(o.opinion, 0) >= line && !c) {\n          if (c) {",
+   "find": "        this._nudgeRegard(o.id, best.id, num(A.feedOpinion, 10), 'fed');\n",
+   "replace": "",
    "checks": [
     {
      "cmd": "scripts/godpath/test-rivals-ground.js"
@@ -18695,7 +18513,7 @@
    "area": "food",
    "why": "a joined village's people take nothing from their ground through the rivals route",
    "file": "src/js/rivals.js",
-   "find": "        this.stripGround(e.t, 1);\n        takes++;",
+   "find": "        if (take) take(e); else this.stripGround(e.t, 1);\n        takes++;",
    "replace": "        break;",
    "checks": [
     {
@@ -45692,8 +45510,8 @@
    "area": "villages",
    "why": "Owed food runs weigh food work by the pantry's whole need (foodWorkPick opts.owed).",
    "file": "src/js/foodStore.js",
-   "find": "const need = (opts && opts.owed) ? 1 : this.havenFoodNeed(pantryKcal);",
-   "replace": "const need = this.havenFoodNeed(pantryKcal);",
+   "find": "const need = (opts && opts.owed) ? 1 : this.havenFoodNeed(pantryKcal, ov);",
+   "replace": "const need = this.havenFoodNeed(pantryKcal, ov);",
    "checks": [
     {
      "cmd": "scripts/godpath/test-send-home-away.js"
@@ -54562,19 +54380,6 @@
    ]
   },
   {
-   "id": "courting-line-back-to-20",
-   "area": "brain",
-   "why": "the courting line goes back to a regard allies almost never fall to, so no ally is courted in real play (C25)",
-   "file": "src/data/migration.json",
-   "find": "\"courtOpinion\":29",
-   "replace": "\"courtOpinion\":20",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-rivals-ground.js"
-    }
-   ]
-  },
-  {
    "id": "network-home-still-started",
    "area": "brain",
    "why": "a march that goes home stays under way, so no call can ever be sounded again (C28)",
@@ -55434,6 +55239,555 @@
    "checks": [
     {
      "cmd": "scripts/test-playloop-seat-home.js"
+    }
+   ]
+  },
+  {
+   "id": "p1-villages-wait-to-be-seen",
+   "area": "brain",
+   "why": "a village lives only once Haven has seen it (the old generated gate)",
+   "mustKill": "Steve 2026-12-29: \"Rivals need to play the game like any other village.\"",
+   "file": "src/js/game.js",
+   "find": "        if (!v || v.extinct || v.id === 'haven') continue;\n        try { this._villageEnsure(v); }",
+   "replace": "        if (!v || v.extinct || v.id === 'haven' || !v.generated) continue;\n        try { this._villageEnsure(v); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villages-live.js"
+    }
+   ]
+  },
+  {
+   "id": "p1-sight-lives-their-days",
+   "area": "brain",
+   "why": "seeing a village lives today's day early, at the moment Haven looks (the old catch-up on approach)",
+   "mustKill": "Steve 2026-12-29: \"Rivals need to play the game like any other village.\"",
+   "file": "src/js/game.js",
+   "find": "      this._villageLiveTo(village, (((this.state.scholar || {}).day) | 0) - 1);",
+   "replace": "      this._villageLiveTo(village, (((this.state.scholar || {}).day) | 0));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villages-live.js"
+    }
+   ]
+  },
+  {
+   "id": "p1-village-shared-stream",
+   "area": "brain",
+   "why": "a village's day draws from the shared stream, so it depends on who else drew that day",
+   "mustKill": "Steve 2026-12-29: \"Rivals need to play the game like any other village.\"",
+   "file": "src/js/game.js",
+   "find": "      if (this.mulberry32) Math.random = this.mulberry32(h || 1);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villages-live.js"
+    }
+   ]
+  },
+  {
+   "id": "p1-inner-shared-stream",
+   "area": "brain",
+   "why": "a village's inner day captures the shared stream at load, past its own",
+   "mustKill": "Steve 2026-12-29: \"Rivals need to play the game like any other village.\"",
+   "file": "src/js/villageAgency.js",
+   "find": "  var R = function () { return Math.random(); };",
+   "replace": "  var R = Math.random;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villages-live.js"
+    }
+   ]
+  },
+  {
+   "id": "p1-unseen-drain-back",
+   "area": "brain",
+   "why": "an unseen village loses the old flat 120 kcal a head each day",
+   "mustKill": "Steve 2026-12-29: \"Rivals need to play the game like any other village.\"",
+   "file": "src/js/villageAgency.js",
+   "find": "      var starving = (v.pantryKcal || 0) <= 0;\n",
+   "replace": "      if (!v.generated) v.pantryKcal = Math.max(0, (v.pantryKcal || 0) - (v.population || 8) * 120);\n      var starving = (v.pantryKcal || 0) <= 0;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villages-live.js"
+    }
+   ]
+  },
+  {
+   "id": "p1-unseen-skip-held",
+   "area": "brain",
+   "why": "a haven Haven has never seen never goes after held ground",
+   "mustKill": "Steve 2026-12-29: \"Rivals need to play the game like any other village.\"",
+   "file": "src/js/heldPlaces.js",
+   "find": "filter(v => v && v.x != null && !v.dead",
+   "replace": "filter(v => v && v.generated && v.x != null && !v.dead",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villages-live.js"
+    }
+   ]
+  },
+  {
+   "id": "r67-pairs-never-look",
+   "area": "brain",
+   "why": "villages never look at each other: the daily pass between fires is gone",
+   "mustKill": "Steve 2026-12-29: \"Rivalry should be a product of fate for villages who happen to be near eachother with conflicting needs or personalities etc. not pre programmed conflict.\"",
+   "file": "src/js/rivals.js",
+   "find": "      try { this._rivalPairsDaily(ovs, d); } catch (e) { warn('pairs', e); }\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fires-between.js"
+    }
+   ]
+  },
+  {
+   "id": "r67-never-ask",
+   "area": "brain",
+   "why": "a stronger fire driven by greed raids instead of asking",
+   "mustKill": "Steve 2026-12-29: \"Rivalry should be a product of fate for villages who happen to be near eachother with conflicting needs or personalities etc. not pre programmed conflict.\"",
+   "file": "src/js/raidSources.js",
+   "find": "      out.demands = out.weak > 1 &&",
+   "replace": "      out.demands = false && out.weak > 1 &&",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fires-between.js"
+    }
+   ]
+  },
+  {
+   "id": "r67-pay-though-strong",
+   "area": "brain",
+   "why": "the demanded pay whether or not they could stand",
+   "mustKill": "Steve 2026-12-29: \"Rivalry should be a product of fate for villages who happen to be near eachother with conflicting needs or personalities etc. not pre programmed conflict.\"",
+   "file": "src/js/rivals.js",
+   "find": "      if (stood < came) {\n        let help = 0;",
+   "replace": "      if (true) {\n        let help = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fires-between.js"
+    }
+   ]
+  },
+  {
+   "id": "r67-no-ally-asked",
+   "area": "brain",
+   "why": "a weak fire never asks its allies to stand with it",
+   "mustKill": "Steve 2026-12-29: \"Rivalry should be a product of fate for villages who happen to be near eachother with conflicting needs or personalities etc. not pre programmed conflict.\"",
+   "file": "src/js/rivals.js",
+   "find": "        if (stood + help >= came && helpers.length) how = 'ally';\n        else if",
+   "replace": "        if (false) how = 'ally';\n        else if",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fires-between.js"
+    }
+   ]
+  },
+  {
+   "id": "r67-raids-forgotten",
+   "area": "brain",
+   "why": "a raided village does not remember who raided it, so it never raids back",
+   "mustKill": "Steve 2026-12-29: \"Rivalry should be a product of fate for villages who happen to be near eachother with conflicting needs or personalities etc. not pre programmed conflict.\"",
+   "file": "src/js/raidSources.js",
+   "find": "      this._nudgeRegard(def.id, atk.id, hurt, 'raided');\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fires-between.js"
+    }
+   ]
+  },
+  {
+   "id": "r67-blind-to-neighbours",
+   "area": "brain",
+   "why": "working beside another fire never teaches a village it is there",
+   "mustKill": "Steve 2026-12-29: \"Rivalry should be a product of fate for villages who happen to be near eachother with conflicting needs or personalities etc. not pre programmed conflict.\"",
+   "file": "src/js/rivals.js",
+   "find": "            try { if (this.recordVillageLore) this.recordVillageLore('village:' + ov.id, nb.id, { how: 'seen-nearby' }); } catch (er) { warn('sight', er); }\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fires-between.js"
+    }
+   ]
+  },
+  {
+   "id": "r67-feud-lies-unbelieved",
+   "area": "brain",
+   "why": "a sown feud leaves no grudge between the two",
+   "mustKill": "Steve 2026-12-29: \"Rivalry should be a product of fate for villages who happen to be near eachother with conflicting needs or personalities etc. not pre programmed conflict.\"",
+   "file": "src/js/roads.js",
+   "find": "      try { if (this._nudgeRegard) { this._nudgeRegard(aId, bId, F.caughtOpinion | 0, 'feud'); this._nudgeRegard(bId, aId, F.caughtOpinion | 0, 'feud'); } } catch (e) { console.warn('[roads] feud regard', e && e.message); }\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-roads.js"
+    }
+   ]
+  },
+  {
+   "id": "r67-court-the-fed",
+   "area": "brain",
+   "why": "a suitor courts an ally that is not in need",
+   "mustKill": "Steve 2026-12-29: \"Rivalry should be a product of fate for villages who happen to be near eachother with conflicting needs or personalities etc. not pre programmed conflict.\"",
+   "file": "src/js/rivals.js",
+   "find": "        if (!(o.famine || days(o) < num(C.hungryDays, 0.5))) continue;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "r67-road-misread",
+   "area": "brain",
+   "why": "the road reads raids as domination and demands as chaos",
+   "mustKill": "Steve 2026-12-29: \"Rivalry should be a product of fate for villages who happen to be near eachother with conflicting needs or personalities etc. not pre programmed conflict.\"",
+   "file": "src/js/rivals.js",
+   "find": "      const by = { cooperation: D.gift | 0, domination: D.demand | 0, chaos: D.raid | 0 };",
+   "replace": "      const by = { cooperation: D.gift | 0, domination: D.raid | 0, chaos: D.demand | 0 };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fires-between.js"
+    },
+    {
+     "cmd": "scripts/godpath/test-rivals.js"
+    }
+   ]
+  },
+  {
+   "id": "r67-haven-never-asked",
+   "area": "brain",
+   "why": "toward Haven the top of the ladder always raids, even when the drive says ask",
+   "mustKill": "Steve 2026-12-29: \"Rivalry should be a product of fate for villages who happen to be near eachother with conflicting needs or personalities etc. not pre programmed conflict.\"",
+   "file": "src/js/raidSources.js",
+   "find": "        if (kind === 'v' && info.drive && info.drive.demands && this.rivalAsk) {",
+   "replace": "        if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fires-between.js"
+    }
+   ]
+  },
+  {
+   "id": "p2-foreign-in-haven-book",
+   "area": "villages",
+   "why": "a foreign person is hurt in Haven's health book, not their own body",
+   "mustKill": "Coordinator relaying the P2 port plan 2026-12-29: \"every person on a foreign roster (ov.roster) gets real HP and Haven's own mending rule, and is hurt through the same path Haven's people are.\"",
+   "file": "src/js/game.js",
+   "find": "        if (fp) return this.hurtForeign(fp, dmg, cause, settlement, damageContext);",
+   "replace": "        if (fp && false) return this.hurtForeign(fp, dmg, cause, settlement, damageContext);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-hp.js"
+    }
+   ]
+  },
+  {
+   "id": "p2-famine-free",
+   "area": "villages",
+   "why": "a bare pantry costs a foreign fire's people nothing",
+   "mustKill": "Coordinator relaying the P2 port plan 2026-12-29: \"every person on a foreign roster (ov.roster) gets real HP and Haven's own mending rule, and is hurt through the same path Haven's people are.\"",
+   "file": "src/js/game.js",
+   "find": "        const dmg = floor > 0 ? Math.min(4, Math.max(0, hp - floor)) : 4;",
+   "replace": "        const dmg = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-hp.js"
+    }
+   ]
+  },
+  {
+   "id": "p2-no-floor-at-six",
+   "area": "villages",
+   "why": "hunger takes a fire of six below six",
+   "mustKill": "Coordinator relaying the P2 port plan 2026-12-29: \"every person on a foreign roster (ov.roster) gets real HP and Haven's own mending rule, and is hurt through the same path Haven's people are.\"",
+   "file": "src/js/game.js",
+   "find": "        this.famineBodyDay(p.id, famine, village.population > 6 ? 0 : 1);",
+   "replace": "        this.famineBodyDay(p.id, famine, 0);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-hp.js"
+    }
+   ]
+  },
+  {
+   "id": "p2-never-mend",
+   "area": "villages",
+   "why": "a fed day never mends a foreign person",
+   "mustKill": "Coordinator relaying the P2 port plan 2026-12-29: \"every person on a foreign roster (ov.roster) gets real HP and Haven's own mending rule, and is hurt through the same path Haven's people are.\"",
+   "file": "src/js/game.js",
+   "find": "        book[key] = Math.min(this.villagerMaxHealth(id), book[key] + 3);",
+   "replace": "        book[key] = book[key];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-hp.js"
+    }
+   ]
+  },
+  {
+   "id": "p2-receipt-twice",
+   "area": "villages",
+   "why": "a foreign person's sealed receipt can be spent twice",
+   "mustKill": "Coordinator relaying the P2 port plan 2026-12-29: \"every person on a foreign roster (ov.roster) gets real HP and Haven's own mending rule, and is hurt through the same path Haven's people are.\"",
+   "file": "src/js/game.js",
+   "find": "        if (!S.equipment.consumeDamageSettlement(this.state, settlement, p.id, dmg, cur)) {\n          console.warn('[gear] stale or mismatched damage settlement');\n          return false;\n        }\n      } else {\n        if (Number.isFinite",
+   "replace": "        if (false) {\n          console.warn('[gear] stale or mismatched damage settlement');\n          return false;\n        }\n      } else {\n        if (Number.isFinite",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-hp.js"
+    }
+   ]
+  },
+  {
+   "id": "p2-floor-ignored",
+   "area": "villages",
+   "why": "a caller's floor does not hold a foreign person",
+   "mustKill": "Coordinator relaying the P2 port plan 2026-12-29: \"every person on a foreign roster (ov.roster) gets real HP and Haven's own mending rule, and is hurt through the same path Haven's people are.\"",
+   "file": "src/js/game.js",
+   "find": "          dmg = Math.min(dmg, Math.max(0, cur - damageContext.minHealth));\n        }\n        dmg = this.wornDamage(p.id,",
+   "replace": "          dmg = dmg;\n        }\n        dmg = this.wornDamage(p.id,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-hp.js"
+    }
+   ]
+  },
+  {
+   "id": "p2-death-uncounted",
+   "area": "villages",
+   "why": "a foreign death leaves their fire's headcount as it was",
+   "mustKill": "Coordinator relaying the P2 port plan 2026-12-29: \"every person on a foreign roster (ov.roster) gets real HP and Haven's own mending rule, and is hurt through the same path Haven's people are.\"",
+   "file": "src/js/game.js",
+   "find": "      ov.population = Math.max(0, (ov.population | 0) - 1);\n      const nm = this.distantShortName",
+   "replace": "      ov.population = ov.population | 0;\n      const nm = this.distantShortName",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-hp.js"
+    }
+   ]
+  },
+  {
+   "id": "p2-haven-own-rule-skipped",
+   "area": "villages",
+   "why": "Haven's fed day skips the shared famine rule (the foreign rule would no longer be Haven's)",
+   "mustKill": "Coordinator relaying the P2 port plan 2026-12-29: \"every person on a foreign roster (ov.roster) gets real HP and Haven's own mending rule, and is hurt through the same path Haven's people are.\"",
+   "file": "src/js/game.js",
+   "find": "        for (const rid of (v.roster || [])) this.famineBodyDay(rid, false);",
+   "replace": "        for (const rid of (v.roster || [])) void rid;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-hp.js"
+    }
+   ]
+  },
+  {
+   "id": "p2-cap-four-days",
+   "area": "villages",
+   "why": "a foreign fire's stores are held to 4 days a head again",
+   "mustKill": "Coordinator relaying the P2 port plan 2026-12-29: \"every person on a foreign roster (ov.roster) gets real HP and Haven's own mending rule, and is hurt through the same path Haven's people are.\"",
+   "file": "src/js/game.js",
+   "find": "      village.pantryKcal = Math.min(village.pantryKcal, this.pantryCapKcal(village));",
+   "replace": "      village.pantryKcal = Math.min(village.pantryKcal, mouths * 8000);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-hp.js"
+    }
+   ]
+  },
+  {
+   "id": "p2-old-age-roll",
+   "area": "villages",
+   "why": "a foreign person dies of old age by a roll",
+   "mustKill": "Coordinator relaying the P2 port plan 2026-12-29: \"every person on a foreign roster (ov.roster) gets real HP and Haven's own mending rule, and is hurt through the same path Haven's people are.\"",
+   "file": "src/js/game.js",
+   "find": "        // people do not die of their years in a run, and neither do theirs.\n",
+   "replace": "        // people do not die of their years in a run, and neither do theirs.\n        for (const p of village.roster) if (p.alive !== false && p.age > 75 && Math.random() < 0.005) this.foreignDies(village, p, 'old age');\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-hp.js"
+    }
+   ]
+  },
+  {
+   "id": "p2-lesson-roll",
+   "area": "villages",
+   "why": "a day nobody worked teaches a plant by a roll",
+   "mustKill": "Coordinator relaying the P2 port plan 2026-12-29: \"every person on a foreign roster (ov.roster) gets real HP and Haven's own mending rule, and is hurt through the same path Haven's people are.\"",
+   "file": "src/js/game.js",
+   "find": "      // (rivals.js rivalsDaily); a day nobody worked teaches nothing.\n",
+   "replace": "      // (rivals.js rivalsDaily); a day nobody worked teaches nothing.\n      if (Math.random() < 0.3 && village.knowledgeProfile) { const pl = (this.data.plants || []).find(q => !(village.knowledgeProfile.plants || {})[q.id]); if (pl) village.knowledgeProfile.plants[pl.id] = { level: 1, learnedDay: village.day }; }\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "pf-everyone-always",
+   "area": "villages",
+   "why": "every grown person forages whatever their stores hold",
+   "mustKill": "Coordinator 2026-12-29 (P2 foraging): \"Use foodWorkPick weights against Haven's 0.05 threshold. foodTripCatch on rivalStrip ground, one take per trip, with workerBody reading their own body. Remove the hands-out roll and the 60% ranged food.\"",
+   "file": "src/js/game.js",
+   "find": "          if (pick.some(o => o.kind === 'FORAGE')) goers.push(p);",
+   "replace": "          goers.push(p);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "pf-haven-need",
+   "area": "villages",
+   "why": "a foreign fire weighs food work by Haven's shortfall, not its own",
+   "mustKill": "Coordinator 2026-12-29 (P2 foraging): \"Use foodWorkPick weights against Haven's 0.05 threshold. foodTripCatch on rivalStrip ground, one take per trip, with workerBody reading their own body. Remove the hands-out roll and the 60% ranged food.\"",
+   "file": "src/js/foodStore.js",
+   "find": "this.havenFoodNeed(pantryKcal, ov);",
+   "replace": "this.havenFoodNeed(pantryKcal);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "pf-no-trip-take",
+   "area": "villages",
+   "why": "the ground rule strips without the trip, so their work brings nothing",
+   "mustKill": "Coordinator 2026-12-29 (P2 foraging): \"Use foodWorkPick weights against Haven's 0.05 threshold. foodTripCatch on rivalStrip ground, one take per trip, with workerBody reading their own body. Remove the hands-out roll and the 60% ranged food.\"",
+   "file": "src/js/rivals.js",
+   "find": "        if (take) take(e); else this.stripGround(e.t, 1);",
+   "replace": "        this.stripGround(e.t, 1);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "pf-body-rally",
+   "area": "villages",
+   "why": "Haven's rally and settling count on a foreign body",
+   "mustKill": "Coordinator 2026-12-29 (P2 foraging): \"Use foodWorkPick weights against Haven's 0.05 threshold. foodTripCatch on rivalStrip ground, one take per trip, with workerBody reading their own body. Remove the hands-out roll and the 60% ranged food.\"",
+   "file": "src/js/foodStore.js",
+   "find": "        if (fp) return b;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "pf-body-haven-health",
+   "area": "villages",
+   "why": "a foreign body is read from Haven's health book",
+   "mustKill": "Coordinator 2026-12-29 (P2 foraging): \"Use foodWorkPick weights against Haven's 0.05 threshold. foodTripCatch on rivalStrip ground, one take per trip, with workerBody reading their own body. Remove the hands-out roll and the 60% ranged food.\"",
+   "file": "src/js/foodStore.js",
+   "find": "        const hp = fp ? (p.health ?? 100) :",
+   "replace": "        const hp = false ? (p.health ?? 100) :",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "pf-temper-default",
+   "area": "villages",
+   "why": "a foreign person's lean ignores their temperament",
+   "mustKill": "Coordinator 2026-12-29 (P2 foraging): \"Use foodWorkPick weights against Haven's 0.05 threshold. foodTripCatch on rivalStrip ground, one take per trip, with workerBody reading their own body. Remove the hands-out roll and the 60% ranged food.\"",
+   "file": "src/js/foodStore.js",
+   "find": "        if (fp) temp = p.temperament || null;\n        else try",
+   "replace": "        if (false) temp = p.temperament || null;\n        else try",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "pf-plants-unknown",
+   "area": "villages",
+   "why": "a foreign person knows none of what their fire knows",
+   "mustKill": "Coordinator 2026-12-29 (P2 foraging): \"Use foodWorkPick weights against Haven's 0.05 threshold. foodTripCatch on rivalStrip ground, one take per trip, with workerBody reading their own body. Remove the hands-out roll and the 60% ranged food.\"",
+   "file": "src/js/game.js",
+   "find": "      if (fp) return Object.keys(((fp.ov.knowledgeProfile || {}).plants) || {});",
+   "replace": "      if (false) return [];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "pf-haven-history",
+   "area": "villages",
+   "why": "a foreign person reads Haven's food history",
+   "mustKill": "Coordinator 2026-12-29 (P2 foraging): \"Use foodWorkPick weights against Haven's 0.05 threshold. foodTripCatch on rivalStrip ground, one take per trip, with workerBody reading their own body. Remove the hands-out roll and the 60% ranged food.\"",
+   "file": "src/js/foodStore.js",
+   "find": "        if (this.foreignPerson && this.foreignPerson(vid)) return prior;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "pf-tribute-ignored",
+   "area": "villages",
+   "why": "a tribute deal leaves their trips whole",
+   "mustKill": "Coordinator 2026-12-29 (P2 foraging): \"Use foodWorkPick weights against Haven's 0.05 threshold. foodTripCatch on rivalStrip ground, one take per trip, with workerBody reading their own body. Remove the hands-out roll and the 60% ranged food.\"",
+   "file": "src/js/game.js",
+   "find": "        const trips = Math.round(goers.length * dealMult);",
+   "replace": "        const trips = goers.length;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "pf-drawn-spread",
+   "area": "villages",
+   "why": "their food trip draws its spread",
+   "mustKill": "Coordinator 2026-12-29 (P2 foraging): \"Use foodWorkPick weights against Haven's 0.05 threshold. foodTripCatch on rivalStrip ground, one take per trip, with workerBody reading their own body. Remove the hands-out roll and the 60% ranged food.\"",
+   "file": "src/js/game.js",
+   "find": "{ nx: e.x, ny: e.y, purpose: 'forage', role: 'gather' }, 3, 0.5);",
+   "replace": "{ nx: e.x, ny: e.y, purpose: 'forage', role: 'gather' }, 3, Math.random());",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "joinstay-sight-lives-ahead",
+   "area": "villages",
+   "why": "a sight or an approach lives the village's day before the night does (the old catch-up to the scholar's day), so that day is lived ahead of its night",
+   "mustKill": "Steve 2026-12-29: \"Rivals need to play the game like any other village.\" (P1: each fire lives each night, once)",
+   "file": "src/js/game.js",
+   "find": "      this._villageLiveTo(village, (((this.state.scholar || {}).day) | 0) - 1);",
+   "replace": "      this._villageLiveTo(village, (((this.state.scholar || {}).day) | 0));",
+   "checks": [
+    {
+     "cmd": "scripts/test-drifter-joinstay.js"
+    }
+   ]
+  },
+  {
+   "id": "r11-haven-unseen",
+   "area": "villages",
+   "why": "a village working beside Haven's fire never learns it is there",
+   "mustKill": "The lead 2026-12-29 (R11): \"a village learns of Haven the same way it learns of any fire (its people working within 2 tiles of it), plus the existing ways.\"",
+   "file": "src/js/rivals.js",
+   "find": "if (Math.abs(e.x - H[0]) + Math.abs(e.y - H[1]) <= num(C.sightReach, 2) && !(",
+   "replace": "if (Math.abs(e.x - H[0]) + Math.abs(e.y - H[1]) <= -1 && !(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fires-between.js"
     }
    ]
   }

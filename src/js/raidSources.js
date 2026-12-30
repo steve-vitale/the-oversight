@@ -25,7 +25,14 @@
 //   - villageLeaderTemper(ov) -> temperament | null: who leads that fire now
 //   - villageDesperate(ov) -> bool: starving, and knows Haven's stores are full (its people come for Haven as a band)
 //   - strikeMeet(fighters, ov) -> {dead, wounded, stood, theirFallen, loot}: Haven's war party meets the village's people (hierarchy strike, roads plunder); no roll
-//   - villageRaidDrive(ov) -> {push, parts, mult, weak, checked}: today's push toward raiding Haven (pure)
+//   - villageRaidDrive(ov) -> {push, parts, mult, weak, checked, want, demands}: today's push toward raiding Haven (pure; villageDriveToward(ov, 'haven'))
+//   - villageDriveToward(ov, target) -> the same toward any fire it knows: Haven or another village (pure; R6/R7)
+//   - villageRegard(aId, bId) -> -100..100: a village's regard of Haven (opinion) or of another village (ov.regard)
+//   - _nudgeRegard(aId, bId, delta, why): moves it (Haven through _nudgeOpinion)
+//   - villageDemandKcal(ourStores, ourPeople, theirStores, theirPeople) -> kcal: what closes the greed gap down to greedGapDays
+//   - villageHelpers(atk, def) -> {ids, n}: def's allies pledged to stand with it against atk
+//   - villageRaidsVillage(atk, def) -> {came, stood, helpers, loot, died, raiderDied}: one village raids another; the one place it is settled
+//   - _driveTarget(target), _targetAsSeen(T, from): a target fire and how it looks
 //   - raidDens() -> [{key, x, y, name, head, brood, wave, aggression}]: the dens that could raid (claimed headliner ground, uncleared held places)
 //   - denRaidDrive(den) -> {push, hunger, smell, weak}: (pure)
 //   - raidSourcesDaily(): grow and fade every source's intent, bind brood, step the warning stages, launch a raid at the top
@@ -112,7 +119,7 @@
       const lead = faces && faces.leader ? firstName(faces.leader.name) : null;
       const champ = faces && faces.champion ? firstName(faces.champion.name) : null;
       let band = false;
-      try { band = !!(opts && opts.haven && this.villageDesperate(ov)); } catch (e) { warn('band', e); }
+      try { band = !!(opts && (opts.haven ? this.villageDesperate(ov) : opts.target ? this.villageDesperate(ov, opts.target) : false)); } catch (e) { warn('band', e); }
       for (const p of ov.roster) {
         if (!p || p.alive === false) continue;
         const age = p.age | 0;
@@ -124,17 +131,71 @@
       return out;
     },
 
-    // A starving village that knows Haven's stores are full: in famine, and
-    // Haven's stores a head stand greedGapDays or more above theirs (what
-    // greed reads). Its people come for Haven as a band (villageRaidParty).
-    villageDesperate(ov) {
+    // A starving village that knows the other fire's stores are full (Haven,
+    // or target, another village): in famine, and the other's stores a head
+    // stand greedGapDays or more above theirs (what greed reads). Its people
+    // come as a band (villageRaidParty).
+    villageDesperate(ov, target) {
       const A = cfg();
       if (!ov || !ov.famine || ov.extinct) return false;
+      const T = this._driveTarget(target);
+      if (!T) return false;
       let known = false;
-      try { known = !!(this.villageKnowsVillage && this.villageKnowsVillage(ov.id, 'haven')); } catch (e) { warn('desperate known', e); }
+      try { known = !!(this.villageKnowsVillage && this.villageKnowsVillage(ov.id, T.id)); } catch (e) { warn('desperate known', e); }
       if (!known) return false;
       const theirDays = Math.max(0, ov.pantryKcal || 0) / (Math.max(1, ov.population | 0) * 2000);
-      return this.havenAsSeen().perHeadDays - theirDays - num(A.greedGapDays, 5) > 0;
+      return this._targetAsSeen(T).perHeadDays - theirDays - num(A.greedGapDays, 5) > 0;
+    },
+
+    // ONE DRIVE, ANY FIRE (R6/R7, Steve 2026-12-29: "Rivals need to play the
+    // game like any other village." / "Rivalry should be a product of fate
+    // for villages who happen to be near eachother with conflicting needs or
+    // personalities etc. not pre programmed conflict."). A target is Haven
+    // ('haven' or null) or another village. -> {id, ov|null, haven}
+    _driveTarget(target) {
+      if (target == null || target === 'haven') return { id: 'haven', ov: null, haven: true };
+      const ov = typeof target === 'object' ? target : (this.state.otherVillages || []).find(o => o && o.id === target);
+      return ov && ov.id ? { id: ov.id, ov, haven: false } : null;
+    },
+    // The target as a neighbour sees it: Haven as havenAsSeen; a village by
+    // its stores a head and those who would stand for it (villageRaidParty),
+    // with any ally who pledged to stand with it against this one (helpers).
+    _targetAsSeen(T, from) {
+      if (T.haven) return this.havenAsSeen();
+      const v = T.ov;
+      const people = Math.max(0, v.population | 0);
+      const stores = Math.max(0, v.pantryKcal || 0);
+      let stood = 0;
+      try { stood = this.villageRaidParty(v).length; } catch (e) { warn('seen stood', e); }
+      let help = 0;
+      try { help = from && this.villageHelpers ? this.villageHelpers(from, v).n : 0; } catch (e) { warn('seen help', e); }
+      return { able: stood, people, stores, perHeadDays: stores / Math.max(1, people) / 2000, wall: 0, watch: 0, strength: stood + help };
+    },
+    // A village's regard of another fire, -100..100: of Haven its opinion;
+    // of a village what has passed between them (ov.regard), fed by raids,
+    // demands, gifts, takes on its ground and lies believed.
+    villageRegard(aId, bId) {
+      const a = (this.state.otherVillages || []).find(o => o && o.id === aId);
+      if (!a) return 0;
+      if (bId === 'haven') return num(a.opinion, 0);
+      return num((a.regard || {})[bId], 0);
+    },
+    _nudgeRegard(aId, bId, delta, why) {
+      if (bId === 'haven') { try { if (this._nudgeOpinion) this._nudgeOpinion(aId, delta, why); } catch (e) { warn('nudge haven', e); } return; }
+      const a = (this.state.otherVillages || []).find(o => o && o.id === aId);
+      if (!a || !bId || aId === bId || !delta) return;
+      a.regard = a.regard || {};
+      a.regard[bId] = Math.max(-100, Math.min(100, num(a.regard[bId], 0) + delta));
+    },
+    // What a demand asks (R6/R7): the kcal that closes the larder gap greed
+    // reads down to greedGapDays, so the demander's want is met and the
+    // other keeps the rest. 0 when there is no gap past greedGapDays.
+    villageDemandKcal(ourStores, ourPeople, theirStores, theirPeople) {
+      const A = cfg();
+      const op = Math.max(1, ourPeople | 0), tp = Math.max(1, theirPeople | 0);
+      const gap = theirStores / tp / 2000 - ourStores / op / 2000 - num(A.greedGapDays, 5);
+      if (gap <= 0) return 0;
+      return Math.max(0, Math.round(Math.min(theirStores, gap * 2000 / (1 / tp + 1 / op))));
     },
 
     // The temperament of whoever leads that fire now (ov.faces.leaderTemper
@@ -191,39 +252,134 @@
     },
 
     // Today's push on a village toward raiding Haven. Pure.
-    villageRaidDrive(ov) {
+    villageRaidDrive(ov) { return this.villageDriveToward(ov, 'haven'); },
+
+    // Today's push on a village toward any fire it knows (Haven or another
+    // village), from the same parts: its own hunger, its grudge (its regard
+    // of that fire and the people it lost to it), its greed (the larder
+    // gap), weighed by who it is and leads it and by how weak the other
+    // looks. want: what a demand would ask (villageDemandKcal). Pure.
+    villageDriveToward(ov, target) {
       const A = cfg();
-      const out = { push: 0, parts: { hunger: 0, grudge: 0, greed: 0 }, mult: 0, weak: 0, checked: null, party: 0 };
+      const out = { push: 0, parts: { hunger: 0, grudge: 0, greed: 0 }, mult: 0, weak: 0, checked: null, party: 0, want: 0 };
       if (!ov || ov.extinct || (ov.population | 0) <= 0) { out.checked = 'gone'; return out; }
+      const T = this._driveTarget(target);
+      if (!T || T.id === ov.id || (T.ov && (T.ov.extinct || (T.ov.population | 0) <= 0))) { out.checked = 'gone'; return out; }
       let known = false;
-      try { known = !!(this.villageKnowsVillage && this.villageKnowsVillage(ov.id, 'haven')); } catch (e) { warn('known', e); }
+      try { known = !!(this.villageKnowsVillage && this.villageKnowsVillage(ov.id, T.id)); } catch (e) { warn('known', e); }
       if (!known) { out.checked = 'unknown'; return out; }
-      try { if (this.isAllied && this.isAllied('haven', ov.id)) { out.checked = 'allied'; return out; } } catch (e) { warn('allied', e); }
-      try { if (this.villageInDisorder && this.villageInDisorder(ov.id)) { out.checked = 'disorder'; return out; } } catch (e) { warn('disorder', e); }
-      const party = this.villageRaidParty(ov, { haven: true }).length;
+      try { if (this.isAllied && (T.haven ? this.isAllied('haven', ov.id) : (this.isAllied(ov.id, T.id) || this.isAllied(T.id, ov.id)))) { out.checked = 'allied'; return out; } } catch (e) { warn('allied', e); }
+      // A fire in disorder looks to nobody, except the one it is feuding with.
+      try {
+        if (this.villageInDisorder && this.villageInDisorder(ov.id)) {
+          const f = !T.haven && this.villageFeuding ? this.villageFeuding(ov.id) : null;
+          if (!(f && (f.a === T.id || f.b === T.id))) { out.checked = 'disorder'; return out; }
+        }
+      } catch (e) { warn('disorder', e); }
+      const party = this.villageRaidParty(ov, T.haven ? { haven: true } : { target: T.ov }).length;
       out.party = party;
       if (party < num(A.minParty, 2)) { out.checked = 'few'; return out; }
       const inner = ov.inner || {};
       if (ov.famine) out.parts.hunger = num(A.hunger, 0.1) * (1 + Math.min(5, inner.famineDays | 0) / 5);
-      const op = ov.opinion || 0;
-      if (op < 0) out.parts.grudge = num(A.grudge, 0.1) * (-op / 100) * (1 + Math.min(3, ov.lostToHaven | 0) / 3);
-      const hv = this.havenAsSeen();
+      const op = this.villageRegard(ov.id, T.id);
+      const lost = T.haven ? (ov.lostToHaven | 0) : (((ov.lostTo || {})[T.id]) | 0);
+      if (op < 0) out.parts.grudge = num(A.grudge, 0.1) * (-op / 100) * (1 + Math.min(3, lost) / 3);
+      const hv = this._targetAsSeen(T, ov);
       const theirDays = Math.max(0, ov.pantryKcal || 0) / (Math.max(1, ov.population | 0) * 2000);
       const gap = hv.perHeadDays - theirDays - num(A.greedGapDays, 5);
-      if (gap > 0) out.parts.greed = num(A.greed, 0.05) * Math.min(1, gap / num(A.greedFullDays, 20));
+      if (gap > 0) {
+        out.parts.greed = num(A.greed, 0.05) * Math.min(1, gap / num(A.greedFullDays, 20));
+        out.want = this.villageDemandKcal(Math.max(0, ov.pantryKcal || 0), ov.population | 0, hv.stores, hv.people);
+      }
       let ch = { bold: 0.5, giving: 0.5 };
       try { ch = this.vaCharacter ? this.vaCharacter(ov) : ch; } catch (e) { warn('character', e); }
       const lb = this.villageLeaderBold(ov);
       // A starving band that knows Haven's stores are full (villageDesperate)
       // is past being timid: hunger, not temperament, makes up its mind, so
       // it acts at least as boldly as bandBold. Its giving still holds it.
-      out.band = !!this.villageDesperate(ov);
+      out.band = !!this.villageDesperate(ov, T.haven ? null : T.ov);
       const bold = (ch.bold + lb) / 2;
       out.mult = (out.band ? Math.max(bold, num(A.bandBold, 1)) : bold) * (1.5 - ch.giving);
       out.weak = Math.min(2, party / Math.max(1, hv.strength));
       const drive = out.parts.hunger + out.parts.grudge + out.parts.greed;
       out.push = +(drive * out.mult * out.weak).toFixed(4);
+      // Greed leads and they are the stronger: they ask before they take.
+      out.demands = out.weak > 1 && out.want > 0 && out.parts.greed > out.parts.hunger && out.parts.greed > out.parts.grudge;
       return out;
+    },
+
+    // Who would stand with def against atk: def's allies that know atk, are
+    // not allied with it, think better of def than of atk, and pledged when
+    // def asked (a pledge from a refused demand, rivals.js; pledges lapse at
+    // helpUntil). -> {ids, n}
+    villageHelpers(atk, def) {
+      const out = { ids: [], n: 0 };
+      try {
+        const R = this.state.rivals;
+        const s = R && R.pairs && R.pairs[atk.id + '>' + def.id];
+        if (!s || !s.helpers || (s.helpUntil | 0) < today(this)) return out;
+        for (const id of s.helpers) {
+          const c = (this.state.otherVillages || []).find(o => o && o.id === id);
+          if (!c || c.extinct || (c.population | 0) <= 0) continue;
+          const n = this.villageRaidParty(c).length;
+          if (n > 0) { out.ids.push(id); out.n += n; }
+        }
+      } catch (e) { warn('helpers', e); }
+      return out;
+    },
+
+    // ONE VILLAGE RAIDS ANOTHER (R6/R7; the one place a raid between two
+    // foreign fires is settled, feuds included). No roll: those who come
+    // (villageRaidParty toward def) meet those who stand (def's party and
+    // any pledged helpers' parties). The raiders no defender meets carry
+    // spoilsCarry a head home, never more than def's stores. When the
+    // raiders outnumber the defenders the one at the front of the defence
+    // dies; when the defenders stand two to one (met by two, as strikeMeet)
+    // the raiders' front falls. Each side remembers: the raided (and every
+    // helper who stood) think raidedOpinion worse of the raider, and each
+    // side counts its dead against the other (lostTo, what grudge reads).
+    // -> {came, stood, helpers, loot, died, raiderDied}
+    villageRaidsVillage(atk, def) {
+      const A = cfg(), RC = (((this.data || {}).migration) || {}).rivals || {};
+      const d = today(this);
+      const came = this.villageRaidParty(atk, { target: def });
+      const H = this.villageHelpers(atk, def);
+      let stood = this.villageRaidParty(def);
+      for (const id of H.ids) {
+        const c = (this.state.otherVillages || []).find(o => o && o.id === id);
+        if (c) stood = stood.concat(this.villageRaidParty(c));
+      }
+      const free = Math.max(0, came.length - stood.length);
+      const loot = Math.max(0, Math.min(Math.max(0, Math.round(def.pantryKcal || 0)), free * num(A.spoilsCarry, 1200)));
+      def.pantryKcal = Math.max(0, (def.pantryKcal || 0) - loot);
+      atk.pantryKcal = (atk.pantryKcal || 0) + loot;
+      def.raidedDay = d;
+      let died = 0, raiderDied = 0;
+      if (came.length > stood.length && (def.population | 0) > 1) {
+        const front = stood.find(p => (def.roster || []).some(x => x && x.id === p.id)) || null;
+        def.population = (def.population | 0) - 1; died = 1;
+        try { if (this._migFace) this._migFace(def, null, front ? front.id : null); } catch (e) { warn('raid face', e); }
+        def.lostTo = def.lostTo || {}; def.lostTo[atk.id] = (def.lostTo[atk.id] | 0) + 1;
+      }
+      if (came.length && stood.length >= 2 * came.length && (atk.population | 0) > 1) {
+        atk.population = (atk.population | 0) - 1; raiderDied = 1;
+        try { if (this._migFace) this._migFace(atk, null, came[0].id); } catch (e) { warn('raider face', e); }
+        atk.lostTo = atk.lostTo || {}; atk.lostTo[def.id] = (atk.lostTo[def.id] | 0) + 1;
+      }
+      const hurt = num(RC.raidedOpinion, -40);
+      this._nudgeRegard(def.id, atk.id, hurt, 'raided');
+      for (const id of H.ids) this._nudgeRegard(id, atk.id, hurt, 'raided an ally');
+      try { const f = this.villageFeuding ? this.villageFeuding(atk.id) : null; if (f && (f.a === def.id || f.b === def.id)) f.raids = (f.raids | 0) + 1; } catch (e) { warn('feud count', e); }
+      def.news = def.news || [];
+      def.news.push(`⚔️ ${atk.name} raided us on day ${d}.`);
+      try {
+        if (this.knowsVillage && this.knowsVillage(atk) && this.knowsVillage(def)) {
+          this.sayHavenNews(`🧳 Traders' word: ${atk.name} raided ${def.name}${H.ids.length ? ', and ' + def.name + '\'s allies stood with them' : ''}${died ? '; someone at ' + def.name + ' died' : ''}${raiderDied ? '; ' + atk.name + ' left one of its own on the ground' : ''}.`, 'rival');
+        }
+      } catch (e) { warn('raid news', e); }
+      const R0 = this.raidState();
+      R0.log.pairRaids = (R0.log.pairRaids || 0) + 1;
+      return { came: came.length, stood: stood.length, helpers: H.ids, loot, died, raiderDied };
     },
 
     // The dens that could raid Haven: a lapsed headliner's claimed ground
@@ -484,6 +640,15 @@
         return;
       }
       if (s.stage === 2 && s.intent >= raidAt && d - s.stageDay >= num(A.scoutDays, 2)) {
+        // ASKED BEFORE TAKEN (R6/R7): a stronger village driven most by
+        // greed sends an envoy with a demand (rivals.js rivalAsk) instead;
+        // a refusal adds to this same resolve, and then they come.
+        if (kind === 'v' && info.drive && info.drive.demands && this.rivalAsk) {
+          const ovA = (this.state.otherVillages || []).find(o => o && o.id === key);
+          let asked = false;
+          try { asked = !!(ovA && this.rivalAsk(ovA, info.drive.want)); } catch (e) { warn('ask', e); }
+          if (asked) { s.stage = 0; s.stageDay = d; s.intent = 0; R0.log.demands = (R0.log.demands || 0) + 1; return; }
+        }
         s.stage = 0; s.stageDay = d; s.lastRaid = d; s.intent = 0;
         R0.log.raids++; R0.log.warnedRaids++;
         if (kind === 'v') {
@@ -493,7 +658,7 @@
           // into a speaker asking (villageAgency _vaGuardRaidStage).
           const guard = (ov && this._vaGuardRaidStage) ? this._vaGuardRaidStage(ov) : 'raid';
           if (guard !== 'raid') R0.log.deterred = (R0.log.deterred || 0) + 1;
-          else if (ov && !this.state.pendingRaidDefense && this._vaStageRaidDefense) { ov.grudgeRaids = (ov.grudgeRaids | 0) + 1; this._vaStageRaidDefense(ov); }
+          else if (ov && !this.state.pendingRaidDefense && this._vaStageRaidDefense) { ov.grudgeRaids = (ov.grudgeRaids | 0) + 1; this._vaStageRaidDefense(ov); try { if (this._rivalDeed) this._rivalDeed(ov, 'raid'); } catch (e) { warn('raid deed', e); } }
         } else {
           R0.log.denRaids++;
           s.launch = true;

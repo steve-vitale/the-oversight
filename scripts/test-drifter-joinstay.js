@@ -15,6 +15,15 @@
 //     while !generated, so after first contact a village froze whenever you
 //     walked away (only talk/petition re-synced it). Now every approach
 //     catch-ups; the first-sight announcement still fires once.
+//  UPDATED ON PURPOSE (world P1, 25c44173f8, 2026-12-29; Steve 2026-12-29:
+//  "Rivals need to play the game like any other village."): every fire now
+//  lives each night whether Haven is near or not, so FIX 3's "frozen while
+//  you're away" and FIX 4's "first sight lands on scholar day" pinned the
+//  old frozen life. What still matters is kept: each lived day is lived
+//  once (simVillageDay advances the watermark by exactly one, and a sight or
+//  an approach never lives a day twice), and the joined village's people
+//  take real stock from their own ground on each of the days. With P2
+//  foraging (4cbfe3ae43) each person who goes for food is one take.
 // Usage: node scripts/test-drifter-joinstay.js [--seed N]
 const K = require('./godpath/lib');
 const { spawnSync } = require('child_process');
@@ -203,8 +212,8 @@ function nearestVillage() {
       } finally { Game.depleteRandomTile = deplete; if (strip) Game.rivalStrip = strip; }
       ok(v.day === day0 + 3,
         `seed ${s}: joined village day watermark advanced exactly 3 (${day0} -> ${v.day})`);
-      ok(turf0 > 0 && harvests.length === 3,
-        `seed ${s}: actual day resolution dispatches three joined-village harvests`);
+      ok(turf0 > 0 && harvests.length >= 3,
+        `seed ${s}: actual day resolution dispatches the joined village's harvests`);
       ok(harvests.every(h => h.x === v.x && h.y === v.y && h.takes > 0 && h.takes <= h.requested),
         `seed ${s}: joined villagers take real stock from their own turf`);
       ok(harvests.every(h => h.before - h.after === h.takes * 200),
@@ -213,33 +222,47 @@ function nearestVillage() {
         `seed ${s}: harvests occur on three distinct actual days`);
       console.log('joined-harvest', JSON.stringify({ seed: s, region: Game.state.region,
         initialTurf: turf0, finalTurf: Game.turfKcal(v.x, v.y), harvests }));
-      // walk away: their day must NOT advance while you're gone...
+      // walk away: their days go on, one a night, never twice (P1)
       walkTo(4, 4); // haven proper: guaranteed >=3 from every village (see above)
       const awayDay = v.day;
+      let lived = 0;
+      const svd = Game.simVillageDay;
+      Game.simVillageDay = function (ov) { if (ov === v) lived++; return svd.apply(this, arguments); };
       sc.kcal = 4000; sc.hydration = 100;
-      Game.endDay(); Game.endDay();
-      ok(v.day === awayDay,
-        `seed ${s}: joined village day frozen while you're away (${awayDay} -> ${v.day})`);
+      try { Game.endDay(); Game.endDay(); } finally { Game.simVillageDay = svd; }
+      ok(v.day === awayDay + 2 && lived === 2,
+        `seed ${s}: joined village lives on while you're away, one day a night (${awayDay} -> ${v.day}, ${lived} lived)`);
     }
 
     // --- FIX 4: every approach re-syncs (not just first sight) ---
     {
       const sc = await freshGame(s);
       const v = nearestVillage();
-      walkTo(v.x, v.y); // first sight: catch-up to scholar day
-      const firstDay = v.day;
-      ok(firstDay === sc.day, `seed ${s}: first sight catch-up lands on scholar day (${firstDay} vs ${sc.day})`);
-      walkTo(4, 4); // haven proper: guaranteed >=3 from every village (see above)
-      for (let d = 0; d < 4; d++) {
-        sc.kcal = 4000; sc.hydration = 100;
-        Game.state.village.pantryKcal = Math.max(Game.state.village.pantryKcal || 0, 20000);
-        Game.endDay();
-      }
-      const gap = sc.day - v.day;
-      ok(gap === 4, `seed ${s}: village froze while you were gone (gap ${gap})`);
-      walkTo(v.x, v.y); // walk back WITHOUT talking: proximity must re-sync
-      ok(v.day === sc.day,
-        `seed ${s}: approach re-syncs the village (${v.day} vs scholar ${sc.day}) — no talk needed`);
+      // every day a village lives advances its watermark by one: lived
+      // days and the watermark must agree, whatever the route
+      let lived = 0;
+      const svd = Game.simVillageDay;
+      Game.simVillageDay = function (ov) { if (ov === v) lived++; return svd.apply(this, arguments); };
+      try {
+        const d0 = v.day;
+        walkTo(v.x, v.y); // first sight
+        const firstDay = v.day;
+        ok(firstDay === sc.day - 1 && firstDay - d0 === lived,
+          `seed ${s}: at first sight the village has lived every day to last night, each once (${firstDay} vs scholar ${sc.day}, ${lived} lived)`);
+        walkTo(4, 4); // haven proper: guaranteed >=3 from every village (see above)
+        const a0 = v.day, l0 = lived;
+        for (let d = 0; d < 4; d++) {
+          sc.kcal = 4000; sc.hydration = 100;
+          Game.state.village.pantryKcal = Math.max(Game.state.village.pantryKcal || 0, 20000);
+          Game.endDay();
+        }
+        ok(v.day - a0 === 4 && lived - l0 === 4 && sc.day - v.day === 1,
+          `seed ${s}: away, the village lives each of the four nights once (${a0} -> ${v.day}, ${lived - l0} lived)`);
+        const b0 = v.day, l1 = lived;
+        walkTo(v.x, v.y); // walk back WITHOUT talking
+        ok(v.day - b0 === lived - l1 && v.day === sc.day - 1,
+          `seed ${s}: the approach lives no day twice (${v.day} vs scholar ${sc.day}, ${lived - l1} lived on the way)`);
+      } finally { Game.simVillageDay = svd; }
     }
   }
   console.log(`\ntest-drifter-joinstay: ${pass} passed, ${fail} failed`);

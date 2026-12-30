@@ -10,17 +10,17 @@
 //   2. the ground their food sim takes (its amount and its food unchanged)
 //      comes from their own ground first, the fullest tile, no draw; only
 //      bare, from shared ground, as commons strain; a split deal holds
-//   3. a fire Haven has not approached takes its ground daily (the mean of
-//      that take), the catch-up does not take those days again, it stops
-//      once approached, and the switch restores the tip's way; their
-//      hunters take no game
+//   3. a fire Haven has not approached lives on its ground every night, as
+//      a met one does (P1 2026-12-29); seeing them lives no day twice;
+//      their hunters take no game
 //   4. a day their people worked is not taught at random by the catch-up
+//   5. a fire with a real tie (alliance, pact, a visit) to a hungrier ally of
+//      Haven and food to spare courts it with a gift (R6/R7): Haven is warned
+//      that day, the ally leaves after answerDays if it thinks better of the
+//      suitor than of Haven (a gift from Haven keeps it); not without food
+//      to spare, not thinking ill of the ally, not without a tie, not
+//      by a yoke; who leads and rank play no part
 //   6. a prepared scene: courting fires through the game's own endDay
-//   5. a cooperative fire with a real tie (alliance, pact, a visit) to
-//      Haven's cooled ally courts it: Haven is warned that day, the ally
-//      leaves after answerDays unless its regard recovers (a gift keeps it);
-//      not at the line, not a dominating fire, not without a tie, not by a
-//      yoke; rank plays no part
 //
 // Run: node scripts/godpath/test-rivals-ground.js
 'use strict';
@@ -136,52 +136,61 @@ const T = K.reporter('test-rivals-ground');
   const pk0 = ov.pantryKcal = 20000;
   pantryRun(() => {});
   const fed1 = ov.pantryKcal;
-  T.ok('the catch-up takes its usual amount, through their ground', calls.length === 1 && calls[0][0] === 'strip' && calls[0][2] >= 2 && calls[0][2] <= 8, JSON.stringify(calls));
+  // P2 foraging (2026-12-29), updated on purpose: each person who goes for
+  // food takes one patch of their ground (a food trip), no hands-out roll.
+  const goersNow = ov.roster.filter(p => p.alive !== false && (p.age | 0) >= 16 && (G.foodWorkPick(p.id, pk0, { village: ov }) || []).some(o => o.kind === 'FORAGE')).length;
+  T.ok('the catch-up takes through their ground, one take for each who went for food', goersNow > 0 && calls.length === goersNow && calls.every(c => c[0] === 'strip' && c[2] === 1), JSON.stringify({ goersNow, calls: calls.length }));
   R0.enabled = false;
   calls.length = 0; ov.day = 0; ov.pantryKcal = pk0;
   restore();
   pantryRun(() => {});
   R0.enabled = true;
-  T.ok('the food it feeds them is the same either way (turf and ranging, unchanged)', ov.pantryKcal === fed1, `${fed1} vs ${ov.pantryKcal}`);
-  T.ok('CONTROL: with rivals off, the old random take', calls.length === 1 && calls[0][0] === 'random' && calls[0][2] === calls[0][2]);
+  // (within 5%: the first run's trips left the ground remembered, which the
+  // second run's trips read; the ground's stock is restored, memory is not)
+  T.ok('with rivals off they eat the same way: their work on their ground', Math.abs(ov.pantryKcal - fed1) <= fed1 * 0.05 && calls.length === goersNow && calls.every(c => c[0] === 'strip'), `${fed1} vs ${ov.pantryKcal}, ${calls.length}`);
+  T.ok('CONTROL: no random take is left', !calls.some(c => c[0] === 'random'));
+  // An older save's day the old strip already took is lived, not worked again.
+  calls.length = 0; ov.day = 5; ov.pantryKcal = pk0;
+  G.rivalsState().v[ov.id].stripThrough = 5;
+  pantryRun(() => {});
+  T.ok('an older save\'s day already taken is not worked again', calls.length === 0 && ov.pantryKcal === pk0, JSON.stringify({ calls: calls.length, pk: ov.pantryKcal }));
+  delete G.rivalsState().v[ov.id].stripThrough;
   G.rivalStrip = rs; G.depleteRandomTile = drt;
 
   T.section('3. a fire Haven has not approached lives on its ground');
+  // Every fire lives its own day each night, met or not (game.js
+  // tickJoinedVillage, P1 2026-12-29; Steve 2026-12-29: "Rivals need to play
+  // the game like any other village."); the old daily strip for an
+  // unapproached fire (stripUnapproached) is gone with the gate. Updated
+  // with P1, on purpose.
   fresh();
-  // Only this fire is unapproached: the others' takes stay off the count.
   const gen0 = ovs.map(o => o.generated);
-  for (const o of ovs) o.generated = true;
   ov.generated = false;
   for (const e of tilesOf(ov, true)) e.t.stock = 9;
   crew(ov, 0);
+  const night = () => { tick(); G.tickJoinedVillage(); };
+  ov.day = day() - 1;
   const o0 = sum(tilesOf(ov, true));
-  for (let i = 0; i < 10; i++) tick();
-  const r3 = G.rivalsState().v[ov.id];
-  T.ok('ten days take the mean of its food sim\'s visible take (unapproachedTakes), carried, no draw', o0 - sum(tilesOf(ov, true)) === Math.floor(10 * R0.unapproachedTakes + 1e-9) && r3.stripThrough === day() - 1, `${o0 - sum(tilesOf(ov, true))} stripThrough ${r3.stripThrough}`);
-  // The catch-up does not take those days again; it takes the days after.
+  for (let i = 0; i < 10; i++) night();
+  T.ok('unmet, ten nights take their ground in their own days', o0 - sum(tilesOf(ov, true)) > 0 && !ov.generated && (ov.day | 0) === day(), `${o0 - sum(tilesOf(ov, true))} taken, day ${ov.day}`);
+  T.ok('the old strip for an unmet fire is gone', G.rivalsState().v[ov.id].stripThrough == null);
+  // Seeing them lives nothing their nights already lived; a day not lived is lived.
   let caught = 0;
   const rs3 = G.rivalStrip;
   G.rivalStrip = function () { caught++; return rs3.apply(this, arguments); };
-  ov.day = r3.stripThrough;
-  G.simVillageDay(ov);
-  T.ok('the catch-up does not take a day already taken', caught === 0);
-  ov.day = r3.stripThrough + 1;
-  G.simVillageDay(ov);
-  T.ok('CONTROL: a day after, it takes', caught === 1);
+  G.catchUpSim(ov, { how: 'seen-nearby' });
+  T.ok('seeing them takes no day their nights took', caught === 0);
+  ov.day = (ov.day | 0) - 2;
+  G.catchUpSim(ov, { how: 'seen-nearby' });
+  T.ok('CONTROL: a day they had not lived is lived, and takes', caught >= 1, caught);
   G.rivalStrip = rs3;
-  ov.generated = true;
-  const o1 = sum(tilesOf(ov, true)), st1 = G.rivalsState().v[ov.id].stripThrough;
-  for (let i = 0; i < 3; i++) tick();
-  T.ok('once approached, the daily take stops (the catch-up takes their days)', sum(tilesOf(ov, true)) === o1 && G.rivalsState().v[ov.id].stripThrough === st1);
-  ov.generated = false;
-  R0.stripUnapproached = false;
-  const o2 = sum(tilesOf(ov, true));
-  for (let i = 0; i < 3; i++) tick();
-  T.ok('CONTROL: switched off (the tip\'s way), an unapproached fire takes nothing', sum(tilesOf(ov, true)) === o2);
-  R0.stripUnapproached = true;
+  for (const e of tilesOf(ov, true)) e.t.stock = 9;
+  const o1 = sum(tilesOf(ov, true));
+  for (let i = 0; i < 3; i++) night();
+  T.ok('met, their nights go on taking the same way', sum(tilesOf(ov, true)) < o1 && ov.generated);
   ovs.forEach((o, i) => { o.generated = gen0[i]; });
   ov.generated = true;
-  // No game is taken: their ranging covers traps and hunts.
+  // No game is taken: their hunting is not yet food (STAND-INS R2).
   let wl0 = 0; const wlSum = () => { let n = 0; for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) { const t = G.tileAt(x, y); if (t && t.wildlife) for (const k in t.wildlife) n += t.wildlife[k] || 0; } return n; };
   for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) { const t = G.tileAt(x, y); if (t && t.type !== 'haven') { G.backfillWildlife(t, x, y); t.wildlife = Object.assign({ cottontail_rabbit: 3 }, t.wildlife); } }
   crew(ov, adults(ov).length, 'bold');
@@ -190,82 +199,83 @@ const T = K.reporter('test-rivals-ground');
   T.ok('their hunters take no game from the land', wlSum() === wl0);
   crew(ov, 0);
 
-  T.section('4. the catch-up sim does not teach their day twice');
+  T.section('4. their day teaches only by their work (P2: the 30% lesson roll is gone)');
   const other = ovs.find(o => o !== ov);
-  let learnCalls = 0;
-  const vl = G.villageLearn;
-  G.villageLearn = function () { learnCalls++; return vl.apply(this, arguments); };
   const rr = G.rivalsState().v[ov.id];
   const mr = Math.random;
+  const known = () => Object.keys((ov.knowledgeProfile || {}).plants || {}).length;
   ov.day = rr.workedFrom;
+  let k0 = known();
   Math.random = () => 0.1;
   try { G.simVillageDay(ov); } finally { Math.random = mr; }
-  T.ok('a worked day: the catch-up rolls no lesson', learnCalls === 0, String(learnCalls));
+  T.ok('a worked day: the catch-up rolls no lesson', known() === k0, k0 + ' -> ' + known());
   ov.day = rr.workedFrom - 1;
+  k0 = known();
   Math.random = () => 0.1;
   try { G.simVillageDay(ov); } finally { Math.random = mr; }
-  T.ok('CONTROL: a day before they worked, it learns as before', learnCalls === 1, String(learnCalls));
-  G.villageLearn = vl;
-  T.ok('rivalsWorked reads the record', G.rivalsWorked({ id: ov.id, day: rr.workedFrom }) && !G.rivalsWorked({ id: 'nobody', day: 99 }));
+  T.ok('a day nobody worked teaches nothing, however the dice fall (the old roll taught one)', known() === k0, k0 + ' -> ' + known());
 
-  T.section('5. courting Haven\'s allies through ties already in the world');
+  T.section('5. courting Haven\'s allies: what the ally needs, what the suitor can spare (R6/R7)');
   const ms = G.mshipState();
   const wait = R0.answerDays;
+  const RA = G.data.migration.raids;
   const said = [];
   const shn = G.sayHavenNews;
   G.sayHavenNews = function (t) { said.push(String(t)); return shn.apply(this, arguments); };
-  const third = ovs.find(o => o !== ov && o !== other);
-  // setup: Haven allied with 'other'; 'ov' the suitor; tie as asked.
+  // setup: Haven allied with 'other' (hungry); 'ov' the suitor (fed); tie as asked.
   const setup = (opts) => {
     fresh();
-    for (const o of ovs) { lead(o, 'steady'); o.allies = []; }
+    for (const o of ovs) { lead(o, 'steady'); o.allies = []; o.regard = {}; }
     lead(ov, opts.lead || 'steady');
     ms.allies = [other.id];
     other.allies = ['haven'];
     other.opinion = opts.opinion == null ? 5 : opts.opinion;
+    // Four days a head is all a village keeps (game.js simVillageDay).
+    ov.pantryKcal = Math.max(1, ov.population | 0) * 2000 * (opts.suitorDays == null ? 4 : opts.suitorDays);
+    other.pantryKcal = Math.max(1, other.population | 0) * 2000 * (opts.allyDays == null ? 0.25 : opts.allyDays);
     S.foreignPolities = [];
     for (const x of ovs) for (const y of ovs) if (x !== y) { const m = G.villageLoreOf('village:' + x.id); delete m[y.id]; }
     if (opts.tie === 'alliance') { ov.allies = [other.id]; other.allies.push(ov.id); }
     if (opts.tie === 'pact') S.foreignPolities = [{ primary: ov.id, subs: [other.id], day: 0 }];
     if (opts.tie === 'visit') G.recordVillageLore('village:' + ov.id, other.id, { how: 'visit' });
     if (opts.tie === 'yoke') { G.rivalsState(); G._rivalOf(other).yoked = { by: ov.id, day: day() }; }
+    if (opts.hostile) ov.regard = { [other.id]: -1 };
     said.length = 0;
   };
   const courting = () => (G.rivalsState().courts || {})[other.id];
   setup({ tie: 'alliance' });
+  const give = Math.round(Math.min(ov.pantryKcal - ov.population * 2000 * RA.feedDays, other.population * 2000 * RA.feedDays));
+  const theirs0 = other.pantryKcal;
   tick();
-  T.ok('day one: a cooperative fire allied with Haven\'s cooled ally starts courting it; the ally is still Haven\'s', courting() && courting().by === ov.id && G.isAllied('haven', other.id), JSON.stringify(courting()));
-  T.ok('Haven is warned the same day: who courts whom, why, and what keeps them', said.some(t => t.indexOf(ov.name) >= 0 && t.indexOf(other.name) >= 0 && /done little for them/.test(t) && /Gifts, aid or trade/.test(t)), said.join(' | '));
+  T.ok('day one: a fed fire allied with Haven\'s hungry ally courts it; the ally is still Haven\'s', give > 0 && courting() && courting().by === ov.id && G.isAllied('haven', other.id), JSON.stringify(courting()));
+  T.ok('it courts with food: what it can spare above feedDays for its own, up to feedDays for the ally\'s people', other.pantryKcal - theirs0 === give && courting().gift === give, JSON.stringify({ give, got: other.pantryKcal - theirs0 }));
+  T.ok('the ally thinks feedOpinion better of it; the gift is a deed of cooperation', G.villageRegard(other.id, ov.id) === RA.feedOpinion && G.rivalRoad(ov).road === 'cooperation');
+  T.ok('Haven is warned the same day: who courts whom, with what, and what keeps them', said.some(t => t.indexOf(ov.name) >= 0 && t.indexOf(other.name) >= 0 && /kcal of food/.test(t) && /Gifts, aid or trade/.test(t)), said.join(' | '));
   for (let k = 1; k < wait; k++) tick();
   T.ok('inside the answer window the ally stays', G.isAllied('haven', other.id));
   tick();
-  T.ok('answerDays on, its regard still under the line: it leaves Haven for the suitor', !G.isAllied('haven', other.id) && (other.allies || []).indexOf(ov.id) >= 0 && G.rivalsState().log.some(l => l.kind === 'courted' && l.village === other.id && l.by === ov.id));
+  T.ok('answerDays on, it thinks better of its suitor than of Haven: it leaves for the suitor', !G.isAllied('haven', other.id) && (other.allies || []).indexOf(ov.id) >= 0 && G.rivalsState().log.some(l => l.kind === 'courted' && l.village === other.id && l.by === ov.id), JSON.stringify(G.rivalsState().log.slice(-3)));
   T.ok('and Haven hears it', said.some(t => /left Haven's alliance/.test(t)));
   setup({ tie: 'alliance' });
   tick();
   G._nudgeOpinion(other.id, 30, 'gift');
   for (let k = 0; k < wait + 1; k++) tick();
-  T.ok('CONTROL: a gift inside the window lifts its regard: the courting ends and the ally stays', G.isAllied('haven', other.id) && !courting() && G.rivalsState().log.some(l => l.kind === 'court-kept' && l.village === other.id), JSON.stringify(other.opinion));
+  T.ok('CONTROL: a gift from Haven inside the window lifts its regard of Haven: the ally stays', G.isAllied('haven', other.id) && G.rivalsState().log.some(l => l.kind === 'court-kept' && l.village === other.id), JSON.stringify(other.opinion));
   T.ok('and Haven hears that it stays', said.some(t => /stays with Haven/.test(t)));
   for (const t of ['pact', 'visit']) {
     setup({ tie: t });
     for (let k = 0; k <= wait; k++) tick();
     T.ok(`a ${t} is a real tie: courted and gone after the window`, !G.isAllied('haven', other.id));
   }
-  const stays = (opts, why) => { setup(opts); for (let k = 0; k <= wait + 1; k++) tick(); T.ok('CONTROL: ' + why, G.isAllied('haven', other.id) && !G.rivalsState().log.some(l => l.kind === 'courted' || l.kind === 'courting')); };
-  stays({ tie: 'alliance', opinion: R0.courtOpinion }, 'an ally whose regard is at the line is not courted');
-  // C25 (2026-12-28): the line is where allies' regard really falls. Over 64
-  // play-loop runs an ally's regard of Haven was under 20 on 4 of 1,042
-  // ally-days, so nobody was ever courted; the lowest quarter is under 29.
-  setup({ tie: 'alliance', opinion: 25 });
-  for (let k = 0; k <= wait; k++) tick();
-  T.ok('an ally at regard 25, a cool one in real play, is courted and gone (C25)', R0.courtOpinion === 29 && !G.isAllied('haven', other.id), JSON.stringify({ line: R0.courtOpinion }));
-  { const was = R0.courtOpinion; R0.courtOpinion = 20;
-    try { stays({ tie: 'alliance', opinion: 25 }, 'under the old line of 20 the same ally stayed'); } finally { R0.courtOpinion = was; } }
-  stays({ tie: 'alliance', lead: 'hotheaded' }, 'a dominating fire courts no one');
+  const stays = (opts, why) => { setup(opts); for (let k = 0; k <= wait + 1; k++) tick(); T.ok('CONTROL: ' + why, G.isAllied('haven', other.id) && !G.rivalsState().log.some(l => l.kind === 'courted' && l.village === other.id)); };
+  stays({ tie: 'alliance', opinion: RA.feedOpinion }, 'an ally that thinks as well of Haven as one gift buys stays');
+  stays({ tie: 'alliance', suitorDays: RA.feedDays }, 'a suitor with no more than feedDays for its own has nothing to court with');
+  stays({ tie: 'alliance', allyDays: R0.hungryDays }, 'an ally not in need (hungryDays a head, no famine) is not courted');
+  stays({ tie: 'alliance', hostile: true }, 'a suitor that thinks ill of the ally courts no one');
+  setup({ tie: 'alliance', lead: 'hotheaded' });
+  tick();
+  T.ok('who leads plays no part: a hotheaded suitor with food to spare courts', courting() && courting().by === ov.id);
   stays({}, 'a fire with no tie to the ally courts no one');
-  // (A yoke is force, not a tie; a yoke holds only under a dominating master,
-  // who courts no one, so it can never stand in for a tie.)
   stays({ tie: 'yoke' }, 'a yoke is force, not a tie: no courting');
   // No rank: a rival ranked far below Haven still courts through a tie.
   setup({ tie: 'alliance' });
@@ -275,13 +285,13 @@ const T = K.reporter('test-rivals-ground');
   G.ladderPeakStage = hp0;
   T.ok('rank plays no part: a rival below a Haven at the top rung still courts', !G.isAllied('haven', other.id));
   G.sayHavenNews = shn;
-  void third;
 
   T.section('6. a prepared scene: courting through the game\'s own day');
   // Real conditions, no stubs: a real alliance, a real visit between the two
-  // fires, a cooled ally; the game's own endDay, answerDays + 1 times.
+  // fires, a starving ally that thinks little of Haven, a fed suitor; the
+  // game's own endDay, answerDays + 1 times.
   fresh();
-  for (const o of ovs) { lead(o, 'steady'); o.allies = []; }
+  for (const o of ovs) { lead(o, 'steady'); o.allies = []; o.regard = {}; }
   ms.allies = [];
   S.foreignPolities = [];
   G.formAlliance(other.id);
@@ -290,7 +300,14 @@ const T = K.reporter('test-rivals-ground');
   const said6 = [];
   G.sayHavenNews = function (t) { said6.push(String(t)); return shn.apply(this, arguments); };
   T.ok('the scene: Haven and the fire are allies, and it has visited the suitor', G.isAllied('haven', other.id) && G._courtTie(ov, other) === 'visit');
-  for (let k = 0; k <= wait; k++) { other.opinion = Math.min(other.opinion, 5); await (K.quietDay ? K.quietDay(G) : G.endDay()); }
+  // Prepared: both fires have lived up to today (the sections above moved
+  // the clock without their days), so tonight is one day for each.
+  ov.day = other.day = day() - 1;
+  for (let k = 0; k <= wait; k++) {
+    other.opinion = Math.min(other.opinion, 5);
+    if (k === 0) { ov.pantryKcal = Math.max(1, ov.population | 0) * 2000 * 4; other.pantryKcal = 0; other.famine = true; }
+    await (K.quietDay ? K.quietDay(G) : G.endDay());
+  }
   G.sayHavenNews = shn;
   T.ok('the days run: warned, then the fire leaves Haven for the suitor', !G.isAllied('haven', other.id) && (other.allies || []).indexOf(ov.id) >= 0 && said6.some(t => /is courting/.test(t)) && said6.some(t => /left Haven's alliance/.test(t)), said6.join(' | '));
 

@@ -206,12 +206,18 @@ const K = require("./lib"),
   G.getPerson(id).formerOccupation = "Farmer";
   G.getPerson(other).formerOccupation = "Doctor";
   v.away = { [other]: true };
+  // Prepared scene (2026-12-29, P1): nobody at camp carries a healing gift
+  // (a draw can give the farmer the_touch, who would then rightly heal);
+  // the claim is only that the away doctor does not.
+  const gcu = G.giftCanUse;
+  G.giftCanUse = () => false;
   T.ok(
     "away doctor cannot lend remote hands",
     G.campHealerName() === null &&
       G.healerRounds() === null &&
       v.health[id] === 20,
   );
+  G.giftCanUse = gcu;
   fresh(false);
   G.getPerson(id).formerOccupation = "Farmer";
   G.getPerson(other).formerOccupation = "Doctor";

@@ -30,7 +30,7 @@
 //      to merge before a proud one
 //  11. a commons raid is warned by torches first; a hungry village takes
 //      food, a fed one tramples
-//  12. a feud's bolder side raids more; a defender dies only when outnumbered
+//  12. a feud's bolder side raids more (the one drive between fires, R6/R7); a defender dies only when outnumbered
 //  13. Haven's strike and plunder: who stands for the village decides who
 //      falls on both sides; the spoils are what the living carry, out of
 //      the village's own stores
@@ -405,10 +405,14 @@ const T = K.reporter('test-world-causes');
   G.pantryDraw = realDraw;
 
   // ---------------------------------------------------------------- 12
-  T.section('12. a feud: the hungrier side raids, the bolder sooner; a defender dies only when outnumbered');
-  // Merged with the larder rule (garden-revamp-goals 70ed63687): the side
-  // with less food a head has the reason to raid; how soon its resolve is
-  // made up is who its people and leader are.
+  T.section('12. a feud: the hungry side raids, the bolder sooner; a defender dies only when outnumbered');
+  // DESIGN CHANGE ON PURPOSE (R6/R7, 2026-12-29): a feud has no weekly
+  // resolve of its own; raids between two fires come from the one drive
+  // (villageDriveToward: hunger, grudge, greed, who they are, how weak the
+  // other looks), daily (rivals.js _rivalPairsDaily), settled by
+  // villageRaidsVillage. A hungry fire facing a strong one may never come
+  // (the drive weighs how weak the other looks), so the gentle hungry side
+  // raids less, not necessarily at all.
   const fa = ovs[0], fb = ovs[1];
   const rs = G.roadsState();
   const setTemper = (o, t) => { o.roster.forEach(p => { p.temperament = t; }); if (o.inner) delete o.inner.mind; o.faces = null; };
@@ -423,21 +427,27 @@ const T = K.reporter('test-world-causes');
     fa.extinct = false; fb.extinct = false; fa.famine = null; fb.famine = null;
     fa.population = 50; fb.population = 50;
     rs.feuds = [{ a: fa.id, b: fb.id, day: day(), until: day() + 400, raids: 0 }];
+    fa.regard = {}; fb.regard = {}; fa.lostTo = {}; fb.lostTo = {};
+    const RV = G.rivalsState(); RV.pairs = {};
     const out = { a: 0, b: 0 };
-    for (let w = 0; w < 30; w++) {
-      G.state.scholar.day = day() + 7;
-      fa.pantryKcal = 500 * fa.population; fb.pantryKcal = 4000 * fb.population;
+    for (let w = 0; w < 30 * 7; w++) {
+      G.state.scholar.day = day() + 1;
+      fa.famine = true; fa.pantryKcal = 0; fb.pantryKcal = 4000 * fb.population;
       const ra = fa.raidedDay, rb = fb.raidedDay;
-      G.feudTick();
+      G._rivalPairsDaily([fa, fb], day());
       if (fb.raidedDay !== rb) out.a++;
       if (fa.raidedDay !== ra) out.b++;
     }
     out.popA = fa.population; out.popB = fb.population;
     return out;
   };
+  // The two know each other (this file's earlier stub has every fire know only Haven).
+  const kvW = G.villageKnowsVillage;
+  G.villageKnowsVillage = (a, b) => (a === fa.id && b === fb.id) || (a === fb.id && b === fa.id) || kvW.call(G, a, b);
   const boldHungry = runFeud('bold', 'gentle'), gentleHungry = runFeud('gentle', 'bold');
-  T.ok('only the hungrier side raids the fuller', boldHungry.a > 0 && boldHungry.b === 0 && gentleHungry.b === 0, JSON.stringify([boldHungry, gentleHungry]));
-  T.ok('a bold hungry village raids sooner and more often than a gentle hungry one', boldHungry.a > gentleHungry.a && gentleHungry.a > 0, boldHungry.a + ' vs ' + gentleHungry.a);
+  G.villageKnowsVillage = kvW;
+  T.ok('the hungry side raids the fed one; a fed fire nobody wronged does not raid', boldHungry.a > 0 && gentleHungry.b === 0, JSON.stringify([boldHungry, gentleHungry]));
+  T.ok('a bold hungry village raids sooner and more often than a gentle hungry one', boldHungry.a > gentleHungry.a, boldHungry.a + ' vs ' + gentleHungry.a);
   T.ok('the gentle defenders stood fewer spears than came and lost people; the bold stood more than came and lost no one', boldHungry.popB < 50 && gentleHungry.popB === 50, boldHungry.popB + ' / ' + gentleHungry.popB);
 
   // ---------------------------------------------------------------- 13

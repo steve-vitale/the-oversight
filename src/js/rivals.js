@@ -14,33 +14,48 @@
 //   combat XP, Talk from their seasoned pacts, Explore from what they know.
 //   A rival that takes a rung or a Table seat before Haven is recorded
 //   (rivalFirsts) and the road brings word of it to a Haven that knows them.
-//   A rival on the road of domination ranked above Haven demands tribute of
-//   it and yokes the weaker fires around it. No roll anywhere here.
+//   WHAT PASSES BETWEEN FIRES (R6/R7, Steve 2026-12-29: "Rivalry should be
+//   a product of fate for villages who happen to be near eachother with
+//   conflicting needs or personalities etc. not pre programmed conflict.").
+//   Every village looks at every fire it knows, Haven or another village,
+//   through one drive (raidSources.js villageDriveToward: its hunger, its
+//   grudge, its greed, who it is, how weak the other looks). At the top of
+//   that resolve it acts: a stronger fire driven most by greed demands what
+//   closes the larder gap; anyone else raids. The demanded answer through
+//   their own standing: refuse when they can stand, ask their allies to
+//   stand with them, pay when they cannot, and their regard and their own
+//   drive carry it from there (raiding back). A demand paid again and again
+//   is a yoke. A fire with food to spare courts a hungry ally of Haven it is
+//   tied to with it. Its road is read from what it has done. No roll.
 // provides:
-//   - rivalsState() -> {v:{[villageId]:{xp, peak, stageDay, road, fights, yoked}}, firsts, log, demands}
-//   - rivalRoad(ov) -> {road: 'cooperation'|'domination'|'chaos', why}: the road its leader sets
+//   - rivalsState() -> {v:{[villageId]:{xp, peak, stageDay, road, fights, yoked, deeds}}, firsts, log, demands, pairs, courts}
+//   - rivalRoad(ov) -> {road: 'cooperation'|'domination'|'chaos'|null, why}: the road its deeds have walked (gifts, demands paid, raids)
+//   - _rivalDeed(ov, kind): a deed toward another fire ('gift' | 'demand' | 'raid'), what the road is read from
+//   - rivalAsk(ov, kcal) -> bool: a village's envoy demands kcal of Haven (from its drive, raidSources.js _raidStep)
+//   - _rivalPairsDaily(ovs, day): every village's resolve toward every village it knows; demands, answers, yokes and raids
+//   - _pairDemand(a, b, kcal, s, day) -> 'pay'|'refuse'|'ally': b answers a's demand through its own standing
 //   - rivalWork(ov, person, road) -> deed id: what this person does today
 //   - rivalLadder(ov) -> {tracks, counted, stage, stageName, road, xp}: the System's ranking of that village (pure)
-//   - rivalsDaily(): every village's people work their day; ranks, firsts, tribute and yokes follow
+//   - rivalsDaily(): every village's people work their day; ranks, firsts, what passes between fires and courting follow
 //   - rivalFirsts() -> [{village, name, what: 'rung'|'seat', stage, day}]: the rungs and seats a rival took before Haven
 //   - rivalDemands() -> [{villageId, name, kcal, day, until}]: tribute a rival is asking of Haven (the tribute ask)
 //   - answerRivalDemand(villageId, how) -> {ok, why}: pay | refuse; while Haven serves another master refuse | change | word (tributeWeek.js)
 //   - _envoyHavenHungry() -> bool: what a rival's envoy sees of Haven's shelves (famine, or under tributeWeek.hungryNights)
 //   - rivalCreditFight(ov, personId, deed): a rival's person fought (raid defence, strikes); same fight deeds as Haven's
-//   - _rivalGround(ov, r, work, day): what their people work they learn (plants by foraging, the land's animals by hunting); an unapproached fire takes its ground daily (stripUnapproached)
+//   - _rivalGround(ov, r, work, day): what their people work they learn (plants by foraging, the land's animals by hunting); the ground itself is taken in their own day (simVillageDay)
 //   - _rivalProfile(ov) -> knowledgeProfile: what they know (made as the catch-up sim makes it)
 //   - _rivalGroundTypes(ov) -> {tileType: true}: the ground they work
-//   - rivalStrip(ov, n) -> {takes, shared}: a neighbour's take of its ground, own ground first, shared ground as commons strain
+//   - rivalStrip(ov, n, take) -> {takes, shared}: a neighbour's take of its ground (take: a person's trip there), own ground first, shared ground as commons strain; a take within sightReach of another fire, Haven's too, teaches them it is there, a take on its own ground costs strainRegard of its regard
 //   - _rivalOwnTile(ov, x, y) -> bool: their own ground (nearer their fire than Haven)
 //   - _rivalHavenXY() -> [x, y]: where Haven's fire is (the commons' centre)
 //   - _rivalStripCell(t): a picked grid cell, as depleteRandomTile keeps the grid
 //   - rivalStripped(ov) -> bool: the catch-up sim's day was already taken from the ground before Haven approached
-//   - rivalsWorked(ov) -> bool: the catch-up sim's day is one their people already worked (no random lesson)
-//   - _rivalCourts(ovs, day): a cooperative fire tied to Haven's cooled ally courts it; Haven is warned, and the ally leaves after answerDays unless its regard recovers
+//   - _rivalCourts(ovs, day): a fire with food to spare courts a hungry ally of Haven it is tied to with a gift; Haven is warned, and the ally leaves after answerDays if it thinks better of its suitor than of Haven
 //   - _courtTie(ov, o) -> 'alliance' | 'pact' | 'visit' | null: a real tie between two fires
 // rules:
 //   - parity: a rival's people earn the same deeds at the same rates and caps as Haven's; the ladder thresholds and cap are Haven's own
 //   - no_roll: what each person does is their temperament, their village's hunger and its road
+//   - no_scripted_conflict: no road, rank or reach starts a demand, a yoke, a raid or a courting; each comes from the one drive and the stores and people on both sides
 //   - a_refusal_is_read: the envoy reads Haven's shelves and its own leader's temper before a refusal does anything (hungryRefusal)
 //   - if_you_dont_know_it_doesnt_show: word of a rival's rung reaches Haven only for a village Haven knows; a rival that does not know Haven asks nothing of it
 //   - the_table_is_haven_s_to_lose: a rival seat is recorded and said; it never closes Haven's own Table
@@ -80,21 +95,29 @@
       return R.v[ov.id];
     },
 
-    // The road its leader sets. Hunger and a bold leader make chaos; a
-    // leader bold enough to rule others makes domination; anyone else
-    // leads toward cooperation. (Neighbours carry no corruption yet; the
-    // leader's temperament and the village's hunger are what is true.)
+    // The road it has walked (R6/R7): read from what it has done to other
+    // fires, never set ahead. Gifts are cooperation, demands paid to it
+    // (each week of a yoke among them) domination, raids chaos; the most
+    // done is its road, a tie going to the latest. Nothing done yet: no road.
     rivalRoad(ov) {
-      const C = cfg();
-      let t = null;
-      try { t = this.villageLeaderTemper ? this.villageLeaderTemper(ov) : null; } catch (e) { warn('road temper', e); }
-      const bold = t && BOLD[t] != null ? BOLD[t] : 0.5;
-      const pop = Math.max(1, ov.population | 0);
-      const daysFood = (ov.pantryKcal || 0) / (pop * 2000);
-      const hungry = !!ov.famine || daysFood < num(C.hungryDays, 0.5);
-      if (hungry && bold >= num(C.chaosBold, 0.6)) return { road: 'chaos', why: `hungry, led by someone ${t || 'bold'}` };
-      if (bold >= num(C.dominateBold, 0.85)) return { road: 'domination', why: `led by someone ${t}` };
-      return { road: 'cooperation', why: `led by someone ${t || 'steady'}` };
+      const r = this._rivalOf(ov);
+      const D = r.deeds || {};
+      const by = { cooperation: D.gift | 0, domination: D.demand | 0, chaos: D.raid | 0 };
+      let best = null;
+      for (const k of ['cooperation', 'domination', 'chaos']) {
+        if (by[k] <= 0) continue;
+        if (!best || by[k] > by[best] || (by[k] === by[best] && r.lastDeedRoad === k)) best = k;
+      }
+      const NOUN = { cooperation: 'gifts given', domination: 'demands paid to it', chaos: 'raids' };
+      if (!best) return { road: null, why: 'it has done nothing to another fire yet' };
+      return { road: best, why: `${by[best]} ${NOUN[best]}` };
+    },
+    _rivalDeed(ov, kind) {
+      if (!ov || !ov.id) return;
+      const r = this._rivalOf(ov);
+      r.deeds = r.deeds || {};
+      r.deeds[kind] = (r.deeds[kind] | 0) + 1;
+      r.lastDeedRoad = { gift: 'cooperation', demand: 'domination', raid: 'chaos' }[kind] || r.lastDeedRoad;
     },
 
     // What this person does today: a hungry fire forages; on the road of
@@ -142,23 +165,15 @@
     // (rivalStrip). What their people do each day is what they learn: what
     // they forage and find they look at, and three looks at a plant of their
     // ground learn it (Haven's field notes). The days they work here, the
-    // catch-up sim rolls no random lesson. A fire Haven has not approached
-    // lives too (stripUnapproached): it takes its ground each day as the
-    // catch-up would have, and the catch-up does not take those days again.
+    // catch-up sim rolls no random lesson. Every fire takes its ground in
+    // its own day (game.js simVillageDay, lived each night for every village
+    // from day 0, P1 2026-12-29), so the old strip for a fire Haven had not
+    // approached (stripUnapproached) is gone; rivalStripped still guards an
+    // older save's days that strip already took.
     _rivalGround(ov, r, work, d) {
       const C = cfg();
       if (r.workedFrom == null) r.workedFrom = d;
       const prof = this._rivalProfile(ov);
-      if (C.stripUnapproached !== false && !ov.generated && !ov.extinct) {
-        // the mean of simVillageDay's visible take (1-2 hands, 400-800 kcal
-        // each, ceil(kcal / 200) takes): carried, no draw.
-        const mult = (ov.commons && ov.commons.deal === 'tribute') ? num(ov.commons.depleteMult, 0.5) : 1;
-        r.stripCarry = num(r.stripCarry, 0) + num(C.unapproachedTakes, 4.7) * mult;
-        const n = Math.floor(r.stripCarry + 1e-9);
-        r.stripCarry -= n;
-        if (n > 0) { try { this.rivalStrip(ov, n); } catch (e) { warn('unapproached strip', e); } }
-        r.stripThrough = d;
-      }
       if (prof && work.looks > 0) {
         const ground = this._rivalGroundTypes(ov);
         const plants = (this.data.plants || []).filter(p => !(prof.plants || {})[p.id] && (p.tileAffinity || []).some(t => ground[t]));
@@ -244,7 +259,11 @@
     // when theirs is bare, a split deal keeping them off Haven's side; each
     // shared take is commons strain (heard through commonsTick, answered
     // with the deals). -> {takes, shared}
-    rivalStrip(ov, n) {
+    // take(e): a person's work on that ground (simVillageDay's food trip,
+    // which strips the patch it works); with none, one stock is stripped.
+    // A worker with nothing standing on any ground scrapes their fullest
+    // own ground, bare as it is (foodTripCatch: picked bare gives 0.3).
+    rivalStrip(ov, n, take) {
       const C = cfg();
       const reach = num(C.groundReach, 2), share = num(C.shareReach, 4);
       const H = this._rivalHavenXY();
@@ -268,12 +287,37 @@
         return b;
       };
       let takes = 0, sh = 0;
+      const near = (this.state.otherVillages || []).filter(o => o && o !== ov && !o.extinct && (o.population | 0) > 0 && o.x != null
+        && Math.abs(o.x - ov.x) + Math.abs(o.y - ov.y) <= share + reach);
       for (let i = 0; i < n; i++) {
         let e = pick(own), isShared = false;
         if (!e) { e = pick(shared); isShared = !!e; }
+        if (!e && take) { e = own.filter(o => o.t.maxStock > 0).sort((p, q) => p.dO - q.dO || p.y - q.y || p.x - q.x)[0] || null; if (e) { take(e); continue; } }
         if (!e) break;
-        this.stripGround(e.t, 1);
+        if (take) take(e); else this.stripGround(e.t, 1);
         takes++;
+        // HAVEN BY SIGHT (R11, the lead 2026-12-29: "a village learns of
+        // Haven the same way it learns of any fire (its people working
+        // within 2 tiles of it), plus the existing ways"): one rule for
+        // every fire, Haven's too.
+        if (Math.abs(e.x - H[0]) + Math.abs(e.y - H[1]) <= num(C.sightReach, 2) && !(this.villageKnowsVillage && this.villageKnowsVillage(ov.id, 'haven'))) {
+          try { if (this.recordVillageLore) this.recordVillageLore('village:' + ov.id, 'haven', { how: 'seen-nearby' }); } catch (er) { warn('sight haven', er); }
+        }
+        // A take on a neighbour's own ground (within its groundReach, nearer
+        // its fire than this one's or Haven's) costs strainRegard there: the
+        // 2 a take that a neighbour's take on Haven's ground adds to its
+        // commons tension with Haven (game.js noteSharedStrain).
+        for (const nb of near) {
+          const dn = Math.abs(e.x - nb.x) + Math.abs(e.y - nb.y);
+          // Working within sightReach of another fire, they see its smoke and
+          // know it is there, as Haven's people do (game.js
+          // checkVillageProximity: two tiles is seen-nearby).
+          if (dn <= num(C.sightReach, 2) && !(this.villageKnowsVillage && this.villageKnowsVillage(ov.id, nb.id))) {
+            try { if (this.recordVillageLore) this.recordVillageLore('village:' + ov.id, nb.id, { how: 'seen-nearby' }); } catch (er) { warn('sight', er); }
+          }
+          if (dn > reach || dn >= Math.abs(e.x - ov.x) + Math.abs(e.y - ov.y) || !this._rivalOwnTile(nb, e.x, e.y)) continue;
+          this._nudgeRegard(nb.id, ov.id, -num(C.strainRegard, 1), 'took our ground');
+        }
         if (isShared) { sh++; try { this.noteSharedStrain(e.x, e.y, ov); } catch (er) { warn('strain', er); } }
         this._rivalStripCell(e.t);
       }
@@ -296,29 +340,28 @@
         return;
       }
     },
-    // rivalsWorked(ov): the catch-up sim's day (ov.day) is one the rival's
-    // people already worked (rivalsDaily): it rolls no random lesson.
-    rivalsWorked(ov) {
-      const r = this.state.rivals && this.state.rivals.v && this.state.rivals.v[ov && ov.id];
-      return !!(r && r.workedFrom != null && (ov.day | 0) >= r.workedFrom);
-    },
     // rivalStripped(ov): the catch-up sim's day was already taken from the
-    // ground while Haven had not approached (stripUnapproached).
+    // ground while Haven had not approached (the old stripUnapproached; an
+    // older save's record only, P1 2026-12-29).
     rivalStripped(ov) {
       const r = this.state.rivals && this.state.rivals.v && this.state.rivals.v[ov && ov.id];
       return !!(r && r.stripThrough != null && (ov.day | 0) <= r.stripThrough);
     },
 
-    // COURTING HAVEN'S ALLIES (Steve 2026-12-18: "court your allies"), only
-    // through ties already in the world (the lead 2026-12-22): an ally of
-    // Haven whose opinion of Haven has fallen under courtOpinion, and that
-    // already has a real tie to a fire on the road of cooperation (an
-    // alliance between them, the two in one foreign pact, or lore that one
-    // has visited the other; never a yoke, which is force), is courted.
-    // The day it starts, Haven hears who is courting whom and why. The ally
-    // leaves only if its opinion is still under the line answerDays later
-    // (the answer window a rival's envoy gives); raising it by what already
-    // moves opinion (gifts, aid, trade) ends the courting. No rank, no draw.
+    // COURTING HAVEN'S ALLIES (Steve 2026-12-18: "court your allies"), from
+    // what each side needs and has (R6/R7), only through ties already in
+    // the world (the lead 2026-12-22): an alliance between them, the two in
+    // one foreign pact, or lore that one has visited the other; never a
+    // yoke, which is force. A suitor that is not Haven's ally and thinks
+    // no worse of the ally than nothing courts an ally in need (famine, or
+    // under hungryDays of food a head) with what it can spare: its stores
+    // above feedDays for its own people, up to feedDays for the ally's (what
+    // Haven sends a hungry band). The ally thinks feedOpinion better of it.
+    // (Villages keep at most four days' food a head, game.js simVillageDay,
+    // so the greed gap, greedGapDays, never opens between two of them.)
+    // Haven hears who is courting whom. answerDays later the ally leaves if it thinks
+    // better of its suitor than of Haven; gifts, aid or trade from Haven
+    // keep it. No rank, no draw.
     _courtTie(ov, o) {
       if (!ov || !o || ov === o) return null;
       if ((ov.allies || []).indexOf(o.id) >= 0 || (o.allies || []).indexOf(ov.id) >= 0) return 'alliance';
@@ -336,49 +379,59 @@
       return null;
     },
     _rivalCourts(ovs, d) {
-      const C = cfg(), R = this.rivalsState();
+      const C = cfg(), A = (((this.data || {}).migration) || {}).raids || {}, R = this.rivalsState();
       R.courts = R.courts || {};
+      R.pairs = R.pairs || {};
       const ms = this.mshipState ? this.mshipState() : null;
       if (!ms) return;
-      const line = num(C.courtOpinion, 20), wait = num(C.answerDays, 3);
+      const wait = num(C.answerDays, 3), keep = num(A.feedDays, 3);
       const TIE = { alliance: 'their alliance', pact: 'the pact that binds them', visit: 'the visits between their fires' };
-      const RANK = { alliance: 0, pact: 1, visit: 2 };
+      const days = v => Math.max(0, v.pantryKcal || 0) / (Math.max(1, v.population | 0) * 2000);
       for (const o of ovs) {
         if ((ms.allies || []).indexOf(o.id) < 0) { delete R.courts[o.id]; continue; }
         const c = R.courts[o.id];
-        if (num(o.opinion, 0) >= line) {
-          if (c) {
-            delete R.courts[o.id];
-            R.log.push({ day: d, kind: 'court-kept', village: o.id, by: c.by });
-            try { this.sayHavenNews(`${o.name} stays with Haven: their regard for Haven has come back, and they send ${(ovs.find(x => x.id === c.by) || {}).name || 'their suitor'} home.`, 'rival'); } catch (e) { warn('court kept news', e); }
+        if (c) {
+          const by = ovs.find(x => x.id === c.by);
+          if (!by || !this._courtTie(by, o)) { delete R.courts[o.id]; continue; }
+          if (d - c.day < wait) continue;
+          delete R.courts[o.id];
+          const toBy = this.villageRegard(o.id, by.id), toHaven = num(o.opinion, 0);
+          if (toBy > toHaven) {
+            ms.allies = ms.allies.filter(id => id !== o.id);
+            o.allies = (o.allies || []).filter(id => id !== 'haven');
+            if (o.allies.indexOf(by.id) < 0) o.allies.push(by.id);
+            by.allies = by.allies || [];
+            if (by.allies.indexOf(o.id) < 0) by.allies.push(o.id);
+            R.log.push({ day: d, kind: 'courted', village: o.id, by: by.id, opinion: Math.round(toHaven), regard: Math.round(toBy), tie: c.tie });
+            try { this.sayHavenNews(`${o.name} has left Haven's alliance for ${by.name}'s. ${by.name} fed them when they were hungry; they think better of it than of Haven now.`, 'rival'); } catch (e) { warn('court news', e); }
+          } else {
+            R.log.push({ day: d, kind: 'court-kept', village: o.id, by: c.by, opinion: Math.round(toHaven), regard: Math.round(toBy) });
+            try { this.sayHavenNews(`${o.name} stays with Haven: they took ${by.name}'s food, and still think better of Haven.`, 'rival'); } catch (e) { warn('court kept news', e); }
           }
           continue;
         }
-        if (c) {
-          const by = ovs.find(x => x.id === c.by);
-          if (!by || this._rivalOf(by).road !== 'cooperation' || !this._courtTie(by, o)) { delete R.courts[o.id]; continue; }
-          if (d - c.day < wait) continue;
-          ms.allies = ms.allies.filter(id => id !== o.id);
-          o.allies = (o.allies || []).filter(id => id !== 'haven');
-          if (o.allies.indexOf(by.id) < 0) o.allies.push(by.id);
-          by.allies = by.allies || [];
-          if (by.allies.indexOf(o.id) < 0) by.allies.push(o.id);
-          delete R.courts[o.id];
-          R.log.push({ day: d, kind: 'courted', village: o.id, by: by.id, opinion: Math.round(num(o.opinion, 0)), tie: c.tie });
-          try { this.sayHavenNews(`${o.name} has left Haven's alliance for ${by.name}'s. They thought too little of Haven to stay.`, 'rival'); } catch (e) { warn('court news', e); }
-          continue;
-        }
-        let best = null, tie = null;
-        for (const ov of ovs) {
-          if (ov === o || this._rivalOf(ov).road !== 'cooperation') continue;
-          const t = this._courtTie(ov, o);
+        // The ally's need: famine, or under hungryDays of food a head.
+        if (!(o.famine || days(o) < num(C.hungryDays, 0.5))) continue;
+        let best = null, tie = null, gift = 0;
+        for (const sv of ovs) {
+          if (sv === o || (ms.allies || []).indexOf(sv.id) >= 0) continue;
+          const t = this._courtTie(sv, o);
           if (!t) continue;
-          if (!best || RANK[t] < RANK[tie] || (RANK[t] === RANK[tie] && ov.id < best.id)) { best = ov; tie = t; }
+          if (this.villageRegard(sv.id, o.id) < 0) continue;
+          const spare = Math.max(0, sv.pantryKcal || 0) - Math.max(1, sv.population | 0) * 2000 * keep;
+          const g = Math.round(Math.min(spare, Math.max(1, o.population | 0) * 2000 * num(A.feedDays, 3)));
+          if (g <= 0) continue;
+          if (!best || g > gift || (g === gift && sv.id < best.id)) { best = sv; tie = t; gift = g; }
         }
         if (!best) continue;
-        R.courts[o.id] = { by: best.id, day: d, tie };
-        R.log.push({ day: d, kind: 'courting', village: o.id, by: best.id, tie, opinion: Math.round(num(o.opinion, 0)) });
-        try { this.sayHavenNews(`${best.name} is courting ${o.name}, Haven's ally, through ${TIE[tie]}. ${o.name}'s people say Haven has done little for them lately. Gifts, aid or trade could keep them; they decide in ${wait} days.`, 'rival'); } catch (e) { warn('courting news', e); }
+        best.pantryKcal = (best.pantryKcal || 0) - gift;
+        o.pantryKcal = (o.pantryKcal || 0) + gift;
+        if (o.famine && o.pantryKcal >= (o.population | 0) * 2000) o.famine = false;
+        this._nudgeRegard(o.id, best.id, num(A.feedOpinion, 10), 'fed');
+        this._rivalDeed(best, 'gift');
+        R.courts[o.id] = { by: best.id, day: d, tie, gift };
+        R.log.push({ day: d, kind: 'courting', village: o.id, by: best.id, tie, gift, opinion: Math.round(num(o.opinion, 0)) });
+        try { this.sayHavenNews(`${best.name} is courting ${o.name}, Haven's ally, through ${TIE[tie]}: they sent ${gift.toLocaleString()} kcal of food to ${o.name}'s fire. Gifts, aid or trade could keep ${o.name}; they decide in ${wait} days.`, 'rival'); } catch (e) { warn('courting news', e); }
       }
     },
 
@@ -486,6 +539,7 @@
         try { took = this._removePantryKcal(q.kcal) || 0; } catch (e) { warn('pay take', e); }
         ov.pantryKcal = (ov.pantryKcal || 0) + took;
         R.log.push({ day: d, kind: 'tribute-paid', village: ov.id, kcal: took });
+        this._rivalDeed(ov, 'demand');
         try { if (this._nudgeOpinion) this._nudgeOpinion(ov.id, num(cfg().paidOpinion, 4), 'tribute paid'); } catch (e) { warn('pay opinion', e); }
         try { this.sayHavenNews(`Haven pays ${ov.name} its tribute: ${took} kcal walk out of the stores.`, 'rival'); } catch (e) { warn('pay news', e); }
         return { ok: true, kcal: took };
@@ -553,7 +607,7 @@
       const ovs = (this.state.otherVillages || []).filter(o => o && !o.extinct && (o.population | 0) > 0);
       for (const ov of ovs) {
         try {
-          if (!Array.isArray(ov.roster) && typeof this.genVillageRoster === 'function') this.genVillageRoster(ov);
+          if (!Array.isArray(ov.roster)) { if (this._villageEnsure) this._villageEnsure(ov); else if (typeof this.genVillageRoster === 'function') this.genVillageRoster(ov); }
           const r = this._rivalOf(ov);
           const rd = this.rivalRoad(ov);
           if (r.road !== rd.road) { r.road = rd.road; r.roadDay = d; R.log.push({ day: d, kind: 'road', village: ov.id, road: rd.road, why: rd.why }); }
@@ -577,7 +631,7 @@
           this._rivalRank(ov, r, d);
         } catch (e) { warn('daily ' + (ov && ov.id), e); }
       }
-      try { this._rivalYokes(ovs, d); } catch (e) { warn('yokes', e); }
+      try { this._rivalPairsDaily(ovs, d); } catch (e) { warn('pairs', e); }
       try { this._rivalCourts(ovs, d); } catch (e) { warn('courts', e); }
       // An unanswered demand lapses into a refusal.
       for (const id of Object.keys(R.demands)) {
@@ -625,64 +679,141 @@
           } catch (e) { warn('seat news', e); }
         }
       }
-      // TRIBUTE: a dominating rival ranked above Haven that knows Haven
-      // asks for its share every tributeDays.
-      let knowsHaven = false;
-      try { knowsHaven = !!(this.villageKnowsVillage && this.villageKnowsVillage(ov.id, 'haven')); } catch (e) { warn('knows haven', e); }
-      if (r.road === 'domination' && L.stage >= num(C.tributeStage, 2) && L.stage > havenPeak && knowsHaven) {
-        const q = R.demands[ov.id];
-        const last = q ? q.day : -999;
-        if (d - last >= num(C.tributeDays, 7)) {
-          const kcal = Math.round(num(C.tributePerHead, 400) * adults(ov).length);
-          R.demands[ov.id] = { villageId: ov.id, name: ov.name, kcal, day: d, until: d + num(C.answerDays, 3), answered: null };
-          R.log.push({ day: d, kind: 'tribute-asked', village: ov.id, kcal });
-          try { this.sayHavenNews(`An envoy from ${ov.name}: the System ranks them above Haven, and they want ${kcal} kcal a week to remember it.`, 'rival'); } catch (e) { warn('ask news', e); }
+    },
+
+    // A DEMAND OF HAVEN (R6/R7): sent when a village's resolve toward Haven
+    // tops its warning ladder while it is the stronger and greed drives it
+    // most (raidSources.js _raidStep). It asks what closes the larder gap
+    // (villageDemandKcal). One envoy at a time: while one waits for its
+    // answer, the next waits too.
+    rivalAsk(ov, kcal) {
+      const C = cfg();
+      if (C.enabled === false || !ov) return false;
+      const R = this.rivalsState(), d = today(this);
+      const q = R.demands[ov.id];
+      if (q && !q.answered && d <= q.until) return true;
+      kcal = Math.round(num(kcal, 0));
+      if (kcal <= 0) return false;
+      R.demands[ov.id] = { villageId: ov.id, name: ov.name, kcal, day: d, until: d + num(C.answerDays, 3), answered: null };
+      R.log.push({ day: d, kind: 'tribute-asked', village: ov.id, kcal });
+      try { this.sayHavenNews(`An envoy from ${ov.name}: they have more spears than Haven has at home, Haven's stores look fat to them, and they want ${kcal} kcal of them. Refuse, and they will come for it.`, 'rival'); } catch (e) { warn('ask news', e); }
+      return true;
+    },
+
+    // WHAT PASSES BETWEEN FIRES (R6/R7). Every village's resolve toward
+    // every village it knows grows and fades as its resolve toward Haven
+    // does (raids.fade), from the same drive (villageDriveToward). At raidAt,
+    // after resting restDays from its last raid there, it acts: a demand
+    // when the drive says ask (stronger, greed leading), else a raid
+    // (villageRaidsVillage). There is no warning ladder between two foreign
+    // fires: that ladder is what Haven hears. Old slights fade regardFade a
+    // week toward nothing, as Haven's do (hierarchy.js linkTick).
+    _rivalPairsDaily(ovs, d) {
+      const C = cfg(), A = (((this.data || {}).migration) || {}).raids || {};
+      const R = this.rivalsState();
+      R.pairs = R.pairs || {};
+      const fade = num(A.fade, 0.1), raidAt = num(A.raidAt, 1), rest = num(A.restDays, 14), rumourAt = num(A.rumourAt, 0.4);
+      if (d % 7 === 0 && R._regardFadeDay !== d) {
+        R._regardFadeDay = d;
+        const step = num(C.regardFade, 1);
+        for (const ov of ovs) {
+          if (!ov.regard) continue;
+          for (const k of Object.keys(ov.regard)) {
+            const g = ov.regard[k];
+            ov.regard[k] = g > 0 ? Math.max(0, g - step) : Math.min(0, g + step);
+            if (!ov.regard[k]) delete ov.regard[k];
+          }
+        }
+      }
+      // A yoke ends when its master is gone.
+      for (const ov of ovs) {
+        const r = this._rivalOf(ov);
+        if (r.yoked && !ovs.some(o => o.id === r.yoked.by)) { R.log.push({ day: d, kind: 'yoke-off', village: ov.id, by: r.yoked.by, why: 'gone' }); r.yoked = null; }
+      }
+      for (const a of ovs) {
+        for (const b of ovs) {
+          if (a === b) continue;
+          const key = a.id + '>' + b.id;
+          let s = R.pairs[key];
+          const dr = this.villageDriveToward(a, b);
+          if (!s && dr.push <= 0) continue;
+          s = s || (R.pairs[key] = { intent: 0, lastRaid: -999, paid: 0 });
+          s.intent = +(s.intent * (1 - fade) + dr.push).toFixed(4);
+          if (d - (s.lastRaid | 0) < rest) s.intent = Math.min(s.intent, rumourAt * 0.9);
+          if (s.intent < raidAt) {
+            if (s.intent < 0.001 && !s.paid && d - (s.lastRaid | 0) >= rest && !((s.helpUntil | 0) >= d)) delete R.pairs[key];
+            continue;
+          }
+          s.intent = 0;
+          if (dr.demands) { this._pairDemand(a, b, dr.want, s, d, ovs); continue; }
+          s.lastRaid = d;
+          const res = this.villageRaidsVillage(a, b);
+          this._rivalDeed(a, 'raid');
+          R.log.push({ day: d, kind: 'raid', village: b.id, by: a.id, why: dr.parts, loot: res.loot, died: res.died, raiderDied: res.raiderDied, helpers: res.helpers.length });
         }
       }
     },
 
-    // YOKES: a dominating rival at tributeStage or above yokes the weaker
-    // fires it knows, nearer than yokeReach: fewer people and a lower rank.
-    // Each week a yoked fire sends it yokeTake of its stores.
-    _rivalYokes(ovs, d) {
-      const C = cfg(), R = this.rivalsState();
-      const reach = num(C.yokeReach, 4);
-      for (const ov of ovs) {
-        const r = this._rivalOf(ov);
-        if (r.yoked) {
-          const by = ovs.find(o => o.id === r.yoked.by);
-          const br = by ? this._rivalOf(by) : null;
-          if (!by || !br || br.road !== 'domination') { R.log.push({ day: d, kind: 'yoke-off', village: ov.id, by: r.yoked.by }); r.yoked = null; continue; }
-          if (d - r.yoked.lastPaid >= 7) {
-            const take = Math.round(Math.max(0, ov.pantryKcal || 0) * num(C.yokeTake, 0.25));
-            ov.pantryKcal = (ov.pantryKcal || 0) - take;
-            by.pantryKcal = (by.pantryKcal || 0) + take;
-            r.yoked.lastPaid = d;
-            R.log.push({ day: d, kind: 'yoke-paid', village: ov.id, by: by.id, kcal: take });
-          }
+    // b ANSWERS a's DEMAND through its own standing (R6/R7): those who
+    // would stand for it against those who would come. It refuses when it
+    // can stand; else it asks its allies (each that knows a, is not a's
+    // ally and thinks better of b than of a pledges its people until
+    // restDays have passed) and refuses if together they can; else it pays
+    // when its stores hold the kcal. Paying: a thinks paidOpinion better of
+    // b, b paidOpinion worse of a (and its own drive carries that, toward
+    // raiding back); paid again without a refusal between, it is a's yoke.
+    // Refusing: a's resolve gains refuseIntent and a thinks refuseOpinion
+    // worse of b, as a refusal from Haven does. No roll.
+    _pairDemand(a, b, kcal, s, d, ovs) {
+      const C = cfg(), A = (((this.data || {}).migration) || {}).raids || {};
+      const R = this.rivalsState();
+      const came = this.villageRaidParty(a, { target: b }).length;
+      const stood = this.villageRaidParty(b).length;
+      let how = 'refuse', helpers = [];
+      if (stood < came) {
+        let help = 0;
+        for (const c of (ovs || [])) {
+          if (c === a || c === b) continue;
+          let ok = false;
+          try {
+            ok = (this.isAllied(b.id, c.id) || this.isAllied(c.id, b.id)) && !this.isAllied(c.id, a.id) && !this.isAllied(a.id, c.id)
+              && !!(this.villageKnowsVillage && this.villageKnowsVillage(c.id, a.id))
+              && this.villageRegard(c.id, b.id) > this.villageRegard(c.id, a.id);
+          } catch (e) { warn('ally ask', e); }
+          if (!ok) continue;
+          const n = this.villageRaidParty(c).length;
+          if (n > 0) { helpers.push(c.id); help += n; }
         }
+        if (stood + help >= came && helpers.length) how = 'ally';
+        else if ((b.pantryKcal || 0) >= kcal) how = 'pay';
       }
-      for (const ov of ovs) {
-        const r = this._rivalOf(ov);
-        if (r.road !== 'domination' || r.yoked) continue;
-        const L = this.rivalLadder(ov);
-        if (L.stage < num(C.tributeStage, 2)) continue;
-        for (const o of ovs) {
-          if (o === ov) continue;
-          const ro = this._rivalOf(o);
-          if (ro.yoked || Object.keys(R.v).some(k => R.v[k].yoked && R.v[k].yoked.by === o.id)) continue;
-          const dist = Math.max(Math.abs((o.x | 0) - (ov.x | 0)), Math.abs((o.y | 0) - (ov.y | 0)));
-          if (dist > reach) continue;
-          let knows = false;
-          try { knows = !!(this.villageKnowsVillage && this.villageKnowsVillage(ov.id, o.id)); } catch (e) { warn('yoke knows', e); }
-          if (!knows) continue;
-          if ((o.population | 0) >= (ov.population | 0)) continue;
-          if (this.rivalLadder(o).stage >= L.stage) continue;
-          ro.yoked = { by: ov.id, day: d, lastPaid: d };
-          R.log.push({ day: d, kind: 'yoked', village: o.id, by: ov.id });
-          try { if (this.knowsVillage && this.knowsVillage(o)) this.sayHavenNews(`${ov.name} has put ${o.name} under its yoke.`, 'rival'); } catch (e) { warn('yoke news', e); }
+      const rb = this._rivalOf(b);
+      if (how === 'pay') {
+        b.pantryKcal = (b.pantryKcal || 0) - kcal;
+        a.pantryKcal = (a.pantryKcal || 0) + kcal;
+        s.paid = (s.paid | 0) + 1;
+        this._nudgeRegard(a.id, b.id, num(C.paidOpinion, 4), 'demand paid');
+        this._nudgeRegard(b.id, a.id, -num(C.paidOpinion, 4), 'paid a demand');
+        this._rivalDeed(a, 'demand');
+        if (rb.yoked && rb.yoked.by === a.id) rb.yoked.lastPaid = d;
+        else if (s.paid >= 2 && !rb.yoked) {
+          rb.yoked = { by: a.id, day: d, lastPaid: d };
+          R.log.push({ day: d, kind: 'yoked', village: b.id, by: a.id });
+          try { if (this.knowsVillage && this.knowsVillage(b)) this.sayHavenNews(`${a.name} has put ${b.name} under its yoke: ${b.name} pays what ${a.name} asks, again and again.`, 'rival'); } catch (e) { warn('yoke news', e); }
         }
+        R.log.push({ day: d, kind: 'demand-paid', village: b.id, by: a.id, kcal });
+      } else {
+        s.paid = 0;
+        if (how === 'ally') { s.helpers = helpers; s.helpUntil = d + num(A.restDays, 14); }
+        s.intent = +(num(s.intent, 0) + num(C.refuseIntent, 0.3)).toFixed(4);
+        this._nudgeRegard(a.id, b.id, -num(C.refuseOpinion, 6), 'demand refused');
+        if (rb.yoked && rb.yoked.by === a.id) { R.log.push({ day: d, kind: 'yoke-off', village: b.id, by: a.id, why: 'refused' }); rb.yoked = null; }
+        R.log.push({ day: d, kind: 'demand-refused', village: b.id, by: a.id, kcal, how, helpers: helpers.length });
+        try {
+          if (how === 'ally' && this.knowsVillage && this.knowsVillage(a) && this.knowsVillage(b)) this.sayHavenNews(`Traders' word: ${a.name} demanded food of ${b.name}, and ${b.name}'s allies have said they will stand with it.`, 'rival');
+        } catch (e) { warn('ally news', e); }
       }
+      return how;
     },
   };
 

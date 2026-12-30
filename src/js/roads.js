@@ -7,7 +7,6 @@
 //   - villageFeuding(vid), villageInDisorder(vid), chaosVictimsActive(), chaosVictimsEver()
 //   - roadsPlunder(pendingRaid) -> answerRaid('plunder'): strike and leave
 //   - sowFeud(aId, bId), feudPairs() -> set two neighbours against each other
-//   - feudTick() -> weekly: feuding villages raid each other
 //   - _checkChaosRegional() -> The Storm Front (regional by chaos)
 //   - _checkChaosNational(), answerChaosCrown(how), chaosRealmHolds() -> The Broken Crown (national by chaos)
 //   - titanNeed(titanId) -> blades a titan needs now: sized to the region's fighters, fewer when wounded (the Network keeps its number)
@@ -19,11 +18,11 @@
 // rules:
 //   - chaos_is_a_road: the chaos road reaches regional (two neighbours broken), national (a realm broken, or two villages in disorder at once) and the Table (the Storm door, table-storm.js), without links. (code: roads.js)
 //   - chaos_must_be_kept: the Broken Crown holds only while the region stays broken; when the last disorder fades the rank goes, aloud. (code: chaosRealmHolds, hierarchy.js _checkNational)
-//   - feuds_turn_raids: a village feuding with another raids it, not Haven. (code: feudTick, membership.js migrationDaily)
+//   - feuds_turn_raids: a village feuding with another raids it, not Haven: a feud's believed lies set each one's regard of the other at caughtOpinion, and its raids come from the one drive between fires (raidSources.js villageDriveToward, rivals.js _rivalPairsDaily; a fire in disorder looks to nobody but its feud's other side). (code: sowFeud, membership.js migrationDaily)
 //   - disorder_core: a village in disorder keeps the core in roads.json disorder.keepFloor (4, as in peace: lower emptied the region). (code: membership.js migrantSources)
 //   - wounded_titan_needs_fewer: a titan's blade gate scales with its remaining health, floored. (code: titanNeed, titans.js)
 //   - alone_is_allowed: in a bled-out region (no neighbour adult left, as titanRegionFighters counts them) the blade gate opens to Haven alone; the titan is not made weaker (Steve 2026-12-16: "Yes, alone is allowed"). (code: titanAlone; titans.js titanMusterReady; finale-campaign.js floors)
-//   - (feud_and_bait_causes) a feud's raid comes from the hungrier side (less pantry per head) against the fuller one, a defender dies only when the raiders outnumber them, equal larders mean no raid; a baited titan kills one more of a village per ten people in its path; the lurer comes back only when faster than the titan's body; no coin (dice census 2026-12-17) (code: feudTick, baitTitan)
+//   - (feud_and_bait_causes) a feud's raid comes from the grudge the lies left, each side's hunger and greed and who it is (the one drive between fires); a defender dies only when the raiders outnumber them (raidSources.js villageRaidsVillage); a baited titan kills one more of a village per ten people in its path; the lurer comes back only when faster than the titan's body; no coin (dice census 2026-12-17) (code: villageRaidsVillage, baitTitan)
 // consumes:
 //   - state.otherVillages, foreignPolities(), hierarchyState(), linkWith(), _otherVillage(), _nudgeOpinion(), _removePantryKcal()
 //   - _fireRegionalDawn(), _musterAway(), _sendAwayParty(), takeCaptives(), registerDeath(), havenViewership(), recordMoment(), ledgerAdd()
@@ -270,6 +269,10 @@
         return { ok: false, caught: true };
       }
       this.roadsState().feuds.push({ a: aId, b: bId, day: day, until: day + (F.days | 0), byHaven: true, raids: 0 });
+      // The lies are believed (R6/R7): each thinks of the other what a lie
+      // found out costs Haven (caughtOpinion). Whatever raids follow come
+      // from that grudge, their hunger and who they are (the one drive).
+      try { if (this._nudgeRegard) { this._nudgeRegard(aId, bId, F.caughtOpinion | 0, 'feud'); this._nudgeRegard(bId, aId, F.caughtOpinion | 0, 'feud'); } } catch (e) { console.warn('[roads] feud regard', e && e.message); }
       this.say(`🗣️ Haven's envoy carries gifts to ${a.name} and stories about ${b.name}, then the same the other way. By the next moon they are watching each other, not Haven. (A feud for ${F.days | 0} days: they raid each other, not us, and no realm binds them.)`);
       this._roadsChaosDeed('feud', aId + '|' + bId);
       var broke = false;
@@ -277,64 +280,6 @@
       try { if (this.recordMoment) this.recordMoment('Haven set ' + a.name + ' against ' + b.name + '.'); } catch (e) { console.warn('[roads] moment', e && e.message); }
       return { ok: true, brokePolity: broke };
     },
-    // feudTick: weekly. Each live feud may flare, from the villages, not a
-    // coin (Steve 2026-12-17: "ver few things in this should be 'dice3
-    // driven"). The hungrier side (less in its pantry per head) has the
-    // reason to raid the fuller; equal larders, no raid. Its resolve grows
-    // each week by weeklyRaidChance x twice its boldness (its people and who
-    // leads them, vaCharacter; an even-tempered village raids about
-    // weeklyRaidChance a week, as the old coin did), half again in famine;
-    // at 1 it raids. The raid burns raidPantryLoss of the stores; when the
-    // raiders who would come outnumber the defenders who would stand, the
-    // one who stood at the front (their leader, champion or boldest) dies.
-    // Said through the traders' word.
-    feudTick() {
-      var F = this.roadsCfg().feud || {};
-      var s = this.roadsState(), day = this._roadsDay();
-      var wk = Math.floor(day / 7);
-      if (s._feudWeek === wk) return 0;
-      s._feudWeek = wk;
-      var n = 0;
-      for (var i = 0; i < s.feuds.length; i++) {
-        var f = s.feuds[i];
-        if ((f.until | 0) <= day) continue;
-        var va = this._roadsVillage(f.a), vb = this._roadsVillage(f.b);
-        if (!va || !vb || va.extinct || vb.extinct) continue;
-        var boldOf = (ov) => {
-          var b = 0.5;
-          try { b = this.vaCharacter ? this.vaCharacter(ov).bold : 0.5; } catch (e) { console.warn('[roads] feud bold', e && e.message); }
-          var lb = b;
-          try { if (this.villageLeaderBold) lb = this.villageLeaderBold(ov); } catch (e) { console.warn('[roads] feud leader', e && e.message); }
-          return Math.max(0.05, (b + lb) / 2);
-        };
-        var perHead = function (v) { return (v.pantryKcal || 0) / Math.max(1, v.population | 0); };
-        if (perHead(va) === perHead(vb)) continue;
-        var side = perHead(va) < perHead(vb) ? 'a' : 'b';
-        var av = side === 'a' ? va : vb, dv = side === 'a' ? vb : va;
-        f.resolve = f.resolve || { a: 0, b: 0 };
-        f.resolve[side] += (F.weeklyRaidChance || 0) * 2 * boldOf(av) * (av.famine ? 1.5 : 1);
-        if (f.resolve[side] < 1) continue;
-        f.resolve[side] = 0;
-        var atk = f[side], def = side === 'a' ? f.b : f.a;
-        var lost = Math.round((dv.pantryKcal || 0) * (F.raidPantryLoss || 0));
-        dv.pantryKcal = Math.max(0, (dv.pantryKcal || 0) - lost);
-        dv.raidedDay = day;
-        var died = 0;
-        var came = [], stood = [];
-        try { came = this.villageRaidParty ? this.villageRaidParty(av) : []; stood = this.villageRaidParty ? this.villageRaidParty(dv) : []; } catch (e) { console.warn('[roads] feud parties', e && e.message); }
-        if ((dv.population | 0) > 1 && (F.raidDeadMax | 0) > 0 && came.length > stood.length) {
-          var front = stood[0] || null;
-          dv.population = (dv.population | 0) - 1; died = 1;
-          try { if (this._migFace) this._migFace(dv, null, front ? front.id : null); } catch (e) { console.warn('[roads] feud face', e && e.message); }
-        }
-        f.raids = (f.raids | 0) + 1; n++;
-        dv.news = dv.news || [];
-        dv.news.push(`⚔️ ${this._roadsName(atk)} raided us on day ${day}.`);
-        this.say(`🧳 Traders' word: ${this._roadsName(atk)} raided ${this._roadsName(def)}${died ? ' and someone died' : ''}. The feud Haven sowed is doing its work.`);
-      }
-      return n;
-    },
-
     // _checkChaosRegional: THE STORM FRONT. Haven becomes regional the way a
     // fire does: two neighbours broken by Haven's hand. Played through the
     // deeds; the rung itself is the System noticing.
@@ -602,7 +547,6 @@
     },
 
     roadsDaily() {
-      try { this.feudTick(); } catch (e) { console.warn('[roads] feudTick', e && e.message); }
       try { this._checkChaosRegional(); } catch (e) { console.warn('[roads] chaos regional', e && e.message); }
       try { this._checkChaosNational(); } catch (e) { console.warn('[roads] chaos national', e && e.message); }
     },

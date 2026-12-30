@@ -89,9 +89,16 @@ function trustFactorOf(trust, pantryTotalKcal) {
 function pantryFreshKcal(Game, v) {
   let t = 0;
   try {
+    // Game.isSpoiled(it) on Haven's pantry is not a pure read: with no bonus
+    // given, villager-learning.js tells the preserver's "kept" (and counts a
+    // skill use) for an item they saved today. The observer passes the same
+    // preserver bonus explicitly, which gives the same answer without the
+    // tell, so it cannot move the engine's telemetry order.
+    const own = Game.state && v === Game.state.village;
+    const bonus = (own && Game.havenPreserver) ? (Game.havenPreserver().days || 0) : undefined;
     for (const it of (v.pantry || [])) {
       if (it && (it.kcalEach || 0) > 0 && (it.units || 0) > 0 &&
-          !(Game.isSpoiled && Game.isSpoiled(it))) t += (it.kcalEach || 0) * (it.units || 0);
+          !(Game.isSpoiled && Game.isSpoiled(it, bonus))) t += (it.kcalEach || 0) * (it.units || 0);
     }
   } catch (e) {}
   return t;

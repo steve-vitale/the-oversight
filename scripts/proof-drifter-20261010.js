@@ -127,8 +127,13 @@ async function main() {
   Game.catchUpSim(V); // re-approach: must be a no-op
   const snap2 = { day: V.day, pantry: Math.round(V.pantryKcal || 0), news: (V.news || []).length, pop: V.population, deaths: (V.roster || []).filter(p => !p.alive).length };
   check(JSON.stringify(snap1) === JSON.stringify(snap2), 'A4: re-approach catch-up is a no-op', JSON.stringify(snap1));
-  check(V.day === s.day, 'A4: village day watermark == scholar day', `vday=${V.day} sday=${s.day}`);
-  check((V.pantryKcal || 0) <= (V.population || 1) * 8000, 'A4: pantry capped at 4-day buffer', `pantry=${Math.round(V.pantryKcal || 0)}`);
+  // UPDATED ON PURPOSE 2026-12-29 (world P1, 25c44173f8, and P2 part 2,
+  // 713adf9c98): every village lives each night as it falls, so its
+  // watermark is the last night lived, the scholar day - 1, and its stores
+  // hold what Haven's do (food.js pantryCapKcal), not 4 days a head. The
+  // exploit guarded is unchanged: a re-approach lives no day again (above).
+  check(V.day === s.day - 1, 'A4: village day watermark == the last night lived', `vday=${V.day} sday=${s.day}`);
+  check((V.pantryKcal || 0) <= Game.pantryCapKcal(V), 'A4: pantry capped at the stores a fire holds', `pantry=${Math.round(V.pantryKcal || 0)}`);
   // regrow watermark: a second unapproached village sims the same days — land heals once
   let regrows = 0;
   const oRegrow = Game.regrowTiles.bind(Game);
@@ -137,7 +142,7 @@ async function main() {
   if (W) {
     Game.catchUpSim(W);
     check(regrows === 0, 'A5: second village over same days heals land zero extra times', `regrows=${regrows}`);
-    check(W.day === s.day, 'A5: second village still fully simmed', `wday=${W.day}`);
+    check(W.day === s.day - 1, 'A5: second village still fully simmed (to the last night)', `wday=${W.day}`);
   } else console.log('  SKIP A5: no second unapproached village');
   Game.regrowTiles = oRegrow;
 

@@ -486,6 +486,12 @@ function stepOff(G, p) {
   const Hp = places.find(p => !p.cleared);
   const hv = (G.state.otherVillages || []).filter(o => o && o.generated);
   if (Hp && hv.length) {
+    // Every haven in reach tries held ground now, met or not (P1 2026-12-29);
+    // this scene is about the word from one Haven knows, so the fires Haven
+    // has not met sit this one out (prepared scene; their own tries are
+    // test-villages-live's), and are put back after.
+    const unmet = (G.state.otherVillages || []).filter(o => o && !o.generated && !o.gone);
+    unmet.forEach(o => { o.gone = true; });
     C.havenTry = 1; C.havenReach = 20;
     Hp.holder.hp = 1;
     for (let i = 0; i < 3 && !Hp.cleared; i++) hush(() => G.endDay());
@@ -501,6 +507,7 @@ function stepOff(G, p) {
     for (let i = 0; i < 4 && (G.heldKnown(Hp.x, Hp.y) || {}).how !== 'neighbour'; i++) { feed(); hush(() => G.endDay()); }
     const kh = G.heldKnown(Hp.x, Hp.y);
     ok('a delivered rumour is known (neighbour)', kh && kh.how === 'neighbour' && kh.state === 'clear', JSON.stringify(kh));
+    unmet.forEach(o => { delete o.gone; });
   } else if (!Hp) ok('a held place left for the haven test', false);
   else if (seed === 7) ok('the default world has another haven for the haven test', false, `${hv.length}`);
   else skipped('another haven clears one', `seed ${seed} generated no other haven; seed 7 stages it`);

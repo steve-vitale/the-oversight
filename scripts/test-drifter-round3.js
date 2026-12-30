@@ -110,8 +110,10 @@ console.log('== A. SOFTLOCK: wild-camp villageMeal must not throw (endDay aborts
 
 console.log('== B. EXPLOIT: joined village must feed the player ONCE per day ==');
 {
-  // barren turf => forage = 0.6*need exactly, eat = need, so
-  // pantry_after = P - 0.4*need, with need = mouths*2000. Deterministic.
+  // barren turf, nobody on the roster to send out => forage = 0, eat = need, so pantry_after = P - need, with
+  // need = mouths*2000. Deterministic. (UPDATED ON PURPOSE, world P2
+  // foraging 2026-12-29: a village eats what its people's trips bring; the
+  // old 60% "ranged" food on barren ground is gone, so 0.4*need became need.)
   freshGame();
   const v = mkVillage('vB', 'Stonebridge', 6, 6, 10);
   Game.state.otherVillages.push(v);
@@ -120,9 +122,9 @@ console.log('== B. EXPLOIT: joined village must feed the player ONCE per day =='
   ok(v.population === 11, 'join seats the player (pop 11)', v.population);
   Game.simVillageDay(v);
   // honest: the player's mouth is fed by villageMeal separately, so the
-  // collective draw must cover 10 mouths: 50000 - 0.4*10*2000 = 42000.
-  // buggy: 11 mouths: 50000 - 0.4*11*2000 = 41200 (double-eat).
-  ok(v.pantryKcal === 42000, 'collective draw excludes the joined mouth', v.pantryKcal);
+  // collective draw must cover 10 mouths: 50000 - 10*2000 = 30000.
+  // buggy: 11 mouths: 50000 - 11*2000 = 28000 (double-eat).
+  ok(v.pantryKcal === 30000, 'collective draw excludes the joined mouth', v.pantryKcal);
 }
 {
   // control: unjoined village of 10 still draws for 10
@@ -130,7 +132,7 @@ console.log('== B. EXPLOIT: joined village must feed the player ONCE per day =='
   const v = mkVillage('vB', 'Stonebridge', 6, 6, 10);
   Game.state.otherVillages.push(v);
   Game.simVillageDay(v);
-  ok(v.pantryKcal === 42000, 'control: 10 mouths draw 8000', v.pantryKcal);
+  ok(v.pantryKcal === 30000, 'control: 10 mouths draw 20000', v.pantryKcal);
 }
 
 console.log('== C. HELD: probation copy says half shares (betrayal wrap already honest) ==');

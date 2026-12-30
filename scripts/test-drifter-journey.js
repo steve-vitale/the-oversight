@@ -64,9 +64,12 @@ function manhattan(ax, ay, bx, by) { return Math.abs(ax - bx) + Math.abs(ay - by
   // --- C. arrival: catch-up sim ran, village feels lived-in ---
   const v = Game.state.otherVillages.find(x => x.id === target.id);
   ok('village generated on arrival', v.generated === true);
-  ok('village has lived: day counter advanced', v.day > 0);
+  // UPDATED ON PURPOSE (world P1/P2, 2026-12-29): every fire lives each
+  // night, so on arrival it has lived every day to last night (on day 1
+  // that is day 0), and its stores hold what Haven's do (pantryCapKcal).
+  ok('village has lived: every day to last night', v.day === s.day - 1, v.day + ' vs ' + s.day);
   console.log(`  ${v.name}: day ${v.day}, pop ${v.population}, pantry ${Math.round(v.pantryKcal)} kcal, focus ${(v.knowledgeProfile || {}).focus}, plants known ${Object.keys((v.knowledgeProfile || {}).plants || {}).length}`);
-  ok('pantry is sane (not negative, capped at 4 days buffer)', v.pantryKcal >= 0 && v.pantryKcal <= v.population * 8000);
+  ok('pantry is sane (not negative, within the cap Haven\'s stores have)', v.pantryKcal >= 0 && v.pantryKcal <= Game.pantryCapKcal(v));
   ok('population is sane', v.population >= 3 && v.population <= 16);
 
   // --- D. the talk loop: trust-gated knowledge trade ---
