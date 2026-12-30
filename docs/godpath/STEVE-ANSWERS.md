@@ -1635,3 +1635,24 @@ Steve answered:
 
 Asked to sign off the format, he answered "Show them to me again." The
 annotated screenshots were sent again; the format is not yet signed off.
+
+Steve, verbatim (chat, 2026-12-30), on the resent format screenshots:
+
+> "The screenshots make me feel like the game won't possibly work. Run a
+> critical eye on it. I don't see a satisfying play loop here. I thought we
+> moved back to tapping through the tiled world? A game that seemed to pull
+> this experience off kinda well is "all who wander"."
+
+Asked (question UI) whether tapping through the tiled world is the core: tap
+a nearby tile to step (each step a turn, the world moves); foraging, hunting,
+creatures and strangers on the tiles; the play loop's creature card,
+can-I-get-home and approach choices on the board; tap a far tile to walk
+there, stopping when something happens; 2-3 buttons for the tile you're on in
+the bottom third; no d-pad; all the old content underneath. Steve chose:
+
+> "Yes, tiles are the core (Recommended)"
+
+Lead's actions (not Steve's words): the journey-screen format in
+docs/GAME-FORMAT.md is withdrawn; one marked-up mockup of a day on the tile
+board is made before anything is built; the classic view's removal is stopped,
+because the classic view is the tile world.
