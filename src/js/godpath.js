@@ -138,13 +138,14 @@
         }
         return out;
       }
-      return ((((Game.state || {}).village || {}).npcAbilities || {})[who] || []).slice();
+      const v = Game.personBooks ? Game.personBooks(who) : ((Game.state || {}).village || {}); // their own fire's books
+      return (((v || {}).npcAbilities || {})[who] || []).slice();
     } catch (e) { warn('holderMagicIds', e); return []; }
   }
   function isPlayer(who) { return who === 'player' || who == null || (Game.villagerId && who === Game.villagerId); }
   function store(who) {
     if (isPlayer(who)) return Game.state.scholar;
-    const v = Game.state.village; v.npcGodpath = v.npcGodpath || {};
+    const v = Game.personBooks ? Game.personBooks(who) : Game.state.village; v.npcGodpath = v.npcGodpath || {};
     return { get godpath() { return v.npcGodpath[who] || null; }, set godpath(x) { if (x) v.npcGodpath[who] = x; else delete v.npcGodpath[who]; } };
   }
   function godpathClass(who) {

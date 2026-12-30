@@ -191,7 +191,7 @@
 
     // ---------- who holds what ----------
     _buildHeld(who) {
-      const v = this.state.village || {};
+      const v = (this.personBooks ? this.personBooks(who) : this.state.village) || {};
       if (isPlayerWho(this, who)) return ((this.state.scholar || {}).abilities || []).map(e => (e && (e.evolvedFrom || e.id)) || e).filter(Boolean);
       return ((v.npcAbilities || {})[who] || []).slice();
     },
@@ -213,7 +213,7 @@
         const S = globalThis.Scattering || {};
         const GH = S.Godhood;
         if (!GH || !GH.byId) return out;
-        const v = this.state.village || {};
+        const v = (this.personBooks ? this.personBooks(who) : this.state.village) || {};
         const me = isPlayerWho(this, who);
         const rec = me ? (this.state.scholar || {}).godhood : (v.npcGodhood || {})[who];
         const active = (rec && rec.active) || [];
@@ -295,14 +295,14 @@
     abilityKnowledge(who, id) {
       if (this._buildHeld(who).indexOf(id) >= 0) return 3;
       if (isPlayerWho(this, who)) return this.codexAbilityLevel ? this.codexAbilityLevel(id) : 0;
-      return ((((this.state.village || {}).npcKnow) || {})[who] || {})[id] || 0;
+      return (((((this.personBooks ? this.personBooks(who) : this.state.village) || {}).npcKnow) || {})[who] || {})[id] || 0;
     },
     npcLearnAbility(vid, id, level, source) {
       try {
         if (!vid || isPlayerWho(this, vid)) return false;
         const f = features(this)[id];
         if (!f || f.lane === 'skill') return false;
-        const v = this.state.village; v.npcKnow = v.npcKnow || {};
+        const v = (this.personBooks ? this.personBooks(vid) : this.state.village); v.npcKnow = v.npcKnow || {};
         const k = v.npcKnow[vid] = v.npcKnow[vid] || {};
         if ((k[id] || 0) >= level) return false;
         k[id] = level;
@@ -467,9 +467,11 @@
         const given = typeof vid === 'object' ? vid : null; // a person record (a roster not yet in play)
         const R = ((this.trackData ? this.trackData() : null) || (this.data && this.data.tracks) || {}).systemRefusal;
         if (!R) return no;
-        const p = given || (this.getPerson && this.getPerson(vid)) || (((this.state.village || {}).rosterChars || {})[vid]) || null;
+        // a foreign person is asked the same, from who they are on their own roster
+        const fp = !given && this.isForeign && this.isForeign(vid) ? this.foreignPerson(vid).p : null;
+        const p = given || fp || (this.getPerson && this.getPerson(vid)) || (((this.state.village || {}).rosterChars || {})[vid]) || null;
         if (!p) return no;
-        const pers = p.personality || {};
+        const pers = p.personality || (p.temperament ? { temperament: p.temperament } : {});
         let occSys = (p.abilityWeights || {}).system;
         if (occSys == null) {
           const occ = ((this.data.characterGen || {}).occupations || []).find(o => o.id === p.occupationId);
@@ -500,7 +502,7 @@
     // once a day, or when knowledge changes.
     villagerTargetBuild(vid) {
       try {
-        const v = this.state.village; v.npcBuild = v.npcBuild || {};
+        const v = (this.personBooks ? this.personBooks(vid) : this.state.village); v.npcBuild = v.npcBuild || {};
         const day = (this.state.scholar || {}).day || 0;
         const b = v.npcBuild[vid];
         if (b && b.day === day && !b.dirty) return b.target;
@@ -593,7 +595,7 @@
     // (held, or known well enough to plan) besides the sheet itself.
     _knowsTooLittle(vid, offers) {
       const held = this._buildHeld(vid);
-      const know = ((this.state.village || {}).npcKnow || {})[vid] || {};
+      const know = (((this.personBooks ? this.personBooks(vid) : this.state.village) || {}).npcKnow || {})[vid] || {};
       let n = held.length;
       for (const id of Object.keys(know)) if (know[id] >= 2 && held.indexOf(id) < 0 && offers.indexOf(id) < 0) n++;
       return n < 2;
@@ -619,12 +621,14 @@
           // stands (the XP counts, the track's human skills still come).
           if (this.villagerRefusesSystem(vid).refuses) {
             q.shift(); x.seekFor = null;
-            const v = this.state.village; v.npcRefusalSaid = v.npcRefusalSaid || {};
+            const v = (this.personBooks ? this.personBooks(vid) : this.state.village); v.npcRefusalSaid = v.npcRefusalSaid || {};
             if (!v.npcRefusalSaid[vid]) {
               v.npcRefusalSaid[vid] = day;
+              if (v === this.state.village) { // what happens at another fire is not told here
               const vname = (() => { try { return this.displayName ? this.displayName(vid) : 'Someone'; } catch (e) { return 'Someone'; } })();
               this.say(`${vname} looks at what the System holds out, and closes their hand. "Not in me. I'll do it the long way."`);
               try { this.journalNote && this.journalNote('village', 'refuses-system-' + vid, `${vname} turned down the System's offer. They will grow by their own hands.`); } catch (e) { warn('journalNote', e); }
+              }
             }
             try { this.tele('villager_level_up', { vid, track: sh.track, level: sh.level, kept: true, refused: 'system' }); } catch (e) { warn('tele', e); }
             last = 'refused-system';
@@ -651,8 +655,10 @@
           this.npcLearnAbility(vid, d.pick, 3, 'held');
           const aname = ((this.abilityDef && this.abilityDef(d.pick)) || {}).name || d.pick;
           const rname = d.replace ? (((this.abilityDef && this.abilityDef(d.replace)) || {}).name || d.replace) : null;
-          this.say(`${this.trackFelt('seen', sh.track, sh.level, vname)} ◈ The System has been watching too. It held out three things, and ${vname} took ${aname}${rname ? ', letting go of ' + rname : ''}.`);
-          try { this.journalNote && this.journalNote('system', 'grant-' + vid + '-' + d.pick, `${vname} chose ${aname}.`); } catch (e) { warn('journalNote', e); }
+          if (!(this.isForeign && this.isForeign(vid))) { // another fire's choices are not told here
+            this.say(`${this.trackFelt('seen', sh.track, sh.level, vname)} ◈ The System has been watching too. It held out three things, and ${vname} took ${aname}${rname ? ', letting go of ' + rname : ''}.`);
+            try { this.journalNote && this.journalNote('system', 'grant-' + vid + '-' + d.pick, `${vname} chose ${aname}.`); } catch (e) { warn('journalNote', e); }
+          }
           try { this.tele('villager_grant', { vid, ability: d.pick, track: sh.track, xp: x[sh.track] }); } catch (e) { warn('tele', e); }
           try { this.tele('villager_level_up', { vid, track: sh.track, level: sh.level, pick: d.pick, replaced: d.replace || null, offers }); } catch (e) { warn('tele', e); }
           last = d.replace ? 'replaced' : 'picked';
@@ -684,20 +690,22 @@
     // broadcasts (L2 of the next kit ability on their strongest track).
     villagerSeekKnowledge(vid) {
       try {
-        const v = this.state.village || {};
+        // their own fire's people teach them (a foreign fire's roster holds people)
+        const v = (this.personBooks ? this.personBooks(vid) : this.state.village) || {}, far = v !== this.state.village;
         const x = this.npcXp(vid);
         const day = (this.state.scholar || {}).day || 0;
         x.lastSeek = day;
         const teachers = [];
-        for (const rid of (v.roster || [])) {
-          if (rid === vid || rid === this.villagerId) continue;
+        for (const r of (v.roster || [])) {
+          const rid = far ? (r && r.alive !== false ? r.id : null) : r;
+          if (!rid || rid === vid || rid === this.villagerId) continue;
           const p = this.vpOf ? this.vpOf(rid) : null;
           if (p && p.dead) continue;
           if ((v.away || {})[rid]) continue;
           teachers.push(rid);
         }
         let atHaven = false;
-        try { atHaven = this.playerAtHaven ? this.playerAtHaven() : false; } catch (e) { warn('playerAtHaven', e); }
+        try { atHaven = !far && this.playerAtHaven ? this.playerAtHaven() : false; } catch (e) { warn('playerAtHaven', e); }
         if (atHaven) teachers.push('player');
         const tech = this.buildTechnology(vid);
         let best = null;

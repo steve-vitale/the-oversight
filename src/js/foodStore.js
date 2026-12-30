@@ -7,6 +7,7 @@
 //   - ownStore(vid), ownStoreKcal(vid), ownStoreAdd(vid, kcal, kind) -> kcal not kept, ownStoreDraw(vid, want) -> kcal eaten, ownStoreRot(vid)
 //   - keepSplit(person, trustFactor, kcal) -> {haven, own}; keepHaul(vid, kcal, kind) -> kcal kept of a haul carried home
 //   - feedPrice(who, target), feedOptions(who), feedGate(who), feedIt(who, targetId), feedHeadroomKcal()
+//   - fireFeedTick(ov, perDay) -> feedings: another fire's store feeds its own people's growth by Haven's rule (villageFeedTick): only above plentyDays of what that fire eats a day, never while it is hungry, never with a hard season ahead (a foreign store holds nothing put by), the least grown first, one feeding a person a day, at feedOptions' prices
 //   - wellFedCfg(); wellFedIntake() -> {in, eaten, days} | null: what came into the pantry over the last week of day-ends against what Haven ate; wellFedPlate() -> 1 or the bigger plate tonight
 //   - wellFedPractice(who, day) -> {kind, track | ab} | null: what this person did today; wellFedGrow(who, r, day) -> XP a night past a full plate gave the day's practice
 //   - hardSeasonAhead() -> {inDays, food, from} | null; pantryPreservedKcal()
@@ -839,6 +840,45 @@
       } catch (e) { warn('villageFeedTick', e); }
       return n;
     },
+    // fireFeedTick(ov, perDay): FEED IT AT ANOTHER FIRE (2026-12-30; Steve
+    // 2026-12-30: "Of course other participants in this alien game show have
+    // the same opportunities."; Steve 2026-12-15: "Places that find a great
+    // food solution gain quite a bit of power"). villageFeedTick's rule on
+    // that fire's own store: its plenty line is plentyDays of what it eats a
+    // day (perDay, their gifts' price in it); a hungry fire (fireHungerLevel)
+    // or a hard season ahead feeds nothing (its store holds nothing put by,
+    // so the lean reserve is never met); the least grown first, each once a
+    // day, the first of feedOptions they can be fed, paid from the store.
+    // Its people share one pot. Nothing of it is told here.
+    fireFeedTick(ov, perDay) {
+      let n = 0;
+      try {
+        if (!ov || this.over || !(perDay > 0)) return 0;
+        if (this.fireHungerLevel((ov.pantryKcal || 0), perDay, ov.hungryDays || 0) > 0) return 0;
+        if (this.hardSeasonAhead()) return 0;
+        const F = feedCfg(), line = (F.plentyDays || 4) * perDay, day = dayOf(this);
+        const T = this.trackData ? this.trackData() : { tracks: [] };
+        const grown = id => { const x = this.npcXp ? this.npcXp(id) : {}; return (T.tracks || []).reduce((t, k) => t + (x[k] || 0), 0); };
+        const ids = (ov.roster || []).filter(p => p && p.alive !== false && (p.age | 0) >= 16).map(p => p.id);
+        ids.sort((a, b) => (grown(a) - grown(b)) || (a < b ? -1 : 1));
+        ov.fedDay = ov.fedDay || {};
+        for (const id of ids) {
+          const room = Math.floor((ov.pantryKcal || 0) - line);
+          if (room <= 0) break;
+          if (ov.fedDay[id] === day) continue;
+          const t = this.feedOptions(id).find(o => o.kcal > 0 && o.kcal <= room);
+          if (!t) continue;
+          ov.pantryKcal -= t.kcal;
+          ov.fedDay[id] = day;
+          let done = false;
+          if (t.kind === 'ability') done = this.feedGift(id, t.id);
+          else if (t.kind === 'track') { this.gainTrackXP(id, t.id, F.trackStepXp || 6, 'fed'); done = true; }
+          this.tele('food_fed', { who: id, target: t.id, kind: t.kind, kcal: t.kcal, from: 'pantry' });
+          if (done) n++;
+        }
+      } catch (e) { warn('fireFeedTick', e); }
+      return n;
+    },
     // ---------------- WORK FOOD (2026-12-17) ----------------
     // Steve 2026-12-17: "tie to work, but villagers are pursuing different
     // path with diffferent roles. some gaather wa more, others do moree
@@ -1161,7 +1201,8 @@
     noteFoodReturn(vid, role, kcal, parts) {
       try {
         if (!vid || !role) return;
-        const v = this.state.village || {};
+        // a foreign person's on their own fire's books, its own average under the same key
+        const v = (this.personBooks ? this.personBooks(vid) : this.state.village) || {};
         const per = Math.max(0, Number(kcal) || 0) / Math.max(1, Number(parts) || 1);
         v.foodReturns = v.foodReturns || {};
         const mine = v.foodReturns[vid] = v.foodReturns[vid] || {};
@@ -1178,9 +1219,10 @@
       const prior = { gather: Number(cfg.kcalPerPart) || 1300, hunt: Number(cfg.kcalPerPart) || 1300, fish: Number((cfg.fish || {}).landKcalPerPart) || 1500 };
       const out = {};
       try {
-        // a foreign person has no Haven history to read: the priors
-        if (this.foreignPerson && this.foreignPerson(vid)) return prior;
-        const fr = (this.state.village || {}).foodReturns || {};
+        // a foreign person reads their own and their fire's (2026-12-30: was
+        // the priors always, which a gift's lean toward the hunt could never
+        // learn from)
+        const fr = ((this.personBooks ? this.personBooks(vid) : this.state.village) || {}).foodReturns || {};
         const mine = fr[vid] || {}, all = fr._haven || {};
         for (const k of ['gather', 'hunt', 'fish']) out[k] = mine[k] != null ? mine[k] : all[k] != null ? all[k] : prior[k];
       } catch (e) { warn('foodReturnExpect', e); return prior; }
@@ -1528,14 +1570,7 @@
     // nobody closer to a buffalo. Left alone it fades over hunt.trailDays.
     // hunterHome(vid): the fire whose books keep this hunter's trails:
     // Haven's, or a foreign person's own ((c) step 2).
-    hunterHome(vid) {
-      const hv = this.state.village || {};
-      if (!(hv.roster || []).includes(vid) && this.foreignPerson) {
-        const fp = this.foreignPerson(vid);
-        if (fp) return fp.ov;
-      }
-      return hv;
-    },
+    hunterHome(vid) { return this.personBooks ? this.personBooks(vid) : (this.state.village || {}); },
     huntTrail(vid, aid) {
       const r = ((this.hunterHome(vid).huntStalk || {})[vid] || {})[aid];
       if (!r || !(r.n > 0)) return 0;

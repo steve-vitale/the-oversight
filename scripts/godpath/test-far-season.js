@@ -30,6 +30,10 @@ const T = K.reporter('test-far-season');
   // factor over a turf formula.
   const ov = (G.state.otherVillages || []).find(o => o && o.population > 4);
   G.catchUpSim(ov); // profile and roster
+  // (foreign gifts, 2026-12-30, on purpose: their first gifts are sent on
+  // their first lived day from their own stream; both copies below must hold
+  // the same gifts, or the two days compare different people)
+  G._villageSeeded(ov, 'test:knacks', () => G.grantVillagerKnacks(ov));
   const sff0 = G.seasonFoodFactor;
   const day = (o, season) => {
     const v = JSON.parse(JSON.stringify(o));

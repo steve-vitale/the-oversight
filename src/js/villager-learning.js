@@ -88,7 +88,7 @@
     // level 2 to 3. One use a skill a day (a day's work, not every swing).
     npcSkillUse(vid, sid, n) {
       try {
-        const v = this.state && this.state.village;
+        const v = this.state && (this.personBooks ? this.personBooks(vid) : this.state.village); // their own fire's books
         if (!v || !vid || vid === this.villagerId) return false;
         if (!(this.npcKnowsSkill && this.npcKnowsSkill(vid, sid))) return false;
         const day = today(this);
@@ -121,7 +121,7 @@
         // treat them the same way"): the skills in the Codex at their levels.
         const sk = (this._knowIsPlayer && this._knowIsPlayer(vid))
           ? Object.keys(((this.state.codex || {}).skills) || {}).filter(k => ((((this.state.codex || {}).skills || {})[k] || {}).level || 0) >= 1)
-          : ((((this.state.village || {}).npcSkills) || {})[vid] || []);
+          : (((((this.personBooks ? this.personBooks(vid) : this.state.village) || {}).npcSkills) || {})[vid] || []);
         if (!sk.length) return base;
         const mods = [];
         const seen = new Set();

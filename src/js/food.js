@@ -1682,13 +1682,16 @@
     // teach you" in conversation, and a region-familiar local could teach in
     // talk but not sort or guide. One split, two contradictory villagers.)
     villagerKnowsPlants(vid) {
-      const v = this.state.village;
+      const v = this.personBooks ? this.personBooks(vid) : this.state.village;
       if (!v || !vid) return [];
       const out = [];
       for (const store of [v.familiar, v.taught, v.plantKnowledge]) {
         const list = (store || {})[vid] || [];
         for (const pid of list) if (out.indexOf(pid) === -1) out.push(pid);
       }
+      // a foreign person knows what their fire knows (its people's own work:
+      // rivals.js three looks, genVillageKnowledgeProfile)
+      if (v !== this.state.village) for (const pid of Object.keys(((v.knowledgeProfile || {}).plants) || {})) if (out.indexOf(pid) === -1) out.push(pid);
       return out;
     },
 

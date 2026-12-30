@@ -126,7 +126,7 @@
     npcXp(vid) {
       const T = this.trackData();
       try {
-        const v = this.state.village;
+        const v = this.personBooks ? this.personBooks(vid) : this.state.village; // their own fire's books
         if (!v.npcXp) { v.npcXp = {}; v.trackScale = (T.thresholds || [1])[0]; } // new records are on today's scale
         let x = v.npcXp[vid];
         if (!x) {
@@ -228,7 +228,7 @@
         if (!next) continue; // list exhausted: the work still counts
         this.npcLearnSkill(vid, next);
         const nm = ((this.abilityDef && this.abilityDef(next)) || {}).name || next;
-        try { this.journalNote && this.journalNote('village', 'skill', `${vname()} got good at ${nm}. ${this.trackFelt('seen', track, x.skilled[track], vname())}`); } catch (e) { warn('journalNote skill', e); }
+        if (!(this.isForeign && this.isForeign(vid))) try { this.journalNote && this.journalNote('village', 'skill', `${vname()} got good at ${nm}. ${this.trackFelt('seen', track, x.skilled[track], vname())}`); } catch (e) { warn('journalNote skill', e); }
       }
       if (!this.state.systemArrived) return x[track]; // XP accrues; the System isn't watching yet
       // PARITY (Steve 2026-10-14: "You should get to swap on level up or keep
@@ -251,11 +251,11 @@
 
     // --- villager skills: the minimal store (v.npcSkills[vid] = [skillId]) ---
     npcKnowsSkill(vid, skillId) {
-      try { return ((((this.state.village || {}).npcSkills) || {})[vid] || []).indexOf(skillId) >= 0; }
+      try { return ((((this.personBooks ? this.personBooks(vid) : this.state.village) || {}).npcSkills || {})[vid] || []).indexOf(skillId) >= 0; }
       catch (e) { warn('npcKnowsSkill', e); return false; }
     },
     npcLearnSkill(vid, abilityId) {
-      const v = this.state.village; v.npcSkills = v.npcSkills || {};
+      const v = this.personBooks ? this.personBooks(vid) : this.state.village; v.npcSkills = v.npcSkills || {};
       const list = v.npcSkills[vid] = v.npcSkills[vid] || [];
       const sid = (this.abilitySkillId && this.abilitySkillId(abilityId)) || abilityId;
       if (list.indexOf(sid) >= 0) return false;
@@ -269,7 +269,7 @@
     // in the slots plus skill-lane abilities carried by skills they know.
     // The villager twin of ownedAbilityIds.
     npcOwnedIds(vid) {
-      const v = this.state.village || {};
+      const v = (this.personBooks ? this.personBooks(vid) : this.state.village) || {};
       const ids = new Set(((v.npcAbilities || {})[vid] || []));
       const sk = (v.npcSkills || {})[vid] || [];
       if (sk.length) {
@@ -597,7 +597,7 @@
           let book;
           if (isPlayer) { s.deedDay = s.deedDay || {}; book = s.deedDay; }
           else {
-            const v = this.state.village || (this.state.village = {});
+            const v = this.personBooks ? this.personBooks(who) : (this.state.village || (this.state.village = {}));
             v.npcDeedDay = v.npcDeedDay || {};
             book = v.npcDeedDay[who] = v.npcDeedDay[who] || {};
           }
@@ -650,7 +650,7 @@
     // and prune as giveHist.
     recordWorkHist(vid, kcal) {
       try {
-        const v = this.state.village; if (!v || !vid) return;
+        const v = this.personBooks ? this.personBooks(vid) : this.state.village; if (!v || !vid) return;
         v.workHist = v.workHist || {};
         const h = (v.workHist[vid] = v.workHist[vid] || []);
         const day = (this.state.scholar || {}).day || 0;

@@ -599,7 +599,19 @@ const BASELINE = {
   // with the wood alone; Haven's 10 living and its 57k-59k pantry are alike,
   // its people's HAVEN_CHORE errands go 77 -> 68 and their eating 36 -> 47.
   // Measured twice, identical. Only the failing kind moves; tolerance stays 25%.
-  kinds: { LEAVE: 1, WATER: 59, EAT: 47, VISIT: 50, FORAGE: 11, SEEK: 20, HUNT: 23 },
+  // Re-pinned 2026-12-30 (world, foreign gifts and step 4, on purpose:
+  // Steve 2026-12-30 "Of course other participants in this alien game show
+  // have the same opportunities."): the neighbours' people now hold the
+  // System's gifts and work their own gardens by Haven's rules, so their
+  // trips and takes on the shared ground move. FORAGE 11 -> 15, HUNT
+  // 23 -> 17. Bisected: with no foreign gift granted and no foreign garden
+  // the panel still reads FORAGE 13, HUNT 21 (their deeds, sheets and
+  // remembered returns alone move it), and none of src/js's other changed
+  // files moves it alone; Haven's garden duty, its books and its telemetry
+  // are as they were (test-foreign-gifts.js 8). Haven's 10 living are
+  // alike. Measured twice, identical. Only the failing kinds move;
+  // tolerance stays 25%.
+  kinds: { LEAVE: 1, WATER: 59, EAT: 47, VISIT: 50, FORAGE: 15, SEEK: 20, HUNT: 17 },
 
 
 };

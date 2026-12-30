@@ -82,9 +82,14 @@ const T = K.reporter('test-foreign-work-food');
   T.ok('their temperament moves their lean, as at Haven (temperLean)', lb > la, lb + ' vs ' + la);
   const known = Object.keys((A.knowledgeProfile || {}).plants || {});
   T.ok('they know what their fire knows', JSON.stringify(G.plantsKnownBy(p.id)) === JSON.stringify(known) && known.length > 0, known.length);
+  // (foreign gifts, 2026-12-30, on purpose: what their trips were worth is
+  // now kept on their own fire's books, as Haven's is on Haven's, so they read
+  // their own history; Haven's is still not theirs)
+  S.village.foodReturns = {};
+  const own = JSON.stringify(G.foodReturnExpect(p.id));
   S.village.foodReturns = { _haven: { gather: 1, hunt: 5000, fish: 1 } };
   const ex = G.foodReturnExpect(p.id);
-  T.ok('Haven\'s history is not theirs to read', ex.gather === G.workFoodCfg().kcalPerPart && ex.hunt === G.workFoodCfg().kcalPerPart, JSON.stringify(ex));
+  T.ok('Haven\'s history is not theirs to read', JSON.stringify(ex) === own && ex.hunt !== 5000 && ex.gather !== 1, JSON.stringify(ex));
   delete S.village.foodReturns;
 
   T.section('5. a tribute deal');

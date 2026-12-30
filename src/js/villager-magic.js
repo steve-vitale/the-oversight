@@ -64,6 +64,12 @@
     console.warn('[villager-magic] ' + msg + (e ? ': ' + (e.message || e) : ''));
   }
   const isPlayer = (g, who) => who === 'player' || (!!who && who === g.villagerId);
+  // THEIR OWN BOOKS (game.js personBooks; Steve 2026-12-30: "Of course other
+  // participants in this alien game show have the same opportunities."): a
+  // foreign person's gifts are kept on their own fire's record, by the same
+  // keys, and read by the same rules as Haven's people's.
+  const books = (g, who) => (g.personBooks ? g.personBooks(who) : (g.state && g.state.village)) || {};
+  const abroad = (g, who) => !!(g.isForeign && g.isForeign(who));
   // The magic cards by id, read once from the loaded data.
   let _src = null, _cards = null;
   function cards(g) {
@@ -76,7 +82,7 @@
     return _cards;
   }
   function held(g, vid) {
-    const v = (g.state && g.state.village) || {}, C = cards(g);
+    const v = books(g, vid), C = cards(g);
     if (isPlayer(g, vid)) {
       const own = g._buildOwned ? g._buildOwned('player') : [], still = g.magicResting('player');
       return own.map(id => C[id]).filter(c => c && !(still && rests(c))).concat(combos(g, (((g.state || {}).scholar || {}).activeSynergies || []), still));
@@ -96,18 +102,18 @@
   }
   // What a villager's skills at their top turned into (npcSkillTopsOut).
   function skillTurned(g, vid) {
-    const mine = ((((g.state || {}).village || {}).npcSkillEvo || {})[vid]) || {};
+    const mine = ((books(g, vid).npcSkillEvo || {})[vid]) || {};
     const all = ((g.data || {}).evolutions || {}).evolutions || [];
     return Object.keys(mine).map(f => all.find(e => e.id === (mine[f] || {}).evo)).filter(Boolean);
   }
   // The evolution on a villager's own record of the gift, whoever asks.
   function turned(g, vid, id) {
-    const rec = (((((g.state || {}).village || {}).npcGifts || {})[vid]) || {})[id];
+    const rec = (((books(g, vid).npcGifts || {})[vid]) || {})[id];
     return rec && rec.evo ? (((g.data || {}).evolutions || {}).evolutions || []).find(e => e.id === rec.evo) || null : null;
   }
   // what they turned into treats others for nothing, bearer or villager
   const treatsFree = (g, who) => isPlayer(g, who) ? !!(g.hasEvoFlag && g.hasEvoFlag('treat_free'))
-    : ((((g.state.village || {}).npcAbilities || {})[who] || []).some(e => ((g.giftEvolution(who, (e && e.id) || e) || {}).flags || []).includes('treat_free'))
+    : (((books(g, who).npcAbilities || {})[who] || []).some(e => ((g.giftEvolution(who, (e && e.id) || e) || {}).flags || []).includes('treat_free'))
       || skillTurned(g, who).some(e => (e.flags || []).includes('treat_free')));
   const priceOf = c => Number((c.metabolic || {}).daily) || 0;
   // In a villager's hands a gift that does nothing eats nothing.
@@ -166,7 +172,7 @@
   const OWN_FED = ['You eat past full, and past that, and it takes what you give it. It sits warmer in you afterward.',
     'The meal goes somewhere that is not your stomach. When it is gone you feel wide awake, and larger on the inside.',
     'You feed it until it stops asking. In the quiet you can hear how close it is.'];
-  const sees = (g, who) => !!((g.playerAtHaven && g.playerAtHaven()) || (g.tbfight && (g.tbfight.fighters || []).some(f => f.villagerId === who)));
+  const sees = (g, who) => !abroad(g, who) && !!((g.playerAtHaven && g.playerAtHaven()) || (g.tbfight && (g.tbfight.fighters || []).some(f => f.villagerId === who)));
   function atHome(g) {
     const v = (g.state && g.state.village) || {};
     return (v.roster || []).filter(id => {
@@ -240,14 +246,14 @@
     // there is fuel in the belly now for a power pressed now.
     magicResting(who) {
       if (isPlayer(this, who)) return !!(this.state.scholar || {}).giftRest;
-      return !!(((this.state.village || {}).npcRest || {})[who]);
+      return !!((books(this, who).npcRest || {})[who]);
     },
     // settleGifts(who, ate, need): 'player' at bedtime (game.js endDay), a
     // villager when their meal is settled (villagerMealDay).
     settleGifts(who, ate, need) {
       try {
         if (!isPlayer(this, who) && sees(this, who)) this.giftTurnsSeen(who); // it happened while you were elsewhere
-        const s = this.state.scholar, v = this.state.village || {}, C = cards(this), me = isPlayer(this, who);
+        const s = this.state.scholar, me = isPlayer(this, who), v = me ? (this.state.village || {}) : books(this, who), C = cards(this);
         const own = me ? (s.abilities || []).concat(s.backgroundAbilities || []) : ((v.npcAbilities || {})[who] || []);
         if (me && this.kcalCap) { // food the bank held that a plain belly could not have
           const at = t => this.modTarget(t, 1), b = at('food.bank_mult'), e = at('food.eat_target_mult'), plain = this.kcalCap() / Math.max(0.01, b * e);
@@ -272,7 +278,7 @@
     // and id (village.npcGifts). An old save's record in the kit still counts.
     npcAbilityLevel(who, id) {
       try {
-        const v = this.state.village || {}, own = ((v.npcAbilities || {})[who] || []);
+        const v = books(this, who), own = ((v.npcAbilities || {})[who] || []);
         const rec = own.find(e => e && typeof e === 'object' && (e.id === id || e.evolvedFrom === id));
         if (rec) return rec.level || 1;
         if (!own.includes(id)) return this.npcHasAbility(who, id) ? 1 : 0;
@@ -281,14 +287,14 @@
     },
     giftRecord(who, held) {
       if (typeof held === 'object') return held;
-      const v = this.state.village, all = v.npcGifts = v.npcGifts || {}, mine = all[who] = all[who] || {};
+      const v = books(this, who), all = v.npcGifts = v.npcGifts || {}, mine = all[who] = all[who] || {};
       return mine[held] = mine[held] || { level: 1, xp: 0 };
     },
     // giftsToFeed(who): the gifts of theirs food could still deepen, the most
     // used first. Pure read. feedGift(who, id): a whole step at once, for the
     // food Feed it has already taken (foodStore.js), as the bearer's is.
     giftsToFeed(who) {
-      const v = this.state.village || {}, mine = (v.npcGifts || {})[who] || {};
+      const v = books(this, who), mine = (v.npcGifts || {})[who] || {};
       return ((v.npcAbilities || {})[who] || []).filter(e => e && !(this.isSkillLane && this.isSkillLane(e.id || e))).map(e => {
         const id = e.evolvedFrom || e.id || e, rec = typeof e === 'object' ? e : mine[e] || {};
         const c = (this.data.abilities || []).find(a => a.id === id);
@@ -296,12 +302,12 @@
       }).filter(g => g.level < 3).sort((a, b) => (b.used - a.used) || (a.id < b.id ? -1 : 1));
     },
     feedGift(who, id) {
-      const held = (((this.state.village || {}).npcAbilities || {})[who] || []).find(e => e === id || (e && typeof e === 'object' && (e.id === id || e.evolvedFrom === id)));
+      const held = ((books(this, who).npcAbilities || {})[who] || []).find(e => e === id || (e && typeof e === 'object' && (e.id === id || e.evolvedFrom === id)));
       return !!held && this.giftGrows(who, id, this.giftRecord(who, held), Infinity);
     },
     practiceGift(who, id, amount, kind) {
       try {
-        const v = this.state.village || {}, own = ((v.npcAbilities || {})[who] || []);
+        const v = books(this, who), own = ((v.npcAbilities || {})[who] || []);
         if (!who || isPlayer(this, who)) return false;
         const held = own.find(e => e === id || (e && typeof e === 'object' && (e.id === id || e.evolvedFrom === id)));
         if (!held || (this.isSkillLane && this.isSkillLane(id))) return false; // a skill deepens as a skill (villager-learning.js)
@@ -356,7 +362,7 @@
     // seen change what came of it.
     giftTaught(who, id, work, kind) {
       try {
-        const me = isPlayer(this, who), s = this.state.scholar || {}, v = this.state.village || {};
+        const me = isPlayer(this, who), s = this.state.scholar || {}, v = me ? (this.state.village || {}) : books(this, who);
         if (!me && (!this.npcHasAbility(who, id) || (this.vpOf(who) || {}).dead)) return false;
         const at = me ? (s.giftDays = s.giftDays || {}) : ((v.npcGiftDays = v.npcGiftDays || {})[who] = (v.npcGiftDays || {})[who] || {});
         const mine = at[id] = at[id] || {};
@@ -446,11 +452,12 @@
         const best = this.leanPick(who, this.evolutionChoicesFor(id), rec.how || {});
         if (!best) return false;
         // An old save's record in the kit is the bearer's shape: keep it so.
-        const mine = this.state.village.npcGifts[who] = this.state.village.npcGifts[who] || {}, own = mine[id] = mine[id] || rec;
+        const bk = books(this, who), all = bk.npcGifts = bk.npcGifts || {};
+        const mine = all[who] = all[who] || {}, own = mine[id] = mine[id] || rec;
         own.evo = best.e.id; own.untold = 1;
         this.tele('ability_evolved', { from: id, to: best.e.id, who });
         // Theirs to bring up, or not (convoTopics.js t2LatelyEvent).
-        if (this.remember) this.remember(who, 'not_as_before', best.e.said, { sticky: true });
+        if (this.remember && !abroad(this, who)) this.remember(who, 'not_as_before', best.e.said, { sticky: true });
         if (sees(this, who)) this.giftTurnsSeen(who);
         return true;
       } catch (e) { warn('giftTurns', e); return false; }
@@ -479,7 +486,7 @@
     // bearer's skillTopsOut; felt when the bearer is there to see it.
     npcSkillTopsOut(vid, sid) {
       try {
-        const v = this.state.village; if (!v || !vid || isPlayer(this, vid)) return false;
+        const v = books(this, vid); if (!v || !vid || isPlayer(this, vid)) return false;
         const all = ((this.data.evolutions || {}).evolutions) || [];
         const mine = (v.npcSkillEvo = v.npcSkillEvo || {})[vid] = (v.npcSkillEvo[vid] || {});
         const held = new Set(skillTurned(this, vid).map(e => e.id));
@@ -495,7 +502,7 @@
           mine[family] = { evo: best.e.id, from: sid, root, untold: 1, day: ((this.state.scholar || {}).day) || 0 };
           held.add(best.e.id);
           this.tele('ability_evolved', { from: root, to: best.e.id, who: vid, route: 'skill', skill: sid });
-          if (this.remember && best.e.said) this.remember(vid, 'not_as_before', best.e.said, { sticky: true });
+          if (this.remember && best.e.said && !abroad(this, vid)) this.remember(vid, 'not_as_before', best.e.said, { sticky: true });
           any = true;
         }
         if (any && sees(this, vid)) this.giftTurnsSeen(vid);
@@ -504,20 +511,20 @@
     },
     giftEvolution(who, id) { return isPlayer(this, who) || !this.giftOn(id, who) ? null : turned(this, who, id); },
     villagerTurned(flag) {
-      const gifts = (this.state.village || {}).npcGifts || {};
-      return ((this.tbfight || {}).fighters || []).filter(f => f.kind === 'villager' && f.alive && !f.fled && gifts[f.villagerId] &&
-        Object.keys(gifts[f.villagerId]).some(id => gifts[f.villagerId][id].evo && ((this.giftEvolution(f.villagerId, id) || {}).flags || []).includes(flag))
+      const giftsOf = id => ((books(this, id).npcGifts || {})[id]);
+      return ((this.tbfight || {}).fighters || []).filter(f => f.kind === 'villager' && f.alive && !f.fled && giftsOf(f.villagerId) &&
+        Object.keys(giftsOf(f.villagerId)).some(id => giftsOf(f.villagerId)[id].evo && ((this.giftEvolution(f.villagerId, id) || {}).flags || []).includes(flag))
         || skillTurned(this, f.villagerId).some(e => (e.flags || []).includes(flag)));
     },
     giftTurnsSeen(who) {
-      const mine = ((this.state.village || {}).npcGifts || {})[who] || {};
+      const mine = (books(this, who).npcGifts || {})[who] || {};
       for (const id of Object.keys(mine)) {
         if (!mine[id].untold) continue;
         delete mine[id].untold;
         const e = turned(this, who, id);
         if (e && e.felt) this.say(e.felt.split('{name}').join(nameOf(this, who)));
       }
-      const sk = ((this.state.village || {}).npcSkillEvo || {})[who] || {};
+      const sk = (books(this, who).npcSkillEvo || {})[who] || {};
       for (const f of Object.keys(sk)) {
         if (!sk[f] || !sk[f].untold) continue;
         delete sk[f].untold;
@@ -526,7 +533,7 @@
       }
     },
     giftPractice(who, day) {
-      const v = this.state.village || {}, mine = (v.npcGifts || {})[who] || {};
+      const v = books(this, who), mine = (v.npcGifts || {})[who] || {};
       let out = null;
       for (const id of ((v.npcAbilities || {})[who] || [])) {
         const rec = typeof id === 'string' ? mine[id] : null;
@@ -570,26 +577,29 @@
         this.giftWorked(who, role, (WORK[role] || []).map(t => [t, 1, x => Math.round(bare * x)])
           .concat([['travel.cost_mult', 1, x => Math.round(bare / Math.max(0.1, x))]])
           .concat(magic.gift > 0 ? [['forage.gift_chance', 0]] : []));
-        if (added < 400) return;
+        if (added < 400 || abroad(this, who)) return; // another fire's day is not felt here
         const n = nameOf(this, who);
         this.skillFelt('magic_' + role, role === 'hunt' ? `${n} went straight to where the game was, as if someone had told them.`
           : role === 'fish' ? `${n} stood in the shallows until the water made sense, and came home loaded.`
           : `${n} came home with both arms full, from ground everyone else had walked past.`);
       } catch (e) { warn('magicWorkDone', e); }
     },
-    magicWater() {
+    // fire: another fire's cistern, by the same rule, its own living people
+    // at its own hearth (nothing of it is told here).
+    magicWater(fire) {
       const out = { rain: 0, cleaned: 0 };
       try {
-        const v = this.state.village || {};
+        const v = fire || this.state.village || {};
         const w = v.water = v.water || { clean: 0, dirty: 0 };
-        for (const id of atHome(this)) {
+        const people = fire ? (fire.roster || []).filter(p => p && p.alive !== false).map(p => p.id) : atHome(this);
+        for (const id of people) {
           if (this.state.weather === 'rain') {
-            const l = Math.min(Math.round(this.magicTarget(id, 'water.rain_catch', 0)), this.cisternRoomL ? this.cisternRoomL() : 0);
+            const l = Math.min(Math.round(this.magicTarget(id, 'water.rain_catch', 0)), this.cisternRoomL ? (fire ? this.cisternRoomL(fire) : this.cisternRoomL()) : 0);
             if (l > 0) {
               w.clean = (w.clean || 0) + l; out.rain += l;
               this.magicDid(id, 'water.rain_catch', { litres: l });
               this.giftWorked(id, 'water', [['water.rain_catch', 0, x => Math.min(Math.round(x), l)]]);
-              this.skillFelt('magic_rain', `Rain on the yard, and ${nameOf(this, id)} is out dancing in it. Every pail along the wall fills.`);
+              if (!fire) this.skillFelt('magic_rain', `Rain on the yard, and ${nameOf(this, id)} is out dancing in it. Every pail along the wall fills.`);
             }
           }
           const n = Math.min(Math.floor(w.dirty || 0), Math.round(this.magicTarget(id, 'water.purify', 0)));
@@ -716,7 +726,7 @@
     magicBody(who, need, away) {
       try {
         if (isPlayer(this, who)) return need;
-        const v = this.state.village || {};
+        const v = books(this, who), far = abroad(this, who);
         let n = need;
         const fed = []; // what their gifts changed about today's food
         // The air, not the weather word, as the bearer's cold_blooded refund
@@ -733,24 +743,25 @@
         if (sun > 0) {
           fed.push(['body.sun_kcal', 0, (b => x => Math.min(b, 3 * x))(n)]);
           n -= sun; this.magicDid(who, 'body.sun_kcal', { kcal: sun });
-          this.skillFelt('magic_sun', `${nameOf(this, who)} sat out in the sun through the meal and never came in for the bowl. "I've eaten," they say.`);
+          if (!far) this.skillFelt('magic_sun', `${nameOf(this, who)} sat out in the sun through the meal and never came in for the bowl. "I've eaten," they say.`);
         }
         n += this.magicPrice(who) + (this.burnOwed ? this.burnOwed(who) : 0); // what it takes to hold them, and what using them burned
-        if (this.magicResting(who) && ((v.npcAbilities || {})[who] || []).some(id => { const c = cards(this)[id]; return rests(c) && !empty(this, c); })) this.skillFelt('magic_rest', `${nameOf(this, who)} has gone quiet and ordinary since the bins ran down. "It eats too," they say. "It can wait until we have."`);
+        if (!far && this.magicResting(who) && ((v.npcAbilities || {})[who] || []).some(id => { const c = cards(this)[id]; return rests(c) && !empty(this, c); })) this.skillFelt('magic_rest', `${nameOf(this, who)} has gone quiet and ordinary since the bins ran down. "It eats too," they say. "It can wait until we have."`);
         // THE BANK (food.bank_mult, food.eat_target_mult, as the player's
         // bankMult): with the stores full they eat ahead; with the stores
         // thin they live on it and leave the bins to the others.
         const R = v.npcReserve = v.npcReserve || {}, have = R[who] || 0;
         const bank = this.magicTarget(who, 'food.bank_mult', 1) * this.magicTarget(who, 'food.eat_target_mult', 1);
         if (bank > 1 || have > 0) {
-          const short = this.havenFoodNeed ? this.havenFoodNeed() : 0;
+          // how short their own fire is (havenFoodNeed reads any fire's store)
+          const short = this.havenFoodNeed ? (far ? this.havenFoodNeed(v.pantryKcal, v) : this.havenFoodNeed()) : 0;
           const cap = (bank - 1) * need;
           if (have > 0 && short >= 0.5) {
             const drew = Math.min(have, Math.round(n));
             R[who] = have - drew; n -= drew;
             this.magicDid(who, 'food.bank_mult', { kcal: drew }); this.magicDid(who, 'food.eat_target_mult', { kcal: drew });
             if (drew > 0) fed.push(['food.bank_mult', 1], ['food.eat_target_mult', 1]);
-            if (drew > 400) this.skillFelt('magic_bank', `${nameOf(this, who)} pushes the bowl back across the table. "Give it to someone who needs it. I'm still full from last week."`);
+            if (drew > 400 && !far) this.skillFelt('magic_bank', `${nameOf(this, who)} pushes the bowl back across the table. "Give it to someone who needs it. I'm still full from last week."`);
           } else if (!away && short <= 0 && have < cap) {
             const add = Math.min(cap - have, need);
             R[who] = have + add; n += add;
@@ -797,17 +808,18 @@
       if (!h || !h.vid || !(logs > 0)) return;
       this.magicDid(h.vid, 'fire.heat', { wood: Math.round(100 * (1 - h.mult)) });
       this.giftWorked(h.vid, 'fire', [['fire.heat', 0]]);
-      this.skillFelt('magic_fire', `${nameOf(this, h.vid)} banked the hearth last night with their bare hands. It is still going this morning, and the woodpile has hardly moved.`);
+      if (!abroad(this, h.vid)) this.skillFelt('magic_fire', `${nameOf(this, h.vid)} banked the hearth last night with their bare hands. It is still going this morning, and the woodpile has hardly moved.`);
     },
     // fireTaught(burn): the bearer's own fire, lit or fed, and how long its
     // fuel would have lasted anybody else. A day's fires are one lesson.
     fireTaught(burn) { this.giftWorked('player', 'fire', [['fire.heat', 0, x => Math.round(burn * (1 + 0.25 * x))]]); },
     // fire.heat: each point is a quarter more burn from the same wood
     // (game.js, the player's own fires).
-    magicHearth() {
+    magicHearth(fire) {
       const out = { vid: null, mult: 1 };
       try {
-        for (const id of atHome(this)) {
+        const people = fire ? (fire.roster || []).filter(p => p && p.alive !== false).map(p => p.id) : atHome(this);
+        for (const id of people) {
           const m = 1 / (1 + 0.25 * Math.max(0, this.magicTarget(id, 'fire.heat', 0)));
           if (m < out.mult) { out.mult = m; out.vid = id; }
         }

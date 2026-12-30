@@ -24,6 +24,8 @@
 //   - thirstBodyDay(personId) -> a day without their cup costs 5 health (Haven's rule), Haven's own and a foreign fire's alike
 //   - _villageWaterRing(village) -> the ring of the nearest water to a foreign fire, or null
 //   - foreignPerson(personId) -> {ov, p} for a living person on another fire's roster, else null (P2 2026-12-29)
+//   - personBooks(personId) -> the fire whose books keep this person's own records (npcAbilities, npcXp, npcGifts and the rest, the keys carryPersonKnowledge moves): a foreign person's own fire, else Haven's (Steve 2026-12-30: "Of course other participants in this alien game show have the same opportunities.")
+//   - isForeign(personId) -> true for a living person on another fire's roster: what Haven is not told of ("If you don't know, it doesn't show.")
 //   - hurtForeign(fp, damage, cause, settlement, damageContext) -> hurtVillager's door for a foreign person: real HP (p.health), the same receipt, floor and worn gear
 //   - foreignDies(ov, p, cause, damageContext) -> a foreign person's death: the roster, the headcount, the news, the beat if Haven knows the fire
 //   - hostFeast(opts) -> feast report (feast ritual: guest list, real pantry cost, quality formula, broadcast beats, grantFeastBuff contract)
@@ -7908,40 +7910,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // let ripen), then weeds and water. A harvest is what the bed grew
         // (gardenBedKcal), stored to keep as long as that crop keeps.
         const gday = (this.state.scholar || {}).day || 0;
-        const plots = this.gardenPlots();
-        let budget = 1, kcal = 0, n = 0, sown = 0, cleared = 0;
-        const bits = [], stores = new Map();
-        const eats = p => ['safe', 'cook'].includes(((this.data.plants || []).find(x => x.id === p.pid) || {}).edibility);
-        for (const p of plots) {
-          if (budget <= 0) break;
-          if (!this.plotRipe(p, gday) || !eats(p) || this.gardenWaitsInGround(p, gday)) continue;
-          const legacy = this.gardenCropProfile(p).version !== 2;
-          // SEED SAVING: a knower holds a little back to dry (gardenSeedWanted);
-          // it comes out of the food, so the bed gives no more than it did.
-          const grew = this.gardenHarvestUnits(p), seed = legacy ? 0 : this.gardenSeedWanted(vid, p.pid, grew);
-          const delivered = Math.round(this.plotYieldKcal(p) * (legacy ? 0.8 * eff : 1) * (grew > 0 ? (grew - seed) / grew : 1));
-          if (this.gardenSaveSeed(vid, p.pid, seed)) bits.push(`${seed} ${this.plantCalledName(p.pid)} held back to dry for seed.`);
-          budget -= this.gardenLabour(p, 'harvest');
-          // One store deposit per keeping time, its origins weighted by food.
-          const kd = this.gardenKeepDays(p), st = stores.get(kd) || { kcal: 0, parts: [] };
-          st.kcal += delivered; st.parts.push({ item: { gardenShares: this.gardenHarvestOrigin(p) }, weight: delivered }); stores.set(kd, st);
-          kcal += delivered; n++;
-          this.gardenNoteHarvest(vid);
-          this.gardenHarvestTaken(p, gday);
-        }
-        for (const [kd, st] of stores) if (st.kcal > 0) this.stockPantry(st.kcal, 'Garden harvest', { harvestShares: this.harvestOrigin(vid), gardenShares: this.blendGardenShares(st.parts), keepDays: kd });
-        while (budget > 0 && plots.some(p => p.dead)) { if (!this.reclaimGarden(vid)) break; cleared++; budget -= 0.1; }
-        while (budget > 0 && plots.some(p => !p.pid && !p.dead)) {
-          const before = plots.filter(p => p.pid).length;
-          let msg = null;
-          try { msg = this.villagerSowPlot(vid); } catch (e) { console.warn('[garden] sow', e); }
-          if (!msg || plots.filter(p => p.pid).length === before) break;
-          bits.push(msg); sown++;
-          budget -= this.gardenLabour(this.gardenLastSown, 'sow') + (this.gardenLastSeedWork || 0);
-        }
-        let tended = 0;
-        if (budget > 0) { tended = this.gardenMaintain(vid); budget -= this.gardenLastWork || 0; }
-        if (this.gardenMagicGate(vid).ok) this.cultivateGarden(vid);
+        // ONE GARDEN DAY'S WORK (gardenWorkDay): Haven's and a foreign fire's alike.
+        const gw = this.gardenWorkDay(vid, eff, (kcalIn, kd, parts) => this.stockPantry(kcalIn, 'Garden harvest', { harvestShares: this.harvestOrigin(vid), gardenShares: this.blendGardenShares(parts), keepDays: kd }));
+        const { kcal, n, sown, cleared, tended, bits } = gw;
         // A day with nothing else in the beds goes to the next glazed light,
         // when someone at Haven can work garden magic (gardenGlazeDue).
         let glazed = false;
@@ -9473,6 +9444,33 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       return null;
     },
+    // personBooks(id): THE SAME OPPORTUNITIES (Steve 2026-12-30: "Of course
+    // other participants in this alien game show have the same
+    // opportunities. Haven is just one of hundreds of millions of little
+    // game mandated settlements."). A person's own records (what they hold,
+    // know, have grown and eaten for: the per-person stores betrayal.js
+    // carryPersonKnowledge carries) are kept on their own fire's books, with
+    // the same keys Haven's use. A foreign person's are their fire's; anyone
+    // else's are Haven's, as before. Every reader of those stores asks here.
+    personBooks(id) {
+      const hv = this.state.village || {};
+      if (id && id !== 'player' && id !== this.villagerId && !(hv.roster || []).includes(id)) {
+        const fp = this.foreignPerson(id);
+        if (fp) return fp.ov;
+      }
+      return hv;
+    },
+    // fireTally(id, type, data): a count on their own fire's books, by kind
+    // and by the ability (or the work) it names: ov.tally[type][key].
+    fireTally(id, type, data) {
+      try {
+        const ov = this.personBooks(id), T = ov.tally = ov.tally || {}, k = String((data && (data.ability || data.id || data.skill || data.to || data.track)) || '_');
+        const row = T[type] = T[type] || {};
+        row[k] = (row[k] || 0) + 1;
+        if (type === 'villager_ability_effect' && data.target) { const tg = T.effectTarget = T.effectTarget || {}; tg[data.target] = (tg[data.target] || 0) + 1; }
+      } catch (e) { console.warn('[villages] tally', e && e.message || e); }
+    },
+    isForeign(id) { return !!(id && id !== 'player' && id !== this.villagerId && this.personBooks(id) !== this.state.village); },
     // hurtForeign({ov, p}, ...): hurtVillager for a foreign person, the same
     // rules over their own pool (p.health, missing = 100, as Haven's
     // v.health): a sealed receipt is spent once and owns the outcome;
@@ -11749,7 +11747,37 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // means no draw, home convention.
       const joinedHere = ((this.state.scholar || {}).joinedVillage === village.id);
       const mouths = Math.max(0, (village.population || 0) - (joinedHere ? 1 : 0));
-      const need = mouths * 2000;
+      // THE SAME OPPORTUNITIES (Steve 2026-12-30: "Of course other
+      // participants in this alien game show have the same opportunities.
+      // Haven is just one of hundreds of millions of little game mandated
+      // settlements."). Their people hold the System's gifts by Haven's own
+      // rules, on their own fire's books (personBooks): the first gift sent
+      // ahead (spawn-knack.js grantVillagerKnacks), the track XP of the deeds
+      // they do (tracks.js creditDeed), the System's sheets chosen by the
+      // build brain and knowledge sought from their own people
+      // (villager-build.js villagerResolveLevelUps, villagerSeekKnowledge),
+      // gifts that deepen with use and turn at their bottom (villager-magic.js
+      // practiceGift, giftTurns), pairings found by holding their legs
+      // (npcSynergyTick), and their store's plenty fed into their growth
+      // (foodStore.js fireFeedTick). Their food powers it as Haven's does:
+      // each mouth eats what Haven's people do for a body and its gifts
+      // (villager-magic.js magicBody: the gifts' price, what using them
+      // burned, the sun and cold they change), 2000 a head the body's part,
+      // and a day under 60% of it lets their paid gifts lie (settleGifts).
+      try { if (this.grantVillagerKnacks) this.grantVillagerKnacks(village); } catch (e) { console.warn('[villages] knacks', e && e.message || e); }
+      const alive0 = (village.roster || []).filter(p => p && p.alive !== false);
+      const needOf = new Map();
+      for (const p of alive0) {
+        let n = 2000;
+        try { if (this.magicBody) n = this.magicBody(p.id, 2000); } catch (e) { console.warn('[villages] magic body', e && e.message || e); }
+        needOf.set(p, n);
+      }
+      let need = Math.max(0, [...needOf.values()].reduce((t, n) => t + n, 0) - (joinedHere ? 2000 : 0));
+      if (!alive0.length) need = mouths * 2000;
+      for (const p of alive0) {
+        try { const x = (village.npcXp || {})[p.id]; if (x && (x.sheets || []).length && this.villagerResolveLevelUps) this.villagerResolveLevelUps(p.id); }
+        catch (e) { console.warn('[villages] sheets', e && e.message || e); }
+      }
       // THEIR WORK FEEDS THEM, HAVEN'S RULE (P2 foraging, 2026-12-29; was
       // 1500 + a roll a head, scaled by what the village knew and its
       // focus, capped by its turf, plus 60% of need "ranged", with a
@@ -11798,8 +11826,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const waterers = [];
       const hwc = (this.data && this.data.havenWork) || {};
       village.wood = village.wood == null ? 10 : village.wood; // Haven's start (setup: 10 logs)
-      const burn = this.hearthBurnFor ? this.hearthBurnFor(living.length, village.day | 0, 1).logs : 0;
+      // a fire-tender's gift: the same heat from less wood (magicHearth, Haven's rule)
+      let tender = null;
+      try { tender = this.magicHearth ? this.magicHearth(village) : null; } catch (e) { console.warn('[villages] tender', e && e.message || e); }
+      const burn = this.hearthBurnFor ? this.hearthBurnFor(living.length, village.day | 0, tender ? tender.mult : 1).logs : 0;
       const cutters = new Set(); // the day's upkeep workers
+      const seekers = new Set(); // asked their people about a gift: one part left to work
+      const partsOf = p => seekers.has(p) ? 1 : 3;
       const uhw = village.havenWork = village.havenWork || { wear: 0 };
       if (this.upkeepWearDay) this.upkeepWearDay(uhw, living.length, village.day | 0);
       if (!alreadyTaken && burn > 0) {
@@ -11821,11 +11854,36 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           else this.upkeepBookJob(job, p.id, village, uhw, { kitNext: plan.kitNext, kc: plan.kc, cap });
         }
       }
+      // THEIR GARDEN, HAVEN'S RULES (step 4, 2026-12-30; gardenCultivation.js
+      // fireGardenKeeper): one of their own keeps the beds, in Haven's
+      // order (garden magic first), and on a day the beds have work it is
+      // their day, as a Haven keeper's is.
+      const gardeners = new Set();
+      let gardenKeeper = null, gardenKcal = 0;
+      if (!alreadyTaken && this.fireGardenKeeper) {
+        try {
+          const free = living.filter(p => (p.age | 0) >= 16 && (p.health ?? 100) >= 40 && !cutters.has(p));
+          const gk = this.fireGardenKeeper(village, free);
+          if (gk.keeper && gk.due) { gardenKeeper = gk.keeper; const kp = free.find(p => p.id === gk.keeper); if (kp) gardeners.add(kp); }
+        } catch (e) { console.warn('[villages] garden keeper', e && e.message || e); }
+      }
+      let goersAll = [];
       if (alreadyTaken) forage = need;
       else {
-        const goers = [], roles = new Map();
+        const goers = goersAll, roles = new Map();
         for (const p of (village.roster || [])) {
-          if (!p || p.alive === false || (p.age | 0) < 16 || cutters.has(p)) continue;
+          if (!p || p.alive === false || (p.age | 0) < 16 || cutters.has(p) || gardeners.has(p)) continue;
+          // THEY WANT TO WIN (villager-objectives.js objPick's SEEK, Haven's
+          // rule): a sheet waiting on what they know, or a thin plan half the
+          // time, and they go and ask their own people first; the asking takes
+          // two of the day's three parts (SEEK partsLeft 2), the third they work.
+          let want = null;
+          try { want = this.villagerWantsKnowledge ? this.villagerWantsKnowledge(p.id) : null; } catch (e) { console.warn('[villages] want', e && e.message || e); }
+          if (want === 'sheet' || (want === 'build' && Math.random() < 0.5)) {
+            let sought = null;
+            try { sought = this.villagerSeekKnowledge(p.id); } catch (e) { console.warn('[villages] seek', e && e.message || e); }
+            if (sought) seekers.add(p);
+          }
           const pick = this.foodWorkPick(p.id, village.pantryKcal, { village }) || [];
           const fo = pick.find(o => o.kind === 'FORAGE');
           const cands = [];
@@ -11853,8 +11911,22 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // to take gathers with what is left of the day).
           const role = roles.get(p) === 'hunt' ? 'hunt' : 'gather';
           this.rivalStrip(village, 1, e => {
-            const got = this.foodTripCatch(p.id, { nx: e.x, ny: e.y, purpose: role === 'hunt' ? 'hunt' : 'forage', role }, 3, 0.5);
+            const got = this.foodTripCatch(p.id, { nx: e.x, ny: e.y, purpose: role === 'hunt' ? 'hunt' : 'forage', role }, partsOf(p), 0.5);
             forage += (got && got.kcal) || 0;
+            // WHAT A TRIP WAS WORTH, REMEMBERED (foodStore.js noteFoodReturn,
+            // as Haven's trips are: by the person and by their fire), for the
+            // next choice of work (foodWorkPick reads foodReturnExpect)
+            if (got && this.noteFoodReturn) {
+              try {
+                if (got.none) this.noteFoodReturn(p.id, got.none.role, 0, 1);
+                else this.noteFoodReturn(p.id, got.role || role, got.worth != null ? got.worth : (got.kcal || 0), partsOf(p));
+              } catch (eR) { console.warn('[villages] food return', eR && eR.message || eR); }
+            }
+            // PARITY (Haven's forage duty): the forage deed, same n and cap
+            // (a hunt's deed is takeGameNear's own)
+            if (got && got.kcal > 0 && got.role !== 'hunt' && this.creditDeed) {
+              try { this.creditDeed(p.id, 'foraging'); } catch (eD) { console.warn('[villages] forage deed', eD && eD.message || eD); }
+            }
           });
         }
       }
@@ -11867,16 +11939,44 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // a day's three parts make the runs (a far run is a share of a load a
       // day). No water in reach: they bring none, as at Haven. It comes in
       // as creek water; what the cistern has no room for stays out.
+      // THE DAY IN THE ROWS (fireGardenWork): every green hand at the fire
+      // today casts, strongest first, then the keeper's garden day; the
+      // harvest goes to their store.
+      if (!alreadyTaken && this.fireGardenWork) {
+        try {
+          const out = new Set(goersAll.filter(p => !seekers.has(p)).concat(waterers.filter(p => !seekers.has(p))));
+          const home = living.filter(p => (p.age | 0) >= 16 && !out.has(p));
+          gardenKcal = this.fireGardenWork(village, gardenKeeper, home).kcal || 0;
+        } catch (e) { console.warn('[villages] garden', e && e.message || e); }
+      }
       const wRing = waterers.length ? this._villageWaterRing(village) : null;
       for (const p of waterers) {
         if (wRing === null) break;
         const d = wRing;
-        const litres = this.waterCarryL(p.id, 1, village) * 3 / Math.max(1, 2 * d);
+        const litres = this.waterCarryL(p.id, 1, village) * partsOf(p) / Math.max(1, 2 * d);
         vw.dirty = (vw.dirty || 0) + Math.min(litres, this.cisternRoomL(village));
       }
-      village.pantryKcal += forage;
-      // eat: 2000 per person
+      village.pantryKcal += forage + gardenKcal;
+      village.gardenKcal = (village.gardenKcal || 0) + gardenKcal; // their beds' food, all run
+      // eat: what each body and its gifts need (magicBody, above)
+      const hadKcal = Math.max(0, village.pantryKcal);
       village.pantryKcal -= need;
+      // What each ate (one pot: a short pot is short for everyone alike),
+      // and, when the eating is done, their paid gifts that found no food
+      // lie still until a day finds them fed (villager-magic.js settleGifts,
+      // Haven's 60% line); a burn from using them is eaten first (burnEaten).
+      {
+        const share = need > 0 ? Math.min(1, hadKcal / need) : 1;
+        for (const p of alive0) {
+          if (p.alive === false) continue;
+          const n = needOf.get(p) || 2000;
+          try {
+            const owed = this.burnOwed ? this.burnOwed(p.id) : 0;
+            if (owed > 0 && this.burnEaten) this.burnEaten(p.id, owed * share);
+            if (this.settleGifts) this.settleGifts(p.id, n * share, n);
+          } catch (e) { console.warn('[villages] settle gifts', e && e.message || e); }
+        }
+      }
       // WHAT THEIR STORES HOLD, HAVEN'S RULE (P2, 2026-12-29; was a flat 4
       // days a head, which kept the greed gap from ever opening between two
       // fires, R6/R7): the cap Haven's own stores start at (food.js
@@ -11888,12 +11988,20 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // DEATHS HAVE NAMES (Steve 2026-10-07): foreignDies.
       // Never below 6 (R2, still to be answered): a village of six is the
       // smallest viable peer, so at six or fewer hunger stops at 1 health.
-      const famine = village.pantryKcal <= 0 && forage < need;
+      const famine = village.pantryKcal <= 0 && forage + gardenKcal < need;
       if (famine) village.pantryKcal = 0;
       for (const p of [...(village.roster || [])]) {
         if (!p || p.alive === false) continue;
         this.famineBodyDay(p.id, famine, village.population > 6 ? 0 : 1);
       }
+      // THEIR PLENTY FEEDS THEIR GROWTH (foodStore.js fireFeedTick, Haven's
+      // villageFeedTick on their own store), and pairings found by days of
+      // holding their legs (npcSynergyTick, Haven's rule).
+      try { if (!famine && this.fireFeedTick) this.fireFeedTick(village, need); } catch (e) { console.warn('[villages] feed', e && e.message || e); }
+      try { if (this.npcSynergyTick) this.npcSynergyTick(village); } catch (e) { console.warn('[villages] synergy', e && e.message || e); }
+      // RAIN CAUGHT AND WATER CLEANED by their gifts, as at Haven's cistern
+      // each morning (villager-magic.js magicWater).
+      try { if (this.magicWater) this.magicWater(village); } catch (e) { console.warn('[villages] magic water', e && e.message || e); }
       // THEY DRINK, HAVEN'S RULE (villageDrinks: drinkRation, drinkCup,
       // thirstBodyDay): 2 L a head, 1 L when the cistern cannot cover 2;
       // a person without their cup loses 5 health. No floor, as at Haven.
@@ -11919,11 +12027,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         village.wood = (village.wood || 0) - logs;
         hearth.owed = Math.max(0, hearth.owed - logs);
         hearth.cold = logs < want;
+        if (tender && tender.vid && this.magicHearthTold) { try { this.magicHearthTold(tender, logs); } catch (e) { console.warn('[villages] tender told', e && e.message || e); } }
         if (hearth.cold) {
           hearth.owed = 0;
           this.hearthColdNight((village.roster || []).filter(p => p && p.alive !== false).map(p => p.id), village.day | 0);
         }
       }
+      // THEIR BEDS AT DAY'S END (gardenTickBeds, Haven's rule): growth by the
+      // season, frost, weeds, dry days.
+      try { if (this.fireGardenTick) this.fireGardenTick(village); } catch (e) { console.warn('[villages] garden tick', e && e.message || e); }
       // AGING: everyone gets older
       if (village.roster) {
         for (const p of village.roster) {
@@ -25384,6 +25496,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // gardenPlots(): the haven tile's plots. Plots live on the haven tile —
     // home is where the garden is.
     gardenPlots() {
+      // another fire working its own beds (gardenCultivation.js fireGardenDay)
+      if (this._fireGarden) return (this._fireGarden.plots = this._fireGarden.plots || []);
       // the beds behind the hall of the village you live in (gardenHome)
       const h = this.gardenHome ? this.gardenHome() : { x: 4, y: 4 };
       const t = this.tileAt(h.x, h.y);
@@ -25652,6 +25766,52 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       // Sowing a bed is real work: its share of the crop's labour (gardening.json labour).
       this.tickAction(Math.max(16, Math.min(384, Math.round(sowWork * 384)))); this.save(); return this.status();
+    },
+
+    // gardenWorkDay(vid, eff, store): ONE GARDEN DAY (w9 2026-12-18, lifted
+    // out of the garden duty 2026-12-30 so a foreign fire's keeper works its
+    // own beds by the same rule): one person-day of real work, spent in the
+    // order the beds need it: bring in what is ripe (each crop's keeping time
+    // handed to store(kcal, keepDays, parts)), clear a dead bed, sow an empty
+    // one (green hands only), then weeds and water, and their garden magic.
+    // -> {kcal, n, sown, cleared, tended, bits, budget}
+    gardenWorkDay(vid, eff, store, budget0) {
+      const gday = (this.state.scholar || {}).day || 0;
+      const plots = this.gardenPlots();
+      let budget = budget0 == null ? 1 : budget0, kcal = 0, n = 0, sown = 0, cleared = 0;
+      const bits = [], stores = new Map();
+      const eats = p => ['safe', 'cook'].includes(((this.data.plants || []).find(x => x.id === p.pid) || {}).edibility);
+      for (const p of plots) {
+        if (budget <= 0) break;
+        if (!this.plotRipe(p, gday) || !eats(p) || this.gardenWaitsInGround(p, gday)) continue;
+        const legacy = this.gardenCropProfile(p).version !== 2;
+        // SEED SAVING: a knower holds a little back to dry (gardenSeedWanted);
+        // it comes out of the food, so the bed gives no more than it did.
+        const grew = this.gardenHarvestUnits(p), seed = legacy ? 0 : this.gardenSeedWanted(vid, p.pid, grew);
+        const delivered = Math.round(this.plotYieldKcal(p) * (legacy ? 0.8 * eff : 1) * (grew > 0 ? (grew - seed) / grew : 1));
+        if (this.gardenSaveSeed(vid, p.pid, seed)) bits.push(`${seed} ${this.plantCalledName(p.pid)} held back to dry for seed.`);
+        budget -= this.gardenLabour(p, 'harvest');
+        // One store deposit per keeping time, its origins weighted by food.
+        const kd = this.gardenKeepDays(p), st = stores.get(kd) || { kcal: 0, parts: [] };
+        st.kcal += delivered; st.parts.push({ item: { gardenShares: this.gardenHarvestOrigin(p) }, weight: delivered }); stores.set(kd, st);
+        kcal += delivered; n++;
+        this.gardenNoteHarvest(vid);
+        this.gardenHarvestTaken(p, gday);
+      }
+      for (const [kd, st] of stores) if (st.kcal > 0 && store) store(st.kcal, kd, st.parts);
+      while (budget > 0 && plots.some(p => p.dead)) { if (!this.reclaimGarden(vid)) break; cleared++; budget -= 0.1; }
+      while (budget > 0 && plots.some(p => !p.pid && !p.dead)) {
+        const before = plots.filter(p => p.pid).length;
+        let msg = null;
+        try { msg = this.villagerSowPlot(vid); } catch (e) { console.warn('[garden] sow', e); }
+        if (!msg || plots.filter(p => p.pid).length === before) break;
+        bits.push(msg); sown++;
+        budget -= this.gardenLabour(this.gardenLastSown, 'sow') + (this.gardenLastSeedWork || 0);
+      }
+      let tended = 0;
+      if (budget > 0) { tended = this.gardenMaintain(vid); budget -= this.gardenLastWork || 0; }
+      if (this.gardenMagicGate(vid).ok) this.cultivateGarden(vid);
+      return { kcal, n, sown, cleared, tended, bits, budget };
     },
 
     // villagerSowPlot(vid): a villager on garden duty sows an empty plot.
@@ -33040,7 +33200,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     knowledgeSkillsOf(who) {
       if (this._knowIsPlayer(who)) return (this.state.codex || {}).skills || {};
       const out = {};
-      const list = (((this.state.village || {}).npcSkills) || {})[who] || [];
+      const list = ((((this.personBooks ? this.personBooks(who) : this.state.village) || {}).npcSkills) || {})[who] || [];
       if (!list.length) return out;
       let job = '';
       try { job = String(((this.getPerson ? this.getPerson(who) : null) || {}).formerOccupation || '').toLowerCase(); }
@@ -33055,7 +33215,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // DEPTH BY USE (villager-learning.js npcSkillUse, Steve 2026-10-14:
         // "Villagers and players should get the same XP"): a level earned
         // by use is kept; the old-job level is the floor.
-        const earned = (((this.state.village || {}).npcSkillLv || {})[who] || {})[sid] || 0;
+        const earned = ((((this.personBooks ? this.personBooks(who) : this.state.village) || {}).npcSkillLv || {})[who] || {})[sid] || 0;
         if (earned > level) level = Math.min(3, earned);
         out[sid] = { level };
 
@@ -53802,7 +53962,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     },
     npcHasAbility(vid, id) {
       try {
-        if ((((this.state.village || {}).npcAbilities || {})[vid] || []).includes(id)) return true;
+        if ((((((this.personBooks ? this.personBooks(vid) : this.state.village) || {}).npcAbilities) || {})[vid] || []).includes(id)) return true;
         const sid = this.abilitySkillId ? this.abilitySkillId(id) : null;
         return !!(sid && this.npcKnowsSkill && this.npcKnowsSkill(vid, sid));
       }
@@ -53819,7 +53979,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (!syns.length) return;
         v.npcSynergies = v.npcSynergies || {};
         v.npcSynergyDays = v.npcSynergyDays || {};
-        const roster = (v.roster || []).filter(id => id !== this.villagerId && !(this.vpOf && this.vpOf(id) || {}).dead);
+        // a foreign fire's roster holds people, Haven's holds ids
+        const roster = (v.roster || []).map(r => (r && typeof r === 'object') ? (r.alive !== false ? r.id : null) : r)
+          .filter(id => id && id !== this.villagerId && !(this.vpOf && this.vpOf(id) || {}).dead);
+        const home = v === this.state.village; // what happens at another fire is not told here
         for (const vid of roster) {
           const held = new Set(this.npcOwnedIds ? this.npcOwnedIds(vid) : ((v.npcAbilities || {})[vid] || []));
           // a god's final ability is held from ascension (synergyLegLevel)
@@ -53845,8 +54008,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               v.npcSynergies[vid].push(syn.id);
               const vname = this.displayName ? this.displayName(vid) : 'Someone';
               const sname = syn.name || syn.id;
-              this.say(`✦ ${vname} has found something — ${sname}. Days of ${legs.join(' and ')} side by side, and now they move as one. (${syn.id}: villager synergy discovered)`);
-              try { this.journalNote && this.journalNote('system', 'synergy', `${vname} discovered ${sname} (${syn.id}).`); } catch (e2) {}
+              if (home) this.say(`✦ ${vname} has found something — ${sname}. Days of ${legs.join(' and ')} side by side, and now they move as one. (${syn.id}: villager synergy discovered)`);
+              if (home) try { this.journalNote && this.journalNote('system', 'synergy', `${vname} discovered ${sname} (${syn.id}).`); } catch (e2) {}
               try { this.tele && this.tele('villager_synergy', { vid, synergy: syn.id }); } catch (e3) {}
               // a new synergy can complete a godhood build — check
               try { this.checkVillagerGodhoodAscension(vid); } catch (e4) {}
@@ -53875,13 +54038,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // w10 2026-12-17): a person who will not take the System's gifts
         // takes none. Callers must not narrate a refused grant.
         if (this.villagerRefusesSystem && this.villagerRefusesSystem(vid).refuses) return false;
-        const v = this.state.village; v.npcAbilities = v.npcAbilities || {};
+        const v = (this.personBooks ? this.personBooks(vid) : this.state.village); v.npcAbilities = v.npcAbilities || {};
         v.npcAbilities[vid] = v.npcAbilities[vid] || [];
         if (!v.npcAbilities[vid].includes(id)) v.npcAbilities[vid].push(id);
         if (id === 'fusion_reactor') this.state.fusionReactorHolder = { who: 'villager', vid: vid, day: this.state.day || 0 };
         try { this.tele('ability_granted', { id: id, who: 'villager:' + vid }); } catch (e) {}
         // ABILITY CODEX (Steve 2026-10-13): you heard the System name it — L1.
-        try { this.codexLearnAbility(id, 1, 'grant-heard'); } catch (e3) {}
+        // Another fire's grant is not heard here ("If you don't know, it doesn't show.").
+        if (v === this.state.village) try { this.codexLearnAbility(id, 1, 'grant-heard'); } catch (e3) {}
         // GODHOOD REWORK (Steve 2026-10-13): a new ability can complete a
         // godhood build — check (was wired to nothing; 0 activations ever).
         try { this.checkVillagerGodhoodAscension(vid); } catch (e2) {}
@@ -53892,9 +54056,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       try {
         // A villager god losing a piece of its kit is logged (broken-build #4).
         try { if (this.buildGodKit && this.buildGodKit(vid).has(id)) this.tele('god_kit_shed', { who: vid, id, gods: ((((this.state.village || {}).npcGodhood || {})[vid] || {}).active || []).slice() }); } catch (eK) { console.warn('[godhood] god kit log', eK); }
-        const m = (this.state.village || {}).npcAbilities || {};
+        const bk = (this.personBooks ? this.personBooks(vid) : this.state.village) || {};
+        const m = bk.npcAbilities || {};
         m[vid] = (m[vid] || []).filter(x => x !== id);
-        const g = ((this.state.village || {}).npcGifts || {})[vid];
+        const g = (bk.npcGifts || {})[vid];
         if (g) delete g[id]; // what they had made of it goes with it, as the bearer's does
       } catch (e) {}
     },
@@ -54812,6 +54977,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       try { const f = this.__luckSink; if (typeof f === 'function') f(stream, p, hit); } catch (e) {}
     },
     tele(type, data) {
+      // ANOTHER FIRE'S RECORD (2026-12-30): what a foreign person's gifts do
+      // is kept on their own fire's books (fireTally), never in Haven's
+      // telemetry, so Haven's numbers stay Haven's.
+      if (data && this.isForeign) {
+        const w = data.vid || data.who, id = typeof w === 'string' ? w.replace(/^villager:/, '') : null;
+        if (id && this.isForeign(id)) return this.fireTally(id, type, data);
+      }
       this.state.telemetry = this.state.telemetry || [];
       const s = this.state.scholar || {};
       this.state.telemetry.push(Object.assign({
