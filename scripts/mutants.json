@@ -55083,12 +55083,12 @@
    ]
   },
   {
-   "id": "aid-answer-nerve",
+   "id": "aid-answer-no-nerve",
    "area": "food",
-   "why": "F2: a timid leader sends people into a wave 3 and for a plea that sounds small. Must be seen by test-aid-answer.js.",
+   "why": "F2 (option a): a leader's goBold nerve gate is put back, so a timid leader's people stay home from a wave 3 or a plea that sounds small. Who walks must be who would stand. Must be seen by test-aid-answer.js.",
    "file": "src/js/comms.js",
-   "find": "      if (bold < goBold && (wave >= 3 || out.small)) { out.why = 'nerve'; return out; }",
-   "replace": "",
+   "find": "      out.ok = true;\n      out.party = out.free;",
+   "replace": "      if (this.villageLeaderBold(ov) < 0.6 && (wave >= 3 || out.small)) { out.why = 'people'; return out; }\n      out.ok = true;\n      out.party = out.free;",
    "checks": [
     {
      "cmd": "scripts/test-aid-answer.js"

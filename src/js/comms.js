@@ -20,7 +20,7 @@
 //   - aidDistance(villageId)
 //   - aidPartsFor(villageId)
 //   - aidAskVillage(villageId, via, msg)
-//   - aidAnswerOf(villageId, via, msg, wave) -> {ok, why, party, free, days, need, small}: whether a linked village can and will come, from its stores against the days its people are away, the people who would stand less its leader, and its leader's nerve (F2; no roll)
+//   - aidAnswerOf(villageId, via, msg, wave) -> {ok, why, party, free, days, need, small}: whether a linked village can and will come, from its stores against the days its people are away, the people who would stand less its leader (F2; no roll, no nerve line: who walks is who would stand)
 //   - aidFaceFor(villageId)
 //   - aidHelpArrived(help)
 //   - repayAidDebt(linkId)
@@ -738,16 +738,16 @@
       // THEY ANSWER FROM WHAT THEY ARE (F2, Steve 2026-12-29: "Rivals need to
       // play the game like any other village."): aidAnswerOf reads their
       // stores against the days the party is gone, the people they could
-      // send, and their leader's nerve for what the plea says is at the door.
+      // send. Who walks is who would stand (villageRaidParty), with no
+      // separate nerve line for the leader.
       // Was: trust + a roll of 24, less 5 for smoke, 12 softened, 10 at wave 3.
       var ans = this.aidAnswerOf(villageId, via, msg, wave);
       if (!ans.ok) {
         var why = {
           food: '"' + vn + ' has its own mouths," says ' + sp + '. "Our stores won\'t last until our people are home. We\'re sorry. Truly."',
           people: '"Our foragers can\'t leave the fields — there is nobody else to keep them," says ' + sp + '.',
-          nerve: 'says ' + sp + ', not meeting the plea\'s eyes: "' + (ans.small ? 'It doesn\'t sound like much. Come back when it is."' : 'We know what comes at that size. We won\'t send our people into it."'),
         };
-        this.say(why[ans.why] + ' (Refused — ' + (ans.why === 'food' ? 'their stores' : ans.why === 'people' ? 'nobody to send' : 'their leader\'s call') + '.)');
+        this.say(why[ans.why] + ' (Refused — ' + (ans.why === 'food' ? 'their stores' : 'nobody to send') + '.)');
         try { this._linkNote(link, 'aid', 'Refused Haven\'s call (' + via + '): ' + ans.why + '.'); } catch (e) {}
         return 'refused';
       }
@@ -793,17 +793,15 @@
     //     leader and its champion), less their leader, who stays, all of them;
     //     a plea that sounds small (softened or garbled, "a small teeth
     //     problem") brings their champion alone, if the champion is not the
-    //     leader;
-    //   nerve: a leader below goBold will not send people into a wave 3 or
-    //     more (the old ask's "they know what wave 3 means"), nor come for a
-    //     plea that sounds small.
+    //     leader. No nerve line: the people who would stand are the ones who
+    //     walk (a goBold gate on the leader refused 373 of 490 asks in the
+    //     2026-12-29 holdout and is not a person).
     aidAnswerOf(villageId, via, msg, wave) {
       msg = msg || {};
       var out = { ok: false, why: null, party: 0, free: 0, days: 0, need: 0, small: !!(msg.softened || msg.garbled) };
       var ov = null;
       try { ov = this._otherVillage(villageId); } catch (e) { console.warn('[comms] aid village', e && e.message); }
       if (!ov) { out.why = 'people'; return out; }
-      var A = ((this.data.migration || {}).raids) || {};
       var day = Math.max(1, ov.population | 0) * 2000;
       out.days = Math.max(0, ov.pantryKcal || 0) / day;
       var parts = via === 'system' ? 1 : via === 'cry' ? 0 : this.aidPartsFor(villageId);
@@ -817,10 +815,6 @@
       if (out.small) go = go.filter(function (p) { return champ && String(p.name || '').split(' ')[0] === champ; });
       out.free = go.length;
       if (out.free < 1) { out.why = 'people'; return out; }
-      var bold = 0.5;
-      try { bold = this.villageLeaderBold ? this.villageLeaderBold(ov) : 0.5; } catch (e) { console.warn('[comms] aid nerve', e && e.message); }
-      var goBold = A.goBold != null ? A.goBold : 0.6;
-      if (bold < goBold && (wave >= 3 || out.small)) { out.why = 'nerve'; return out; }
       out.ok = true;
       out.party = out.free;
       return out;

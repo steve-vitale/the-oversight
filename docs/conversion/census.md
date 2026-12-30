@@ -298,7 +298,7 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | ladder-capstones.json | ladderCapstones | engine | game.js, ladder.js |
 | lifeseeds.json | lifeseeds | engine | game.js, lifeseed.js |
 | locations.json | locations | classic | app.js, game.js |
-| migration.json | migration | engine | comms.js, game.js, havenGrowth.js, havenWork.js, membership.js, raidFight.js, raidSources.js, rivals.js, scatter.js, shelter.js, tributeWeek.js, villageAgency.js, villagePressure.js |
+| migration.json | migration | engine | game.js, havenGrowth.js, havenWork.js, membership.js, raidFight.js, raidSources.js, rivals.js, scatter.js, shelter.js, tributeWeek.js, villageAgency.js, villagePressure.js |
 | monsterBehaviors.json | monsterBehaviors | engine | game.js |
 | monsters.json | monsters | play-loop | app.js, comms.js, contestEngine.js, contests.js, corpses.js, debug-scenarios.js, feel.js, fightChoices.js, finale-campaign.js, food.js, game.js, godpath.js, havenGrowth.js, havenWork.js, heldPlaces.js, landmarks.js, overtime.js, pantheon.js, party-formal.js, party.js, playloop.js, progression.js, records.js, roads.js, seenWord.js, shelter.js, standoff.js, table.js, tableTalk.js, titans.js, villagePressure.js, villager-agency.js, villager-mapmem.js, waveLedger.js, win-plan.js |
 | nameCultures.json | nameCultures | engine | game.js |

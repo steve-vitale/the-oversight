@@ -9,8 +9,8 @@
 //   2. people: everyone who would stand for it (grown, alive, willing by
 //      temperament), less its leader, goes, no cap; a plea that sounds small
 //      brings the champion alone; with nobody but the leader it stays home
-//   3. nerve: a timid leader will not send people into a wave 3, nor for a
-//      plea that sounds small; a bold one comes to both
+//   3. no nerve line: a timid leader's people come to a wave 3 and to a plea
+//      that sounds small, as a bold one's do; who walks is who would stand
 //   4. the System's shout reaches the known stranger nearer Haven than every
 //      linked fire, and nobody when every stranger is farther
 //   5. the hands: an honest holder puts a plea first; a schemer softens a plea
@@ -19,7 +19,9 @@
 //      from clean hands are denied
 //   6. no roll: each of these is the same whatever the dice
 // CONTROL: a trust-only answer accepts the ask of a village with no stores,
-// which check 1 refuses.
+// which check 1 refuses. CONTROL 2: an answer with a leader's goBold nerve
+// gate put back refuses the timid leader's wave 3 and small plea, which check
+// 3 accepts.
 // Usage: node scripts/test-aid-answer.js
 'use strict';
 const path = require('path');
@@ -73,13 +75,29 @@ const J = (o) => JSON.stringify(o);
   ok('the timid stay; their champion stands, so one comes', one.r === 'accepted' && one.help.partySize === 1, J(one.help && one.help.partySize));
   const two = ask({ kcal: DAY * 30, temper: 'anxious', lead: 'bold', champ: 'Name0 Ash' });
   ok('with nobody to stand but the leader (who is their champion too) it stays home: nobody to send', two.r === 'refused' && /nobody else/.test(two.said), J({ r: two.r, said: two.said.slice(0, 120) }));
-  // 3. nerve
-  const timidBig = ask({ kcal: DAY * 30, temper: 'bold', lead: 'cautious' }, 'runner', {}, 3);
-  const boldBig = ask({ kcal: DAY * 30, temper: 'bold', lead: 'bold' }, 'runner', {}, 3);
-  ok('a timid leader will not send people into a wave 3; a bold one will', timidBig.r === 'refused' && /won't send our people/.test(timidBig.said) && boldBig.r === 'accepted', J([timidBig.r, boldBig.r]));
-  const timidSmall = ask({ kcal: DAY * 30, temper: 'bold', lead: 'cautious' }, 'runner', { softened: true }, 1);
-  const timidPlain = ask({ kcal: DAY * 30, temper: 'bold', lead: 'cautious' }, 'runner', {}, 1);
-  ok('a softened plea sounds small to a timid leader; the plain one is answered', timidSmall.r === 'refused' && /doesn't sound like much/.test(timidSmall.said) && timidPlain.r === 'accepted', J([timidSmall.r, timidPlain.r]));
+  // 3. no nerve line
+  const nerveChecks = () => {
+    const timidBig = ask({ kcal: DAY * 30, temper: 'bold', lead: 'cautious' }, 'runner', {}, 3);
+    const boldBig = ask({ kcal: DAY * 30, temper: 'bold', lead: 'bold' }, 'runner', {}, 3);
+    const timidSmall = ask({ kcal: DAY * 30, temper: 'bold', lead: 'cautious' }, 'runner', { softened: true }, 1);
+    return { timidBig, boldBig, timidSmall };
+  };
+  const nv = nerveChecks();
+  const bigOk = (n) => n.timidBig.r === 'accepted' && n.boldBig.r === 'accepted' && n.timidBig.help.partySize === n.boldBig.help.partySize && n.timidBig.help.partySize === POP - 1;
+  const smallOk = (n) => n.timidSmall.r === 'accepted' && n.timidSmall.help.partySize === 1;
+  ok('a timid leader\'s people come to a wave 3, as many as a bold one\'s: who walks is who would stand', bigOk(nv), J([nv.timidBig.r, nv.boldBig.r, nv.timidBig.help && nv.timidBig.help.partySize]));
+  ok('a softened plea to a timid leader brings their champion, as to a bold one', smallOk(nv), J([nv.timidSmall.r, nv.timidSmall.help && nv.timidSmall.help.partySize]));
+  // CONTROL 2: put the old goBold gate back on the leader and both checks fail.
+  const ab = G.aidAnswerOf;
+  G.aidAnswerOf = function (id, via, msg, wave) {
+    const o = ab.call(this, id, via, msg, wave);
+    const goBold = ((this.data.migration || {}).raids || {}).goBold;
+    if (o.ok && this.villageLeaderBold(this._otherVillage(id)) < (goBold != null ? goBold : 0.6) && (wave >= 3 || o.small)) { o.ok = false; o.why = 'people'; }
+    return o;
+  };
+  const nc = nerveChecks();
+  G.aidAnswerOf = ab;
+  ok('control: with a leader\'s nerve gate put back, the timid leader\'s wave 3 and small plea are refused', !bigOk(nc) && !smallOk(nc) && nc.timidBig.r === 'refused' && nc.timidSmall.r === 'refused', J([nc.timidBig.r, nc.timidSmall.r]));
   const garbled = ask({ kcal: DAY * 30, temper: 'bold', lead: 'bold' }, 'system', { garbled: true }, 1);
   ok('a garbled "small teeth problem" brings their champion alone', garbled.r === 'accepted' && garbled.help.partySize === 1, J(garbled.help && garbled.help.partySize));
   const noChamp = ask({ kcal: DAY * 30, temper: 'bold', lead: 'bold', champ: 'Name0 Ash' }, 'system', { garbled: true }, 1);
