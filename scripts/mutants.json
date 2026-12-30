@@ -55254,6 +55254,19 @@
      "cmd": "scripts/test-green-trip-reach.js"
     }
    ]
+  },
+  {
+   "id": "walkhome-free-ride",
+   "area": "travel",
+   "why": "Walk home crosses tiles for nothing: a free ride home",
+   "file": "src/js/game.js",
+   "find": "this.tickAction(leg, { moving: true });\n          if (this.over) { interrupted = 'over'; break; }",
+   "replace": "if (this.over) { interrupted = 'over'; break; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-walkhome-pays-legs.js"
+    }
+   ]
   }
  ]
 }
