@@ -20,13 +20,17 @@
 //          walks to the wave-4 sign, not to a Producer den; sign of a kind
 //          already faced is no reason to walk; sign ground holds the sign's
 //          own wave. Failing control: the same plan with the wave-4 leg met.
+// sweep:   two Producers faced and a wave-4 kind still lacked, with no sign of
+//          it: the blind sweep still goes out for it and says what it seeks
+//          (C49: the launch reads the seat's missing list, not the Producer
+//          count). Failing control: the same village short only of a crisis.
 'use strict';
 const { loadGame, setupGame, quietLog } = require('./sim-harness');
 
 let pass = 0, fail = 0;
 function ok(c, m) { if (c) { pass++; console.log('  ok  ' + m); } else { fail++; console.log('  FAIL ' + m); } }
 
-const CASES = ['door', 'raid', 'age', 'den', 'lesser', 'seat'];
+const CASES = ['door', 'raid', 'age', 'den', 'lesser', 'seat', 'sweep'];
 const which = process.argv[2];
 if (!which) {
   const { spawnSync } = require('child_process');
@@ -236,6 +240,37 @@ const known = v => (v.meetSigns || []).filter(s => s && s.known);
     const g5 = Game.winPlanFightGate(a, Game.data.monsters.find(d => d.id === 'rerun'));
     ok(g4 && g4.seek && g4.reason === 'w5seek', 'the party walks in to face the wave-4 kind (' + JSON.stringify(g4) + ')');
     ok(!(g5 && g5.reason === 'w5seek'), 'and is not sent in to face a Producer the seat no longer lacks (' + JSON.stringify(g5) + ')');
+  }
+  if (which === 'sweep') {
+    const MET = { w1: 4, w2: 4, w3: 3, w4: 1, w5: 2, contestsN: 3, crisesN: 2, rank: 'regional', stage: 2, foodDeeds: true, ladderPeakStage: 1 };
+    async function setup(detail) {
+      const { Game, ppl, v, hx, hy } = await fresh(seed);
+      const [a, b] = ppl;
+      Game.tableSeat = () => ({ seat: 'none', detail: Object.assign({}, MET, detail) });
+      Game.unlockedWave = () => 5;
+      Game.tableActive = () => false;
+      // PREPARED: two Producers and one wave-4 kind faced in the real deed state.
+      const faced = Game.deedState().wavesFaced;
+      faced.cancellation = 5; faced.rerun = 5; faced.congregation = 4;
+      for (const id of [a, b]) { try { Game.villagerGearUp(id, true); } catch (e) { console.warn('gear', e.message); } }
+      Game.pantryDaysEstimate = () => 30; // PREPARED: stores that can spare two people
+      v.winPlan = v.winPlan || {};
+      v.winPlan[a] = { stage: 'party', target: null, needWave: 5, w5seek: true, w5first: true, seekWaves: [4], node: null, party: [], sinceDay: 0, holdSinceDay: -1 };
+      return { Game, v, hx, hy, a, b, plan: v.winPlan[a] };
+    }
+    const said = G => { const out = []; const s = G.say; G.say = function (x) { out.push(String(x)); return s.apply(this, arguments); }; return out; };
+    // Control: the wave-4 leg met; only a crisis short. Nothing to go out for.
+    const c = await setup({ w4: 2, crisesN: 1 });
+    c.Game.winPlanHavenTick(c.a, c.hx, c.hy);
+    ok(!(c.Game.agencyState().exped || {})[c.a] && !((c.v.winPlanStats || {}).firstContactSweeps > 0), 'control: only a crisis short, nobody sweeps (' + JSON.stringify(c.Game.lesserShort(c.Game.tableSeat().detail)) + ')');
+    const { Game, v, hx, hy, a, plan } = await setup({});
+    ok(JSON.stringify(Game.lesserShort(Game.tableSeat().detail)) === '["w4"]' && Game.deedState().wavesFaced.rerun === 5, 'two Producers faced; the seat lacks only a second wave-4 kind');
+    const lines = said(Game);
+    Game.winPlanHavenTick(a, hx, hy);
+    const ex = (Game.agencyState().exped || {})[a];
+    ok(!!ex && plan.stage === 'hunt' && (v.winPlanStats || {}).firstContactSweeps === 1, 'no sign of one: the holder sweeps out for it anyway (' + JSON.stringify({ stage: plan.stage, ex: ex && { tx: ex.tx, ty: ex.ty }, stats: v.winPlanStats && v.winPlanStats.firstContactBlocks }) + ')');
+    const said1 = lines.filter(l => /sweep|range far/.test(l));
+    ok(said1.length === 1 && !/Producer/.test(said1[0]), 'and says it goes for a kind the ledger still wants, not a Producer (' + said1.join(' | ') + ')');
   }
   console.log(`\nproducer-known-sign: ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
