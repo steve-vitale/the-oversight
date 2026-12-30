@@ -32,8 +32,8 @@ This list is a read-only census of the places where a timer, a fixed rate, a rol
 - Visitor rest and scam timers (7 days); the -40 opinion bar for hostile visitors never fires.
 - C37: every combination family has strength 3 (agent).
 - Kin walk speed: a constant of 70.
-- Bot only (scripts/policies/table-judgment.js): the sit rule reads "people are dying fast" as LOSS_FAST 2 lost within LOSS_DAYS 7. Both are agent numbers that change how the bots measure, not the game. Read them from the bot's own view of Haven's losses against its size. Its 2026-12-29 holdout was neutral (29/32 both arms).
-- Bot gap (knowing evidence d05f69f526): no play-loop step walks home to take the seat. On seed 63132 the seat reads "Return to Haven" from day 125 and is never taken. Fixing it needs its own holdout.
+- Bot only (scripts/policies/table-judgment.js): the sit rule reads "people are dying fast" as LOSS_FAST 2 lost within LOSS_DAYS 7. Both are agent numbers that change how the bots measure, not the game. Its 2026-12-29 holdout was neutral (29/32 both arms). They are kept: the game shows no size fraction to read against, each loss is already priced into the door the seat read judges, and after the clock's first interval the clock pressure fires first (evidence/2026-12-29/knowing-seat-home).
+- Bot gap (knowing evidence d05f69f526): no play-loop step walked home to take the seat. On seed 63132, on long's h4 game, the seat read "Return to Haven" from day 125 and was never taken. Now the play loop walks home when the sit rule, read as if in the hall, would sit (evidence/2026-12-29/knowing-seat-home). The gap was not seen on the lead game: 63132 sits on day 106, and no run on 64 holdout seeds x 2 policies was invited and failed to enter. No holdout was run for the step, since it never fired there.
 
 ## Traced to Steve's own words (kept)
 

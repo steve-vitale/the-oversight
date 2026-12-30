@@ -157,6 +157,9 @@ function surface(Game) {
   // the prompt: capable's own judgment and scoring (table-judgment.js),
   // without its day-125 sit (a player sits on the price, not the calendar).
   P.tableJudge = () => tablePriceReady(Game, { lateSit: false });
+  // The same judgment with the walk home set aside: would the bot sit if it
+  // stood in the hall (table-judgment.js seenReady awayOk)?
+  P.tableJudgeAway = () => tablePriceReady(Game, { lateSit: false, awayOk: true });
   // Capable's scoring without its coin (review 2026-12-17: the door was a
   // near tie broken by a 0-2 jitter; Steve 2026-12-17, "very few things in
   // this should be 'dice' driven"): the door that fits what this run earned
@@ -2629,7 +2632,7 @@ function standingRows(P, ctx) {
   // as strandedHome). Then it reads the row again. PL_NOSEATHOME=1 is the
   // old bot, for an A/B.
   if (seat && seat.ok === false && !process.env.PL_NOSEATHOME && /Return to Haven/.test(seat.why || '')
-      && (P.tableJudge() || tableLastChance(P, ctx))) {
+      && ((P.tableJudgeAway ? P.tableJudgeAway() : P.tableJudge()) || tableLastChance(P, ctx))) {
     bump(ctx, 'plTableHome');
     if (P.journeyAtHome()) {
       if (P.gardenDo('inside')) bump(ctx, 'plTableHomeIn');

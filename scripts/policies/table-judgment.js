@@ -96,9 +96,14 @@ function seenPressure(Game, pv) {
 // not measured yet.
 const STALL_DAYS = 10;
 const rows = new WeakMap(); // Game -> the best row this run has shown
-function seenReady(Game) {
+// opts.awayOk (the play loop's walk home to sit, 2026-12-29): read the row
+// as if the bearer stood in the hall. The one block set aside is "Return to
+// Haven to take your seat" (tableEntryBlock), the block a walk home clears.
+// Any other block still means do not sit.
+function seenReady(Game, opts) {
   const pv = typeof Game.tablePreview === 'function' ? Game.tablePreview() : null;
-  if (!pv || !pv.ready || !(pv.doors || []).length) return false;
+  const away = !!(opts && opts.awayOk) && !!pv && !pv.ready && /Return to Haven/.test(pv.why || '');
+  if (!pv || !(pv.ready || away) || !(pv.doors || []).length) return false;
   // THE SEAT READ (2026-12-26): when the row says in words whether the door
   // would hold and whether the days still add to it (table.js
   // tableSeatRead), the bot reads those words and nothing else: it sits
@@ -127,7 +132,7 @@ function seenReady(Game) {
 function priceReady(Game, opts) {
   const rule = process.env.TABLE_SIT_RULE || DEFAULT_RULE;
   if (rule !== 'seen' && rule !== 'price') throw new Error('TABLE_SIT_RULE=' + rule + ': the only rules are "seen" and "price"');
-  if (rule === 'seen') return seenReady(Game);
+  if (rule === 'seen') return seenReady(Game, opts);
   if (process.env.TABLE_JUDGE === '0') return true;
   if (!(opts && opts.lateSit === false) && process.env.TABLE_LATE_SIT !== '0' && day(Game) >= LATE_DAY) return true;
   const D = (Game.data || {}).tableBeats || {};
