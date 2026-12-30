@@ -4321,30 +4321,32 @@
    ]
   },
   {
-   "id": "far-land-no-season",
-   "area": "food",
-   "why": "the far land factor drops the season, so neighbours never have a lean season",
+   "id": "p2-linked-week-runs-ahead",
+   "why": "a linked village's week lives days that have not come yet (the old light week jumped 7 ahead)",
+   "mustKill": "The lead 2026-12-29: fold _linkedVillageWeek into the same rule, general rule beats special case; every village lives each night (P1).",
    "file": "src/js/game.js",
-   "find": "try { if (this.seasonFoodFactor) { const s = this.seasonFoodFactor(day);",
-   "replace": "try { if (false) { const s = this.seasonFoodFactor(day);",
+   "find": "this._villageLiveTo(v, (((this.state.scholar || {}).day) | 0) - 1);\n      } catch (e) { console.warn('[villages] linked week '",
+   "replace": "this._villageLiveTo(v, (((this.state.scholar || {}).day) | 0) + 6);\n      } catch (e) { console.warn('[villages] linked week '",
    "checks": [
     {
      "cmd": "scripts/godpath/test-far-season.js"
     }
-   ]
+   ],
+   "area": "food"
   },
   {
-   "id": "far-linked-week-kinder",
-   "area": "food",
-   "why": "a linked village's light week ignores the year",
+   "id": "p2-linked-week-not-lived",
+   "why": "a linked village's week is not lived by the daily rule (its days are skipped)",
+   "mustKill": "The lead 2026-12-29: fold _linkedVillageWeek into the same rule, general rule beats special case.",
    "file": "src/js/game.js",
-   "find": "var land = this.farLandFactor(v.day || 0);",
-   "replace": "var land = 1;",
+   "find": "this._villageLiveTo(v, (((this.state.scholar || {}).day) | 0) - 1);\n      } catch (e) { console.warn('[villages] linked week '",
+   "replace": "v.day = (((this.state.scholar || {}).day) | 0) - 1;\n      } catch (e) { console.warn('[villages] linked week '",
    "checks": [
     {
      "cmd": "scripts/godpath/test-far-season.js"
     }
-   ]
+   ],
+   "area": "food"
   },
   {
    "id": "refusal-grant-gate-gone",
@@ -7253,9 +7255,9 @@
    "why": "some villagers gather water more (Steve 2026-12-17); here nobody leans to it",
    "edits": [
     {
-     "file": "src/js/villager-objectives.js",
-     "find": "var wAt = wLean ? (hwc.waterLeanDays || 3) : 2;",
-     "replace": "var wAt = 2;"
+     "file": "src/js/havenWork.js",
+     "find": "const wAt = lean ? (hwc.waterLeanDays || 3) : 2;",
+     "replace": "const wAt = 2;"
     }
    ],
    "checks": [
@@ -7356,13 +7358,16 @@
    "edits": [
     {
      "file": "src/js/havenWork.js",
-     "find": "if (!hungry && extra > 0 && cap / (2 * Math.max(1, living)) < (cis.targetDays || 3)) jobs.push('cistern');",
-     "replace": "if (extra > 0 && cap / (2 * Math.max(1, living)) < (cis.targetDays || 3)) jobs.push('cistern');"
+     "find": "if (!f.hungry && f.extra > 0 && f.cap",
+     "replace": "if (f.extra > 0 && f.cap"
     }
    ],
    "checks": [
     {
      "cmd": "scripts/godpath/test-haven-work.js"
+    },
+    {
+     "cmd": "scripts/godpath/test-foreign-chores.js"
     }
    ]
   },
@@ -7407,13 +7412,16 @@
    "edits": [
     {
      "file": "src/js/havenWork.js",
-     "find": "if (!mendJobs && (hw.wear || 0) / Math.max(1, living) > (m.slackPerHead || 1)) mendJobs = 1;",
+     "find": "if (!mendJobs && (f.wear || 0) / Math.max(1, living) > (m.slackPerHead || 1)) mendJobs = 1;",
      "replace": ""
     }
    ],
    "checks": [
     {
      "cmd": "scripts/godpath/test-haven-work.js"
+    },
+    {
+     "cmd": "scripts/godpath/test-foreign-chores.js"
     }
    ]
   },
@@ -14500,8 +14508,8 @@
    "edits": [
     {
      "file": "src/js/havenWork.js",
-     "find": "return { hearths, heat, cook, logs: (heat + cook) * tend };",
-     "replace": "return { hearths, heat, cook, logs: (heat + cook) * tend * this.upkeepScale(day) };"
+     "find": "logs: (heat + cook) * t };",
+     "replace": "logs: (heat + cook) * t * this.upkeepScale(day) };"
     }
    ],
    "checks": [
@@ -14653,8 +14661,8 @@
    "edits": [
     {
      "file": "src/js/havenWork.js",
-     "find": "        if (this.nightFreezes && this.nightFreezes(day)) {",
-     "replace": "        if (true) {"
+     "find": "      if (!(this.nightFreezes && this.nightFreezes(day))) return false;",
+     "replace": ""
     }
    ],
    "checks": [
@@ -18042,8 +18050,8 @@
    "area": "brain",
    "why": "a mender's mending does not change Haven's day of mending",
    "file": "src/js/havenWork.js",
-   "find": "try { mult = this.havenMendMult ? this.havenMendMult(id) : 1; }",
-   "replace": "try { mult = 1; }",
+   "find": "try { out.mult = this.havenMendMult ? this.havenMendMult(id) : 1; }",
+   "replace": "try { out.mult = 1; }",
    "checks": [
     {
      "cmd": "scripts/test-villager-learning.js"
@@ -20007,8 +20015,8 @@
    "area": "abilities",
    "why": "A fire-tender's gift keeps the same fire on less wood. Burning the full pile leaves pyrokinesis doing nothing at Haven; test-villager-magic.js must see it.",
    "file": "src/js/havenWork.js",
-   "find": "(heat + cook) * tend",
-   "replace": "(heat + cook)",
+   "find": "logs: (heat + cook) * t };",
+   "replace": "logs: (heat + cook) };",
    "checks": [
     {
      "cmd": "scripts/godpath/test-villager-magic.js"
@@ -48399,8 +48407,8 @@
    "area": "brain",
    "why": "The hearth's cold night hurts when the night freezes, not by the season's label.",
    "file": "src/js/havenWork.js",
-   "find": "if (this.nightFreezes && this.nightFreezes(day)) {",
-   "replace": "if (cold) {",
+   "find": "if (!(this.nightFreezes && this.nightFreezes(day))) return false;",
+   "replace": "if (!this.havenColdNow(day)) return false;",
    "checks": [
     {
      "cmd": "scripts/test-cold-night.js"
@@ -55629,8 +55637,8 @@
    "why": "every grown person forages whatever their stores hold",
    "mustKill": "Coordinator 2026-12-29 (P2 foraging): \"Use foodWorkPick weights against Haven's 0.05 threshold. foodTripCatch on rivalStrip ground, one take per trip, with workerBody reading their own body. Remove the hands-out roll and the 60% ranged food.\"",
    "file": "src/js/game.js",
-   "find": "          if (pick.some(o => o.kind === 'FORAGE')) goers.push(p);",
-   "replace": "          goers.push(p);",
+   "find": "          if (fo && fo.w > 0) cands.push({ kind: 'FORAGE', w: fo.w, role: fo.foodRole || 'gather' });",
+   "replace": "          cands.push({ kind: 'FORAGE', w: (fo && fo.w > 0) ? fo.w : 1, role: (fo && fo.foodRole) || 'gather' });",
    "checks": [
     {
      "cmd": "scripts/godpath/test-foreign-work-food.js"
@@ -55755,8 +55763,8 @@
    "why": "their food trip draws its spread",
    "mustKill": "Coordinator 2026-12-29 (P2 foraging): \"Use foodWorkPick weights against Haven's 0.05 threshold. foodTripCatch on rivalStrip ground, one take per trip, with workerBody reading their own body. Remove the hands-out roll and the 60% ranged food.\"",
    "file": "src/js/game.js",
-   "find": "{ nx: e.x, ny: e.y, purpose: 'forage', role: 'gather' }, 3, 0.5);",
-   "replace": "{ nx: e.x, ny: e.y, purpose: 'forage', role: 'gather' }, 3, Math.random());",
+   "find": "purpose: role === 'hunt' ? 'hunt' : 'forage', role }, 3, 0.5);",
+   "replace": "purpose: role === 'hunt' ? 'hunt' : 'forage', role }, 3, Math.random());",
    "checks": [
     {
      "cmd": "scripts/godpath/test-foreign-work-food.js"
@@ -55788,6 +55796,272 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-fires-between.js"
+    }
+   ]
+  },
+  {
+   "id": "wf-objpick-own-weight",
+   "area": "villages",
+   "why": "Haven's pick weighs water by its own copy, not the shared rule",
+   "mustKill": "The lead 2026-12-29 ((c) step 1): \"one shared weighing function, lifted unchanged from objPick and havenWork, called by both sides\"; \"Use Haven's rule. A village with no water in reach goes thirsty… Don't make a special case.\"",
+   "file": "src/js/villager-objectives.js",
+   "find": "this.waterRunWeight(waterDays, wLean) : 0;",
+   "replace": "this.waterRunWeight(waterDays + 0.5, wLean) : 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-water.js"
+    }
+   ]
+  },
+  {
+   "id": "wf-foreign-no-water-cand",
+   "area": "villages",
+   "why": "a foreign fire's people never weigh a water run",
+   "mustKill": "The lead 2026-12-29 ((c) step 1): \"one shared weighing function, lifted unchanged from objPick and havenWork, called by both sides\"; \"Use Haven's rule. A village with no water in reach goes thirsty… Don't make a special case.\"",
+   "file": "src/js/game.js",
+   "find": "          if (ww > 0) cands.push({ kind: 'WATER', w: ww });",
+   "replace": "          if (false) cands.push({ kind: 'WATER', w: ww });",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-water.js"
+    }
+   ]
+  },
+  {
+   "id": "wf-foreign-no-thirst",
+   "area": "villages",
+   "why": "a foreign fire without water is never thirsty",
+   "mustKill": "The lead 2026-12-29 ((c) step 1): \"one shared weighing function, lifted unchanged from objPick and havenWork, called by both sides\"; \"Use Haven's rule. A village with no water in reach goes thirsty… Don't make a special case.\"",
+   "file": "src/js/game.js",
+   "find": "          if (cup.short > 0) this.thirstBodyDay(p.id);",
+   "replace": "          if (false) this.thirstBodyDay(p.id);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-water.js"
+    }
+   ]
+  },
+  {
+   "id": "wf-no-reach-special-case",
+   "area": "villages",
+   "why": "a fire with no water in reach still brings water home (a special case)",
+   "mustKill": "The lead 2026-12-29 ((c) step 1): \"one shared weighing function, lifted unchanged from objPick and havenWork, called by both sides\"; \"Use Haven's rule. A village with no water in reach goes thirsty… Don't make a special case.\"",
+   "file": "src/js/game.js",
+   "find": "        if (wRing === null) break;",
+   "replace": "        if (false) break;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-water.js"
+    }
+   ]
+  },
+  {
+   "id": "wf-thirst-hit-own",
+   "area": "villages",
+   "why": "a dry day costs other than Haven's 5",
+   "mustKill": "The lead 2026-12-29 ((c) step 1): \"one shared weighing function, lifted unchanged from objPick and havenWork, called by both sides\"; \"Use Haven's rule. A village with no water in reach goes thirsty… Don't make a special case.\"",
+   "file": "src/js/game.js",
+   "find": "    thirstBodyDay(id) {\n      const hit = 5;",
+   "replace": "    thirstBodyDay(id) {\n      const hit = 4;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-water.js"
+    }
+   ]
+  },
+  {
+   "id": "wd-haven-own-burn",
+   "area": "villages",
+   "why": "Haven's hearth burns by its own reckoning (double), not the shared rule",
+   "mustKill": "The lead 2026-12-29 ((c) step 1): \"one shared weighing function, lifted unchanged from objPick and havenWork, called by both sides, built in three steps\"; general rule over special case.",
+   "file": "src/js/havenWork.js",
+   "find": "      return this.hearthBurnFor(living, day, tend);",
+   "replace": "      return this.hearthBurnFor(living, day, tend * 2);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-wood.js"
+    }
+   ]
+  },
+  {
+   "id": "wd-foreign-no-cut",
+   "area": "villages",
+   "why": "a foreign fire short of wood never cuts any",
+   "mustKill": "The lead 2026-12-29 ((c) step 1): \"one shared weighing function, lifted unchanged from objPick and havenWork, called by both sides, built in three steps\"; general rule over special case.",
+   "file": "src/js/game.js",
+   "find": "        const woodJobs = this.woodJobsFor(burn, 0, village.wood, (hwc.fire || {}).keepDays || 3).jobs;",
+   "replace": "        const woodJobs = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-wood.js"
+    }
+   ]
+  },
+  {
+   "id": "wd-cutter-also-works",
+   "area": "villages",
+   "why": "a cutter also makes a food trip or a water run the same day",
+   "mustKill": "The lead 2026-12-29 ((c) step 1): \"one shared weighing function, lifted unchanged from objPick and havenWork, called by both sides, built in three steps\"; general rule over special case.",
+   "file": "src/js/game.js",
+   "find": "(p.age | 0) < 16 || cutters.has(p)) continue;",
+   "replace": "(p.age | 0) < 16) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-wood.js"
+    }
+   ]
+  },
+  {
+   "id": "wd-stash-leak",
+   "area": "villages",
+   "why": "a foreign cutter uses Haven's stash axe",
+   "mustKill": "The lead 2026-12-29 ((c) step 1): \"one shared weighing function, lifted unchanged from objPick and havenWork, called by both sides, built in three steps\"; general rule over special case.",
+   "file": "src/js/havenWork.js",
+   "find": "      if (!village) try {\n        const st = this.stashState",
+   "replace": "      if (true) try {\n        const st = this.stashState",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-wood.js"
+    }
+   ]
+  },
+  {
+   "id": "wd-foreign-never-cold",
+   "area": "villages",
+   "why": "a foreign fire's cold hearth never hurts on a freezing night",
+   "mustKill": "The lead 2026-12-29 ((c) step 1): \"one shared weighing function, lifted unchanged from objPick and havenWork, called by both sides, built in three steps\"; general rule over special case.",
+   "file": "src/js/game.js",
+   "find": "          this.hearthColdNight((village.roster",
+   "replace": "          false && this.hearthColdNight((village.roster",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-wood.js"
+    }
+   ]
+  },
+  {
+   "id": "wd-cold-hurt-own",
+   "area": "villages",
+   "why": "a cold night costs other than fire.coldHurt",
+   "mustKill": "The lead 2026-12-29 ((c) step 1): \"one shared weighing function, lifted unchanged from objPick and havenWork, called by both sides, built in three steps\"; general rule over special case.",
+   "file": "src/js/havenWork.js",
+   "find": "      for (const id of ids || []) this.hurtVillager(id, f.coldHurt || 3, 'cold'",
+   "replace": "      for (const id of ids || []) this.hurtVillager(id, (f.coldHurt || 3) + 1, 'cold'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-wood.js"
+    }
+   ]
+  },
+  {
+   "id": "hu-always-gather",
+   "area": "villages",
+   "why": "a foreign hunter always gathers",
+   "mustKill": "The lead 2026-12-29 ((c) step 2, hunting): STAND-INS R2 \"their hunting is not yet food\"; Haven's own rule, called by both sides.",
+   "file": "src/js/game.js",
+   "find": "          const role = roles.get(p) === 'hunt' ? 'hunt' : 'gather';",
+   "replace": "          const role = 'gather';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-hunt.js"
+    }
+   ]
+  },
+  {
+   "id": "hu-haven-books",
+   "area": "villages",
+   "why": "a foreign hunter's trails are kept in Haven's books",
+   "mustKill": "The lead 2026-12-29 ((c) step 2, hunting): STAND-INS R2 \"their hunting is not yet food\"; Haven's own rule, called by both sides.",
+   "file": "src/js/foodStore.js",
+   "find": "        if (fp) return fp.ov;\n      }\n      return hv;",
+   "replace": "        if (fp) return hv;\n      }\n      return hv;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-hunt.js"
+    }
+   ]
+  },
+  {
+   "id": "ch-foreign-no-upkeep",
+   "area": "villages",
+   "why": "a foreign fire works only its wood, never its mending, carriers or cistern",
+   "mustKill": "The lead 2026-12-29: \"Cistern growth belongs to step 3 (building chores), so don't patch it on its own.\" and \"one shared weighing function, lifted unchanged from objPick and havenWork, called by both sides\"; general rule over special case.",
+   "file": "src/js/game.js",
+   "find": "        for (const job of plan.jobs) {",
+   "replace": "        for (const job of plan.jobs.filter(j => j === 'wood')) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-chores.js"
+    }
+   ]
+  },
+  {
+   "id": "ch-foreign-no-wear",
+   "area": "villages",
+   "why": "a foreign fire's tools never wear",
+   "mustKill": "The lead 2026-12-29: \"Cistern growth belongs to step 3 (building chores), so don't patch it on its own.\" and \"one shared weighing function, lifted unchanged from objPick and havenWork, called by both sides\"; general rule over special case.",
+   "file": "src/js/game.js",
+   "find": "      if (this.upkeepWearDay) this.upkeepWearDay(uhw, living.length, village.day | 0);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-chores.js"
+    }
+   ]
+  },
+  {
+   "id": "ch-foreign-hungry-builds",
+   "area": "villages",
+   "why": "a hungry foreign fire still works its cistern and carriers",
+   "mustKill": "The lead 2026-12-29: \"Cistern growth belongs to step 3 (building chores), so don't patch it on its own.\" and \"one shared weighing function, lifted unchanged from objPick and havenWork, called by both sides\"; general rule over special case.",
+   "file": "src/js/game.js",
+   "find": "hungry: this.fireHungerLevel((village.pantryKcal || 0), need, village.hungryDays || 0) > 0,",
+   "replace": "hungry: false,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-chores.js"
+    }
+   ]
+  },
+  {
+   "id": "ch-cistern-never-deeper",
+   "area": "villages",
+   "why": "a worked cistern never holds more",
+   "mustKill": "The lead 2026-12-29: \"Cistern growth belongs to step 3 (building chores), so don't patch it on its own.\" and \"one shared weighing function, lifted unchanged from objPick and havenWork, called by both sides\"; general rule over special case.",
+   "file": "src/js/havenWork.js",
+   "find": "books.waterCapL = ctx.cap + (cis.stageL || 120);",
+   "replace": "books.waterCapL = ctx.cap;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-chores.js"
+    }
+   ]
+  },
+  {
+   "id": "ch-hunger-low-rung",
+   "area": "villages",
+   "why": "the hunger ladder has no 'low' rung: a store under lowDays of eating reads fed",
+   "mustKill": "The lead 2026-12-29: \"Cistern growth belongs to step 3 (building chores), so don't patch it on its own.\" and \"one shared weighing function, lifted unchanged from objPick and havenWork, called by both sides\"; general rule over special case.",
+   "file": "src/js/foodStore.js",
+   "find": "      if (pk < (H.lowDays == null ? 2 : H.lowDays) * perDay) return 1;\n      return 0;\n    },",
+   "replace": "      return 0;\n    },",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-chores.js"
+    }
+   ]
+  },
+  {
+   "id": "ch-haven-own-wear",
+   "area": "villages",
+   "why": "Haven's day wears its tools by its own copy of the rule (twice the heads)",
+   "mustKill": "The lead 2026-12-29: \"Cistern growth belongs to step 3 (building chores), so don't patch it on its own.\" and \"one shared weighing function, lifted unchanged from objPick and havenWork, called by both sides\"; general rule over special case.",
+   "file": "src/js/havenWork.js",
+   "find": "      this.upkeepWearDay(hw, living, day);",
+   "replace": "      this.upkeepWearDay(hw, living * 2, day);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foreign-chores.js"
     }
    ]
   }

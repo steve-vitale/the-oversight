@@ -446,7 +446,12 @@ const T = Object.assign({}, T0, { ok: (l, c, e) => T0.ok(l, c, e == null || type
     ({ ov, l } = setup({ hk: 30000, mk: 60000 }));
     G.mshipState().links = [];
     G.state.nationalLive = false;
-    const vs = { id: 'vs', name: 'Birkenhain', population: 6, day: 1, pantryKcal: 20000, opinion: 0, generated: true, roster: [] };
+    // UPDATED ON PURPOSE 2026-12-29 (world P2, linked week): a village
+    // lives each night by the daily rule, so by the week's end it has lived
+    // to the last night (day 27 at the scholar's 28) and its week asks no
+    // new days of it; the tribute is measured from what that life left.
+    // (Before, day 1 made the light week run 7 abstract days of production.)
+    const vs = { id: 'vs', name: 'Birkenhain', population: 6, day: 27, pantryKcal: 20000, opinion: 0, generated: true, roster: [] };
     G.state.otherVillages.push(vs);
     G.mshipState().links.push({ id: 'lk_vs', primary: 'haven', subordinate: 'vs', status: 'active', kind: 'tribute', tributeKcalPerWeek: 2000, arrears: 0, trust: 40, history: [], day: 1 });
     // Their own week (their meals and fields, _linkedVillageWeek) runs
@@ -459,7 +464,7 @@ const T = Object.assign({}, T0, { ok: (l, c, e) => T0.ok(l, c, e == null || type
     // TRIBUTE ARRIVES AS SENT (Steve 2026-12-28, C22: "Remove it: tribute
     // arrives as sent."): on the national stage too, the System adds no
     // quarter on the road; these dealings create no food.
-    vs.pantryKcal = 20000; G.mshipState().links[0].tributePaidWeek = -1; G.mshipState().links[0].arrears = 0; G.mshipState().links[0].history = [];
+    vs.pantryKcal = 20000; vs.day = 34; G.mshipState().links[0].tributePaidWeek = -1; G.mshipState().links[0].arrears = 0; G.mshipState().links[0].history = [];
     G.state.nationalLive = true; own = null;
     G._linkedVillageWeek = function () { const r = lw.apply(this, arguments); own = { vs: vs.pantryKcal, shelf: shelf() }; return r; };
     s.day = 35; G.linkTick(); G._linkedVillageWeek = lw;
@@ -471,7 +476,7 @@ const T = Object.assign({}, T0, { ok: (l, c, e) => T0.ok(l, c, e == null || type
     s.day = 35;
     // The grain cannot be laid in (the deposit fails): it goes back to
     // them, never lost on the road.
-    vs.pantryKcal = 20000; G.mshipState().links[0].tributePaidWeek = -1; G.mshipState().links[0].arrears = 0;
+    vs.pantryKcal = 20000; vs.day = 41; G.mshipState().links[0].tributePaidWeek = -1; G.mshipState().links[0].arrears = 0;
     const dp = G.depositPantryPieces; own = null;
     G._linkedVillageWeek = function () { const r = lw.apply(this, arguments); own = { vs: vs.pantryKcal, shelf: shelf() }; return r; };
     G.depositPantryPieces = function (vv, it) { if (it && /^Tribute grain/.test(it.name || '')) throw new Error('test: no room'); return dp.apply(this, arguments); };

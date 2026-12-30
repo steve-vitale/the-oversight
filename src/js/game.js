@@ -19,6 +19,10 @@
 //   - eatOne(idx)
 //   - hurtFromStarvation(personId, damage) -> unmitigated NPC meal/famine damage, personal refusals and one death announcement
 //   - famineBodyDay(personId, famine, floor) -> Haven's famine and mending rule for one body (-4 a bare day, +3 a fed one), Haven's own and a foreign fire's alike
+//   - drinkRation(water, living) -> {perCap, rationing}: a fire's cup a head today (2 L, 1 L when the store cannot cover 2)
+//   - drinkCup(water, perCap) -> {clean, dirty, short}: one person's cup, clean first
+//   - thirstBodyDay(personId) -> a day without their cup costs 5 health (Haven's rule), Haven's own and a foreign fire's alike
+//   - _villageWaterRing(village) -> the ring of the nearest water to a foreign fire, or null
 //   - foreignPerson(personId) -> {ov, p} for a living person on another fire's roster, else null (P2 2026-12-29)
 //   - hurtForeign(fp, damage, cause, settlement, damageContext) -> hurtVillager's door for a foreign person: real HP (p.health), the same receipt, floor and worn gear
 //   - foreignDies(ov, p, cause, damageContext) -> a foreign person's death: the roster, the headcount, the news, the beat if Haven knows the fire
@@ -11689,6 +11693,27 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (this.mulberry32) Math.random = this.mulberry32(h || 1);
       try { return fn(); } finally { Math.random = mr; }
     },
+    // _villageWaterRing(v): the ring of the nearest water ground to a
+    // village (villager-brain.js vbrainIsWaterGround), on the home board or
+    // the wild past it (beyondTile, made from the world seed, no draw),
+    // within the wild ring (vbrainWaterKnownReach); null when there is none.
+    // The ground's kind does not change, so it is found once and kept.
+    _villageWaterRing(v) {
+      if (v.waterRing !== undefined) return v.waterRing;
+      const reach = this.vbrainWaterKnownReach ? this.vbrainWaterKnownReach() : 12;
+      // ring by ring outward, so the wild is made only as far as the water
+      let d = null;
+      for (let r = 0; r <= reach && d === null; r++) {
+        for (let dy = -r; dy <= r && d === null; dy++) for (let dx = -r; dx <= r; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+          const x = v.x + dx, y = v.y + dy;
+          const t = this.tileAt(x, y) || (this.beyondTile ? this.beyondTile(x, y) : null);
+          if (t && this.vbrainIsWaterGround && this.vbrainIsWaterGround(t.type)) { d = r; break; }
+        }
+      }
+      v.waterRing = d;
+      return d;
+    },
     // _villageEnsure(v): their people and what they know, made once, from
     // their own stream (the catch-up sim used to make them at first sight).
     _villageEnsure(v) {
@@ -11715,19 +11740,6 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // at their fire (see tickJoinedVillage). Same watermark (village.day),
     // so catch-up and live ticks never double-count. Does NOT regrow tiles;
     // callers own the regrow (catchUpSim per sim day, endDay once per day).
-    // farLandFactor(day): what the land gives a neighbour's hands on a world
-    // day, by the same reckoning Haven's own people live under
-    // (villagerMealDay): the difficulty curve's production times the
-    // season's food (villagePressure.js seasonFoodFactor). Coordinator
-    // 2026-12-17: "Off-screen neighbours shouldn't live in a kinder world
-    // than on-screen ones." Measured: the far record had lived at 1.0
-    // while Haven's people in the same days made 0.65-0.92 of it.
-    farLandFactor(day) {
-      let f = 1;
-      try { if (this.curveAt) { const p = this.curveAt(day).production; if (typeof p === 'number' && isFinite(p)) f *= p; } } catch (e) { console.warn('[far] curve', e); }
-      try { if (this.seasonFoodFactor) { const s = this.seasonFoodFactor(day); if (typeof s === 'number' && isFinite(s)) f *= s; } } catch (e) { console.warn('[far] season', e); }
-      return Math.max(0, f);
-    },
     simVillageDay(village) {
       // DRIFTER BREAK-IT r3 2026-10-08: the joined scholar's mouth is fed by
       // villageMeal's SEPARATE draw (same convention as the home village's
@@ -11750,8 +11762,27 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // dutyFood pays an asked forager: kcalPerPart a part, the ground, the
       // season and curve, their body, the spread at its middle; the trip
       // strips the patch it worked). No draw.
-      // STAND-IN (R2): nothing competes for their hands yet (no water, wood
-      // or chores), and their hunting and their water are not yet food.
+      // WATER COMPETES FOR THEIR HANDS ((c) step 1, 2026-12-29, the lead's
+      // approved shape): each grown person weighs a water run against the
+      // food trip as Haven's people do at dawn: the food trip's weight
+      // (foodWorkPick), the water run's (havenWork.js waterRunWeight, at
+      // their fire's days of water, with room in their cistern for half a
+      // load), one pick by the top 3 (villager-brain.js vbrainTop3Draw), the
+      // roll from this village's own day stream (_villageSeeded).
+      // THEIR FIRE'S UPKEEP, HAVEN'S RULE ((c) steps 1b and 3,
+      // havenUpkeepDay): their fire burns the night's heat and the day's
+      // cooking (havenWork.js hearthBurnFor); their tools wear by the heads
+      // above the upkeep base (upkeepWearDay). The day's jobs, most urgent
+      // first (upkeepJobsFor): the wood owed for fire.keepDays (woodJobsFor;
+      // first when the fire is short or the season cold), a day's mending
+      // once a day's worth has worn, and, unless they cannot eat today, the
+      // next water carrier they are big enough to need and the cistern while
+      // a full one holds under targetDays of drinking (hungry: Haven's own
+      // ladder, foodStore.js fireHungerLevel, against today's need). Worked by fit grown
+      // hands (40 HP and up), at most maxShare of them, a lone hand when the
+      // fire is short today: a log cutter by havenCutLogs (their body and
+      // their own edge), the rest by upkeepBookJob. A worker's day is the
+      // fire's: no food trip or water run.
       // COMMONS DEAL (depletion 2026-10-10): tribute halves their take —
       // the deal has teeth because their hands are real. Split deals are
       // kept by the ground rule (rivalStrip).
@@ -11761,22 +11792,87 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // rivalStripped record) was lived then: it is not worked again.
       const alreadyTaken = !!(this.rivalStripped && this.rivalStripped(village));
       let forage = 0;
+      const vw = village.water = village.water || { clean: 20, dirty: 0 }; // Haven's start (setup: 20 L clean)
+      const living = (village.roster || []).filter(p => p && p.alive !== false);
+      const waterDays = ((vw.clean || 0) + (vw.dirty || 0)) / (2 * Math.max(1, living.length)); // objPick's days of supply
+      const waterers = [];
+      const hwc = (this.data && this.data.havenWork) || {};
+      village.wood = village.wood == null ? 10 : village.wood; // Haven's start (setup: 10 logs)
+      const burn = this.hearthBurnFor ? this.hearthBurnFor(living.length, village.day | 0, 1).logs : 0;
+      const cutters = new Set(); // the day's upkeep workers
+      const uhw = village.havenWork = village.havenWork || { wear: 0 };
+      if (this.upkeepWearDay) this.upkeepWearDay(uhw, living.length, village.day | 0);
+      if (!alreadyTaken && burn > 0) {
+        const woodJobs = this.woodJobsFor(burn, 0, village.wood, (hwc.fire || {}).keepDays || 3).jobs;
+        const hands = living.filter(p => (p.age | 0) >= 16 && (p.health ?? 100) >= 40);
+        const fuelShort = village.wood < burn;
+        const cap = village.waterCapL || 40;
+        const plan = this.upkeepJobsFor({ woodJobs, wear: uhw.wear, living: living.length,
+          extra: Math.max(0, living.length - this.havenUpkeepBase()),
+          woodFirst: fuelShort || this.havenColdNow(village.day | 0),
+          hungry: this.fireHungerLevel((village.pantryKcal || 0), need, village.hungryDays || 0) > 0, kit: this.waterKit(village), cap });
+        const maxN = Math.max(Math.floor(hands.length * (hwc.maxShare || 0.5)), fuelShort && woodJobs > 0 && hands.length ? 1 : 0);
+        let k = 0;
+        for (const job of plan.jobs) {
+          if (cutters.size >= maxN || k >= hands.length) break;
+          const p = hands[k++];
+          cutters.add(p);
+          if (job === 'wood') village.wood += this.havenCutLogs(p.id, (hwc.cut || {}).partsPerWorkerDay || 2, 1, village);
+          else this.upkeepBookJob(job, p.id, village, uhw, { kitNext: plan.kitNext, kc: plan.kc, cap });
+        }
+      }
       if (alreadyTaken) forage = need;
       else {
-        const goers = [];
+        const goers = [], roles = new Map();
         for (const p of (village.roster || [])) {
-          if (!p || p.alive === false || (p.age | 0) < 16) continue;
+          if (!p || p.alive === false || (p.age | 0) < 16 || cutters.has(p)) continue;
           const pick = this.foodWorkPick(p.id, village.pantryKcal, { village }) || [];
-          if (pick.some(o => o.kind === 'FORAGE')) goers.push(p);
+          const fo = pick.find(o => o.kind === 'FORAGE');
+          const cands = [];
+          if (fo && fo.w > 0) cands.push({ kind: 'FORAGE', w: fo.w, role: fo.foodRole || 'gather' });
+          let roomOk = true;
+          try { roomOk = this.cisternRoomL(village) >= Math.max(2, Math.floor(this.waterCarryL(p.id, 1, village) / 2)); } catch (e) { console.warn('[villages] water room', e && e.message || e); }
+          let lean = false;
+          try { lean = !!(this.waterLean && this.waterLean(p.id)); } catch (e) { console.warn('[villages] water lean', e && e.message || e); }
+          const ww = roomOk && this.waterRunWeight ? this.waterRunWeight(waterDays, lean) : 0;
+          if (ww > 0) cands.push({ kind: 'WATER', w: ww });
+          if (!cands.length) continue;
+          cands.sort((a, b) => b.w - a.w); // best first; list order breaks ties
+          const got = this.vbrainTop3Draw(cands, c => c.w, c => c.kind, () => Math.random()).winner;
+          if (!got) continue;
+          if (got.kind === 'FORAGE') { goers.push(p); roles.set(p, got.role); } else waterers.push(p);
         }
         const trips = Math.round(goers.length * dealMult);
         for (let i = 0; i < trips; i++) {
           const p = goers[i];
+          // THEIR HUNT IS FOOD ((c) step 2, 2026-12-29): the trip goes in the
+          // role foodWorkPick weighed for them (gather or hunt; they do not
+          // fish yet), and a hunt takes the game on that ground as a Haven
+          // hunter's does (foodStore.js foodTripCatch, takeGameNear: their
+          // body, the season, the animals there; a hunter who finds none fit
+          // to take gathers with what is left of the day).
+          const role = roles.get(p) === 'hunt' ? 'hunt' : 'gather';
           this.rivalStrip(village, 1, e => {
-            const got = this.foodTripCatch(p.id, { nx: e.x, ny: e.y, purpose: 'forage', role: 'gather' }, 3, 0.5);
+            const got = this.foodTripCatch(p.id, { nx: e.x, ny: e.y, purpose: role === 'hunt' ? 'hunt' : 'forage', role }, 3, 0.5);
             forage += (got && got.kcal) || 0;
           });
         }
+      }
+      // THE WATER RUN, HAVEN'S RULE (villager-objectives.js objWaterRun):
+      // to the nearest water they know, within the wild ring Haven's people
+      // walk to water they know (vbrainWaterKnownReach); a village knows
+      // the ground it lives on (_villageWaterRing). A part of the day for
+      // each ring out and each ring home; a load a run of what they can
+      // carry (havenWork.js waterCarryL: their body, the kit, the season);
+      // a day's three parts make the runs (a far run is a share of a load a
+      // day). No water in reach: they bring none, as at Haven. It comes in
+      // as creek water; what the cistern has no room for stays out.
+      const wRing = waterers.length ? this._villageWaterRing(village) : null;
+      for (const p of waterers) {
+        if (wRing === null) break;
+        const d = wRing;
+        const litres = this.waterCarryL(p.id, 1, village) * 3 / Math.max(1, 2 * d);
+        vw.dirty = (vw.dirty || 0) + Math.min(litres, this.cisternRoomL(village));
       }
       village.pantryKcal += forage;
       // eat: 2000 per person
@@ -11798,6 +11894,36 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (!p || p.alive === false) continue;
         this.famineBodyDay(p.id, famine, village.population > 6 ? 0 : 1);
       }
+      // THEY DRINK, HAVEN'S RULE (villageDrinks: drinkRation, drinkCup,
+      // thirstBodyDay): 2 L a head, 1 L when the cistern cannot cover 2;
+      // a person without their cup loses 5 health. No floor, as at Haven.
+      // STAND-IN (R2): their creek water is not boiled, and dirty water
+      // does not sicken them yet.
+      {
+        const drinkers = (village.roster || []).filter(p => p && p.alive !== false);
+        const ration = this.drinkRation(vw, drinkers.length);
+        for (const p of drinkers) {
+          const cup = this.drinkCup(vw, ration.perCap);
+          if (cup.short > 0) this.thirstBodyDay(p.id);
+        }
+      }
+      // THEIR HEARTH BURNS, HAVEN'S RULE (havenUpkeepDay): the night's heat
+      // and the day's cooking from their pile, a part of a log carried to
+      // tomorrow; short, the hearth goes cold, and a night that freezes by
+      // dawn hurts everyone at their fire (hearthColdNight, 1 HP floor).
+      if (burn > 0) {
+        const hearth = village.hearth = village.hearth || { cold: false, owed: 0 };
+        hearth.owed = (hearth.owed || 0) + burn;
+        const want = Math.floor(hearth.owed + 1e-9);
+        const logs = Math.min(Math.floor(village.wood || 0), want);
+        village.wood = (village.wood || 0) - logs;
+        hearth.owed = Math.max(0, hearth.owed - logs);
+        hearth.cold = logs < want;
+        if (hearth.cold) {
+          hearth.owed = 0;
+          this.hearthColdNight((village.roster || []).filter(p => p && p.alive !== false).map(p => p.id), village.day | 0);
+        }
+      }
       // AGING: everyone gets older
       if (village.roster) {
         for (const p of village.roster) {
@@ -11812,58 +11938,23 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       village.day++;
     },
 
-    // _linkedVillageWeek: a light lived week for a LINKED village
-    // (scale-wall fix 2026-10-12). Subordinate pantries were frozen between
-    // player approaches (catchUpSim only runs on approach), so tribute
-    // reliability tracked arbitrary frozen wealth — a rich fire paid
-    // forever, a poor one spiraled into arrears. Linked villages now
-    // breathe weekly inside linkTick: production minus consumption, pantry
-    // capped, advancing the same village.day watermark catchUpSim uses, so
-    // the full sim never double-counts these days.
-    // Deliberately abstract: no tile depletion (the map can't survive
-    // weekly abstraction AND catch-up depletion), no roster deaths, no
-    // rumors, no regrow, no knowledge growth. Mortality still resolves in
-    // the full catch-up sim on approach and in the joined tick. This tick
-    // answers "can they pay tribute?", not "who died?" — the tribute lines
-    // say the rest aloud.
+    // _linkedVillageWeek: a LINKED village's week, before its tribute is
+    // asked (hierarchy.js linkTick). It was a light abstract week (1500 + a
+    // roll a head, a 60% "ranged" share, a 4-day cap, its watermark jumped
+    // 7 days ahead), a second copy of the stand-in P2 replaced (scale-wall
+    // fix 2026-10-12, when villages did not live unseen). Every village now
+    // lives each night by the same rule (P1, P2), so a linked one's week is
+    // the days it has lived: this brings it up to the last night, by the
+    // same daily life (_villageLiveTo, simVillageDay), each day once, and
+    // its tribute is paid from what that life left. (P2, 2026-12-29; the
+    // lead: "general rule beats special case".)
     _linkedVillageWeek(villageId) {
       try {
         var v = this._otherVillage ? this._otherVillage(villageId) : null;
-        if (!v || !villageId || villageId === 'haven') return;
-        for (var d = 0; d < 7; d++) {
-          var mouths = Math.max(0, v.population || 0);
-          if (mouths <= 0) { v.day = (v.day || 0) + 1; continue; }
-          var need = mouths * 2000;
-          var prof = v.knowledgeProfile || {};
-          var plantCount = Object.keys(prof.plants || {}).length;
-          var effKnow = Math.max(v.knowledge || 0, plantCount / 3);
-          var perPerson = (1500 + Math.random() * 700) * Math.min(1.8, 1 + 0.12 * effKnow);
-          var focus = (v.knowledgeProfile || {}).focus || 'forager';
-          var turf = 0;
-          try { turf = this.turfKcal(v.x, v.y); } catch (e) { turf = 0; }
-          var strategyBonus = 1.0;
-          try {
-            var tileTypes = {};
-            for (var dy = -2; dy <= 2; dy++) for (var dx = -2; dx <= 2; dx++) {
-              var tx = v.x + dx, ty = v.y + dy;
-              if (tx < 0 || tx > 8 || ty < 0 || ty > 8) continue;
-              var t = this.tileAt(tx, ty);
-              if (t) tileTypes[t.type] = (tileTypes[t.type] || 0) + 1;
-            }
-            if (focus === 'fisher' && ((tileTypes['creek'] || 0) + (tileTypes['wetland'] || 0) >= 2)) strategyBonus = 1.3;
-            else if (focus === 'farmer' && ((tileTypes['meadow'] || 0) >= 3)) strategyBonus = 1.3;
-            else if (focus === 'forager' && ((tileTypes['grove'] || 0) + (tileTypes['forest_floor'] || 0) >= 4)) strategyBonus = 1.25;
-            else if (focus === 'scavenger' && ((tileTypes['ruin'] || 0) >= 1)) strategyBonus = 1.2;
-          } catch (e) {}
-          var land = this.farLandFactor(v.day || 0); // the same year as simVillageDay
-          var fromTurf = Math.min(v.population * perPerson * strategyBonus * land, turf);
-          var stillHungry = Math.max(0, need - fromTurf);
-          var ranged = Math.min(stillHungry, need * 0.6 * land);
-          v.pantryKcal = Math.max(0, (v.pantryKcal || 0) + fromTurf + ranged - need);
-          v.pantryKcal = Math.min(v.pantryKcal, mouths * 8000);
-          v.day = (v.day || 0) + 1;
-        }
-      } catch (e) {}
+        if (!v || !villageId || villageId === 'haven' || v.extinct) return;
+        this._villageEnsure(v);
+        this._villageLiveTo(v, (((this.state.scholar || {}).day) | 0) - 1);
+      } catch (e) { console.warn('[villages] linked week ' + villageId, e && e.message || e); }
     },
 
     // maybeVillageRumor: travelers walk. Once per player day, each village
@@ -37111,9 +37202,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if ((this.vpOf(id) || {}).dead) continue;
         _living++;
       }
-      const _demand = 2 * Math.max(1, _living);
-      const _supply = (vw.clean || 0) + (vw.dirty || 0);
-      const _rationing = _supply < _demand;
+      const _ration = this.drinkRation(vw, _living);
+      const _rationing = _ration.rationing;
       const _rationMsg = (m) => {
         if (this.playerAtHaven()) this.say(m);
         else { const sch = this.state.scholar; sch.awayNews = sch.awayNews || []; if (sch.awayNews.length < 8) sch.awayNews.push(m); }
@@ -37125,36 +37215,65 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         v.waterRationed = false;
         _rationMsg(`💧 The cistern's recovered — full cups again, and nobody's guarding the dipper.`);
       }
-      const _perCap = _rationing ? 1 : 2;
+      const _perCap = _ration.perCap;
       for (const id of (v.roster || []).slice()) {
         if (id === this.villagerId) continue; // you drink your own bottles
         if ((this.vpOf(id) || {}).dead || !(v.roster || []).includes(id)) continue;
-        let need = _perCap;
-        const takeClean = Math.min(need, Math.floor(vw.clean || 0));
-        vw.clean = Math.max(0, (vw.clean || 0) - takeClean); need -= takeClean;
-        const takeDirty = Math.min(need, Math.floor(vw.dirty || 0));
-        vw.dirty = Math.max(0, (vw.dirty || 0) - takeDirty); need -= takeDirty;
-        if (takeDirty > 0) { v.drankDirty = true; (v.dirtyLitres = v.dirtyLitres || {})[id] = takeDirty; } // the sickness tick reads this: their own litres (C21)
-        if (need > 0) {
-          const cur = v.health[id] !== undefined ? v.health[id] : 100;
-          v.health[id] = Math.max(0, cur - 5);
-          if (v.health[id] <= 0) {
-            // DEAD IS DEAD: thirst kills through the real pipeline.
-            try { if (this.registerDeath) this.registerDeath({ kind: 'villager', villagerId: id, name: this.displayName(id), cause: 'thirst', killerId: null }); } catch (e) {}
-            try { if (this.removeVillager) this.removeVillager(id, 'killed'); } catch (e) {}
-            try { if (this.seedGossip) this.seedGossip('death', { who: id }, []); } catch (e) {}
-            // MEMORIAL ROLL (journey-succession r34 2026-10-22): the dead mark.
-            // Same gap as the wound-death path — corpse/gossip fired, v.fallen
-            // never did. (Bearer dehydration routes through playerDeath, which
-            // pushes fallen; this is the non-bearer thirst path.)
-            try { v.fallen = v.fallen || []; v.fallen.push({ villagerId: id, day: this.state.scholar.day, cause: 'thirst', name: this.fallenName(id) }); } catch (e) {}
-            // AWAY DEATHS QUEUE (drifter break-it 2026-10-09): same contract
-            // as wound/starvation deaths — no real-time bulletin from afar.
-            const thirstMsg = `💀 ${this.displayName(id)} died of thirst. There was nothing to drink.`;
-            if (this.playerAtHaven()) this.say(thirstMsg);
-            else { const sch = this.state.scholar; sch.awayNews = sch.awayNews || []; if (sch.awayNews.length < 8) sch.awayNews.push(thirstMsg); }
-          }
-        }
+        const cup = this.drinkCup(vw, _perCap);
+        if (cup.dirty > 0) { v.drankDirty = true; (v.dirtyLitres = v.dirtyLitres || {})[id] = cup.dirty; } // the sickness tick reads this: their own litres (C21)
+        if (cup.short > 0) this.thirstBodyDay(id);
+      }
+    },
+    // drinkRation(vw, living): a fire's cup a head today, Haven's rule
+    // (DESIGNCALL 7): 2 L, or 1 L when the cistern cannot cover 2 for
+    // every living person. Every fire drinks by it (villageDrinks, and a
+    // foreign fire's day, simVillageDay).
+    drinkRation(vw, living) {
+      const demand = 2 * Math.max(1, living);
+      const supply = ((vw || {}).clean || 0) + ((vw || {}).dirty || 0);
+      return { perCap: supply < demand ? 1 : 2, rationing: supply < demand };
+    },
+    // drinkCup(vw, perCap): one person's cup from the store, clean first,
+    // dirty if that is all there is. -> {clean, dirty, short} litres.
+    drinkCup(vw, perCap) {
+      let need = perCap;
+      const takeClean = Math.min(need, Math.floor(vw.clean || 0));
+      vw.clean = Math.max(0, (vw.clean || 0) - takeClean); need -= takeClean;
+      const takeDirty = Math.min(need, Math.floor(vw.dirty || 0));
+      vw.dirty = Math.max(0, (vw.dirty || 0) - takeDirty); need -= takeDirty;
+      return { clean: takeClean, dirty: takeDirty, short: need };
+    },
+    // thirstBodyDay(id): a day a person went without their cup costs 5
+    // health, Haven's rule (villageDrinks, Steve 2026-10-08), for Haven's
+    // people and a foreign fire's alike. A foreign person is hurt through
+    // the same door as their hunger (hurtVillager -> hurtForeign, a sealed
+    // receipt: thirst has no armour or avoidance roll).
+    thirstBodyDay(id) {
+      const hit = 5;
+      const v = this.state.village;
+      const fp = !((v && v.roster) || []).includes(id) && this.foreignPerson && this.foreignPerson(id);
+      if (fp) {
+        this.hurtVillager(id, hit, 'thirst', this.sealDamageResult({}, [[id, hit]]), { nonviolent: true });
+        return;
+      }
+      v.health = v.health || {};
+      const cur = v.health[id] !== undefined ? v.health[id] : 100;
+      v.health[id] = Math.max(0, cur - hit);
+      if (v.health[id] <= 0) {
+        // DEAD IS DEAD: thirst kills through the real pipeline.
+        try { if (this.registerDeath) this.registerDeath({ kind: 'villager', villagerId: id, name: this.displayName(id), cause: 'thirst', killerId: null }); } catch (e) {}
+        try { if (this.removeVillager) this.removeVillager(id, 'killed'); } catch (e) {}
+        try { if (this.seedGossip) this.seedGossip('death', { who: id }, []); } catch (e) {}
+        // MEMORIAL ROLL (journey-succession r34 2026-10-22): the dead mark.
+        // Same gap as the wound-death path — corpse/gossip fired, v.fallen
+        // never did. (Bearer dehydration routes through playerDeath, which
+        // pushes fallen; this is the non-bearer thirst path.)
+        try { v.fallen = v.fallen || []; v.fallen.push({ villagerId: id, day: this.state.scholar.day, cause: 'thirst', name: this.fallenName(id) }); } catch (e) {}
+        // AWAY DEATHS QUEUE (drifter break-it 2026-10-09): same contract
+        // as wound/starvation deaths — no real-time bulletin from afar.
+        const thirstMsg = `💀 ${this.displayName(id)} died of thirst. There was nothing to drink.`;
+        if (this.playerAtHaven()) this.say(thirstMsg);
+        else { const sch = this.state.scholar; sch.awayNews = sch.awayNews || []; if (sch.awayNews.length < 8) sch.awayNews.push(thirstMsg); }
       }
     },
 

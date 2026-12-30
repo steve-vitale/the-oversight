@@ -2,6 +2,7 @@
 // system: villager-brain
 // description: The villager's one decision core. Every feeder (needs, goals, win plan, standing assignment, duty ads, expedition, bonds) offers candidates; each is scored as base weight x a compensated product of 0..1 curves (personality, trust, believed danger, believed village need, body, kit, origin, plus the feeder's own); a standing pursuit earns a commitment bonus across days; the pick is a deterministic weighted draw among the top three distinct activities. Also the villager's spatial sense (own place memory) and the on-grid intent that acts the commitment out.
 // provides:
+//   - vbrainTop3Draw(ranked, scoreOf, actOf, rollFn) -> {winner, pool}: the top-3 pick vbrainScorePick draws by, shared with a foreign fire's day
 //   - vbrainScorePick(vid, cands, opts)
 //   - vbrainLogGate(vid, kind, gateId, detail)
 //   - vbrainFeedExtras(vid, cands, hx, hy)
@@ -797,6 +798,39 @@
     if (k === 'HAVEN_CHORE' && c.chore === 'cook') return { cls: 'home', purpose: 'food' };
     if (k === 'GEAR_UP') return { cls: 'home', purpose: 'win' };
     return { cls: 'home', purpose: c.winNeed ? 'win' : null };
+  }
+  // top3Draw(ranked, scoreOf, actOf, rollFn) -> {winner, pool}: the top 3
+  // pick. ranked is best-first (score > 0). The top 3 are three different
+  // THINGS TO DO: a duty ad and the plain errand for the same work (DUTY
+  // water / WATER) are one activity, and only the better-scored of the two
+  // takes a place; nothing under NEAR_BAND of the best is in the running.
+  // One of the pool by its score, the roll in [0,1) from rollFn (asked only
+  // when there is a choice). vbrainScorePick and a foreign fire's day
+  // (game.js simVillageDay, on its own seeded stream) draw by it.
+  function top3Draw(ranked, scoreOf, actOf, rollFn) {
+    var pool = [], poolActs = {}, i;
+    if (ranked.length) {
+      var best = scoreOf(ranked[0]);
+      for (i = 0; i < ranked.length && pool.length < TOP_N; i++) {
+        if (scoreOf(ranked[i]) < best * NEAR_BAND) break;
+        var act = actOf(ranked[i]);
+        if (poolActs[act]) continue;
+        poolActs[act] = true;
+        pool.push(ranked[i]);
+      }
+    }
+    var winner = null;
+    if (pool.length === 1) winner = pool[0];
+    else if (pool.length > 1) {
+      var tot = 0;
+      for (i = 0; i < pool.length; i++) tot += scoreOf(pool[i]);
+      var roll = rollFn();
+      if (roll >= 1) roll = 0.999999;
+      var r = roll * tot;
+      winner = pool[pool.length - 1];
+      for (i = 0; i < pool.length; i++) { r -= scoreOf(pool[i]); if (r < 0) { winner = pool[i]; break; } }
+    }
+    return { winner: winner, pool: pool };
   }
   // Two candidates are the same activity when acting on either looks the
   // same from the outside (a duty ad vs the plain errand for that work).
@@ -1742,6 +1776,7 @@
     // an objective kind objPick knows how to build, else the best-scoring
     // objective-kind candidate (so chore/facing draws stay in objPick);
     // vbrainAlignObjective then rewrites the live objective to the commitment.
+    vbrainTop3Draw: function (ranked, scoreOf, actOf, rollFn) { return top3Draw(ranked, scoreOf, actOf, rollFn); },
     vbrainScorePick: function (vid, cands, opts) {
       opts = opts || {};
       var list = cands || [];
@@ -1763,34 +1798,17 @@
       // rank: score desc, list order breaks exact ties (stable, deterministic)
       var ranked = scored.filter(function (s) { return s.sc.score > 0; });
       ranked.sort(function (a, b) { return (b.sc.score - a.sc.score) || (a.idx - b.idx); });
-      // The top 3 are three different THINGS TO DO: a duty ad and the plain
-      // errand for the same work (DUTY water / WATER) are one activity, and
-      // only the better-scored of the two takes a place.
-      var pool = [], poolActs = {};
-      if (ranked.length) {
-        var best = ranked[0].sc.score;
-        for (i = 0; i < ranked.length && pool.length < TOP_N; i++) {
-          if (ranked[i].sc.score < best * NEAR_BAND) break;
-          var act = activityKey(ranked[i].c);
-          if (poolActs[act]) continue;
-          poolActs[act] = true;
-          pool.push(ranked[i]);
-        }
-      }
-      var winner = null, roll = null;
-      if (pool.length === 1) winner = pool[0];
-      else if (pool.length > 1) {
-        var tot = 0;
-        for (i = 0; i < pool.length; i++) tot += pool[i].sc.score;
-        // Production callers pass no rng: the roll is this villager's own
-        // hash stream. opts.rng is the probe seam — a caller-supplied roll
-        // in [0,1) (a test passing () => 0 reads the top score).
-        roll = (typeof opts.rng === 'function') ? clamp01(Number(opts.rng()) || 0) : seqHashRoll(this, vid, 'top3');
+      // The top 3 (top3Draw): production callers pass no rng: the roll is
+      // this villager's own hash stream. opts.rng is the probe seam — a
+      // caller-supplied roll in [0,1) (a test passing () => 0 reads the top
+      // score).
+      var self = this, roll = null;
+      var drawn = top3Draw(ranked, function (s) { return s.sc.score; }, function (s) { return activityKey(s.c); }, function () {
+        roll = (typeof opts.rng === 'function') ? clamp01(Number(opts.rng()) || 0) : seqHashRoll(self, vid, 'top3');
         if (roll >= 1) roll = 0.999999;
-        var r = roll * tot;
-        winner = pool[pool.length - 1];
-        for (i = 0; i < pool.length; i++) { r -= pool[i].sc.score; if (r < 0) { winner = pool[i]; break; } }
-      }
+        return roll;
+      });
+      var winner = drawn.winner, pool = drawn.pool;
       // Nothing scored above zero (every candidate gated): fall back to the
       // last objective-kind candidate, as the old lottery did.
       var bestCore = null;

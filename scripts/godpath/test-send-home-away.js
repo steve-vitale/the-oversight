@@ -119,6 +119,13 @@ const T = K.reporter('test-send-home-away');
   // their own pick, weighed from Haven: food work weighed by the pantry's whole need while owed.
   // PREPARED: half the stores Haven aims for, and the record says they read the same when sent,
   // so the hold still holds while the pantry's own need is under the whole
+  // PREPARED: they are at Haven for this read, so they see the bins live.
+  // In some worlds a guard post at the yard's edge has them a part away
+  // here, reading the stores they last saw (seen on seed 7 once foreign
+  // fires kept their own upkeep, (c) step 3, 2026-12-29: the world around
+  // Haven changed, not the send-home rule).
+  if (v.away) delete v.away[a];
+  if (G.npcSetNode) G.npcSetNode(a, HX, HY);
   const living = (v.roster || []).filter(id => !((G.vpOf(id) || {}).dead)).length;
   v.pantry = []; G.stockPantry(living * 2000 * 3, 'Foraged food', { foodKind: 'plant' });
   v.sentHome[a].storesDays = G.partyStoresDays(a);

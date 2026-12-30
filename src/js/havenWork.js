@@ -2,9 +2,16 @@
 // system: havenWork
 // description: HAVEN'S WORK, DONE BY ITS PEOPLE (Steve 2026-12-17: "upkeep houldnt be numbers ut a refletion of villagers simply doiung real work. everything has a ost. dont just fake it,, flesh out ontent depth ut dont introduue eaningless work just for the sake of it. go for realism without eing annoying."; STEVE-ANSWERS: villagers take roles by their own path, some gather water more). Water: a creek run brings what one person can carry in what Haven has (two buckets, a shoulder yoke, a barrel cart: src/data/haven-work.json), whoever sent them, and it comes in as creek water for the hearth to boil; nobody walks to the creek with the cistern full; villagers whose own road keeps Haven lean to the water. The cistern is dug deeper, the yoke and the cart are made, by people's days and wood, when Haven is big enough to need them. Upkeep (the size-scaled pressure Steve approved 2026-11-15) is no longer a silent draw on the stores: it is firewood cut and burned, tools and nets mended, done by villagers whose day it takes. They make no food of their own that day and still eat. A cold night with an empty woodpile hurts; wear nobody mends slows everyone's work. The evening says who did what, and the header shows days of water and wood.
 // provides:
-//   - waterKit() -> 'buckets' | 'yoke' | 'cart', what Haven carries water in
-//   - waterCarryL(vid, eff?) -> litres one person brings back from one creek run
-//   - cisternRoomL() -> litres the cistern can still take
+//   - waterKit(village?) -> 'buckets' | 'yoke' | 'cart', what Haven (or a foreign fire) carries water in
+//   - waterCarryL(vid, eff?, village?) -> litres one person brings back from one creek run
+//   - cisternRoomL(village?) -> litres the cistern (Haven's, or a foreign fire's) can still take
+//   - hearthBurnFor(living, day, tend?) -> {hearths, heat, cook, logs}: the hearth rule for a fire of that many people (Haven's, or a foreign fire's)
+//   - woodJobsFor(burn, boilNeed, wood, keep) -> {want, jobs}: logs short of keep days' fire, in worker-days of cutting
+//   - upkeepWearDay(hw, living, day) -> the day's wear added to a fire's tools (Haven's, or a foreign fire's)
+//   - upkeepJobsFor({woodJobs, wear, living, extra, woodFirst, hungry, kit, cap}) -> {jobs, mendJobs, kitNext, kc}: the day's upkeep jobs, most urgent first (Haven's, or a foreign fire's)
+//   - upkeepBookJob(job, id, books, hw, ctx) -> {cut, mended, plain, mult, built}: one worker-day of a job on a fire's books
+//   - hearthColdNight(ids, day) -> true on a freezing night: each of ids is hurt by the cold (fire.coldHurt, 1 HP floor)
+//   - waterRunWeight(waterDays, lean) -> how hard a person leans to a water run at this many days of water (0: not today); objPick's WATER weight, shared with a foreign fire's day
 //   - waterLean(vid) -> true when this villager's own road keeps Haven's water
 //   - havenUpkeepDay() -> the day's upkeep, worked by people {workers, cut, burned, mended, built, cold, slow}
 //   - havenWorkProductionFactor(vid) -> 0 for a villager whose day went to Haven's upkeep, else the tools factor
@@ -67,20 +74,26 @@
   }
 
   const methods = {
-    waterKit() {
-      const v = this.state.village || {};
+    waterKit(village) {
+      const v = village || this.state.village || {};
       return KIT_ORDER.includes(v.waterKit) ? v.waterKit : 'buckets';
     },
     // What a body can carry: full strength at 100 HP, never under half.
     havenBody(vid) {
-      const hp = ((this.state.village || {}).health || {})[vid];
+      const hv = this.state.village || {};
+      let hp = (hv.health || {})[vid];
+      // a foreign person's body is their own (P2: p.health on their roster)
+      if (hp === undefined && !(hv.roster || []).includes(vid) && this.foreignPerson) {
+        const fp = this.foreignPerson(vid);
+        if (fp) hp = fp.p.health;
+      }
       return hp === undefined ? 1 : Math.max(0.5, Math.min(1, hp / 100));
     },
     // No roll (Steve 2026-12-17, verbatim: "ver few things in this should
     // be 'dice3 driven"): the load is what the carrier holds, by the person's body and
     // skill, in what the season leaves in the creek.
-    waterCarryL(vid, eff) {
-      const k = (cfg().kit || {})[this.waterKit()] || { carry: [10, 14] };
+    waterCarryL(vid, eff, village) {
+      const k = (cfg().kit || {})[this.waterKit(village)] || { carry: [10, 14] };
       const [lo, hi] = k.carry || [10, 14];
       const base = (lo + hi) / 2 * this.havenBody(vid);
       let wf = 1;
@@ -89,11 +102,25 @@
       const load = base * e * wf;
       return Math.max(2, Math.round(this.magicLoad ? this.magicLoad(vid, load) : load));
     },
-    cisternRoomL() {
-      const v = this.state.village || {};
-      const cap = this.waterCapL ? this.waterCapL() : (v.waterCapL || 40);
+    cisternRoomL(village) {
+      const v = village || this.state.village || {};
+      // a foreign fire's cistern is what Haven's starts at (food.js waterCapL)
+      const cap = village ? (v.waterCapL || 40) : this.waterCapL ? this.waterCapL() : (v.waterCapL || 40);
       const w = v.water || {};
       return Math.max(0, cap - ((w.clean || 0) + (w.dirty || 0)));
+    },
+    // waterRunWeight(waterDays, lean): DESIGNCALL 7 (2026-10-16), lifted
+    // unchanged from objPick's WATER candidate: the weight ramps as days of
+    // supply fall, and under a day's water thirst outranks hunger. 0 when
+    // the water lasts past the day they would go (2, or the lean's own).
+    waterRunWeight(waterDays, lean) {
+      const hwc = cfg();
+      const wAt = lean ? (hwc.waterLeanDays || 3) : 2;
+      if (!(waterDays < wAt)) return 0;
+      let ww = 3.5 + (2 - Math.min(2, waterDays)) * 2.5; // 2 days -> 3.5, 1 day -> 6, dry -> 8.5
+      if (waterDays < 1) ww = Math.max(ww, 7); // thirst outranks hunger now
+      if (lean) ww *= (hwc.waterLeanMult || 1.5);
+      return ww;
     },
     waterLean(vid) {
       let goal = null;
@@ -126,17 +153,105 @@
     // boiling burns its own wood (game.js hearthBoil).
     // -> {hearths, heat, cook, logs} logs' worth a day.
     havenHearthBurn(day) {
-      const f = cfg().fire || {};
       const v = this.state.village || {};
       const living = Math.max(1, this.npcIds ? this.npcIds().length : (v.roster || []).length);
+      // A fire-tender at Haven gets the same heat from less wood
+      // (villager-magic.js magicHearth).
+      const tend = this.magicHearth ? this.magicHearth().mult : 1;
+      return this.hearthBurnFor(living, day, tend);
+    },
+    // hearthBurnFor(living, day, tend): the hearth rule above for a fire of
+    // `living` people, Haven's or a foreign fire's ((c) step 1b).
+    hearthBurnFor(living, day, tend) {
+      const f = cfg().fire || {};
+      living = Math.max(1, living | 0);
       const hearths = Math.max(1, Math.ceil(living / (f.seatsPerHearth || 12)));
       const logT = this.FIRE_BURN_TICKS || 192;
       const heat = hearths * (f.nightTicks || 256) / logT * (this.havenColdNow(day) ? (f.coldMult || 2) : 1);
       const cook = hearths * (f.cookTicks || 96) / logT;
-      // A fire-tender at Haven gets the same heat from less wood
-      // (villager-magic.js magicHearth).
-      const tend = this.magicHearth ? this.magicHearth().mult : 1;
-      return { hearths, heat, cook, logs: (heat + cook) * tend };
+      const t = typeof tend === 'number' && isFinite(tend) ? tend : 1;
+      return { hearths, heat, cook, logs: (heat + cook) * t };
+    },
+    // woodJobsFor(burn, boilNeed, wood, keep): the logs a fire is short of
+    // keep days of burning and today's boiling, and the worker-days of
+    // cutting that is, at the cut's midpoint (havenUpkeepDay's rule).
+    woodJobsFor(burn, boilNeed, wood, keep) {
+      const [clo, chi] = (cfg().cut || {}).logsPerWorkerDay || [10, 16];
+      const want = Math.max(0, Math.ceil(burn * keep + (boilNeed || 0) - (wood || 0)));
+      return { want, jobs: want > 0 ? Math.ceil(want / ((clo + chi) / 2)) : 0 };
+    },
+    // upkeepWearDay(hw, living, day): the day's wear on a fire's tools, nets
+    // and pails, lifted from havenUpkeepDay: every head above the upkeep
+    // base, by the curve's scale and the weather.
+    upkeepWearDay(hw, living, day) {
+      const m = cfg().mend || {};
+      const extra = Math.max(0, (living | 0) - this.havenUpkeepBase());
+      const add = extra * (m.wearPerHead || 1) * this.upkeepScale(day) * this.havenWeatherWear();
+      hw.wear = (hw.wear || 0) + add;
+      return add;
+    },
+    // upkeepJobsFor(f): the day's upkeep jobs, most urgent first, lifted
+    // from havenUpkeepDay: the wood (first when the fire is short or cold),
+    // a day's mending once a day's worth has worn (sooner once the wear
+    // starts to slow hands), then, unless the fire is hungry, the next
+    // carrier the fire is big enough to need and the cistern while a full
+    // one holds under cistern.targetDays of drinking. Haven's and a foreign
+    // fire's alike.
+    upkeepJobsFor(f) {
+      const c = cfg(), m = c.mend || {}, cis = c.cistern || {};
+      const living = f.living | 0, jobs = [];
+      let mendJobs = Math.floor((f.wear || 0) / (m.perWorkerDay || 6));
+      if (!mendJobs && (f.wear || 0) / Math.max(1, living) > (m.slackPerHead || 1)) mendJobs = 1;
+      if (f.woodFirst) for (let i = 0; i < f.woodJobs; i++) jobs.push('wood');
+      for (let i = 0; i < mendJobs; i++) jobs.push('mend');
+      if (!f.woodFirst) for (let i = 0; i < f.woodJobs; i++) jobs.push('wood');
+      const kitNext = KIT_ORDER[KIT_ORDER.indexOf(KIT_ORDER.includes(f.kit) ? f.kit : 'buckets') + 1];
+      const kc = kitNext ? (c.kit || {})[kitNext] : null;
+      if (!f.hungry && kc && living >= (kc.minPeople || 99)) jobs.push('kit');
+      if (!f.hungry && f.extra > 0 && f.cap / (2 * Math.max(1, living)) < (cis.targetDays || 3)) jobs.push('cistern');
+      return { jobs, mendJobs, kitNext, kc };
+    },
+    // upkeepBookJob(job, id, books, hw, ctx): one worker-day of mending, the
+    // carrier or the cistern on a fire's books (books: Haven's village or a
+    // foreign fire; hw: its havenWork record), lifted from havenUpkeepDay.
+    // ctx: {kitNext, kc, cap}. -> {mended, plain, mult, built}
+    upkeepBookJob(job, id, books, hw, ctx) {
+      const c = cfg(), m = c.mend || {}, cis = c.cistern || {};
+      const out = { mended: 0, plain: 0, mult: 1, built: [] };
+      if (job === 'mend') {
+        const used = Math.min(books.wood || 0, m.woodPerWorkerDay || 1);
+        books.wood = (books.wood || 0) - used;
+        // A mender who knows mending (and cordage, for the nets) gets more
+        // done in the same day (villager-learning.js havenMendMult).
+        try { out.mult = this.havenMendMult ? this.havenMendMult(id) : 1; } catch (e) { console.warn('[havenWork] mend skill', e); }
+        out.plain = (m.perWorkerDay || 6) * (used > 0 ? 1 : 0.5);
+        out.mended = out.plain * out.mult;
+        hw.wear = Math.max(0, (hw.wear || 0) - out.mended);
+      } else if (job === 'kit') {
+        const kc = ctx.kc || {};
+        hw.kitWork = (hw.kitWork || 0) + 1;
+        if (hw.kitWork >= (kc.work || 1) && (books.wood || 0) >= (kc.wood || 0)) {
+          books.wood -= (kc.wood || 0); books.waterKit = ctx.kitNext; hw.kitWork = 0; out.built.push(ctx.kitNext);
+        }
+      } else if (job === 'cistern') {
+        hw.cisternWork = (hw.cisternWork || 0) + 1;
+        const stone = books.stone || 0, withStone = stone >= (cis.stageStone || 4);
+        if (hw.cisternWork >= (withStone ? (cis.stageWork || 2) : (cis.stageWorkNoStone || 3))) {
+          if (withStone) books.stone = stone - (cis.stageStone || 4);
+          books.waterCapL = ctx.cap + (cis.stageL || 120); hw.cisternWork = 0; out.built.push('cistern');
+        }
+      }
+      return out;
+    },
+    // hearthColdNight(ids, day): a night the hearth went cold hurts when it
+    // freezes by dawn (temperature.js nightFreezes), not by the season's
+    // label; through the real damage route with its cause, the 1 HP floor
+    // kept (lead 2026-12-27). Haven's people at home and a foreign fire's.
+    hearthColdNight(ids, day) {
+      if (!(this.nightFreezes && this.nightFreezes(day))) return false;
+      const f = cfg().fire || {};
+      for (const id of ids || []) this.hurtVillager(id, f.coldHurt || 3, 'cold', null, { minHealth: 1, nonviolent: true });
+      return true;
     },
     // The hearth is lit while it has fuel: it goes cold on a night the pile
     // and the stash cannot feed (havenUpkeepDay) and is lit again by the
@@ -170,7 +285,7 @@
     // The best wood-cutting edge a cutter has: their own, or one in the
     // hall's stash (items.json tool.woodcut, the tiers storage.js
     // woodcutTier reads for the bearer). -> {tier, mult}
-    havenCutTool(vid) {
+    havenCutTool(vid, village) {
       const tm = (cfg().cut || {}).toolMult || {};
       const rank = { none: 0, whittle: 1, brush: 2, prune: 3, fell: 4 };
       let best = 'none';
@@ -189,7 +304,8 @@
           for (const x of Object.values(p.equipped || {})) consider(idOf(x));
         }
       } catch (e) { console.warn('[havenWork] cutter gear', e); }
-      try {
+      // the hall's stash is Haven's: a foreign fire's cutter has only their own
+      if (!village) try {
         const st = this.stashState ? this.stashState() : null;
         for (const t of ((st && st.tools) || [])) if ((t.units == null ? 1 : t.units) > 0) consider(t.itemId);
       } catch (e) { console.warn('[havenWork] stash tools', e); }
@@ -199,13 +315,13 @@
     // 2026-12-17, verbatim: "ver few things in this should be 'dice3
     // driven"): the cut's midpoint a part, by their skill (eff), their body
     // and their edge. The wood ask and the upkeep cut both use it.
-    havenCutLogs(vid, parts, eff) {
+    havenCutLogs(vid, parts, eff, village) {
       const c = cfg().cut || {};
       const [lo, hi] = c.logsPerWorkerDay || [10, 16];
       const per = (lo + hi) / 2 / (c.partsPerWorkerDay || 2);
       const e = typeof eff === 'number' && isFinite(eff) ? eff : 1;
       const p = typeof parts === 'number' && parts > 0 ? parts : 1;
-      return Math.max(1, Math.round(per * p * e * this.havenBody(vid) * this.havenCutTool(vid).mult));
+      return Math.max(1, Math.round(per * p * e * this.havenBody(vid) * this.havenCutTool(vid, village).mult));
     },
     havenUpkeepBase() {
       try { const p = ((this.data.difficultyCurve || {}).pressure || {}); return typeof p.upkeepBase === 'number' ? p.upkeepBase : 6; } catch (e) { return 6; }
@@ -468,7 +584,7 @@
       // own mending keeps up with works the tools, nets and pails, more in
       // rain and cold; the gear the Scattering left them ages over the run
       // (the curve's upkeepPer, 0 while it is new).
-      hw.wear = (hw.wear || 0) + extra * (m.wearPerHead || 1) * scale * this.havenWeatherWear();
+      this.upkeepWearDay(hw, living, day);
       const hb = this.havenHearthBurn(day);
       const burn = hb.logs;
       const tender = this.magicHearth ? this.magicHearth() : null;
@@ -494,19 +610,13 @@
       const siege = (mustered || seen) && yardOpen;
       out.siege = siege ? (mustered ? 'muster' : 'seen') : null;
       const keep = siege ? (f.musterKeepDays || f.keepDays || 3) : (f.keepDays || 3);
-      const woodWant = Math.max(0, Math.ceil(burn * keep + boilNeed - (v.wood || 0)));
-      const [clo, chi] = cut.logsPerWorkerDay || [10, 16];
-      let woodJobs = woodWant > 0 ? Math.ceil(woodWant / ((clo + chi) / 2)) : 0;
+      let woodJobs = this.woodJobsFor(burn, boilNeed, v.wood || 0, keep).jobs;
       // Under a day's fuel the wood comes first in any season: a cold
       // hearth stops the cooking and the boiling.
       const fuelShort = this.havenFuelLogs() < burn + boilNeed;
       // Under a muster the yard is worked in pairs (shelter.js crewMin).
       const crewMin = (((this.data && this.data.migration) || {}).muster || {}).crewMin || 2;
       if (mustered && woodJobs > 0 && woodJobs < crewMin) woodJobs = crewMin;
-      // A day's mending once a day's worth has worn, and sooner once the
-      // wear starts to slow hands.
-      let mendJobs = Math.floor((hw.wear || 0) / (m.perWorkerDay || 6));
-      if (!mendJobs && (hw.wear || 0) / Math.max(1, living) > (m.slackPerHead || 1)) mendJobs = 1;
       // A hungry Haven goes for food first: the cistern and the carriers
       // wait. Mending goes on: worn tools and nets would cost food too.
       let hungry = false;
@@ -515,16 +625,10 @@
       // Laying in for a siege, the wood goes ahead of the mending: the pile
       // cannot be fed once the beast is within the yard's reach.
       const woodFirst = cold || fuelShort || siege;
-      if (woodFirst) for (let i = 0; i < woodJobs; i++) jobs.push('wood');
-      for (let i = 0; i < mendJobs; i++) jobs.push('mend');
-      if (!woodFirst) for (let i = 0; i < woodJobs; i++) jobs.push('wood');
-      // Projects: the next carrier Haven is big enough to need, the cistern
-      // while a full one holds under targetDays of drinking.
-      const kitNext = KIT_ORDER[KIT_ORDER.indexOf(this.waterKit()) + 1];
-      const kc = kitNext ? (c.kit || {})[kitNext] : null;
-      if (!hungry && kc && living >= (kc.minPeople || 99)) jobs.push('kit');
       const cap = this.waterCapL ? this.waterCapL() : 40;
-      if (!hungry && extra > 0 && cap / (2 * Math.max(1, living)) < (cis.targetDays || 3)) jobs.push('cistern');
+      const plan = this.upkeepJobsFor({ woodJobs, wear: hw.wear, living, extra, woodFirst, hungry, kit: this.waterKit(), cap });
+      jobs.push(...plan.jobs);
+      const kitNext = plan.kitNext, kc = plan.kc;
       const hands = this.havenUpkeepHands(day);
       // At most maxShare of the hands; a lone fit hand at home still keeps
       // the fire when it is short.
@@ -551,15 +655,9 @@
           try { if (this.craftKnowUse) this.craftKnowUse(id, 'wood'); } catch (e) { console.warn('[havenWork] craft use', e); }
           v.wood = (v.wood || 0) + n; out.cut += n;
         } else if (job === 'mend') {
-          const used = Math.min(v.wood || 0, m.woodPerWorkerDay || 1);
-          v.wood = (v.wood || 0) - used;
-          // A mender who knows mending (and cordage, for the nets) gets more
-          // done in the same day (villager-learning.js havenMendMult).
-          let mult = 1;
-          try { mult = this.havenMendMult ? this.havenMendMult(id) : 1; } catch (e) { console.warn('[havenWork] mend skill', e); }
-          const plain = (m.perWorkerDay || 6) * (used > 0 ? 1 : 0.5);
-          const did = plain * mult;
-          hw.wear = Math.max(0, (hw.wear || 0) - did); out.mended += did;
+          const r = this.upkeepBookJob('mend', id, v, hw, {});
+          const mult = r.mult, plain = r.plain, did = r.mended;
+          out.mended += did;
           if (mult > 1) {
             out.skillMend = (out.skillMend || 0) + (did - plain);
             if (!out.mendHand) out.mendHand = id;
@@ -573,18 +671,8 @@
             } catch (e) { console.warn('[havenWork] mend use', e); }
           }
 
-        } else if (job === 'kit') {
-          hw.kitWork = (hw.kitWork || 0) + 1;
-          if (hw.kitWork >= (kc.work || 1) && (v.wood || 0) >= (kc.wood || 0)) {
-            v.wood -= (kc.wood || 0); v.waterKit = kitNext; hw.kitWork = 0; out.built.push(kitNext);
-          }
-        } else if (job === 'cistern') {
-          hw.cisternWork = (hw.cisternWork || 0) + 1;
-          const stone = v.stone || 0, withStone = stone >= (cis.stageStone || 4);
-          if (hw.cisternWork >= (withStone ? (cis.stageWork || 2) : (cis.stageWorkNoStone || 3))) {
-            if (withStone) v.stone = stone - (cis.stageStone || 4);
-            v.waterCapL = cap + (cis.stageL || 120); hw.cisternWork = 0; out.built.push('cistern');
-          }
+        } else if (job === 'kit' || job === 'cistern') {
+          out.built.push(...this.upkeepBookJob(job, id, v, hw, { kitNext, kc, cap }).built);
         }
       }
       // A cold hearth that has wood again is lit (said once).
@@ -616,12 +704,8 @@
         // The night hurts when it freezes by dawn (temperature.js
         // nightFreezes), not by the season's label; through the real damage
         // route with its cause, the 1 HP floor kept (lead 2026-12-27).
-        if (this.nightFreezes && this.nightFreezes(day)) {
-          v.health = v.health || {};
-          for (const id of (this.npcIds ? this.npcIds() : [])) {
-            if ((v.away || {})[id]) continue;
-            this.hurtVillager(id, f.coldHurt || 3, 'cold', null, { minHealth: 1, nonviolent: true });
-          }
+        v.health = v.health || {};
+        if (this.hearthColdNight((this.npcIds ? this.npcIds() : []).filter(id => !(v.away || {})[id]), day)) {
           try {
             const sch = this.state.scholar;
             if (sch && this.playerAtHaven && this.playerAtHaven()) { this.addHealth(-(f.coldHurt || 3), { scene: 'cold', minHealth: 1 }); hearth.bearerColdNights = (hearth.bearerColdNights || 0) + 1; }

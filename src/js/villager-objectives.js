@@ -1262,18 +1262,15 @@
       // creek with no room in the cistern for a load (they check it before
       // they go). Villagers whose own road keeps Haven (some "gather water
       // more") go sooner and more readily.
-      var wLean = false, wRoomOk = true, hwc = (this.data && this.data.havenWork) || {};
+      var wLean = false, wRoomOk = true;
       try {
         wLean = !!(this.waterLean && this.waterLean(vid));
         if (this.cisternRoomL && this.waterCarryL) wRoomOk = this.cisternRoomL() >= Math.max(2, Math.floor(this.waterCarryL(vid) / 2));
       } catch (e) { console.warn('[havenWork] water gate', e); }
-      var wAt = wLean ? (hwc.waterLeanDays || 3) : 2;
-      if (wRoomOk && waterDays < wAt) {
-        var ww = 3.5 + (2 - Math.min(2, waterDays)) * 2.5; // 2 days -> 3.5, 1 day -> 6, dry -> 8.5
-        if (waterDays < 1) ww = Math.max(ww, 7); // thirst outranks hunger now
-        if (wLean) ww *= (hwc.waterLeanMult || 1.5);
-        cands.push({ kind: 'WATER', w: ww });
-      }
+      // The weight is havenWork.js waterRunWeight (one rule with a foreign
+      // fire's day, simVillageDay).
+      var ww = wRoomOk && this.waterRunWeight ? this.waterRunWeight(waterDays, wLean) : 0;
+      if (ww > 0) cands.push({ kind: 'WATER', w: ww });
       // TRAPS — only hands that know the wire. (knowledge-gated)
       // PIT KNOWLEDGE (pitknowledge 2026-10-18): pit-knowing hands work the
       // line too — their return runs the pit (see objReturnEffect). With
