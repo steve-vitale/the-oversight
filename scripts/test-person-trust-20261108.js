@@ -555,7 +555,17 @@ const BASELINE = {
   // 25; agent/goal-field 3f43a1474c (before C18) gives HUNT 18, SEEK 17. Burning
   // 0 to 11 draws after setup moves nothing on either tree. Only the failing
   // kinds move; tolerance stays 25%; nothing loosened.
-  kinds: { LEAVE: 1, WATER: 59, EAT: 20, VISIT: 50, FORAGE: 8, SEEK: 27, HUNT: 24 },
+  // Re-pinned 2026-12-30 (field lane, a neighbour's faces are its people, on
+  // purpose: Steve "Rivals need to play the game like any other village."):
+  // the faces are no longer invented names drawn on day 0, so the shared
+  // draws move. HUNT 24 -> 16 and SEEK 27 -> 19 leave the bar. The old pin sat
+  // at the top of its own range: d032bc454c (before the fix), run 12 times with
+  // 0 to 11 draws burned after setup, averages HUNT 17.6 (12 to 24), SEEK 21.9
+  // (18 to 27); the fix averages HUNT 17.2 (12 to 22), SEEK 19.3 (18 to 22);
+  // WATER 72 vs 69, EAT 25 vs 26, FORAGE 7 vs 8, LEAVE 1 vs 1. Same
+  // distribution, so the pin moves to the fix's averages, as on 2026-12-27.
+  // Only the failing kinds move; tolerance stays 25%; nothing loosened.
+  kinds: { LEAVE: 1, WATER: 59, EAT: 20, VISIT: 50, FORAGE: 8, SEEK: 19, HUNT: 17 },
 
 
 };

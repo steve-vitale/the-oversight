@@ -55397,6 +55397,97 @@
     }
    ],
    "mustKill": "scripts/goals.json skills-make-or-break: \"every human skill is removed\"; Steve 2026-12-23: \"Change scoring when justified like this.\""
+  },
+  {
+   "id": "faces-roster-first",
+   "area": "food",
+   "why": "F2 faces: a village with no roster gets its people before its faces are drawn, so no face is an invented name. Must be seen by test-faces-are-people.js.",
+   "file": "src/js/villageAgency.js",
+   "find": "      if (!Array.isArray(v.roster) && !v.extinct && typeof this.genVillageRoster === 'function') {",
+   "replace": "      if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-faces-are-people.js"
+    }
+   ]
+  },
+  {
+   "id": "faces-succession-redraw",
+   "area": "food",
+   "why": "F2 faces: a face who died or left is replaced at the next read by a living person. Must be seen by test-faces-are-people.js.",
+   "file": "src/js/villageAgency.js",
+   "find": "        if (!names.length) continue;\n        var held",
+   "replace": "        continue;\n        var held",
+   "checks": [
+    {
+     "cmd": "scripts/test-faces-are-people.js"
+    }
+   ]
+  },
+  {
+   "id": "faces-redraw-skips-held",
+   "area": "food",
+   "why": "F2 faces: the replacement holds no other face. Must be seen by test-faces-are-people.js.",
+   "file": "src/js/villageAgency.js",
+   "find": "        var next = names.filter(function (n) { return held.indexOf(n) < 0; })[0] || names[0];",
+   "replace": "        var next = names[0];",
+   "checks": [
+    {
+     "cmd": "scripts/test-faces-are-people.js"
+    }
+   ]
+  },
+  {
+   "id": "faces-leader-dies",
+   "area": "food",
+   "why": "F2 faces: the leader who dies in a succession is a roster person who dies. Must be seen by test-faces-are-people.js.",
+   "file": "src/js/villageAgency.js",
+   "find": "          lp.alive = false; lp.deathDay = day;",
+   "replace": "          lp.deathDay = day;",
+   "checks": [
+    {
+     "cmd": "scripts/test-faces-are-people.js"
+    }
+   ]
+  },
+  {
+   "id": "faces-splinter-roster",
+   "area": "food",
+   "why": "F2 faces: a splinter's people are the ones who walked. Must be seen by test-faces-are-people.js.",
+   "file": "src/js/villageAgency.js",
+   "find": "      nv.roster = (remainers || []).map(",
+   "replace": "      if (false) nv.roster = (remainers || []).map(",
+   "checks": [
+    {
+     "cmd": "scripts/test-faces-are-people.js"
+    }
+   ]
+  },
+  {
+   "id": "temper-settler",
+   "area": "food",
+   "why": "A settling wanderer gets a temperament by the foreign roster rule. Must be seen by test-faces-are-people.js.",
+   "file": "src/js/membership.js",
+   "find": "            p.temperament = this.villagePersonTemperament ? this.villagePersonTemperament(R()) : null;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-faces-are-people.js"
+    }
+   ]
+  },
+  {
+   "id": "temper-haven-walker",
+   "area": "food",
+   "why": "Someone who walks from Haven to a foreign roster keeps their own temperament. Must be seen by test-faces-are-people.js.",
+   "file": "src/js/membership.js",
+   "find": "      var tmp = person.temperament || (",
+   "replace": "      var tmp = (",
+   "checks": [
+    {
+     "cmd": "scripts/test-faces-are-people.js"
+    }
+   ]
   }
  ]
 }

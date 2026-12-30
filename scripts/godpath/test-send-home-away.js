@@ -146,6 +146,9 @@ const T = K.reporter('test-send-home-away');
   const elig0 = G.isMedicDutyEligible;
   G.isMedicDutyEligible = function (id) { return id === c; };
   T.ok('they are the only one who could tend', G.isMedicDutyEligible(c) && people.filter(id => G.isMedicDutyEligible(id)).length === 1);
+  // PREPARED: they are at Haven, on no trip of their own (2026-12-30: when
+  // the world's draws moved, this seed had them out on a visit when asked)
+  if (v.away) delete v.away[c];
   T.ok('they join', join(c));
   dawns(1, away);
   // the patient is someone at Haven now (one out on a trip of their own is not at Haven)

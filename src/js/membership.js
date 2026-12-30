@@ -1779,6 +1779,8 @@
           try {
             var nm = this.genNameForOrigin ? this.genNameForOrigin('village', true) : null;
             var p = { id: ov.id + '_w' + ((this.state.scholar || {}).day || 0) + '_' + ov.roster.length, name: (nm && nm.name) || 'a wanderer', age: 18 + Math.floor(R() * 40), alive: true, partner: null, children: [], temperament: null };
+            // who they are, by the same rule as everyone on a foreign roster
+            p.temperament = this.villagePersonTemperament ? this.villagePersonTemperament(R()) : null;
             ov.roster.push(p);
             if (nm && nm.name) who = String(nm.name).split(' ')[0] + ', a wanderer,';
           } catch (e) { console.warn('[membership] settler face', e && e.message); }
@@ -1887,7 +1889,10 @@
       if (!dest) return null;
       var day = (this.state.scholar || {}).day || 0;
       dest.population = (dest.population | 0) + 1;
-      if (Array.isArray(dest.roster)) dest.roster.push({ id: dest.id + '_from_haven_' + (person.vid || day), name: person.name || 'A stranger', age: person.age || 30, alive: true, partner: null, children: [], fromHaven: true });
+      // They keep who they are (their own temperament); someone with none
+      // known takes one by the foreign roster's rule.
+      var tmp = person.temperament || (this.villagePersonTemperament ? this.villagePersonTemperament(R()) : null);
+      if (Array.isArray(dest.roster)) dest.roster.push({ id: dest.id + '_from_haven_' + (person.vid || day), name: person.name || 'A stranger', age: person.age || 30, alive: true, partner: null, children: [], fromHaven: true, temperament: tmp });
       dest.news = dest.news || [];
       dest.news.push(how === 'taken' ? `⛓️ ${person.name || 'Someone'} was brought from Haven on day ${day}.` : `🚶 ${person.name || 'Someone'} came from Haven on day ${day}.`);
       var m = this.mshipState();
@@ -2455,7 +2460,7 @@
       try {
         var hv = this.state.village || {};
         var rc = (this.vpOf ? this.vpOf(vid) : null) || ((hv.rosterChars || {})[vid]) || {};
-        person = { vid: vid, name: String(this.displayName ? this.displayName(vid) : (rc.name || vid)), age: rc.age || 30, from: (hv.homeOf || {})[vid] || null, things: { items: (rc.items || []).slice(), stashed: (rc.stashed || []).slice() } };
+        person = { vid: vid, name: String(this.displayName ? this.displayName(vid) : (rc.name || vid)), age: rc.age || 30, temperament: (rc.personality && rc.personality.temperament) || (this.npcTemper ? this.npcTemper(vid) : null), from: (hv.homeOf || {})[vid] || null, things: { items: (rc.items || []).slice(), stashed: (rc.stashed || []).slice() } };
       } catch (e) { console.warn('[membership] departure read', e && e.message); }
     }
     var r = _removeVillager ? _removeVillager.call(this, vid, how) : undefined;
