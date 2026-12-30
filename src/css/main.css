@@ -2295,29 +2295,32 @@ body.large-text .sheet .small { font-size: 15px; }
 }
 /* Trip range on the world map (the agreed sketch): past a round trip's reach. */
 .map .tile.beyond-reach { opacity:.45; }
-/* TILE DAY PROTOTYPE (proto/tile-day): the creature card in the thumb row */
+/* TILE DAY PROTOTYPE (proto/tile-day): the creature card, the thumb row, sheets over the board */
 .phone-primary-actions.td-cardrow { display:block; grid-auto-rows:auto; }
-.td-card { border:1px solid #6fcf7a; border-radius:10px; padding:8px; background:#0d1a0f; }
-.td-head { display:flex; flex-wrap:wrap; gap:2px 8px; align-items:baseline; margin-bottom:6px; }
-.td-head b { color:#9ef0a6; font-size:16px; }
-.td-head span { font-size:12px; opacity:.9; }
-.td-head .td-wind, .td-head .td-cue { flex-basis:100%; font-size:12px; opacity:.75; }
+.field-layout .phone-primary-actions:not(.td-cardrow):not(.reply-actions) { grid-template-columns:repeat(3,minmax(0,1fr)); grid-auto-rows:60px; }
+.phone-primary-actions button small { display:block; font-size:12px; opacity:.75; line-height:14px; font-weight:normal; max-height:28px; overflow:hidden; }
+.phone-primary-actions button { line-height:15px; white-space:normal; }
+.td-card { border:1px solid #6fcf7a; border-radius:10px; padding:6px 8px; background:#0d1a0f; }
+.td-head { display:flex; align-items:baseline; gap:8px; }
+.td-head b { color:#9ef0a6; font-size:15px; flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.td-facts { font-size:12px; opacity:.9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin:2px 0 4px; }
+.td-more { margin:0; flex:none; width:auto; min-height:28px; padding:0 4px; font-size:12px; background:none; border:none; color:#9ef0a6; text-decoration:underline; }
+.td-out { font-size:12px; color:#f2c27a; margin:0 0 4px; line-height:15px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 .td-btns { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; }
-.td-btn { margin:0; min-height:64px; padding:4px; display:flex; flex-direction:column; align-items:center; justify-content:center; white-space:normal; line-height:14px; }
+.td-btn { margin:0; min-height:56px; padding:4px; display:flex; flex-direction:column; align-items:center; justify-content:center; white-space:normal; line-height:14px; }
 .td-btn span { font-size:15px; font-weight:bold; }
-.td-btn small { font-size:12px; opacity:.75; margin-top:3px; max-height:42px; overflow:hidden; }
+.td-btn small { font-size:12px; opacity:.75; margin-top:2px; max-height:28px; overflow:hidden; }
 .td-btn.bold { border-color:#e0a040; color:#f2c27a; }
-.td-btn.leave { opacity:.9; }
-.td-more { margin:6px 0 0; width:100%; min-height:30px; font-size:12px; background:none; border:none; color:#9ef0a6; text-decoration:underline; }
-.td-all { display:grid; gap:3px; max-height:180px; overflow-y:auto; margin-bottom:6px; }
-.td-row { margin:0; text-align:left; padding:4px 6px; white-space:normal; }
-.td-row small { display:block; font-size:12px; opacity:.75; }
-.td-home small, .td-on small, .td-haul small { font-size:12px; opacity:.75; }
-.td-walkthere { position:fixed; left:12px; right:12px; bottom:96px; z-index:60; width:auto !important; margin:0; min-height:64px; white-space:normal; background:#12301a; border:2px solid #6fcf7a; border-radius:12px; font-size:17px; box-shadow:0 -6px 24px rgba(0,0,0,.6); }
-.td-walkthere small { display:block; font-size:12px; opacity:.8; }
-.td-stay small { display:block; font-size:12px; opacity:.75; line-height:12px; max-height:24px; overflow:hidden; }
-.phone-primary-actions .td-stay, .phone-primary-actions .td-home { line-height:15px; }
-.td-out { font-size:12px; color:#f2c27a; margin:-2px 0 6px; line-height:15px; max-height:46px; overflow:hidden; }
 .td-carding .ord-narration { display:none !important; }
-.td-cue-more { font-size:12px; opacity:.8; margin-bottom:6px; }
-.cell.td-target { outline:3px solid #f2c27a; outline-offset:-3px; border-radius:8px; animation: tdpulse 1.2s ease-in-out infinite alternate; } @keyframes tdpulse { from { outline-color:#f2c27a; } to { outline-color:#6fcf7a; } }
+.ord-gridwrap { position:relative; }
+.td-sheet { position:absolute; inset:0; z-index:20; overflow-y:auto; overscroll-behavior:contain; background:rgba(8,18,10,.97); border:2px solid #6fcf7a; border-radius:12px; padding:10px 12px; }
+.td-sh-head { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+.td-sh-head b { flex:1; color:#9ef0a6; font-size:16px; }
+.td-x { width:44px; min-height:44px; margin:0; }
+.td-sh-p { font-size:13px; line-height:18px; margin:4px 0 8px; }
+.td-row { display:block; width:100%; margin:0 0 6px; text-align:left; padding:6px 8px; white-space:normal; min-height:48px; }
+.td-row small { display:block; font-size:12px; opacity:.75; }
+.cell.td-target { outline:3px solid #f2c27a; outline-offset:-3px; border-radius:8px; }
+.td-walkthere { position:fixed; left:12px; right:12px; bottom:96px; z-index:60; width:auto !important; margin:0; min-height:64px; white-space:normal; background:#12301a; border:2px solid #6fcf7a; border-radius:12px; font-size:17px; box-shadow:0 -6px 24px rgba(0,0,0,.6); }
+.td-walkthere small { display:block; font-size:12px; opacity:.85; }
+.home-text .burden { opacity:.85; }

@@ -76,15 +76,23 @@
       const at = (s.dayTicks || 0) + plan.ticks;
       const nights = Math.floor(at / T.TICKS_PER_DAY);
       const { nightKcal, nightHyd } = this.greenNightCost();
-      const needKcal = plan.kcal + nights * nightKcal, needHyd = nights * nightHyd;
+      // TILE DAY (proto): the load is a calorie tax on the walk (calories.js
+      // burdenTier, Steve 2026-10-06: "Movement multiplies"); the walk itself
+      // burns water by calories.js hydrationBurn over its own ticks.
+      const C = S.calories || {};
+      let burden = { name: 'light', moveMult: 1 };
+      try { if (C.burdenTier) burden = C.burdenTier(this.packWeight(), this.packCapacity()); } catch (e) { console.warn('[greenField] burden', e && e.message); }
+      const walkHyd = nights ? 0 : (C.hydrationBurn ? C.hydrationBurn(s, { weather: this.state.weather, dayTicks: plan.ticks }) : 0);
+      const needKcal = Math.round(plan.kcal * burden.moveMult) + nights * nightKcal, needHyd = nights ? nights * nightHyd : walkHyd;
       const { foodKcal, waterL, haveKcal, haveHyd } = this.greenCarried();
+      const carcasses = (s.inventory || []).filter(it => it && it.foodState === 'carcass').length;
       // calories.js resolveDay: the night starves a belly below 0 kcal and
       // dehydrates at 0 hydration or under, so water must stay above it.
-      const enough = haveKcal >= needKcal && (nights === 0 || haveHyd > needHyd);
+      const enough = haveKcal >= needKcal && haveHyd > needHyd;
       const spare = nights === 0 || (haveKcal - needKcal >= nightKcal && haveHyd - needHyd > nightHyd);
       return {
         legs: plan.legs, ticks: plan.ticks, nights, dark: at >= 3 * (T.TICKS_PER_PART || 128),
-        needKcal, needHyd, haveKcal, haveHyd, foodKcal, waterL,
+        needKcal, needHyd, haveKcal, haveHyd, foodKcal, waterL, burden, carcasses, thirsty: !(haveHyd > needHyd),
         verdict: !enough ? 'short' : spare ? 'enough' : 'tight',
       };
     },
