@@ -1130,15 +1130,15 @@ scripts/test-courtwarm-b.js slow
 scripts/test-delaythird-b.js slow
 scripts/test-healhands-b.js
 scripts/test-journey-crisis-r375-resume-priority-20261218.js
-scripts/test-journey-endgame-r369-analyzer-20261213.js
+scripts/test-journey-endgame-r369-analyzer-20261213.js slow  # 259s alone (sequential, a busy machine), past 120s under load, 2026-12-29
 scripts/test-journey-endgame-r369-tableowns-20261218.js
-scripts/test-journey-endgame-r384-analyzer-20261219.js
+scripts/test-journey-endgame-r384-analyzer-20261219.js slow  # 241s alone (sequential, a busy machine), past 120s under load, 2026-12-29
 scripts/test-journey-endgame-r384-nvopener-20261219.js
-scripts/test-journey-scale-r370-analyzer-20261212.js
-scripts/test-journey-scale-r374-analyzer-20261218.js
-scripts/test-journey-scale-r378-analyzer-20261219.js
-scripts/test-journey-scale-r382-analyzer-20261219.js
-scripts/test-journey-scale-r387-analyzer-20261219.js
+scripts/test-journey-scale-r370-analyzer-20261212.js slow  # 111s alone (sequential, a busy machine), past 120s under load, 2026-12-29
+scripts/test-journey-scale-r374-analyzer-20261218.js slow  # 68s alone (sequential, a busy machine), past 120s under load, 2026-12-29
+scripts/test-journey-scale-r378-analyzer-20261219.js slow  # 92s alone (sequential, a busy machine), past 120s under load, 2026-12-29
+scripts/test-journey-scale-r382-analyzer-20261219.js slow  # 62s alone (sequential, a busy machine), past 120s under load, 2026-12-29
+scripts/test-journey-scale-r387-analyzer-20261219.js slow  # 47s alone (sequential, a busy machine), past 120s under load, 2026-12-29
 scripts/test-journey-social-r373-blindask-20261218.js
 scripts/test-journey-succession-r368-nv-speakback.js
 scripts/test-journey-succession-r379-witness-reach.js
@@ -1511,3 +1511,6 @@ scripts/godpath/test-lead-teaches-beside.js quick
 scripts/godpath/test-talk-request-shown.js quick
 scripts/test-playloop-hears-asked.js quick
 scripts/test-goals-skills-arm.js quick
+scripts/test-expedition-ranging.js quick
+scripts/test-producer-known-sign.js quick
+scripts/test-playloop-seat-home.js quick

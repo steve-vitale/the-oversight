@@ -12,7 +12,7 @@
    "classic-only": 0,
    "partial": 0,
    "unwired": 0,
-   "openWork": 4
+   "openWork": 6
   },
   "done": {
    "classic-only": 0,
@@ -565,7 +565,8 @@
     "scripts/test-titan-coalition-card.js",
     "scripts/test-fight-table-finale.js",
     "scripts/test-titan-alone-card.js"
-   ]
+   ],
+   "calls": []
   },
   {
    "id": "C16",
@@ -1133,6 +1134,57 @@
    ],
    "done": [
     "Days beside a teacher count at the teacher's level in the skill (villager-learning.js lessonPull); no output bonus. Mutant lead-side-days-flat killed. 64 holdout seeds 63101-63164 (playloop, 120 days; with the Talk row fix 5aa1da37b1/26defc5b7b): wins 55 to 53, national 0.875 to 0.828 (watch; 0.672 before the fix: villagers' link ideas died unheard), global 21 to 32, player deaths 0.172 to 0.156, hunger and reserve unchanged; villager deepens 1,753 to 4,269, villager evolutions 1,660 to 1,865."
+   ]
+  },
+  {
+   "id": "C47",
+   "title": "Villagers range far alone again: the solo expedition back on the errand scale",
+   "status": "in-progress",
+   "steve": "Are villagers living their own paths?",
+   "today": "2026-12-28 (lane knowing): the original agency roll sent explorers out about 25% of days and wanderers about 13% (villager-agency.js agencyTick, 0.09 / 0.045 per daytime tick, still there and unreachable while the brain owns the dawn). The brain made it a soft override on 2026-11-08 (1671d28b81) and then a candidate on the errands' scale on 2026-11-14 (892cca3fad). At 0.55 / 0.28, scored as a fight, it fell under NEAR_BAND of any errand, and no one ranged alone (seed 7: none in 100 days). Now expeditionCand weighs what villager-objectives gives the same people for EXPLORE (explorer 2, wanderer 1.2) and scores as far travel. A short Haven still comes first: food work outweighs it out of the pool.",
+   "doneWhen": [
+    "A ranging villager on a day Haven needs nothing can choose a solo expedition, a short Haven keeps them home, and the rate and its cost in lives and food are measured on the play loop."
+   ],
+   "calls": [
+    "Steve 2026-12-15 (STEVE-ANSWERS): \"Are villagers living their own paths? Cooperating with the collective according to personality?\" Steve, quoted in the villager-agency.js header: villagers \"willing to explore far and really become someone in the world\", \"multi-day expeditions with real distance\". The lead, 2026-12-28: a port loss; weight from EXPLORE, far class, need first."
+   ],
+   "sim": "Errand-mix panel and solo-expedition rate against the old 13-25% a day; 64-seed holdout on seeds 28101+ (SIM-QUEUE line 13).",
+   "proof": [
+    "scripts/test-expedition-ranging.js",
+    "scripts/test-villager-agency.js",
+    "scripts/test-villager-brain-dawn.js"
+   ],
+   "done": [
+    "2026-12-28: villager-brain.js expeditionCand weight 2 / 1.2 and candClass far for agency_range. test-expedition-ranging 8/8, and its control (the old candidate on the same slack day) stays out of the pool. test-villager-agency 43/43; before this it was 42/43, with the 40-day expedition check failing. Mutants expedition-weight-before-c47, expedition-scored-as-fight and expedition-outweighs-hunger killed."
+   ]
+  },
+  {
+   "id": "C49",
+   "title": "What the village knows about a Producer is sign for the win-plan errand",
+   "status": "in-progress",
+   "steve": "Why resolve this problem when we've answered it generally already.",
+   "today": "2026-12-29 (lane fights): seed 27106 under C45 never faced a Producer in 155 days while The Cancellation stood within reach of Haven and on a den 4 tiles off: the errand's sign came only from field contacts. Now the muster's scouts, a Producer raider at the door and a den the village was told of are noted as sign through winPlanNoteSighting/meetSignNote (fa9df70f4a). The 64-seed holdout shows more Producer meetings and a slip in wins, bearer deaths and Havens lost; per-seed traces (27505, 27550, 27559, 27562; and Table-seat traces with 27564) show no extra Producer meeting ended in a death. With known sign the Producer leg is met earlier, and some runs are then left short of another lesser-seat leg (crises, a third wave-3 kind, a second wave-4 kind) that nothing seeks. The blind ranging that used to meet those kinds stops. Those runs last longer, and the extra bearer deaths (lions, a tiger), the lost Haven (famine in 27550) and 27559's raids (a late wave-6 headliner's den by Haven with Producers in its brood) come in that extra time. No gate has been added; the fix is the lead's call.",
+   "doneWhen": [
+    "What the village knows about a Producer (announced dens, at Haven's door, within reach of the woodlot or yard) is sign through the same winPlanNoteSighting/meetSignNote path; sign is as old as the sighting, and a den holds while the den exists.",
+    "The holdout's slips in wins, bearer deaths and Havens lost are traced and explained, and any fix goes through the readiness check the errand already uses.",
+    "One errand rule reads the seat's missing list: sign is kept and walked to only for a kind the seat still lacks, and the plan keeps seeking lacked wave-3, wave-4 and wave-5 kinds after the Producer leg is met (64-seed holdout against d87b5c7861)."
+   ],
+   "calls": [
+    "The lead, 2026-12-28: what the village already knows about a Producer counts as sign for the win-plan errand (announced dens, at Haven's door, within reach of the woodlot or yard), through the same winPlanNoteSighting/meetSignNote path; sign is as old as the sighting, and a den holds while the den exists. Do not touch the combination payoff.",
+    "The lead, 2026-12-29: make both general fixes in win-plan.js. The errand aims at sign only for a kind the seat still needs. Once the Producer leg is met, the plan does not stand down while a lesser-seat leg is still missing; it seeks whatever kinds the seat still lacks, waves 3 and 4 included, through the same sign path (known sign first, otherwise ranging). One errand rule reads the seat's missing list."
+   ],
+   "sim": "64 fresh seeds 27501-27564, then 27601-27664, 150 days, d87b5c7861 vs the candidate under one collector; per-seed traces of 27505, 27550, 27559, 27562 and 27564, and 63104, 63111, 63120, 63129, 63146 and 63157 from the long lane seat dump.",
+   "proof": [
+    "scripts/test-producer-known-sign.js",
+    "scripts/godpath/test-w5seek-first.js"
+   ],
+   "done": [
+    "2026-12-28 (lane fights): Producer knowledge is sign. Seed 27106 under C45 never faced a Producer in 155 days while The Cancellation stood within reach of Haven and on a den 4 tiles off, because sign came only from field contacts. winPlanVillageKnows notes, through winPlanNoteSighting, what the muster's scouts see within reach of Haven (shelterMusterCheck), a Producer raider at the door (havenRaidTick) and a den the village was told of (raidSourcesDaily: a claimed headliner's ground, or a den once its tracks were reported), told by someone at Haven. A later sighting of the same place makes the one known sign younger, so a standing den holds and a gone one ages out; a fight stays its own account. scripts/test-producer-known-sign.js (quick list, 22 checks; control: the same beast unreported is no sign); mutants producer-known-scouts-untold, -den-untold, -raid-untold, -never-younger, -folds-fight killed. The 64-seed holdout against d87b5c7861 is queued (SIM-QUEUE line 16).",
+    "2026-12-29 (lane fights): the holdout for Producer knowledge as sign. 64 fresh seeds 27501-27564, 150 days, d87b5c7861 vs fa9df70f4a, one collector. Producer meetings rise: met 165 to 313, runs with a Producer contact 44 to 51, sign-aimed errand launches 46 to 114. But wins fall 59 to 57, bearer deaths rise 8 to 11 and Havens lost 2 to 3; these slips are recorded, not yet explained. Hearth-cold nights 537 to 577; Producer raids 0 to 2, both in one seed. Seed 27106 on the new root takes the lesser seat on day 100, though C37 is also in that root (evidence/2026-12-29/producer-known-sign).",
+    "2026-12-29 (lane fights): per-seed and Table-seat traces (SIM-QUEUE lines 19 and 21), read-only hook, panel outcomes reproduced. No extra errand meeting with a Producer killed anyone; every one ended in flight or evasion. The slips are runs left short of a different lesser leg after the Producer leg is met early (27505 crises d100-165; 27550 w3 to the famine on d177; 27562 w4 to d240; 27564 w3). Across the 55 seeds won on both roots, KNOWN sits earlier in 27 and later in 16; median sitting day 101 to 98 (evidence/2026-12-29/producer-known-sign).",
+    "2026-12-29 (lane fights): the seat errand. seatErrand reads table.js lesserShort: with no seat yet, when every lacked term is a late-war wave leg (w3, w4, w5), the w5seek plan seeks those waves (plan.seekWaves); a lesser seat seeks a second Producer. seatLacksKind (the wave leg lacked and the kind not in deedState wavesFaced) decides what is kept as sign (meetSignNote, winPlanVillageKnows), what the errand aims at (meetAimSign), what the party walks in to face (winPlanFightGate), and sign ground picks the sign's own wave (villager-agency expeditionMonster). The plan stands down only when nothing seekable is lacked. scripts/test-producer-known-sign.js 33 checks (control: the wave-4 leg met and a crisis short, no errand); mutants seat-errand-producer-only, seat-errand-stands-down-on-producer, seat-aim-walks-faced-kind, seat-lacks-ignores-faced, seat-ground-producer-only, seat-gate-producer-only killed; five older mutants rewritten at the moved call sites, all killed. Holdout queued (SIM-QUEUE line 22).",
+    "2026-12-29 (lane fights): the seat errand narrowed after a plan trace (63104 and 63111). The first form (25a46abb52) armed the errand whenever every lacked term was a wave leg, so from about day 77 it turned ordinary hunt plans into errands before any Producer was met. In 63104 that cut errand departures from 14 to 3, and the run sat short of a Producer to day 201. Now FIRST PRODUCER arms as before (only when the Producer is the one term lacked), and an errand continues after the wave-3 and wave-4 kinds only once the Producer leg is met. An initial stamp keeps seeking a second Producer as before. seatNeedWaves decides which kinds count as sign, aim and gate: the lacked wave legs, else a second Producer. Test 34 checks; mutants seat-need-producer-only (new) and the moved ones rewritten, all killed; quick: the known 7. The holdout on 25a46abb52 was stopped and is superseded.",
+    "2026-12-29 (lane fights): the holdout of the narrowed seat errand (SIM-QUEUE line 27). 64 fresh seeds 27601-27664, 150 days, d87b5c7861 vs 29d037534e, one collector; review_required. Wins rise 57 to 62 (6 gained, 1 lost), entry 0.9375 to 0.9844, community loss 1 to 0, and mean game days fall 115 to 109. Of the 56 seeds won on both roots, 29 sit earlier, 11 later and 16 on the same day; bearer survival and player deaths are unchanged. National scale access falls 0.7813 to 0.7188 (regression_signal). All four seeds that lost it won 16 to 30 days earlier and ended at regional rank, since the panel reads rank at the run end. The lost win, 27606, met the Producer before its second crisis. It then sat short of crises alone to the 272-day cap; BASE had its first burial on day 92. Re-traces: 27505, 27562, 63129 and 63146 sit 21 to 86 days sooner. 27550 (to d271) and 27564 (no seat by d235) wait at a lone w3 with the errand armed. 63104 waits at [w4, w5] (188, BASE 126). 63120 waits at crises (no seat by d263). A crisis trace (line 31, 22 runs) answers the world lane. Only schism, breach, first-grave and hunger-winter ever fire. Schism comes in 20 of 22 runs (whose exile is not traced). Both crisis stalls lack the first-grave that BASE got from a death, so the crisis leg leans on accidents as blind ranging did for wave kinds; no bar has been changed. goals-eval on 29d037534e: food-limits (playloop) misses on screen and confirmation (27.9% of resamples), the same verdict as the knowing tip and field/feed; there is no base run, so it is not attributed. The other three screen misses are met on confirmation. Still open: the crisis leg, the slow lone-w3 waits, and [w3, w5] arming no errand. Evidence: evidence/2026-12-29/producer-known-sign/README.md."
    ]
   },
   {

@@ -324,7 +324,10 @@
           for (var k2 = 0; k2 < f.fighters.length; k2++) {
             var q2 = f.fighters[k2];
             if (q2.kind === 'monster' && q2.mdef && prev.mhp[q2.key] != null) {
-              var back = Math.max(0, q2.hp - prev.mhp[q2.key]);
+              // what was dealt to it since the strips showed, given back (it
+              // read q2.hp - snapshot, the HP it had GAINED, so every real cut
+              // told "0 damage un-dealt" and left no deleted scene to retrieve)
+              var back = Math.max(0, prev.mhp[q2.key] - q2.hp);
               if (back > 0) { undoneDealt += back; if (back >= hitMost) { hitMost = back; hitKey = q2.key; } }
               q2.hp = prev.mhp[q2.key];
             }

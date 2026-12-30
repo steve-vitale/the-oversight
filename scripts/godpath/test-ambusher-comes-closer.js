@@ -14,9 +14,12 @@ const T = K.reporter('ambusher-comes-closer' + (CONTROL ? ' (control)' : ''));
   const meet = (id, at, me) => {
     K.newRun(G, 'Columbus, Ohio');
     const det = G.genDetail(G.map.px, G.map.py); for (let y = 0; y < det.length; y++) for (let x = 0; x < det[y].length; x++) det[y][x] = 'grass';
-    G.startCombat(id);
+    // Alone means nobody joins: the party is in a fight from the start and acts
+    // before you when quicker (aae2f19d60), so marking them fled afterwards
+    // came too late, and they killed the Nightlight Catfish before your turn.
+    const join = G.tbHumanFighter; G.tbHumanFighter = function (rid, kind) { return kind === 'villager' ? null : join.apply(this, arguments); };
+    try { G.startCombat(id); } finally { G.tbHumanFighter = join; }
     const f = G.tbfight; if (!f) return null;
-    for (const o of f.fighters) if (o.kind === 'villager') o.fled = true;
     const p = G.tbFighter('p'), m = f.fighters.find(o => o.kind === 'monster');
     p.hp = p.maxHp = 1e5; G.state.scholar.health = 1e5; m.hp = m.maxHp = 1e5; f.terraform = {};
     if (at) { m.mx = at[0]; m.my = at[1]; m.telegraph = null; p.mx = me[0]; p.my = me[1]; }

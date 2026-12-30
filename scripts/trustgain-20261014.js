@@ -303,6 +303,13 @@ const CHANNELS = {
   takeFromPantry: 'drain:pantry-take-sting', // -2 per take / thief -20 / revoke
   takeFromPantryBulk: 'drain:pantry-bulk',
   confront: 'drain:confrontation',          // justice confrontations (-10)
+  // 2026-12-29 census (ship repair): the seed-11 leadcourt run first keeps a
+  // promise since 1a2f4bd8a4 (residents with garden magic or learned rows sow,
+  // which moved the run's days). The writer is old: game.js checkPromises,
+  // +15 kept through resolveConsequence 'promise:kept' (progressive, so +11
+  // seen), -15 broken written direct. Mixed; trustdeltas re-homes a negative
+  // write to drain:promise-kept.
+  checkPromises: 'gain:promise-kept',
   // resolveConsequence name-field channels (convo path) — matched on name prefix
 };
 const RC_CHANNELS = {

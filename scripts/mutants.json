@@ -6165,8 +6165,8 @@
    "area": "instruments",
    "why": "the seat-row arm asks the hidden price as well, so it knows more than a player does",
    "file": "scripts/policies/table-judgment.js",
-   "find": "  if (rule === 'seen') return seenReady(Game);",
-   "replace": "  if (rule === 'seen') return seenReady(Game) || !!bestOpen(Game);",
+   "find": "  if (rule === 'seen') return seenReady(Game, opts);",
+   "replace": "  if (rule === 'seen') return seenReady(Game, opts) || !!bestOpen(Game);",
    "checks": [
     {
      "cmd": "scripts/test-table-judgment.js"
@@ -25066,8 +25066,8 @@
    "area": "brain",
    "why": "A party judged a walk by an account nobody had brought home.",
    "file": "src/js/win-plan.js",
-   "find": "      var signs = ((v && v.meetSigns) || []).filter(function (sg) { return signHeardBy(sg, members); });",
-   "replace": "      var signs = ((v && v.meetSigns) || []).filter(function (sg) { return true; });",
+   "find": "      var signs = ((v && v.meetSigns) || []).filter(function (sg) { return signHeardBy(sg, members) && seatLacksKind(self, sg.mid); });",
+   "replace": "      var signs = ((v && v.meetSigns) || []).filter(function (sg) { return seatLacksKind(self, sg.mid); });",
    "checks": [
     {
      "cmd": "scripts/test-signjudge.js"
@@ -25157,8 +25157,8 @@
    "area": "brain",
    "why": "A party at Haven walked to a sign only someone still out there had seen.",
    "file": "src/js/win-plan.js",
-   "find": ".filter(function (sg) { return signHeardBy(sg, members); });",
-   "replace": ".filter(function (sg) { return true; });",
+   "find": "{ return signHeardBy(sg, members) && seatLacksKind(self, sg.mid); });",
+   "replace": "{ return (signHeardBy(sg, members) || true) && seatLacksKind(self, sg.mid); });",
    "checks": [
     {
      "cmd": "scripts/test-signjudge.js"
@@ -38977,6 +38977,19 @@
    ]
   },
   {
+   "id": "heckler-forgets-its-mockery",
+   "why": "ship-fix 2026-12-29: the Heckler's Vicious Mockery cuts from anywhere on the board (game.js, no distance check) and is in no attack list; once single blows kept to their range (d5ae94f59f) nothing else told the run, which called you safe while the words still cut",
+   "file": "src/data/monsterBehaviors.json",
+   "area": "combat",
+   "find": "\"fleeAt\": 0.3,\n      \"ownReach\": \"anywhere\",\n      \"notes\": \"Renamed from hype_horn",
+   "replace": "\"fleeAt\": 0.3,\n      \"notes\": \"Renamed from hype_horn",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-run-says-what-lands.js"
+    }
+   ]
+  },
+  {
    "id": "run-forgets-its-own-turns",
    "why": "w14 2026-12-26: a blow of its own turn (the Gavel's verdict, the kick) is in no attack list; forgotten, the run calls you safe from it",
    "file": "src/js/fightChoices.js",
@@ -43437,8 +43450,8 @@
    "area": "instruments",
    "why": "the seen bot no longer waits while the row says the case is still growing, so it sits before the door can carry (the sit-seen panel's loss)",
    "file": "scripts/policies/table-judgment.js",
-   "find": "    if (/still growing/.test(line) && !((pv.losses | 0) > 0)) return false;\n",
-   "replace": "",
+   "find": "    if (/still growing/.test(line)) {\n",
+   "replace": "    if (false) {\n",
    "checks": [
     {
      "cmd": "scripts/test-table-judgment.js"
@@ -46194,8 +46207,8 @@
    "area": "brain",
    "why": "The first-Producer seek fires only when a Producer faced is the one term the lesser seat lacks; firing whenever w5 is among the short terms sends holders out for a seat a Producer cannot buy",
    "file": "src/js/win-plan.js",
-   "find": "    return (short.length === 1 && short[0] === 'w5') ? 1 : 0;",
-   "replace": "    return short.indexOf('w5') >= 0 ? 1 : 0;",
+   "find": "    if (short.indexOf('w5') !== -1) return none;",
+   "replace": "    if (short.indexOf('w5') !== -1) return { want: 1, waves: [5] };",
    "checks": [
     {
      "cmd": "scripts/godpath/test-w5seek-first.js"
@@ -46207,8 +46220,8 @@
    "area": "brain",
    "why": "The first-Producer seek is on by default (W5SEEK_FIRST=0 is the old rule); flipping the switch leaves the lesser seat's first Producer unsought",
    "file": "src/js/win-plan.js",
-   "find": "    if (seat.seat !== 'none' || !w5seekFirstOn() || typeof self.lesserShort !== 'function') return 0;",
-   "replace": "    if (seat.seat !== 'none' || w5seekFirstOn() || typeof self.lesserShort !== 'function') return 0;",
+   "find": "    if (seat.seat !== 'none' || !w5seekFirstOn()) return none;",
+   "replace": "    if (seat.seat !== 'none' || w5seekFirstOn()) return none;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-w5seek-first.js"
@@ -46220,8 +46233,8 @@
    "area": "brain",
    "why": "A first-Producer seek is done once one Producer is faced unless the lesser seat it opened wants the second; without the stand-down the holder hunts wave 5 for nothing",
    "file": "src/js/win-plan.js",
-   "find": "(faced >= 2 || (plan.w5first && faced >= 1 && want !== 2))",
-   "replace": "(faced >= 2)",
+   "find": "      if (plan.w5seek && faced != null && !want && (faced >= 2 || (plan.w5first && faced >= 1))) {",
+   "replace": "      if (plan.w5seek && faced != null && !want && faced >= 2) {",
    "checks": [
     {
      "cmd": "scripts/godpath/test-w5seek-first.js"
@@ -54885,6 +54898,357 @@
     }
    ],
    "mustKill": "scripts/goals.json skills-make-or-break: \"every human skill is removed\"; Steve 2026-12-23: \"Change scoring when justified like this.\""
+  },
+  {
+   "id": "table-seen-sits-first-loss",
+   "area": "instruments",
+   "why": "the lead 2026-12-28: while the seat row says still growing, the bot waits through one loss; a mutant that sits on the first person lost (27114, 27128) is the old rule",
+   "file": "scripts/policies/table-judgment.js",
+   "find": "      return !!seenPressure(Game, pv);",
+   "replace": "      return (pv.losses | 0) > 0 || !!seenPressure(Game, pv);",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-judgment.js"
+    }
+   ]
+  },
+  {
+   "id": "table-seen-no-haven-pressure",
+   "area": "instruments",
+   "why": "Haven failing (the famine line) is a pressure the bot sits on while the case still grows",
+   "file": "scripts/policies/table-judgment.js",
+   "find": "  if (rs && rs.warning) return 'haven';",
+   "replace": "  if (false) return 'haven';",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-judgment.js"
+    }
+   ]
+  },
+  {
+   "id": "table-seen-no-clock-pressure",
+   "area": "instruments",
+   "why": "the overtime clock on the seat row is a deadline the bot sits on while the case still grows",
+   "file": "scripts/policies/table-judgment.js",
+   "find": "  if ((pv.overtime | 0) > 0) return 'clock';",
+   "replace": "  if (false) return 'clock';",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-judgment.js"
+    }
+   ]
+  },
+  {
+   "id": "table-seen-no-dying-pressure",
+   "area": "instruments",
+   "why": "people dying fast (LOSS_FAST lost within LOSS_DAYS) is a pressure the bot sits on",
+   "file": "scripts/policies/table-judgment.js",
+   "find": "  if (losses - ref.losses >= LOSS_FAST) return 'dying';",
+   "replace": "  if (false) return 'dying';",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-judgment.js"
+    }
+   ]
+  },
+  {
+   "id": "table-seen-dying-any-window",
+   "area": "instruments",
+   "why": "losses spread over more than LOSS_DAYS are not dying fast: a mutant that counts every loss since the first row seen sits too early",
+   "file": "scripts/policies/table-judgment.js",
+   "find": "  for (const m of rec.marks) if (m.day <= d - LOSS_DAYS) ref = m;",
+   "replace": "  ref = rec.marks[0];",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-judgment.js"
+    }
+   ]
+  },
+  {
+   "id": "expedition-weight-before-c47",
+   "area": "villages",
+   "why": "C47 (Steve: villagers \"willing to explore far and really become someone in the world\"): the solo ranging candidate back at 0.55 / 0.28 never reaches the top-3 pool, and no one ranges alone",
+   "file": "src/js/villager-brain.js",
+   "find": "      var w = (prof === 'explorer' ? 2 : 1.2);",
+   "replace": "      var w = (prof === 'explorer' ? 0.55 : 0.28);",
+   "checks": [
+    {
+     "cmd": "scripts/test-expedition-ranging.js"
+    }
+   ]
+  },
+  {
+   "id": "expedition-scored-as-fight",
+   "area": "villages",
+   "why": "C47: a solo ranging trip scored as a fight, not far travel",
+   "file": "src/js/villager-brain.js",
+   "find": "    if (k === 'EXPEDITION') return c.vbrainSrc === 'agency_range' ? { cls: 'far', purpose: null } :",
+   "replace": "    if (k === 'EXPEDITION') return false ? { cls: 'far', purpose: null } :",
+   "checks": [
+    {
+     "cmd": "scripts/test-expedition-ranging.js"
+    }
+   ]
+  },
+  {
+   "id": "expedition-outweighs-hunger",
+   "area": "villages",
+   "why": "C47: a short Haven comes first. A solo ranging trip weighed like urgent food work (w 12) reaches the pool with the pantry empty",
+   "file": "src/js/villager-brain.js",
+   "find": "      var w = (prof === 'explorer' ? 2 : 1.2);",
+   "replace": "      var w = (prof === 'explorer' ? 12 : 12);",
+   "checks": [
+    {
+     "cmd": "scripts/test-expedition-ranging.js"
+    }
+   ]
+  },
+  {
+   "id": "producer-known-scouts-untold",
+   "area": "brain",
+   "why": "C49: a Producer the scouts see within reach of Haven is sign for the errand; without the muster hook the seekers range blind",
+   "file": "src/js/shelter.js",
+   "find": "    if (threat && threat.monster && typeof this.winPlanVillageKnows === 'function') this.winPlanVillageKnows(threat.monster, 'near-haven');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-producer-known-sign.js"
+    }
+   ]
+  },
+  {
+   "id": "producer-known-den-untold",
+   "area": "brain",
+   "why": "C49: an announced den is sign and holds while the den stands; without the den hook it is never sign",
+   "file": "src/js/raidSources.js",
+   "find": "          this.winPlanVillageKnows({ id: dn.mid, tx: dn.x, ty: dn.y }, 'den');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-producer-known-sign.js"
+    }
+   ]
+  },
+  {
+   "id": "producer-known-never-younger",
+   "area": "brain",
+   "why": "C49: a later sighting of the same place makes the one sign as young as that sighting (a standing den holds); frozen at the first day it ages out while the beast is still there",
+   "file": "src/js/win-plan.js",
+   "find": "            if (day > kq.day) { kq.day = day; kq.source = teller; kq.told = signTellerAtHaven(self, teller); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-producer-known-sign.js"
+    }
+   ]
+  },
+  {
+   "id": "producer-known-raid-untold",
+   "area": "brain",
+   "why": "C49: a Producer raider at Haven's door is known there; without the raid hook it is not",
+   "file": "src/js/havenGrowth.js",
+   "find": "          if (typeof this.winPlanVillageKnows === 'function') for (const m of raiders) this.winPlanVillageKnows(m, 'door');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-producer-known-sign.js"
+    }
+   ]
+  },
+  {
+   "id": "producer-known-folds-fight",
+   "area": "brain",
+   "why": "C49: a fight is its own account; folded into a known sign, its witnesses would age forward with later sightings",
+   "file": "src/js/win-plan.js",
+   "find": "        if (e && !e.known && e.mid === mid && e.day === day",
+   "replace": "        if (e && e.mid === mid && e.day === day",
+   "checks": [
+    {
+     "cmd": "scripts/test-producer-known-sign.js"
+    }
+   ]
+  },
+  {
+   "id": "seat-errand-producer-only",
+   "area": "brain",
+   "why": "C49: once the Producer leg is met, the errand keeps going after the wave-3 and wave-4 kinds the seat lacks; without it they are never sought",
+   "file": "src/js/win-plan.js",
+   "find": "      var m = /^w([34])$/.exec(short[i]);",
+   "replace": "      var m = /^w()$/.exec(short[i]);",
+   "checks": [
+    {
+     "cmd": "scripts/test-producer-known-sign.js"
+    }
+   ]
+  },
+  {
+   "id": "seat-errand-stands-down-on-producer",
+   "area": "brain",
+   "why": "C49: once the Producer is faced the plan keeps seeking while the seat lacks a wave-3 or wave-4 kind; standing down at the first Producer leaves those legs unsought",
+   "file": "src/js/win-plan.js",
+   "find": "      if (plan.w5seek && faced != null && !want && (faced >= 2 || (plan.w5first && faced >= 1))) {",
+   "replace": "      if (plan.w5seek && faced != null && (!want || er.waves.indexOf(5) === -1) && (faced >= 2 || (plan.w5first && faced >= 1))) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-producer-known-sign.js"
+    }
+   ]
+  },
+  {
+   "id": "seat-aim-walks-faced-kind",
+   "area": "brain",
+   "why": "C49: sign for a kind the seat no longer lacks is no reason to walk",
+   "file": "src/js/win-plan.js",
+   "find": "return signHeardBy(sg, members) && seatLacksKind(self, sg.mid); });",
+   "replace": "return signHeardBy(sg, members); });",
+   "checks": [
+    {
+     "cmd": "scripts/test-producer-known-sign.js"
+    }
+   ]
+  },
+  {
+   "id": "seat-lacks-ignores-faced",
+   "area": "brain",
+   "why": "C49: a kind already faced is not lacked, even while its wave leg is short",
+   "file": "src/js/win-plan.js",
+   "find": "      if (((d && d.wavesFaced) || {})[mid] != null) return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-producer-known-sign.js"
+    }
+   ]
+  },
+  {
+   "id": "seat-ground-producer-only",
+   "area": "brain",
+   "why": "C49: sign ground holds the sign's own wave, not always Producers",
+   "file": "src/js/villager-agency.js",
+   "find": "            var _sw = (_ms.wave | 0) || 5;",
+   "replace": "            var _sw = 5;",
+   "checks": [
+    {
+     "cmd": "scripts/test-producer-known-sign.js"
+    }
+   ]
+  },
+  {
+   "id": "seat-gate-producer-only",
+   "area": "brain",
+   "why": "C49: the errand walks in to face any kind the seat lacks, and not a Producer it no longer lacks",
+   "file": "src/js/win-plan.js",
+   "find": "plan.w5seek && seatLacksKind(this, mdef.id) &&",
+   "replace": "plan.w5seek && (mdef.wave | 0) === 5 &&",
+   "checks": [
+    {
+     "cmd": "scripts/test-producer-known-sign.js"
+    }
+   ]
+  },
+  {
+   "id": "seat-need-producer-only",
+   "area": "brain",
+   "why": "C49: sign is kept for any late-war kind the seat lacks (wave 3, 4 or 5), not only Producers",
+   "file": "src/js/win-plan.js",
+   "find": "    return waves.length ? waves.sort() : two;",
+   "replace": "    return two;",
+   "checks": [
+    {
+     "cmd": "scripts/test-producer-known-sign.js"
+    }
+   ]
+  },
+  {
+   "id": "patches-windup-silent",
+   "area": "combat",
+   "why": "C41 patches telegraph: the Second Omen charges in the burst voice, not silence",
+   "file": "src/js/app.js",
+   "find": "        const pat = (d && d.pattern) || '';\r\n        if (pat === 'beam' || (d && d.beam)) beamTechWindup(dur);\r\n        // 'patches' (C41, Second Omen) is squares of sky going white where\r\n        // people stand: a burst laid more than once, so it charges and lands\r\n        // in the burst voice (it was silent on windup, wild on impact).\r\n        else if (pat === 'burst' || pat === 'patches') burstWindup(dur);",
+   "replace": "        const pat = (d && d.pattern) || '';\r\n        if (pat === 'beam' || (d && d.beam)) beamTechWindup(dur);\r\n        else if (pat === 'burst') burstWindup(dur);",
+   "checks": [
+    {
+     "cmd": "scripts/test-audio-pattern-honesty.js"
+    }
+   ]
+  },
+  {
+   "id": "patches-impact-wild",
+   "area": "combat",
+   "why": "C41 patches resolve: the Second Omen lands in the burst voice, not the unpatterned wild fallthrough",
+   "file": "src/js/app.js",
+   "find": "        if (pat === 'burst' || pat === 'patches') { burstDetonate(); return; }",
+   "replace": "        if (pat === 'burst') { burstDetonate(); return; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-audio-pattern-honesty.js"
+    }
+   ]
+  },
+  {
+   "id": "editor-cut-tells-gain",
+   "area": "combat",
+   "why": "The Editor's turn cut gives back what was dealt since the strips and says how much; the deleted scene is kept on the floor to retrieve",
+   "file": "src/js/sigW5.js",
+   "find": "              var back = Math.max(0, prev.mhp[q2.key] - q2.hp);",
+   "replace": "              var back = Math.max(0, q2.hp - prev.mhp[q2.key]);",
+   "checks": [
+    {
+     "cmd": "scripts/test-blitz-wave35.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-seat-home-never-goes-in",
+   "area": "instruments",
+   "why": "knowing 2026-12-29, seed 63132: when the seat row says Return to Haven and the sit rule would sit, the play loop goes back into the hall; a mutant that only counts the step and never enters is the old bot",
+   "file": "scripts/policies/playloop.js",
+   "find": "      if (P.gardenDo('inside')) bump(ctx, 'plTableHomeIn');",
+   "replace": "      bump(ctx, 'plTableHomeIn');",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-seat-home.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-seat-home-any-block",
+   "area": "instruments",
+   "why": "only the Return to Haven block sends the bot home to sit; a mutant that goes in on any blocked seat (an encounter, a contest) acts on a reason the row did not give",
+   "file": "scripts/policies/playloop.js",
+   "find": "/Return to Haven/.test(seat.why || '')",
+   "replace": "true",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-seat-home.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-seat-home-ignores-rule",
+   "area": "instruments",
+   "why": "the bot goes home to sit only when the sit rule (or the last chance) would sit; a mutant that goes home whenever the row is blocked by distance sits while the case still grows",
+   "file": "scripts/policies/playloop.js",
+   "find": "      && ((P.tableJudgeAway ? P.tableJudgeAway() : P.tableJudge()) || tableLastChance(P, ctx))) {",
+   "replace": "      ) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-seat-home.js"
+    }
+   ]
+  },
+  {
+   "id": "table-judgment-away-needs-ready",
+   "area": "instruments",
+   "why": "knowing 2026-12-29: the walk home to sit asks the sit rule as if the bearer stood in the hall (seenReady awayOk); b8e0aebf75 asked the plain rule, which answers false on every Return to Haven row because pv.ready is false, so the step never fired. This mutant is that bug.",
+   "file": "scripts/policies/table-judgment.js",
+   "find": "!(pv.ready || away)",
+   "replace": "!pv.ready",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-seat-home.js"
+    }
+   ]
   },
   {
    "id": "p1-villages-wait-to-be-seen",

@@ -157,6 +157,9 @@ function surface(Game) {
   // the prompt: capable's own judgment and scoring (table-judgment.js),
   // without its day-125 sit (a player sits on the price, not the calendar).
   P.tableJudge = () => tablePriceReady(Game, { lateSit: false });
+  // The same judgment with the walk home set aside: would the bot sit if it
+  // stood in the hall (table-judgment.js seenReady awayOk)?
+  P.tableJudgeAway = () => tablePriceReady(Game, { lateSit: false, awayOk: true });
   // Capable's scoring without its coin (review 2026-12-17: the door was a
   // near tie broken by a 0-2 jitter; Steve 2026-12-17, "very few things in
   // this should be 'dice' driven"): the door that fits what this run earned
@@ -2616,8 +2619,33 @@ function eveningAsks(P, ctx) {
 // or the last chance says sit; the titan's war council once, then Haven's
 // blades and the allies' arms now and then.
 function standingRows(P, ctx) {
-  const gs = P.havenGatherings() || [];
-  const seat = gs.find(x => x.id === 'table:seat');
+  let gs = P.havenGatherings() || [];
+  let seat = gs.find(x => x.id === 'table:seat');
+  // Home to sit (the knowing lane, 2026-12-29, seed 63132): the seat row can
+  // say "Return to Haven to take your seat" (table.js tableEntryBlock) at the
+  // evening look, when the bearer is outside the hall with no remote reach.
+  // On 63132 it said so every evening from day 125 to day 258, while the row
+  // read "would hear you out", and the seat was never taken. When the sit
+  // rule would sit, the bot goes in as a player does, by the routes it
+  // already uses: at Haven, the hall's way back in (gardenDo 'inside',
+  // enterBuilding); away with no walk under way, "Head home" (journeyWalk,
+  // as strandedHome). Then it reads the row again. PL_NOSEATHOME=1 is the
+  // old bot, for an A/B.
+  if (seat && seat.ok === false && !process.env.PL_NOSEATHOME && /Return to Haven/.test(seat.why || '')
+      && ((P.tableJudgeAway ? P.tableJudgeAway() : P.tableJudge()) || tableLastChance(P, ctx))) {
+    bump(ctx, 'plTableHome');
+    if (P.journeyAtHome()) {
+      if (P.gardenDo('inside')) bump(ctx, 'plTableHomeIn');
+    } else if (!P.st().journey && !P.inCombat()) {
+      const r = P.journeyWalk(true) || {};
+      bump(ctx, r.stop === 'nohome' ? 'plNoWayHome' : 'plTableHomeWalk');
+      if (P.st().journey && !P.inCombat()) ctx.plToday = { kind: 'home', worked: true, target: null, stranded: true };
+      else if (P.journeyAtHome() && !P.inCombat()) P.gardenDo('inside');
+    }
+    if (P.over() || P.inCombat()) return;
+    gs = P.havenGatherings() || [];
+    seat = gs.find(x => x.id === 'table:seat');
+  }
   if (seat) {
     bump(ctx, 'plTableOffered');
     if (seat.ok !== false) {

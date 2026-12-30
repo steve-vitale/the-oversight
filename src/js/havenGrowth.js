@@ -752,6 +752,9 @@
           for (const m of raiders) { try { wmax = Math.max(wmax, this.crisisWaveOf(m)); } catch (e) {} }
           const crisis = this.raiseAidCrisis(names, wmax);
           if (crisis) crisis.raiders = true;
+          // KNOWN (fights lane, lead 2026-12-28): a raider at Haven's door
+          // is known to the village; the win plan reads it as sign.
+          if (typeof this.winPlanVillageKnows === 'function') for (const m of raiders) this.winPlanVillageKnows(m, 'door');
         }
       } catch (e) {}
       // defenders: healthy villagers at home. Real fights, not rolls.

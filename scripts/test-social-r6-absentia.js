@@ -20,19 +20,27 @@ const Game = globalThis.Scattering.Game;
   Game.say=()=>{}; Game.sysSay=()=>{};
   const S=Game.state, me=Game.villagerId;
   const acc=(S.village.roster||[]).filter(id=>id!==me)[0];
+  // REAL FOOD (2775694953, the lead's decision 2026-12-27, not Steve's words;
+  // docs/OPEN-QUESTIONS.md w16): the price comes out of the food in the pack,
+  // never the belly. Until then this test read the belly: 9000 -> 6000.
+  const food = () => ({ name: 'Dried greens', kcalEach: 100, units: 50, spoilDay: 99, foodKind: 'plant', foodState: 'preserved', safe: true, edible: true, kg: 0.03 });
+  const pack = () => (S.scholar.inventory || []).reduce((n, i) => n + (i.edible !== false && !i.bonded ? (i.kcalEach || 0) * (i.units || 0) : 0), 0);
   // PRESENT-player weregild still works (sanity)
   const c1 = Game.openPlayerCase(acc, 'theft', [], false);
-  S.scholar.kcal = 9000;
+  S.scholar.kcal = 9000; S.scholar.inventory.push(food());
+  const pack1 = pack();
   Game.resolveCase(c1.id, 'weregild');
-  const paidPresent = S.scholar.kcal;
+  const paidPresent = pack1 - pack(), bellyPresent = S.scholar.kcal;
   // EXILED-player absentia weregild must not drain
   const c2 = Game.openPlayerCase(acc, 'theft', [], false);
   Game.exilePlayer('moot');
-  S.scholar.kcal = 9000;
+  S.scholar.kcal = 9000; S.scholar.inventory.push(food());
+  const pack2 = pack();
   Game.resolveCase(c2.id, 'weregild');
-  const paidExiled = S.scholar.kcal;
-  console.log('present player kcal after weregild:', paidPresent, '(expect 6000)');
-  console.log('exiled player kcal after absentia weregild:', paidExiled, '(expect 9000)');
-  console.log(paidPresent===6000 && paidExiled===9000 ? 'PASS absentia-weregild' : 'FAIL absentia-weregild');
-  process.exit(paidPresent===6000 && paidExiled===9000 ? 0 : 1);
+  const paidExiled = pack2 - pack(), bellyExiled = S.scholar.kcal;
+  console.log('present player paid from the pack:', paidPresent, '(expect 3000), belly', bellyPresent, '(expect 9000)');
+  console.log('exiled player paid from the pack in absentia:', paidExiled, '(expect 0), belly', bellyExiled, '(expect 9000)');
+  const pass = paidPresent === 3000 && bellyPresent === 9000 && paidExiled === 0 && bellyExiled === 9000;
+  console.log(pass ? 'PASS absentia-weregild' : 'FAIL absentia-weregild');
+  process.exit(pass ? 0 : 1);
 })().catch(e=>{console.error('ERR',e);process.exit(1);});

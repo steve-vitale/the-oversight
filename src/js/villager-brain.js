@@ -283,9 +283,19 @@
         var a = self.agencyState ? self.agencyState() : null;
         potential = !!(a && a.potential && a.potential[vid]);
       } catch (e) {}
-      // ~0.09 / 0.045 per daytime agency tick × ~3 parts, diluted into the
-      // dawn lottery so explorers occasionally range without owning forage.
-      var w = (prof === 'explorer' ? 0.55 : 0.28);
+      // RANGING ON THE ERRAND SCALE (C47, 2026-12-28; Steve: villagers
+      // "willing to explore far and really become someone in the world", on
+      // "multi-day expeditions with real distance"). The old chance roll
+      // (0.09 / 0.045 per daytime tick, about 25% / 13% a day) became a soft
+      // override on 2026-11-08 (w/2 when the day's pick kept them home). On
+      // 2026-11-14 the top-3 scorer put it on the errands' scale at 0.55 /
+      // 0.28, under NEAR_BAND of any errand, and nobody ranged alone. It now
+      // weighs what villager-objectives gives the same people for EXPLORE
+      // (explorer 2, wanderer 1.2), and it scores as far ranging (candClass).
+      // A short Haven still comes first: food work there weighs 4 and more
+      // (villager-objectives FORAGE, foodWorkPick), with the need curve on top,
+      // so this falls out of the near-tie pool.
+      var w = (prof === 'explorer' ? 2 : 1.2);
       if (potential) w *= 1.6;
       return {
         kind: 'EXPEDITION', w: Math.round(w * 1000) / 1000,
@@ -776,7 +786,9 @@
       return { cls: 'home', purpose: null };
     }
     if (k === 'HUNT') return { cls: 'fight', purpose: 'food' };
-    if (k === 'EXPEDITION') return { cls: 'fight', purpose: c.winNeed ? 'win' : null };
+    // A solo ranging trip (agency_range) is far travel, as EXPLORE is. A win
+    // plan's party for a lacked kill (win-plan.js) goes out to fight.
+    if (k === 'EXPEDITION') return c.vbrainSrc === 'agency_range' ? { cls: 'far', purpose: null } : { cls: 'fight', purpose: c.winNeed ? 'win' : null };
     if (k === 'GUARD') return { cls: 'fight', purpose: 'guard' };
     if (k === 'EXPLORE' || k === 'LEAVE') return { cls: 'far', purpose: null };
     if (k === 'FORAGE' || k === 'TRAPS' || k === 'HAUL') return { cls: 'near', purpose: 'food' };

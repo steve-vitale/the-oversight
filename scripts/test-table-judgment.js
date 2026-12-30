@@ -21,7 +21,7 @@ function game({ day, open, barAdd = 20 }) {
   };
 }
 function withEnv(env, fn) {
-  const keys = ['TABLE_LATE_SIT', 'TABLE_JUDGE', 'TABLE_SIT_RULE', 'TABLE_SEEN_READ'], was = {};
+  const keys = ['TABLE_LATE_SIT', 'TABLE_JUDGE', 'TABLE_SIT_RULE', 'TABLE_SEEN_READ', 'TABLE_SEEN_PRESS'], was = {};
   for (const k of keys) { was[k] = process.env[k]; delete process.env[k]; }
   Object.assign(process.env, env);
   try { return fn(); } finally { for (const k of keys) { if (was[k] == null) delete process.env[k]; else process.env[k] = was[k]; } }
@@ -82,8 +82,30 @@ ok(withEnv({ TABLE_SIT_RULE: 'price', TABLE_JUDGE: '0', TABLE_LATE_SIT: '0' }, (
   ok(sits(g, 40, { read: NOT + STOP }) === true, 'read: stopped growing, the bot sits with what it has');
   g = seen();
   ok(sits(g, 40, { read: HEAR + GROW }) === true, 'read: the table would hear it out, so it sits now');
+  // DESIGN CHANGE ON PURPOSE (the lead, 2026-12-28): one person lost no
+  // longer ends the wait. While the row says still growing, the bot waits as
+  // a careful player does, until a pressure shows: Haven failing, the overtime
+  // clock running, or people dying fast (seenPressure). Holdout runs 27114
+  // and 27128 sat on the first loss, and the Table judged a weaker case.
+  const { LOSS_FAST, LOSS_DAYS } = require('./policies/table-judgment.js');
   g = seen();
-  ok(sits(g, 40, { read: NOT + GROW, losses: 1 }) === true, 'read: someone lost to the wait, so it stops waiting');
+  ok(sits(g, 40, { read: NOT + GROW, losses: 1 }) === false, 'read: one person lost while the case still grows: the bot waits');
+  g = seen(); g.pantryReserveStatus = () => ({ warning: true, nights: 1, limit: 3, remaining: 2 });
+  ok(sits(g, 40, { read: NOT + GROW }) === true, 'read: still growing, but Haven\'s pantry finished a night empty (the famine line): it sits');
+  g = seen(); g.pantryReserveStatus = () => ({ warning: false, nights: 0, limit: 3, remaining: 3 });
+  ok(sits(g, 40, { read: NOT + GROW }) === false, 'read: still growing with a pantry that has not run dry: it waits');
+  g = seen();
+  ok(sits(g, 40, { read: NOT + GROW, overtime: 1 }) === true, 'read: still growing, but the row shows overtime (the clock docks standing): it sits');
+  g = seen();
+  ok(sits(g, 40, { read: NOT + GROW, losses: 0 }) === false && sits(g, 43, { losses: 1 }) === false && sits(g, 45, { losses: LOSS_FAST }) === true, 'read: ' + LOSS_FAST + ' lost within ' + LOSS_DAYS + ' days: people are dying fast, it sits');
+  g = seen();
+  ok(sits(g, 40, { read: NOT + GROW, losses: 0 }) === false && sits(g, 41, { losses: 1 }) === false && sits(g, 41 + LOSS_DAYS + 2, { losses: 2 }) === false, 'read: ' + LOSS_FAST + ' lost over more than ' + LOSS_DAYS + ' days is not fast: it waits');
+  g = seen();
+  ok(sits(g, 50, { read: NOT + GROW, losses: 3 }) === false, 'read: losses already on the row when first seen have no day: not counted as fast');
+  g = seen(); sits(g, 40, { read: NOT + GROW, losses: 0 }); g.state = { scholar: { day: 44 } };
+  ok(sits(g, 44, { losses: LOSS_FAST }) === false, 'read: a new run remembers no losses from the last');
+  g = seen(); Object.assign(g.row, { read: NOT + GROW, losses: 1 });
+  ok(withEnv({ TABLE_SIT_RULE: 'seen', TABLE_SEEN_PRESS: '0' }, () => priceReady(g)) === true, 'control: the old rule (TABLE_SEEN_PRESS=0) sits on the first person lost');
   g = seen();
   ok(sits(g, 40, { read: HEAR + GROW, doors: [] }) === false, 'read: no door open, still no sit');
   g = seen();

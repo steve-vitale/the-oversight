@@ -247,7 +247,10 @@ function strike(Game, id) {
       waitPlayerTurn(Game); if (!Game.tbfight || Game.tbfight.over) break;
       const seg = monPhase(Game, said);
       if (/IT WILL STEP|IT WILL STRIKE/.test(seg)) announced = true;
-      if (announced && /exactly where it said it would|empty air|flails at the air/.test(seg)) honored = true;
+      // A step into a square somebody holds is still the step it announced:
+      // since 00b1a6e22a (one body a square) it stops against them and says
+      // so ("It steps down, where it said it would, and somebody is there").
+      if (announced && /exactly where it said it would|, where it said it would, and somebody is there|empty air|flails at the air/.test(seg)) honored = true;
     }
     ok('buffering: telegraphs announce the future truthfully', announced);
     ok('buffering: the announced future actually happens', honored);
@@ -416,17 +419,32 @@ function strike(Game, id) {
 
   // 20. EDITOR: cuts your last turn — the damage is really un-dealt.
   {
+    // The strips show the cut a round ahead, and the take that is cut is
+    // everything since they showed (sigW5 edCut snapshots at the strips). The
+    // old driver struck before the strips and read the HP there, so on a seed
+    // where an ally hit in that round the cut rightly kept the ally's blow and
+    // the check failed. Read the HP when the strips show, strike after them,
+    // and let the cut take that.
     const m = startFight(Game, 'editor', said);
-    waitPlayerTurn(Game); strike(Game, 'editor'); endTurn(Game);
-    const mhpBefore = m.hp;
-    let cut = false, guard = 0;
-    while (Game.tbfight && !Game.tbfight.over && guard++ < 8 && !cut) {
+    let mhpBefore = null, cut = '', guard = 0;
+    while (Game.tbfight && !Game.tbfight.over && guard++ < 8 && mhpBefore == null) {
       waitPlayerTurn(Game); if (!Game.tbfight || Game.tbfight.over) break;
-      if (/CUT — your last turn/.test(monPhase(Game, said))) cut = true;
+      if (/film strips show what is about to be cut: YOUR LAST TURN/.test(monPhase(Game, said))) mhpBefore = m.hp;
+    }
+    let struck = null;
+    while (Game.tbfight && !Game.tbfight.over && guard++ < 12 && mhpBefore != null && !cut) {
+      waitPlayerTurn(Game); if (!Game.tbfight || Game.tbfight.over) break;
+      if (struck == null) { strike(Game, 'editor'); struck = m.hp; }
+      const seg = monPhase(Game, said);
+      cut = (seg.match(/CUT — your last turn hits the floor\. \((\d+) damage un-dealt/) || [])[0] || '';
     }
     const m2 = monsterOf(Game, 'editor');
-    ok('editor: the cut lands on the telegraphed target', cut);
-    ok('editor: the damage is really un-dealt (HP restored)', !!m2 && m2.hp >= mhpBefore - 1, 'hp ' + mhpBefore + ' -> ' + (m2 && m2.hp));
+    const undone = Number((cut.match(/\((\d+) damage/) || [])[1] || 0);
+    const scene = ((Game.tbfight && Game.tbfight.edFloorItems) || []).find(x => x.kind === 'scene');
+    ok('editor: the cut lands on the telegraphed target', !!cut);
+    ok('editor: the damage is really un-dealt (HP restored)', !!m2 && mhpBefore != null && m2.hp === mhpBefore, 'hp ' + mhpBefore + ' -> ' + (m2 && m2.hp));
+    ok('editor: the cut says what it un-dealt, and the floor keeps it', struck != null && struck < mhpBefore && undone >= mhpBefore - struck && !!scene && scene.dmg === undone,
+      'strips ' + mhpBefore + ', struck to ' + struck + ', told ' + undone + ', floor ' + JSON.stringify(scene));
     endFight(Game);
   }
 

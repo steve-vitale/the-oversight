@@ -4,7 +4,7 @@
 // provides:
 //   - tableSeat()
 //   - lesserWaveGaps(detail) -> {early, late}: whether the lesser seat's wave bars still stand short; a kind of a later wave faced beyond its own bar stands in for a missing wave-1, wave-2 or wave-3 kind (tableSeat, tableMissingBars, tableTalk and progression read it)
-//   - lesserShort(detail) -> the lesser seat's terms still short, by name ([] when met); tableSeat decides the lesser seat by it (win-plan.js w5seekWants reads it)
+//   - lesserShort(detail) -> the lesser seat's terms still short, by name ([] when met); tableSeat decides the lesser seat by it (win-plan.js seatErrand reads it)
 //   - tableSeatLine(seat, words): the sitting's audit; words=true says it with no counts (the Table screen)
 //   - tableShortWords()
 //   - tableOpenWords()
@@ -165,7 +165,7 @@
     // 'scale', 'stage', 'food', 'ladder'); [] when the lesser seat is met.
     // tableSeat decides the lesser seat by it, so the two never disagree; a
     // villager who knows the ledger reads it to see when the one thing
-    // missing is a Producer faced (win-plan.js w5seekWants).
+    // missing is a Producer faced (win-plan.js seatErrand).
     lesserShort(d) {
       const out = [];
       const gaps = this.lesserWaveGaps(d || {});

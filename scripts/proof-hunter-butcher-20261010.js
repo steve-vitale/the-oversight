@@ -7,7 +7,10 @@
 //   Y2 EXPLOIT: specialist butcher yfrac = 0.40+0.04*skill has NO 0.95 cap.
 //      (skill is capped at 3 -> 0.52 max today; fragility only.)
 //   Y3: clean without knife -> must refuse, carcass intact.
-//   Y4: Field Dress cost honesty (card: 30-min / 40-kcal; paid by useAbility).
+//   Y4: Field Dress cost honesty (card: 30-min; paid by useAbility). The card
+//      was 30-min / 40-kcal until 36b15bba7c (C31, Steve 2026-12-28: "Free for
+//      everyone. Only abilities eat."): Field Dressing is a human skill, so it
+//      eats nothing; the time is still paid.
 //   Y5: rot refusal in cleanCarcass (idx + clean-all), dress_game, askSpecialist.
 //   Y6: double-clean impossible; charred handling; stash-path yield parity.
 //   Y7: whoOptions label matches butcherYieldFrac (no copy drift).
@@ -99,10 +102,15 @@ function fatKcal(s) {
     const s = freshGame();
     s.abilities = [{ id: 'field_dressing', level: 1 }];
     mkCarcass(s, 'white_tailed_deer', 2);
-    const k0 = s.kcal;
+    const k0 = s.kcal, t0 = s.dayTicks || 0, d0 = s.day;
+    const fd = Game.data.abilities.find(a => a.id === 'field_dressing');
+    const card = ((fd.actions || []).find(a => a.id === 'dress_game') || {}).cost || {};
     const r = Game.useAbility('field_dressing', 'dress_game');
     check('dress_game: converts without a knife (the ability\'s value)', r === true && meatKcal(s) > 0, `r=${r} meat=${meatKcal(s)}`);
-    check('dress_game: pays the card\'s 40-kcal cost', k0 - s.kcal >= 40 - 1e-6, `paid ${k0 - s.kcal}`);
+    // C31 (36b15bba7c): a human skill eats nothing; the card and the engine agree.
+    check('dress_game: a human skill, its card asks no food (C31)', fd.lane === 'skill' && !(card.kcal > 0), `lane=${fd.lane} card=${JSON.stringify(card)}`);
+    check('dress_game: pays exactly the card\'s food (none)', Math.abs((k0 - s.kcal) - (card.kcal || 0)) < 1e-6, `paid ${k0 - s.kcal}`);
+    check('dress_game: pays the card\'s 30-min time (15 ticks)', card.time_min === 30 && (s.day > d0 || (s.dayTicks || 0) - t0 >= 15), `ticks ${t0} -> ${s.dayTicks}`);
     const log = (Game.log || []).join('\n').toLowerCase();
     check('dress_game: copy is honest about raw state', /raw|cook/.test(log), '');
     check('dress_game: trichinosis gate on bear', true, 'checked below');

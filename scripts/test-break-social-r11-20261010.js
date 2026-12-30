@@ -198,12 +198,20 @@ console.log('S3. weregild: one sentence, one 3000-kcal payment');
     exposedBribes: [], status: 'open', flipped: null, playerRole: 'bystander',
   };
   bs.cases.push(c1);
+  // REAL FOOD (2775694953, the lead's decision 2026-12-27, not Steve's words;
+  // docs/OPEN-QUESTIONS.md w16): the price comes out of the payer's own store
+  // or pack, never from nobody's stores. The accused has 4000 kcal put by, so
+  // the full price can be paid and exactly one price moves.
+  const wgFood = (units) => ({ name: 'Dried greens', plantId: 'wg_test', kcalEach: 100, units, spoilDay: 99, foodKind: 'plant', foodState: 'preserved', safe: true, edible: true, kg: 0.03 });
+  Game.ownStore(npc).push(wgFood(40));
+  const s0 = Game.ownStoreKcal(npc);
   const p0 = pantryKcal();
   Game.resolveCase('case_wg_npc', 'weregild');
   const p1 = pantryKcal();
   const gained = Math.round(p1 - p0);
   if (!BEFORE) {
     ok('NPC weregild: pantry gains exactly 3000', gained === 3000, `gained=${gained}`);
+    ok('NPC weregild: out of their own store, exactly 3000', Math.round(s0 - Game.ownStoreKcal(npc)) === 3000, `store ${s0} -> ${Game.ownStoreKcal(npc)}`);
   } else {
     ok('BUG PRESENT: NPC weregild mints 6000 from thin air', gained === 6000, `gained=${gained}`);
   }
@@ -212,16 +220,20 @@ console.log('S3. weregild: one sentence, one 3000-kcal payment');
   freshGame();
   const accuser = npcIds()[0];
   Game.state.scholar.kcal = 10000;
+  // the player pays out of the food in the pack (2775694953), not the belly
+  const packKcal = () => (Game.state.scholar.inventory || []).reduce((n, i) => n + (i.kcalEach || 0) * (i.units || 0), 0);
+  Game.state.scholar.inventory.push(wgFood(50));
   const c2 = Game.openPlayerCase(accuser, 'theft', [], false);
-  const k0 = Game.state.scholar.kcal;
+  const k0 = packKcal(), belly0 = Game.state.scholar.kcal;
   const q0 = pantryKcal();
   Game.resolveCase(c2.id, 'weregild');
-  const k1 = Game.state.scholar.kcal;
+  const k1 = packKcal();
   const q1 = pantryKcal();
   const paid = Math.round(k0 - k1);
+  if (!BEFORE) ok('player weregild: not out of the belly', Game.state.scholar.kcal === belly0, `kcal ${belly0} -> ${Game.state.scholar.kcal}`);
   const vgain = Math.round(q1 - q0);
   if (!BEFORE) {
-    ok('player pays exactly 3000 from their stores', paid === 3000, `paid=${paid}`);
+    ok('player pays exactly 3000 from their pack', paid === 3000, `paid=${paid}`);
     ok('village gains exactly what the player paid', vgain === 3000, `gained=${vgain}`);
   } else {
     ok('BUG PRESENT: village gains 6000 while player pays 3000', vgain === 6000 && paid === 3000,

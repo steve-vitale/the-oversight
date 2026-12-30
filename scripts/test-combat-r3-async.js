@@ -56,6 +56,12 @@ function check(name, fn) {
         assert.ok(bp.drained > 0, 'no AI turns ran');
         assert.ok(p2.moveLeft > 0 && p2.acted === false, `turn not reset: moves=${p2.moveLeft} acted=${p2.acted}`);
       });
+      // The paced chain shows every turn to the phone (window 'tb-turn'); a
+      // turn that throws there is kept in Game.turnErrors (tbTurnFailed).
+      check('A1 every turn is shown without a presentation error', () => {
+        assert.deepStrictEqual(Game.turnErrors || [], []);
+        assert.ok(bp.events.some(e => e && e.type === 'tb-turn'), 'no tb-turn event reached the window');
+      });
     } finally { bp.restore(); }
   }
 
@@ -213,16 +219,20 @@ function check(name, fn) {
     Game.state.scholar.fieldMedDayPart = null;
     const before = Game.state.scholar.health;
     const kcalBefore = Game.state.scholar.kcal;
-    // The healing's own 100 kcal and the food every ability burns (foodPower.js,
-    // 43498d1b93), paid together: what is paid is what the player is told.
-    const bill = 100 + Game.abilityKcalCost('field_medicine', null), told = [], say = Game.say;
+    // Field Medicine is a human skill, and since 36b15bba7c (C31; Steve
+    // 2026-12-28: "Free for everyone. Only abilities eat.") a skill asks no
+    // food: the old 100 kcal heal bill and the ability burn (43498d1b93) are
+    // both gone. What is paid is still what the player is told: nothing.
+    const healBill = (((Game.data.abilities || []).find(a => a.id === 'field_medicine') || {}).legacyCost || {}).kcal || 0;
+    const bill = healBill + Game.abilityKcalCost('field_medicine', null), told = [], say = Game.say;
+    check('D field medicine is a free human skill (C31)', () => assert.strictEqual(bill, 0));
     Game.say = function (m) { told.push(String(m)); return say.apply(this, arguments); };
     Game.activateAbility('field_medicine'); // wrapper returns null by design; the effect is the proof
     Game.say = say;
-    check('D field medicine fires (kcal cost paid)', () => assert.strictEqual(Game.state.scholar.kcal, kcalBefore - bill));
+    check('D field medicine fires and takes no food', () => assert.strictEqual(Game.state.scholar.kcal, kcalBefore - bill));
     check('D every kcal figure told is the kcal paid', () => {
       const figures = told.join(' ').match(/\u2212\d+ kcal/g);
-      assert.deepStrictEqual(figures, ['\u2212' + bill + ' kcal']);
+      assert.deepStrictEqual(figures, bill ? ['\u2212' + bill + ' kcal'] : null);
     });
     check('D mid-fight heal lands on the FIGHTER (not phantom)', () => {
       assert.strictEqual(Game.tbFighter('p').hp, before + 20, `p.hp=${Game.tbFighter('p').hp}, scholar.health=${Game.state.scholar.health} -> heal went to the wrong pool`);
