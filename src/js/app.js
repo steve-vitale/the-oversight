@@ -13607,8 +13607,13 @@
     if (st.pendingEncounter) fieldPanel = 'place';
     choose(fieldPanel);
     const plain = !deciding && !targeting && !st.inCombat && !(inlineView && inlineView.kind === 'person');
+    // TILE DAY: a creature seen on the board takes the thumb row; otherwise
+    // the row is the tile you stand on, 2-3 buttons.
+    const tdC = plain ? tdCardEl(st) : null;
+    if (tdC) { [...row.children].forEach(b => contents.actions.appendChild(b)); row.replaceChildren(tdC); row.classList.add('td-cardrow'); frame.classList.add('td-carding'); const an = Game.state.scholar.animal; const tc = an && frame.querySelector(`.ord-gridwrap .detail .cell[data-cx="${an.mx}"][data-cy="${an.my}"]`); if (tc) tc.classList.add('td-target'); }
+    else if (plain) { try { tdTileRow(row, contents.actions, () => choose(fieldPanel === 'actions' ? null : 'actions')); } catch (e) { console.warn('[tileday] row', e); } }
     fitFieldMessage();
-    if (plain) fitPhoneActions(frame, row, contents.actions, () => choose(fieldPanel === 'actions' ? null : 'actions'));
+    if (plain && !tdC) fitPhoneActions(frame, row, contents.actions, () => choose(fieldPanel === 'actions' ? null : 'actions'));
   }
 
   matchMedia('(max-width: 899px)').addEventListener('change', () => {
@@ -17174,6 +17179,231 @@
   // retires the old token so a stale in-flight step can't keep the old walk
   // alive. The superseded walk's onDone(false) fires honestly at supersede.
   let walkToken = { current: null };
+  // ===== TILE DAY PROTOTYPE (proto/tile-day) =====
+  // Steve 2026-12-30: "Yes, tiles are the core." Tap a near tile to step,
+  // a far tile to walk; the walk stops when something is seen; the creature
+  // card sits on the board with thumb buttons; the bottom third holds 2-3
+  // buttons for the tile you're on. Prototype for his approval of the loop.
+  let tdCard = null;     // {animal: <the engine's own animal object>, more: bool, last: line}
+  let tdLast = null;     // {pressed, said:[lines], gone} the last card press and what the game said
+  let tdFar = null;      // {x, y, home, seen} a walk to a far world tile, in progress or stopped
+  function tdSeenNow() {
+    const s = Game.state.scholar;
+    let mon = null;
+    try { mon = (typeof Game.playerMonster === 'function') ? Game.playerMonster() : s.monster; } catch (e) { console.warn('[tileday] monster', e); }
+    return { animal: s.animal || null, monster: mon || null };
+  }
+  // Something new on the board since the walk began: an animal or a monster.
+  function tdSightStop(seen) {
+    if (!seen || Game.over) return false;
+    const now = tdSeenNow();
+    if (Game.inCombat()) { MoveAnim.purgeKind('path'); return true; }
+    const fresh = now.animal && now.animal !== seen.animal;
+    const mon = now.monster && now.monster !== seen.monster;
+    if (!fresh && !mon) return false;
+    MoveAnim.purgeKind('path');
+    if (fresh) { tdCard = { animal: now.animal, more: false, last: null }; tdLast = null; }
+    if (tdFar) tdFar.stopped = true;
+    try { const d = Game.encAnimalDef && now.animal && Game.encAnimalDef(now.animal.id); Game.say(fresh ? 'You stop. ' + (d ? 'Something moves out there.' : 'Movement.') : 'You stop. Something big is near.'); } catch (e) { console.warn('[tileday] say', e); }
+    setTimeout(() => expeditionScreen(), 0);
+    return true;
+  }
+  const tdWait = (ms) => new Promise(r => setTimeout(r, ms));
+  const tdWalkTo = (x, y) => new Promise(r => { if (!walkPathAnimated(x, y, ok => r(!!ok))) r(false); });
+  // The next world tile toward (tx, ty): the longer axis first, then the other;
+  // a blocked crossing (travelBlockage) is skipped. -> {dx, dy} | null
+  function tdNextTile(tx, ty) {
+    // Breadth-first over world tiles (4-way), skipping blocked crossings
+    // (travelBlockage), within a box around the walk. -> first {dx, dy} | null
+    const px = Game.map.px, py = Game.map.py, key = (x, y) => x + ',' + y;
+    const x0 = Math.min(px, tx) - 3, x1 = Math.max(px, tx) + 3, y0 = Math.min(py, ty) - 3, y1 = Math.max(py, ty) + 3;
+    const prev = new Map([[key(px, py), null]]); let q = [[px, py]], found = false;
+    const blocked = (x, y) => { try { return !!Game.travelBlockage(x, y); } catch (e) { console.warn('[tileday] block', e); return true; } };
+    while (q.length && !found) {
+      const nq = [];
+      for (const [cx, cy] of q) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = cx + dx, ny = cy + dy, k = key(nx, ny);
+        if (nx < x0 || nx > x1 || ny < y0 || ny > y1 || prev.has(k)) continue;
+        if (!(nx === tx && ny === ty) && blocked(nx, ny)) continue;
+        if (nx === tx && ny === ty && blocked(nx, ny)) continue;
+        prev.set(k, [cx, cy]); nq.push([nx, ny]);
+        if (nx === tx && ny === ty) { found = true; break; }
+      }
+      q = nq;
+    }
+    if (!found) return null;
+    let c = [tx, ty];
+    while (prev.get(key(c[0], c[1])) && !(prev.get(key(c[0], c[1]))[0] === px && prev.get(key(c[0], c[1]))[1] === py)) c = prev.get(key(c[0], c[1]));
+    return { dx: c[0] - px, dy: c[1] - py };
+  }
+  // The rim square to leave by: walkable, on the side you cross, nearest by path.
+  function tdRim(dx, dy) {
+    const s = Game.state.scholar, d = Game.genDetail(Game.map.px, Game.map.py);
+    let best = null;
+    for (let i = 0; i <= 8; i++) {
+      const x = dx > 0 ? 8 : dx < 0 ? 0 : i, y = dy > 0 ? 8 : dy < 0 ? 0 : i;
+      if (Game.cellProps(d[y] && d[y][x]).blocks) continue;
+      if (x === s.mx && y === s.my) return [x, y];
+      const p = Game.findPath(s.mx, s.my, x, y);
+      if (p && (!best || p.length < best.n)) best = { x, y, n: p.length };
+    }
+    return best ? [best.x, best.y] : null;
+  }
+  // Walk to a far world tile on the board, square by square and tile by
+  // tile, stopping when something is seen (tdSightStop), a fight starts, or
+  // the way is blocked. home: on Haven's tile, go in to the fire.
+  async function tdFarWalk(tx, ty, home) {
+    tdFar = { x: tx, y: ty, home: !!home, seen: tdSeenNow(), stopped: false };
+    tdCard = null;
+    const s = Game.state.scholar;
+    if (s.insideHaven && !(Game.map.px === tx && Game.map.py === ty)) {
+      try { Game.exitBuilding(); } catch (e) { console.warn('[tileday] door', e); }
+      expeditionScreen(); await tdWait(350);
+    }
+    for (let guard = 0; guard < 40; guard++) {
+      if (!tdFar || tdFar.stopped || Game.over || Game.inCombat()) return false;
+      if (Game.map.px === tx && Game.map.py === ty) break;
+      const n = tdNextTile(tx, ty);
+      if (!n) { Game.say('The way is blocked from here.'); tdFar = null; expeditionScreen(); return false; }
+      const rim = tdRim(n.dx, n.dy);
+      if (!rim) { Game.say('No way to that side of this ground.'); tdFar = null; expeditionScreen(); return false; }
+      if (rim[0] !== s.mx || rim[1] !== s.my) {
+        const ok = await tdWalkTo(rim[0], rim[1]);
+        if (!ok || !tdFar || tdFar.stopped) return false;
+      }
+      const before = Game.map.px + ',' + Game.map.py;
+      await MoveAnim.enqueue({ dx: n.dx, dy: n.dy, kind: 'step', ms: MoveAnim.stepMs });
+      await tdWait(120);
+      if (Game.map.px + ',' + Game.map.py === before) { tdFar = null; expeditionScreen(); return false; }
+      if (tdSightStop(tdFar.seen)) return false;
+    }
+    if (home && Game.map.px === tx && Game.map.py === ty) {
+      try { if (!s.insideHaven) Game.enterBuilding(); } catch (e) { console.warn('[tileday] in', e); }
+      Game.say('Home. The fire, and the people around it.');
+    }
+    tdFar = null;
+    expeditionScreen();
+    return true;
+  }
+  function tdHaven() { const v = Game.state.village || {}; return { x: v.px ?? 4, y: v.py ?? 4 }; }
+  function tdAtHaven() { const h = tdHaven(); return Game.map.px === h.x && Game.map.py === h.y; }
+  // The creature card's three thumbs, from fieldChoices' own hunt moves.
+  function tdCardChoices() {
+    let list = [];
+    try { list = (Game.fieldChoices() || []).filter(c => c.group === 'hunt'); } catch (e) { console.warn('[tileday] choices', e); }
+    const get = (...ids) => { for (const id of ids) { const c = list.find(x => x.id === id || x.id.split(':')[0] === id); if (c && c.ok !== false) return c; } return null; };
+    const quiet = get('creep', 'downwind', 'hold');
+    const bold = get('strike', 'chase', 'walk');
+    return { quiet, bold, all: list };
+  }
+  function tdCardEl(st) {
+    const s = Game.state.scholar;
+    if (!tdCard || !s.animal || s.animal !== tdCard.animal || Game.inCombat()) { tdCard = null; return null; }
+    let read = null; try { read = Game.fieldRead(); } catch (e) { console.warn('[tileday] read', e); }
+    const a = read && read.animal; if (!a) { tdCard = null; return null; }
+    const ch = tdCardChoices();
+    const el = document.createElement('div'); el.className = 'td-card'; el.dataset.tdCard = a.id;
+    const facts = [a.moodWord, a.dist + ' pace' + (a.dist === 1 ? '' : 's')].concat(a.react ? [a.react] : []).concat(a.shot ? [a.shot] : []);
+    const cue = a.known && a.cue ? (typeof a.cue === 'string' ? a.cue : (a.cue.text || a.cue.word || '')) : '';
+    el.innerHTML = `<div class="td-head"><b>${esc(a.name.charAt(0).toUpperCase() + a.name.slice(1))}</b><span>${esc(facts.join(' · '))}</span>${read.wind && read.wind.word ? `<span class="td-wind">${esc(read.wind.word)}</span>` : ''}</div>`;
+    if (tdLast && tdLast.said.length) { const o = document.createElement('div'); o.className = 'td-out'; o.textContent = '→ ' + tdLast.pressed + ': ' + tdLast.said.slice(-2).join(' '); el.appendChild(o); }
+    const btns = document.createElement('div'); btns.className = 'td-btns';
+    const mk = (cls, title, c, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'td-btn ' + cls; b.dataset.td = cls; b.innerHTML = `<span>${esc(title)}</span><small>${esc(c ? c.label : '')}</small>`; if (c && c.promise) b.title = c.promise; b.onclick = fn; return b; };
+    const run = (c) => () => {
+      const L = Game.log || [], ref = L[L.length - 1]; let r = null;
+      try { r = Game.fieldDo(c.id); } catch (e) { console.warn('[tileday] do', e); }
+      if (r && r.why) Game.say(r.why);
+      const L2 = Game.log || [], said = L2.slice(L2.lastIndexOf(ref) + 1).map(l => typeof l === 'string' ? l : (l && (l.text || l.msg)) || '').filter(Boolean);
+      tdLast = { pressed: c.label, said, gone: !Game.state.scholar.animal || Game.state.scholar.animal !== (tdCard && tdCard.animal) };
+      expeditionScreen();
+    };
+    if (ch.quiet) btns.appendChild(mk('quiet', 'Quietly', ch.quiet, run(ch.quiet)));
+    if (ch.bold) btns.appendChild(mk('bold', ch.bold.id.startsWith('strike') ? 'Strike' : 'Boldly', ch.bold, run(ch.bold)));
+    btns.appendChild(mk('leave', tdFar && tdFar.stopped ? 'Leave it, walk on' : 'Leave it', null, () => {
+      tdCard = null;
+      if (tdFar && tdFar.stopped) { const f = tdFar; tdFarWalk(f.x, f.y, f.home); return; }
+      expeditionScreen();
+    }));
+    el.appendChild(btns);
+    const more = document.createElement('button'); more.type = 'button'; more.className = 'td-more'; more.dataset.tdMore = '';
+    more.textContent = tdCard.more ? 'Fewer ways' : `All ${ch.all.length} ways, and what you know of it ›`;
+    more.onclick = () => { tdCard.more = !tdCard.more; expeditionScreen(); };
+    el.appendChild(more);
+    if (tdCard.more) {
+      const all = document.createElement('div'); all.className = 'td-all';
+      if (cue) { const k = document.createElement('div'); k.className = 'td-cue-more'; k.textContent = 'What you know: ' + cue; all.appendChild(k); }
+      for (const c of ch.all) { const b = document.createElement('button'); b.type = 'button'; b.className = 'td-row'; b.disabled = c.ok === false; b.innerHTML = `<span>${esc(c.label)}</span><small>${esc(c.promise || '')}</small>`; b.onclick = run(c); all.appendChild(b); }
+      el.insertBefore(all, btns);
+    }
+    return el;
+  }
+  // The tile you stand on: 2-3 buttons. Away: Head home first. A green,
+  // a carcass or water leads; everything else is in Actions.
+  function tdTileRow(row, bin, open) {
+    const acts = [...row.querySelectorAll('button')].filter(b => !b.dataset.fieldPanel);
+    const score = (b) => { const t = b.textContent; return /Forage|Harvest|Clean|Butcher|Drink|Fill|Fish|Gather|Search|Talk|Sleep|Eat/.test(t) ? 0 : /Warm|Rest|Wait/.test(t) ? 1 : 2; };
+    const away = !tdAtHaven();
+    const keep = acts.slice().filter(b => !away || score(b) < 2).sort((p, q) => score(p) - score(q)).slice(0, away ? 1 : 3);
+    // A stay on this ground (fieldChoices work:1 / work:2) is one decision:
+    // how much of the day to trade for food.
+    let stays = [];
+    if (away) { try { stays = (Game.fieldChoices() || []).filter(c => c.group === 'forage' && /^work:[12]$/.test(c.id)); } catch (e) { console.warn('[tileday] stay', e); } }
+    if (stays.length) {
+      keep.splice(0, keep.length);
+      for (const stay of stays) {
+        const b = document.createElement('button'); b.className = 'self-btn td-stay'; b.dataset.tdStay = stay.id; b.title = stay.promise || '';
+        b.innerHTML = `${esc(stay.label.replace('Work the ground until', 'Forage till'))} <small>${esc(stay.promise || '')}</small>`;
+        let full = false; try { full = Game.packWeight() >= Game.packCapacity() - 0.05; } catch (e) { console.warn('[tileday] full', e); }
+        if (full) { b.disabled = true; b.innerHTML = `${esc(stay.label.replace('Work the ground until', 'Forage till'))} <small>Pack full: eat, drop, or go home</small>`; }
+        b.onclick = () => { let r = null; try { r = Game.fieldDo(stay.id); } catch (e) { console.warn('[tileday] stay do', e); } if (r && r.line) Game.say(r.line); expeditionScreen(); };
+        keep.push(b);
+      }
+    }
+    // Evening at Haven: the night's decisions lead (your haul, sleep).
+    if (!away && Game.state.scholar.insideHaven && Game.dayPart >= 2) {
+      const talk = keep.find(b => /Talk/.test(b.textContent));
+      keep.splice(0, keep.length);
+      if (talk) keep.push(talk);
+      const haul = document.createElement('button'); haul.className = 'self-btn td-haul'; haul.dataset.tdHaul = '';
+      let kg = 0; try { kg = Math.round(Game.packWeight() * 10) / 10; } catch (e) { console.warn('[tileday] kg', e); }
+      haul.innerHTML = `Your haul <small>${kg} kg in the pack: sort, clean, store</small>`; haul.onclick = () => invSheet(); keep.push(haul);
+      const sl = document.createElement('button'); sl.className = 'self-btn td-sleep'; sl.dataset.tdSleep = '';
+      sl.innerHTML = 'Sleep till dawn'; sl.onclick = () => { const b = document.querySelector('[data-lm="sleep"]'); if (b) b.click(); }; keep.push(sl);
+    }
+    acts.forEach(b => { if (!keep.includes(b)) bin.appendChild(b); });
+    keep.forEach(b => row.insertBefore(b, row.querySelector('[data-field-panel]')));
+    if (tdFar && tdFar.stopped && !Game.inCombat()) {
+      const f = tdFar, w = document.createElement('button'); w.className = 'self-btn td-on'; w.dataset.tdOn = '';
+      const d = Math.abs(f.x - Game.map.px) + Math.abs(f.y - Game.map.py);
+      w.innerHTML = `${f.home ? '⌂ Walk on home' : 'Walk on'} <small>${d} tile${d === 1 ? '' : 's'} to go</small>`;
+      w.onclick = () => tdFarWalk(f.x, f.y, f.home);
+      row.prepend(w);
+    }
+    if (!tdAtHaven() && !Game.inCombat() && !(tdFar && tdFar.stopped)) {
+      const h = document.createElement('button'); h.className = 'self-btn td-home'; h.dataset.tdHome = '';
+      let line = ''; try { const r = Game.homeReach(); line = r && r.legs ? r.legs + (r.legs === 1 ? ' tile' : ' tiles') : ''; } catch (e) { console.warn('[tileday] reach', e); }
+      h.innerHTML = `⌂ Head home${line ? ` <small>${esc(line)}</small>` : ''}`;
+      h.onclick = () => { const hv = tdHaven(); tdFarWalk(hv.x, hv.y, true); };
+      row.prepend(h);
+    }
+    let more = row.querySelector('[data-field-panel="actions"]');
+    if (!more && bin.querySelector('button')) { more = document.createElement('button'); more.className = 'self-btn'; more.dataset.fieldPanel = 'actions'; more.onclick = open; row.appendChild(more); }
+    if (more) { const n = bin.querySelectorAll('button').length; more.textContent = n ? `More (${n})…` : 'More…'; }
+  }
+  // TILE DAY: a seen far tile on the world map offers the walk, with what
+  // it costs in tiles and squares of daylight (the map stays a map: one more
+  // thumb to commit, because a long walk is a decision).
+  function tdWalkThere(info, x, y, overlay, fog) {
+    if (Game.inCombat()) return;
+    const d = Math.abs(x - Game.map.px) + Math.abs(y - Game.map.py);
+    const h = tdHaven(), back = Math.abs(x - h.x) + Math.abs(y - h.y);
+    const left = Math.max(0, 512 - (Game.state.scholar.dayTicks || 0));
+    const b = document.createElement('button'); b.className = 'btn td-walkthere'; b.dataset.tdWalk = x + ',' + y;
+    b.innerHTML = `${fog ? 'Head that way' : 'Walk there'} · ${d} tile${d === 1 ? '' : 's'} <small>about ${d * 6} of ${left} daylight steps left; ${back} tile${back === 1 ? '' : 's'} from Haven</small>`;
+    b.onclick = (ev) => { ev.stopPropagation(); overlay.classList.add('hidden'); tdFarWalk(x, y, x === h.x && y === h.y); };
+    info.appendChild(document.createElement('br')); info.appendChild(b);
+  }
+  // ===== end TILE DAY =====
   function walkPathAnimated(tx, ty, onDone) {
     if (Game.inCombat()) return false;
     const path = Game.beginPathWalk(tx, ty);
@@ -17188,7 +17418,7 @@
     // steps were still animating. Chain one step at a time instead: the queue
     // never fills, the FULL path lands, and any refusal/purge stops the chain
     // cleanly (no skipped squares, no phantom drain).
-    const token = { id: walkId, onDone: onDone || null };
+    const token = { id: walkId, onDone: onDone || null, seen: tdSeenNow() };
     const prev = walkToken.current;
     walkToken.current = token;
     if (prev && prev !== token && typeof prev.onDone === 'function') {
@@ -17209,6 +17439,8 @@
           okAll = okAll && ok;
           if (!ok) { if (onDone) { try { onDone(false); } catch (e) {} } return; } // refused: combat, death, blocked — stop here
           idx++;
+          // TILE DAY: a walk stops the moment something new is seen.
+          if (idx < path.length && tdSightStop(token.seen)) { walkToken.current = null; if (onDone) { try { onDone(false); } catch (e) {} } return; }
           stepNext();
         });
     };
@@ -17582,7 +17814,7 @@
             // answers a tap here too; the badge's text was a hover tooltip only.
             let _lmTap = '';
             try { _lmTap = Game.landmarkCardText ? (Game.landmarkCardText(x, y) || '') : ''; } catch (e) { console.warn('[landmarks] tap card', e && e.message); }
-            if (!seen && !hiveTap) { mapInfoEl.innerHTML = _lmTap ? esc(_lmTap) : '<span class="dim">Unexplored — you haven\'t been here.</span>'; return; }
+            if (!seen && !hiveTap) { mapInfoEl.innerHTML = _lmTap ? esc(_lmTap) : '<span class="dim">Unexplored — you haven\'t been here.</span>'; tdWalkThere(mapInfoEl, x, y, overlay, true); return; }
             if (x === (Game.map || {}).px && y === (Game.map || {}).py) {
               mapInfoEl.innerHTML = '<b>You are here.</b>';
               return;
@@ -17596,6 +17828,7 @@
               // already says it right: walk to the edge and head out.
               mapInfoEl.innerHTML = `<b>🏘️ ${esc(otherV.name || 'Another village')}</b> — walk to the edge of the map and head out to get there.`;
               el.dataset.village = otherV.id;
+              tdWalkThere(mapInfoEl, x, y, overlay);
               return;
             }
             // MAP IS FOR VIEWING (Steve 2026-10-06): no travel from the map.
@@ -17611,6 +17844,7 @@
             const glyph = (typeof S !== 'undefined' && S.TILE_GLYPH && tl) ? (S.TILE_GLYPH[tl.type] || '·') : '·';
             const tname = tl ? (((typeof S !== 'undefined' && S.TILE_NAME && S.TILE_NAME[tl.type]) || tl.type)) : 'unknown';
             mapInfoEl.innerHTML = `${glyph} <b>${esc(tname)}</b>${how}.` + (_lmTap ? ' ' + esc(_lmTap) : '');
+            tdWalkThere(mapInfoEl, x, y, overlay);
           };
         });
       };
@@ -21322,6 +21556,7 @@
   // actions through these, so a place's buttons and the classic buttons are
   // the same code.
   globalThis.Scattering.ui = Object.assign(globalThis.Scattering.ui || {}, {
+    tdState: () => ({ card: !!tdCard, far: tdFar ? Object.assign({}, tdFar, { seen: null }) : null }),
     rerender, doContextAction, runCellAction, invSheet, codexScreen, recordsScreen, characterSheet, openRoster, openSettings,
     // The play loop's "Back to the day": an open card or talk closes as its ✕ would (VERDICTS C1).
     // The play loop's pack (playloop-pack.js) runs each press through the classic pack's own feedback and save.
