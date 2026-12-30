@@ -6189,8 +6189,8 @@
    "area": "instruments",
    "why": "the seat-row arm asks the hidden price as well, so it knows more than a player does",
    "file": "scripts/policies/table-judgment.js",
-   "find": "  if (rule === 'seen') return seenReady(Game);",
-   "replace": "  if (rule === 'seen') return seenReady(Game) || !!bestOpen(Game);",
+   "find": "  if (rule === 'seen') return seenReady(Game, opts);",
+   "replace": "  if (rule === 'seen') return seenReady(Game, opts) || !!bestOpen(Game);",
    "checks": [
     {
      "cmd": "scripts/test-table-judgment.js"
@@ -55382,6 +55382,58 @@
    "checks": [
     {
      "cmd": "scripts/test-blitz-wave35.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-seat-home-never-goes-in",
+   "area": "instruments",
+   "why": "knowing 2026-12-29, seed 63132: when the seat row says Return to Haven and the sit rule would sit, the play loop goes back into the hall; a mutant that only counts the step and never enters is the old bot",
+   "file": "scripts/policies/playloop.js",
+   "find": "      if (P.gardenDo('inside')) bump(ctx, 'plTableHomeIn');",
+   "replace": "      bump(ctx, 'plTableHomeIn');",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-seat-home.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-seat-home-any-block",
+   "area": "instruments",
+   "why": "only the Return to Haven block sends the bot home to sit; a mutant that goes in on any blocked seat (an encounter, a contest) acts on a reason the row did not give",
+   "file": "scripts/policies/playloop.js",
+   "find": "/Return to Haven/.test(seat.why || '')",
+   "replace": "true",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-seat-home.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-seat-home-ignores-rule",
+   "area": "instruments",
+   "why": "the bot goes home to sit only when the sit rule (or the last chance) would sit; a mutant that goes home whenever the row is blocked by distance sits while the case still grows",
+   "file": "scripts/policies/playloop.js",
+   "find": "      && ((P.tableJudgeAway ? P.tableJudgeAway() : P.tableJudge()) || tableLastChance(P, ctx))) {",
+   "replace": "      ) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-seat-home.js"
+    }
+   ]
+  },
+  {
+   "id": "table-judgment-away-needs-ready",
+   "area": "instruments",
+   "why": "knowing 2026-12-29: the walk home to sit asks the sit rule as if the bearer stood in the hall (seenReady awayOk); b8e0aebf75 asked the plain rule, which answers false on every Return to Haven row because pv.ready is false, so the step never fired. This mutant is that bug.",
+   "file": "scripts/policies/table-judgment.js",
+   "find": "!(pv.ready || away)",
+   "replace": "!pv.ready",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-seat-home.js"
     }
    ]
   }
