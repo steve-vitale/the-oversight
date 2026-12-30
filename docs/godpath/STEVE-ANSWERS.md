@@ -1615,3 +1615,23 @@ Steve, verbatim (chat, 2026-12-29), on the format screenshots:
 > attention to. We want this game to be a series of quick decisions playable
 > with even one hand via mobile. But don't restrict depth. Give them what they
 > need when they need it."
+
+## 2026-12-30 (question UI)
+
+Asked whether people in other villages hold the System's abilities (garden
+magic and the rest) the way Haven's people do, Steve answered:
+
+> "What a dumb question that shows your failure to hold concepts in your
+> memory. Of course other participants in this alien game show have the same
+> opportunities. Haven is just one of hundreds of millions of little game
+> mandated settlements ."
+
+Asked whether the feast's one-fight boost (up to about x4.5) should be weaker,
+Steve answered:
+
+> "I thought we got rid of this weird feast bullshit that came from you in the
+> first place. Give it a social purpose too but holy shit way to make a minor
+> feature into a mountain."
+
+Asked to sign off the format, he answered "Show them to me again." The
+annotated screenshots were sent again; the format is not yet signed off.
