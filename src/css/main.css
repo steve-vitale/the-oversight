@@ -2305,17 +2305,17 @@ body.large-text .sheet .small { font-size: 15px; }
 .td-btns { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; }
 .td-btn { margin:0; min-height:64px; padding:4px; display:flex; flex-direction:column; align-items:center; justify-content:center; white-space:normal; line-height:14px; }
 .td-btn span { font-size:15px; font-weight:bold; }
-.td-btn small { font-size:10px; opacity:.75; margin-top:3px; max-height:42px; overflow:hidden; }
+.td-btn small { font-size:12px; opacity:.75; margin-top:3px; max-height:42px; overflow:hidden; }
 .td-btn.bold { border-color:#e0a040; color:#f2c27a; }
 .td-btn.leave { opacity:.9; }
 .td-more { margin:6px 0 0; width:100%; min-height:30px; font-size:12px; background:none; border:none; color:#9ef0a6; text-decoration:underline; }
 .td-all { display:grid; gap:3px; max-height:180px; overflow-y:auto; margin-bottom:6px; }
 .td-row { margin:0; text-align:left; padding:4px 6px; white-space:normal; }
-.td-row small { display:block; font-size:11px; opacity:.75; }
-.td-home small, .td-on small, .td-haul small { font-size:11px; opacity:.75; }
+.td-row small { display:block; font-size:12px; opacity:.75; }
+.td-home small, .td-on small, .td-haul small { font-size:12px; opacity:.75; }
 .td-walkthere { position:fixed; left:12px; right:12px; bottom:96px; z-index:60; width:auto !important; margin:0; min-height:64px; white-space:normal; background:#12301a; border:2px solid #6fcf7a; border-radius:12px; font-size:17px; box-shadow:0 -6px 24px rgba(0,0,0,.6); }
-.td-walkthere small { display:block; font-size:11px; opacity:.8; }
-.td-stay small { display:block; font-size:10px; opacity:.75; line-height:12px; max-height:24px; overflow:hidden; }
+.td-walkthere small { display:block; font-size:12px; opacity:.8; }
+.td-stay small { display:block; font-size:12px; opacity:.75; line-height:12px; max-height:24px; overflow:hidden; }
 .phone-primary-actions .td-stay, .phone-primary-actions .td-home { line-height:15px; }
 .td-out { font-size:12px; color:#f2c27a; margin:-2px 0 6px; line-height:15px; max-height:46px; overflow:hidden; }
 .td-carding .ord-narration { display:none !important; }
