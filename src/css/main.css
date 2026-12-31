@@ -2295,7 +2295,7 @@ body.large-text .sheet .small { font-size: 15px; }
 }
 /* Trip range on the world map (the agreed sketch): past a round trip's reach. */
 .map .tile.beyond-reach { opacity:.45; }
-/* TILE DAY PROTOTYPE (proto/tile-day): the creature card, the thumb row, sheets over the board */
+/* THE TILE DAY (docs/GAME-FORMAT.md): the sighting card, the thumb row, sheets over the board */
 .phone-primary-actions.td-cardrow { display:block; grid-auto-rows:auto; }
 .field-layout .phone-primary-actions:not(.td-cardrow):not(.reply-actions) { grid-template-columns:repeat(3,minmax(0,1fr)); grid-auto-rows:60px; }
 .phone-primary-actions button small { display:block; font-size:12px; opacity:.75; line-height:14px; font-weight:normal; max-height:28px; overflow:hidden; }
@@ -2313,14 +2313,54 @@ body.large-text .sheet .small { font-size: 15px; }
 .td-btn.bold { border-color:#e0a040; color:#f2c27a; }
 .td-carding .ord-narration { display:none !important; }
 .ord-gridwrap { position:relative; }
-.td-sheet { position:absolute; inset:0; z-index:20; overflow-y:auto; overscroll-behavior:contain; background:rgba(8,18,10,.97); border:2px solid #6fcf7a; border-radius:12px; padding:10px 12px; }
+.td-sheet { position:absolute; inset:0; z-index:20; display:flex; flex-direction:column; overflow-y:auto; overscroll-behavior:contain; background:rgba(8,18,10,.97); border:2px solid #6fcf7a; border-radius:12px; padding:10px 12px; font-family:var(--font-mono); }
+/* The sheet's choices sit at its bottom, in thumb reach. */
+.td-sh-rows { margin-top:auto; }
 .td-sh-head { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
 .td-sh-head b { flex:1; color:#9ef0a6; font-size:16px; }
 .td-x { width:44px; min-height:44px; margin:0; }
 .td-sh-p { font-size:13px; line-height:18px; margin:4px 0 8px; }
-.td-row { display:block; width:100%; margin:0 0 6px; text-align:left; padding:6px 8px; white-space:normal; min-height:48px; }
+.td-row { display:block; width:100%; margin:0 0 6px; text-align:left; padding:6px 8px; white-space:normal; min-height:48px; font-family:var(--font-mono); color:var(--acc); background:#0e150e; border:1px solid #3d5a33; border-radius:6px; }
 .td-row small { display:block; font-size:12px; opacity:.75; }
 .cell.td-target { outline:3px solid #f2c27a; outline-offset:-3px; border-radius:8px; }
 .td-walkthere { position:fixed; left:12px; right:12px; bottom:96px; z-index:60; width:auto !important; margin:0; min-height:64px; white-space:normal; background:#12301a; border:2px solid #6fcf7a; border-radius:12px; font-size:17px; box-shadow:0 -6px 24px rgba(0,0,0,.6); }
 .td-walkthere small { display:block; font-size:12px; opacity:.85; }
 .home-text .burden { opacity:.85; }
+.td-refused { margin:0 0 6px; padding:6px 8px; border:1px dashed #3d5a33; border-radius:6px; opacity:.8; font-size:13px; }
+.td-refused small { display:block; font-size:12px; }
+/* The home line is never cut: it takes the lines it needs. */
+@media (max-width: 899px) {
+  .field-layout .ord-home .home-text { -webkit-line-clamp:unset; display:block; overflow:visible; font-size:12px; line-height:15px; }
+}
+/* A refusal or a hint in the thumb row: words, not a dead button. */
+.phone-primary-actions .td-why { display:flex; align-items:center; font-size:12px; line-height:15px; padding:0 4px; opacity:.85; font-family:var(--font-mono); }
+.phone-primary-actions.td-rowmode .td-why { grid-column:span 2; }
+.phone-primary-actions .td-go { border-color:#6fcf7a; background:#12301a; }
+/* The world on the board: world tiles around you, tapped for a far walk. */
+.td-world { display:grid; grid-template-columns:repeat(var(--wn),1fr); grid-template-rows:repeat(var(--wn),1fr); gap:2px; width:100%; height:100%; padding:2px; box-sizing:border-box; }
+.td-wt { position:relative; margin:0; padding:0; min-height:0; width:auto; border:1px solid rgba(0,0,0,.35); border-radius:6px; background:#070a07; color:#e9f2e4; font-size:18px; line-height:1; display:flex; align-items:center; justify-content:center; }
+.td-wt.wi-fog { background:repeating-linear-gradient(45deg,#0a0f0a 0 6px,#0d140d 6px 12px); }
+.td-wt.wi-shared { opacity:.7; }
+.td-wt.wi-haven { box-shadow:inset 0 0 0 3px var(--amber); color:var(--amber); }
+.td-wt.wi-village { box-shadow:inset 0 0 0 3px #c9a46a; }
+.td-wt.wi-you { box-shadow:inset 0 0 0 3px var(--acc); }
+.td-wt.td-picked { outline:3px solid #f2c27a; outline-offset:-3px; }
+.td-wt-you { color:var(--acc); font-size:16px; }
+.td-wt-trip { position:absolute; right:2px; bottom:1px; font-size:12px; }
+/* The homecoming at the fire: a scene on the board. */
+.td-fire { position:absolute; inset:0; z-index:20; display:flex; flex-direction:column; gap:4px; padding:8px; border:2px solid #e0a040; border-radius:12px; background:radial-gradient(ellipse at 50% 45%, rgba(90,40,10,.92) 0, rgba(20,14,8,.97) 55%, rgba(8,10,8,.98) 100%); font-family:var(--font-mono); font-size:12px; line-height:15px; overflow:hidden; }
+.td-fire-head { display:flex; align-items:center; gap:8px; }
+.td-fire-head b { color:#f2c27a; font-size:15px; }
+.td-fire-head b { flex:1; }
+.td-fire-stats { font-size:12px; opacity:.9; margin-top:-2px; }
+.td-fire-ring { position:relative; flex:1 1 auto; min-height:150px; }
+.td-fire-flame { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); font-size:44px; filter:drop-shadow(0 0 14px rgba(255,150,40,.8)); }
+.td-fp { position:absolute; transform:translate(-50%,-50%); margin:0; padding:2px; width:64px; min-height:48px; background:none; border:0; color:#f6e7c8; display:flex; flex-direction:column; align-items:center; }
+.td-fp-spr .vsprite svg, .td-fp-spr svg { width:30px; height:30px; display:block; }
+.td-fp-name { font-size:12px; line-height:14px; max-width:64px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; background:rgba(0,0,0,.45); border-radius:4px; padding:0 3px; }
+.td-fp-more { position:absolute; right:4px; bottom:4px; opacity:.85; }
+.td-fire-out, .td-fire-haul, .td-fire-ask { display:flex; flex-wrap:wrap; gap:4px; align-items:center; }
+.td-chip { display:inline-block; padding:2px 6px; border-radius:10px; background:rgba(0,0,0,.45); border:1px solid #5a4a2a; }
+.td-chip.td-haul-food b { color:#9ef0a6; }
+.td-chip.td-haul-carcass b, .td-chip.td-haul-unknown b { color:#f2c27a; }
+.td-lab { color:#f2c27a; margin-right:2px; }

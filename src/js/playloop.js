@@ -2205,8 +2205,11 @@
     markReach,
     edgeRun,
     sceneSVG,
+    // The tile world is the game (Steve 2026-12-31: "Lock tiles, build for
+    // real"; docs/GAME-FORMAT.md). The play-loop screens stay, with their
+    // systems and content, but draw only when chosen ('on').
     enabled() {
-      try { return localStorage.getItem('oversight.playloop') !== 'off'; } catch (e) { return true; }
+      try { return localStorage.getItem('oversight.playloop') === 'on'; } catch (e) { console.warn('[playloop] storage', e); return false; }
     },
     takes(st, ctx) {
       const g = G();

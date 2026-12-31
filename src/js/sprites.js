@@ -1058,6 +1058,11 @@
     }
     return '<path d="M24 19 Q31 16 28 8" stroke="#c18c4d" stroke-width="2" fill="none"/><ellipse cx="18" cy="20" rx="10" ry="5" fill="#c79652"/><circle cx="8" cy="17" r="5" fill="#d2a36a"/><path d="M5 13 L5 10 L8 12 L11 11 L12 14" fill="#5b4837"/><path d="M11 23 L10 30 M18 23 L19 30 M25 22 L26 29" stroke="#bd8c50" stroke-width="2.7"/><g stroke="#514134" stroke-width="1.5"><path d="M14 16 L16 21 M19 15 L21 21 M24 17 L26 21 M5 16 L7 17 M9 14 L9 17"/></g>'+`<circle cx="6" cy="17" r=".8" fill="${aggro?'#eee1a1':'#33302b'}"/>`+(aggro?'<path d="M3 20 L5 23 L7 20 L9 23 L11 20" fill="#eee3c9"/>':'');
   }
+  // CREATURES DRAWN AS CREATURES (the tile day, 2026-12-31 critique: an
+  // armadillo on the board read as a shield, the data's 🛡️ glyph). A banded
+  // shell, a pointed head and ears, a tail: the armadillos' own sprite.
+  const ARMADILLO = '<path d="M25 20 Q31 22 30 27" stroke="#8a7a62" stroke-width="2" fill="none"/><path d="M6 21 Q8 9 17 9 Q26 9 27 21 Z" fill="#a8977a"/><g stroke="#6f6250" stroke-width="1.3"><path d="M12 11 L11 21"/><path d="M16 9.5 L16 21"/><path d="M20 10 L21 21"/><path d="M24 13 L25 21"/></g><path d="M7 17 L1 20 L7 22 Z" fill="#c2ad8c"/><path d="M6 15 L5 11 L8 14 Z" fill="#9a8466"/><circle cx="5" cy="18.8" r=".8" fill="#2d2620"/><path d="M9 21 L8 26 M14 21 L14 26 M20 21 L20 26 M25 21 L26 25" stroke="#8a7a62" stroke-width="2"/>';
+  for (const id of ['nine_banded_armadillo', 'large_hairy_armadillo']) SPRITES[id + '_calm'] = svg32(ARMADILLO);
   for(const [id,kind] of Object.entries({murkcap:'cap',rut_king:'stag',dustboar:'boar',sunback:'monitor',sweeps_week:'tiger',cliffhanger:'croc'})) {
     SPRITES[id+'_calm']=svg32(regionalMonsterBody(kind,false));
     SPRITES[id+'_aggro']=svg32(regionalMonsterBody(kind,true));

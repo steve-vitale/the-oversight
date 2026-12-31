@@ -25,6 +25,10 @@
 //   - trips_where_known: a person out on a trip of their own (village.away, not one who walked away for good, not one travelling with the bearer, not the dead) is marked at their own map node, only on ground the bearer has seen; elsewhere they are out past what the bearer knows (code: tripMarkers)
 //   - party_by_its_own_gates: after the System a person can be asked once the party exists (partyUnlocked), they are not held home (sendHomeHoldWhy), trust reaches partyTrustFloor (20) and the party has room (partyCap); before it nobody is asked, a person at the follower line (trust 50, party.js followerCheck) may come along on their own while fewer than two follow. Whether they say yes stays the conversation's own decision (inviteToParty); trust shows as words, never the number (code: partyCandidates)
 //   - haven_counts_everyone: Haven's own view counts each living person but the bearer once (home, out, with you, gone), names everyone out on a trip of their own even past what the bearer has seen (Haven knows who left), and reads its stores by the header's one rule (pantryDaysEstimate) and its hungry nights by pantryReserveStatus (code: havenView)
+//   - no_repeat_stops: a creature left be is not a stop again that day; an unknown creature, a territorial one or a region predator always stops the walk (code: leaveBe, sightPass, cantTakeKnown)
+//   - refused_hidden: a move the bearer cannot make (fieldChoices refused) is never a button; it is said as a reason (code: sightingChoices)
+//   - paid_walks: a far walk is journeys.js legs at walkStepKcal (which already carries the load's moveMult), never free and never charged twice (code: farWalkPlan; game.js walkStepKcal load_taxes_walking)
+//   - haul_as_known: the haul names only what itemDisplayName shows; kcal only when kcalShown; a carcass is not food till cleaned (code: packSnapshot, haulWords)
 (function () {
   'use strict';
   const S = globalThis.Scattering;
@@ -332,7 +336,9 @@
       const p = this.journeyPlanTo ? this.journeyPlanTo(kind, { x: tx, y: ty }) : null;
       if (p) return { plan: p };
       if (this.journeyPlanPick && this.mapSeen(tx, ty)) { const pk = this.journeyPlanPick(kind, tx, ty); if (pk && pk.why) return { why: pk.why }; }
-      return { why: 'No way there that you can find today.' };
+      // journeys.js plans over ground you know, fog only at the end: deep
+      // fog has no plan ("If you don't know, it doesn't show").
+      return { why: 'You do not know the ground between. Walk to the edge of what you know.', fog: !this.mapSeen(tx, ty) };
     },
 
     // WHAT YOU CARRY, AS FAR AS YOU KNOW IT (format "First work": the haul
@@ -353,6 +359,7 @@
         const what = it.foodState === 'carcass' ? 'carcass' : known ? 'food' : (it.plantId && !String(it.plantId).startsWith('meat_')) || it.kcalEach > 0 ? 'unknown' : 'thing';
         const key = name + '|' + what;
         const r = rows.get(key) || { name, what, units: 0, kg: 0, kcal: what === 'food' ? 0 : null };
+        if (what === 'unknown' && it.plantId && this.plantKnown) { try { r.named = !!this.plantKnown(it.plantId); } catch (e) { console.warn('[greenField] plant', e && e.message); } }
         r.units += units; r.kg += kg; if (r.kcal != null && kcal != null) r.kcal += kcal;
         rows.set(key, r);
       }
@@ -366,7 +373,7 @@
         const o = A.get(key(r)), du = r.units - (o ? o.units : 0);
         if (du <= 0) continue;
         const f = du / (r.units || 1);
-        out.push({ name: r.name, what: r.what, units: du, kg: Math.round(r.kg * f * 10) / 10, kcal: r.kcal != null ? Math.round(r.kcal * f) : null });
+        out.push({ name: r.name, what: r.what, named: r.named, units: du, kg: Math.round(r.kg * f * 10) / 10, kcal: r.kcal != null ? Math.round(r.kcal * f) : null });
       }
       return out;
     },
@@ -374,7 +381,7 @@
       const n = r.units > 1 ? r.units + ' ' : '';
       const note = r.what === 'carcass' ? 'a carcass: not food till cleaned'
         : r.what === 'food' ? (r.kcal != null ? Math.round(r.kcal).toLocaleString('en-US') + ' kcal' : 'food')
-        : r.what === 'unknown' ? 'not known as food yet' : '';
+        : r.what === 'unknown' ? (r.named ? 'food value not known yet' : 'not known as food yet') : '';
       return { name: n + r.name, note };
     },
 
