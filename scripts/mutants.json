@@ -56687,8 +56687,8 @@
    "area": "journeys",
    "why": "The green field's world inset (the agreed sketch's world map beside the detail grid) must keep the world map's fog: unseen ground shown as seen leaks its type",
    "file": "src/js/greenField.js",
-   "find": "          const seen = this.mapSeen(x, y);",
-   "replace": "          const seen = this.mapSeen(x, y) || 'shared';",
+   "find": "          const known = this.groundKnown(x, y), seen = known === 'glimpsed' ? null : known;",
+   "replace": "          const known = this.groundKnown(x, y) || 'shared', seen = known === 'glimpsed' ? null : known;",
    "checks": [
     {
      "cmd": "scripts/test-green-world-inset.js"
@@ -56843,8 +56843,8 @@
    "area": "journeys",
    "why": "A stay whose first sweep the pack cannot carry (game.js forage estKg against canCarry) is refused by the game; offering it is a dead button",
    "file": "src/js/greenField.js",
-   "find": "      const list = stays.filter(fits);",
-   "replace": "      const list = stays;",
+   "find": "      const list = stays.filter(fits).map(c => {",
+   "replace": "      const list = stays.map(c => {",
    "checks": [
     {
      "cmd": "scripts/test-tile-day-rules.js"
@@ -56869,8 +56869,112 @@
    "area": "journeys",
    "why": "The haul says what it is as far as you know it: a carcass is a carcass, not food till cleaned",
    "file": "src/js/greenField.js",
-   "find": "        const what = it.foodState === 'carcass' ? 'carcass' : known ? 'food'",
-   "replace": "        const what = known ? 'food'",
+   "find": "      const what = it.foodState === 'carcass' ? 'carcass' : known ? 'food'",
+   "replace": "      const what = known ? 'food'",
+   "checks": [
+    {
+     "cmd": "scripts/test-tile-day-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "tileday-home-by-dark",
+   "area": "journeys",
+   "why": "The home line says how far out you can go and be home by dark (tile polish 2026-12-31); a reach that ignores the night part claims a trip back before dark that ends in it",
+   "file": "src/js/greenField.js",
+   "find": "      for (let d = 1; d <= 40; d++) { if ((s.dayTicks || 0) + 2 * d * LEG >= darkAt || !fits(d)) break; byDark = d; }",
+   "replace": "      for (let d = 1; d <= 40; d++) { if (!fits(d)) break; byDark = d; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-tile-day-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "tileday-board-fog-only-seen",
+   "area": "journeys",
+   "why": "One truth for known ground: the far walk plans over revealed ground (journeys.js known), so the board must not draw it as fog",
+   "file": "src/js/greenField.js",
+   "find": "          const known = this.groundKnown(x, y), seen = known === 'glimpsed' ? null : known;",
+   "replace": "          const known = this.mapSeen(x, y), seen = known === 'glimpsed' ? null : known;",
+   "checks": [
+    {
+     "cmd": "scripts/test-tile-day-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "tileday-board-glimpse-shows-type",
+   "area": "journeys",
+   "why": "Glimpsed ground is not fog, but what it is shows only once seen (Steve 2026-10-06: only tiles you have WALKED IN reveal; If you don't know, it doesn't show)",
+   "file": "src/js/greenField.js",
+   "find": "          const known = this.groundKnown(x, y), seen = known === 'glimpsed' ? null : known;",
+   "replace": "          const known = this.groundKnown(x, y), seen = known;",
+   "checks": [
+    {
+     "cmd": "scripts/test-tile-day-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "tileday-passed-forgotten",
+   "area": "journeys",
+   "why": "A creature passed on a walk is shown on its tile for the day, not only said in a line",
+   "file": "src/js/greenField.js",
+   "find": "      return ps.list.filter(p => p.x === x && p.y === y);",
+   "replace": "      return [];",
+   "checks": [
+    {
+     "cmd": "scripts/test-tile-day-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "tileday-stay-dark-unwarned",
+   "area": "journeys",
+   "why": "A stay that ends with the walk home at or past the night part must say it means walking home in the dark",
+   "file": "src/js/greenField.js",
+   "find": "homeDark: !atHome && endTick + homeTicks >= 3 * per",
+   "replace": "homeDark: false",
+   "checks": [
+    {
+     "cmd": "scripts/test-tile-day-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "tileday-out-place-in-fog",
+   "area": "journeys",
+   "why": "A person out is named by place only on ground you know; naming the trip target in fog shows what you do not know",
+   "file": "src/js/greenField.js",
+   "find": "        return name && name !== 'Unknown ground' ? name : null;",
+   "replace": "        return name || null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-tile-day-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "tileday-haul-not-first",
+   "area": "journeys",
+   "why": "Sort the haul lists today's haul first (tile polish 2026-12-31); the raw haul low in the list is the reshoot problem",
+   "file": "src/js/greenField.js",
+   "find": "      return { order: head.concat(rest), first: head.length };",
+   "replace": "      return { order: rest.concat(head), first: head.length };",
+   "checks": [
+    {
+     "cmd": "scripts/test-tile-day-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "tileday-travel-wording",
+   "area": "journeys",
+   "why": "After a far walk the screen says where you are in the tile day's words, not the old Travel 1 tile line",
+   "file": "src/js/systemFeed.js",
+   "find": "      t = t.replace(/^Travel \\d+ tiles? to ([^.\\n]+)\\./, (m, nm) => 'You reach ' + (/^[A-Z]/.test(nm) ? nm : 'the ' + nm) + '.');",
+   "replace": "",
    "checks": [
     {
      "cmd": "scripts/test-tile-day-rules.js"

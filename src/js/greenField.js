@@ -2,9 +2,12 @@
 // system: green-field
 // description: The agreed sketch's pieces for the green field (Steve 2026-12-27: main play screen "World map + detail grid", trip length "Grows over the run", Haven on screen "Both"; 2026-12-29 "We agreed on a sketch for a reason"). Each piece reads the game's own systems and numbers; app.js draws them on the classic field.
 // provides:
-//   - worldInset(r) -> {r, rows:[[{x, y, seen:'visited'|'shared'|null, type, haven, village, you, trips:[first names]}]]}: the world map around the bearer, (2r+1) tiles square, for the field's corner; only seen ground has a type
+//   - worldInset(r) -> {r, rows:[[{x, y, seen:'visited'|'shared'|null, glimpsed, type, haven, village, you, trips:[first names], passed:[labels]}]]}: the world map around the bearer, (2r+1) tiles square, for the field's corner; only seen ground has a type; glimpsed: ground the far walk plans over that you have not seen (not fog, no type)
 //   - homeReach() -> {home:true} | {noWay:true, why} | {legs, ticks, nights, dark, needKcal, needHyd, haveKcal, haveHyd, foodKcal, waterL, verdict:'enough'|'tight'|'short'}: what you carry against the walk back to Haven, by the game's own way home (journeyHomePlan) and its own night costs (calories.js dailyNeed, hydrationBurn; metabolicDaily)
-//   - tripReach() -> {tiles, more (past the 40 counted), nights, needKcal, needHyd, haveKcal, haveHyd, foodKcal, waterL}: how many tiles out from Haven a round trip starting now reaches on what the bearer carries (journeys.js legs, homeReach's night costs)
+//   - tripReach() -> {tiles, more (past the 40 counted), nights, needKcal, needHyd, haveKcal, haveHyd, foodKcal, waterL, byDark, foodShort}: how many tiles out from Haven a round trip starting now reaches on what the bearer carries (journeys.js legs, homeReach's night costs); byDark: the farthest out you can go and be home before dark on it; foodShort: food, not the light, sets byDark
+//   - groundKnown(x, y) -> 'visited'|'shared'|'glimpsed'|null: the ground journeys.js plans over (mapSeen, or a tile the game revealed), one truth for the board and the walk
+//   - notePassed(animal, why) -> entry; passedOn(x, y) -> [{id, x, y, mx, my, label, emoji, why}]: a creature a walk passed without stopping, kept for the day where it was seen
+//   - packRowKind(item) -> {name, what, known}; packOrder(haul) -> {order:[idx], first}: the pack's canonical indices, today's haul first
 //   - greenNightCost() -> {nightKcal, nightHyd}; greenCarried() -> {foodKcal, waterL, haveKcal, haveHyd}: the night's price and what the bearer carries, shared by homeReach and tripReach
 //   - tripMarkers() -> [{vid, name, purpose, nx, ny, seen, reason}]: Haven's people out on trips of their own (village.away), where they are now (npcNode); a marker is placed only on ground the bearer has seen
 //   - partyCandidates() -> {formal, open, line, cap, withYou, people:[{vid, name, where:'home'|'out'|'gone'|'with_you', ready:'party'|'following'|'no_party'|'held'|'not_yet'|'full'|'ask'|'may_come', words, holdSay}]}: who could travel with you, by the party's own gates (party.js inviteToParty before its decision; followerCheck before the System)
@@ -29,6 +32,12 @@
 //   - refused_hidden: a move the bearer cannot make (fieldChoices refused) is never a button; it is said as a reason (code: sightingChoices)
 //   - paid_walks: a far walk is journeys.js legs at walkStepKcal (which already carries the load's moveMult), never free and never charged twice (code: farWalkPlan; game.js walkStepKcal load_taxes_walking)
 //   - haul_as_known: the haul names only what itemDisplayName shows; kcal only when kcalShown; a carcass is not food till cleaned (code: packSnapshot, haulWords)
+//   - home_by_dark: the home line's reach is the farthest round trip back before the night part (3 x TICKS_PER_PART) that fits what you carry, said as how far out you can go and be home by dark (code: tripReach byDark)
+//   - one_known_ground: the board draws as fog only ground the far walk cannot plan over (journeys.js known: mapSeen or revealed); glimpsed ground (revealed, not seen) is drawn apart from fog and shows no type (code: groundKnown, worldInset)
+//   - passed_shown: a creature passed on a walk stays on its tile for the day (code: notePassed, passedOn, worldInset passed)
+//   - dark_stay_warned: a stay that ends with the walk home at or past the night part says so (code: stayChoices homeDark)
+//   - out_where_heard: a person out is said by the kind of trip Haven heard at the door, and by its place only on ground you know; past your map only when neither is known (code: fireScene doing, went)
+//   - haul_first: Sort the haul lists today's haul first, every row keeping its own index (code: packOrder)
 (function () {
   'use strict';
   const S = globalThis.Scattering;
@@ -48,22 +57,42 @@
       for (let y = m.py - r; y <= m.py + r; y++) {
         const row = [];
         for (let x = m.px - r; x <= m.px + r; x++) {
-          const seen = this.mapSeen(x, y);
+          // Glimpsed ground (revealed, not seen) is ground the far walk plans
+          // over, so it is not drawn as fog; what it is stays unshown till
+          // seen (Steve 2026-10-06: "only tiles you've WALKED IN reveal").
+          const known = this.groundKnown(x, y), seen = known === 'glimpsed' ? null : known;
           let t = null;
           try { t = seen ? this.tileAt(x, y) : null; } catch (e) { console.warn('[greenField] tile', e && e.message); t = null; }
           const village = seen ? (this.state.otherVillages || []).find(o => o.x === x && o.y === y && o.generated && o.id !== 'haven') : null;
           row.push({
-            x, y, seen,
+            x, y, seen, glimpsed: known === 'glimpsed',
             type: t ? (t.type || null) : null,
             haven: !!seen && ((x === hx && y === hy) || !!(t && t.type === 'haven')),
             village: village ? (village.name || 'a village') : null,
             you: x === m.px && y === m.py,
             trips: seen ? trips.filter(k => k.nx === x && k.ny === y).map(k => k.name) : [],
+            passed: this.passedOn(x, y).map(p => p.label),
           });
         }
         rows.push(row);
       }
       return { r, rows };
+    },
+
+    // ONE TRUTH FOR KNOWN GROUND (tile polish, 2026-12-31): the board draws
+    // the ground journeys.js plans over (its known(): mapSeen, or a tile
+    // the game revealed: the door's view south, arriving somewhere maps the
+    // ground around it, a scout's report). Walked ground is 'visited', told
+    // or reported ground 'shared', ground only glimpsed on arrival
+    // 'glimpsed'; fog is
+    // ground neither knows. The board shows a glimpsed tile's type only once
+    // it is seen (worldInset).
+    groundKnown(x, y) {
+      const seen = this.mapSeen(x, y);
+      if (seen) return seen;
+      let t = null;
+      try { t = this.tileAt(x, y); } catch (e) { console.warn('[greenField] known', e && e.message); }
+      return t && t.revealed ? 'glimpsed' : null;
     },
 
     // CAN I GET HOME (the agreed sketch's home line): what you carry
@@ -146,7 +175,16 @@
       };
       let tiles = 0, at = null;
       for (let d = 1; d <= 40; d++) { const f = fits(d); if (!f) break; tiles = d; at = f; }
-      return { tiles, more: tiles === 40 && !!fits(41), nights: at ? at.nights : 0, needKcal: at ? at.kcal : 0, needHyd: at ? at.hyd : 0, haveKcal, haveHyd, foodKcal, waterL };
+      // HOME BY DARK (tile polish, 2026-12-31: the home line in a player's
+      // words): the farthest d whose round trip, starting now, is back
+      // before the night part (tick 3 x TICKS_PER_PART, homeReach's own
+      // dark) and fits what you carry; food says when it, not the light,
+      // is what stops you short of that.
+      const darkAt = 3 * (T.TICKS_PER_PART || 128);
+      let byDark = 0;
+      for (let d = 1; d <= 40; d++) { if ((s.dayTicks || 0) + 2 * d * LEG >= darkAt || !fits(d)) break; byDark = d; }
+      const lightTiles = Math.max(0, Math.ceil((darkAt - (s.dayTicks || 0)) / (2 * LEG)) - 1);
+      return { tiles, more: tiles === 40 && !!fits(41), nights: at ? at.nights : 0, needKcal: at ? at.kcal : 0, needHyd: at ? at.hyd : 0, haveKcal, haveHyd, foodKcal, waterL, byDark, foodShort: byDark < Math.min(40, lightTiles) };
     },
 
     // OTHER PARTIES' TRIPS (the agreed sketch's markers on the map): who
@@ -285,6 +323,30 @@
       return null;
     },
 
+    // A SIGHTING PASSED ON THE WAY (tile polish, 2026-12-31): a creature the
+    // walk did not stop for (sightPass) is still something you saw. Where
+    // you saw it is kept for the day, so the board can show it on its tile
+    // and not only say it in a line. -> the entry kept
+    notePassed(a, why) {
+      const s = this.state.scholar || {};
+      if (!a || !a.id) return null;
+      if (!s.passedSeen || s.passedSeen.day !== s.day) s.passedSeen = { day: s.day, list: [] };
+      let label = 'an animal', emoji = '';
+      try { label = (this.encAnimalLabel ? this.encAnimalLabel(a) : '') || label; } catch (e) { console.warn('[greenField] label', e && e.message); }
+      try { const d = this.encAnimalDef ? this.encAnimalDef(a.id) : null; emoji = (d && d.emoji) || ''; } catch (e) { console.warn('[greenField] emoji', e && e.message); }
+      const e = { id: a.id, x: this.map.px, y: this.map.py, mx: a.mx, my: a.my, label: String(label), emoji, why: why || null };
+      const list = s.passedSeen.list.filter(p => !(p.id === e.id && p.x === e.x && p.y === e.y));
+      list.push(e);
+      s.passedSeen.list = list.slice(-12);
+      return e;
+    },
+    // The day's passed sightings on one world tile.
+    passedOn(x, y) {
+      const s = this.state.scholar || {}, ps = s.passedSeen;
+      if (!ps || ps.day !== s.day || !Array.isArray(ps.list)) return [];
+      return ps.list.filter(p => p.x === x && p.y === y);
+    },
+
     // THE SIGHTING CARD (format item 3, 4): 2-3 choices from the game's own
     // hunt moves (fieldChoices group 'hunt'). A move the game would refuse
     // (ok false) is never a button: it is listed with its reason.
@@ -314,7 +376,20 @@
         return Math.round(n * 4 * 0.1 * 10) / 10;
       };
       const fits = c => { const k = sweepKg(/^known/.test(c.id)); return k == null || this.canCarry(k); };
-      const list = stays.filter(fits);
+      // WHEN THE STAY ENDS (tile polish, 2026-12-31): a stay runs until the
+      // day part turns (fieldChoices workRead: n parts on); the walk home
+      // then takes the way home's own ticks (journeyHomePlan). Ending at or
+      // past the night part (tick 3 x TICKS_PER_PART, homeReach's dark)
+      // means walking home in the dark: homeDark says so on the choice.
+      const T = this.TIME || { TICKS_PER_PART: 128 }, per = T.TICKS_PER_PART || 128;
+      let homeTicks = 0;
+      try { const hp = this.journeyHomePlan ? this.journeyHomePlan() : null; homeTicks = hp ? hp.ticks : 0; } catch (e) { console.warn('[greenField] home plan', e && e.message); }
+      const v = this.state.village || {}, atHome = this.map.px === (v.px ?? 4) && this.map.py === (v.py ?? 4);
+      const list = stays.filter(fits).map(c => {
+        const n = Number(String(c.id).split(':')[1]) || 1;
+        const endTick = ((this.dayPart || 0) + n) * per;
+        return Object.assign({}, c, { endTick, homeTicks: atHome ? 0 : homeTicks, homeDark: !atHome && endTick + homeTicks >= 3 * per });
+      });
       const why = stays.length && !list.length ? 'Your pack is full. Eat something, test a lump from your pack, or leave some for the woods.' : null;
       return { list, why };
     },
@@ -346,17 +421,23 @@
     // shows (itemDisplayName, knowledge-gated), its units and kg, its kcal
     // only when the food's value is known (kcalShown), a carcass as a
     // carcass (not food till cleaned), an unnamed green as not known food.
+    // One pack item as the haul names it: its shown name and its kind
+    // (carcass, food you know, unknown food, or a thing).
+    packRowKind(it) {
+      let name = it.name || 'something';
+      try { name = (this.itemDisplayName ? this.itemDisplayName(it) : name) || name; } catch (e) { console.warn('[greenField] name', e && e.message); }
+      let known = false;
+      try { known = it.kcalEach > 0 && it.edible !== false && (!this.kcalShown || this.kcalShown(it)) && !(this.isSpoiled && this.isSpoiled(it)); } catch (e) { console.warn('[greenField] food', e && e.message); }
+      const what = it.foodState === 'carcass' ? 'carcass' : known ? 'food' : (it.plantId && !String(it.plantId).startsWith('meat_')) || it.kcalEach > 0 ? 'unknown' : 'thing';
+      return { name, what, known };
+    },
     packSnapshot() {
       const rows = new Map();
       for (const it of ((this.state.scholar || {}).inventory || [])) {
         if (!it) continue;
-        let name = it.name || 'something';
-        try { name = (this.itemDisplayName ? this.itemDisplayName(it) : name) || name; } catch (e) { console.warn('[greenField] name', e && e.message); }
+        const { name, what, known } = this.packRowKind(it);
         const units = it.units ?? 1, kg = units * (it.kg || 0.1);
-        let kcal = null, known = false;
-        try { known = it.kcalEach > 0 && it.edible !== false && (!this.kcalShown || this.kcalShown(it)) && !(this.isSpoiled && this.isSpoiled(it)); } catch (e) { console.warn('[greenField] food', e && e.message); }
-        if (known) kcal = units * it.kcalEach;
-        const what = it.foodState === 'carcass' ? 'carcass' : known ? 'food' : (it.plantId && !String(it.plantId).startsWith('meat_')) || it.kcalEach > 0 ? 'unknown' : 'thing';
+        const kcal = known ? units * it.kcalEach : null;
         const key = name + '|' + what;
         const r = rows.get(key) || { name, what, units: 0, kg: 0, kcal: what === 'food' ? 0 : null };
         if (what === 'unknown' && it.plantId && this.plantKnown) { try { r.named = !!this.plantKnown(it.plantId); } catch (e) { console.warn('[greenField] plant', e && e.message); } }
@@ -364,6 +445,23 @@
         rows.set(key, r);
       }
       return [...rows.values()];
+    },
+    // TODAY'S HAUL FIRST (tile polish, 2026-12-31: Sort the haul opened on
+    // water and keepsakes, the raw haul further down): the pack's canonical
+    // indices, today's haul rows (haulBetween's names and kinds) first in
+    // pack order, then the rest in pack order. Only the order of the view
+    // changes; every index still addresses its own live item.
+    // -> {order:[idx], first:n}
+    packOrder(haul) {
+      const inv = (this.state.scholar || {}).inventory || [];
+      const want = new Set((haul || []).map(r => r.name + '|' + r.what));
+      const head = [], rest = [];
+      inv.forEach((it, i) => {
+        if (!it) return;
+        const k = this.packRowKind(it);
+        (want.has(k.name + '|' + k.what) ? head : rest).push(i);
+      });
+      return { order: head.concat(rest), first: head.length };
     },
     // The difference between two snapshots: what is in b beyond a.
     haulBetween(a, b) {
@@ -400,8 +498,29 @@
         const dx = t.nx - hx, dy = t.ny - hy, d = Math.abs(dx) + Math.abs(dy);
         return d ? { d, dir: (dy < 0 ? 'N' : dy > 0 ? 'S' : '') + (dx > 0 ? 'E' : dx < 0 ? 'W' : '') } : { d: 0, dir: '' };
       };
+      // WHERE THEY WENT (tile polish, 2026-12-31): Haven heard what each
+      // trip is for at the door (the departure line: "heads out to forage",
+      // "for water", "to check the snares"), so the kind is always said;
+      // the trip's own target (village.away nx/ny) is named only when it is
+      // ground you know (groundKnown, journeys' own place name). "Past your
+      // map" is left for a trip whose kind Haven did not hear.
+      const away = v.away || {};
+      const kindWords = (aw) => {
+        if (!aw) return null;
+        const p = aw.purpose;
+        if (p === 'forage') return ({ hunt: 'hunting', fish: 'fishing' })[aw.role] || 'foraging';
+        return ({ water: 'fetching water', traps: 'checking the snares', expedition: 'on a long trek', explore: 'on a long trek', visit: 'visiting', guard: 'walking with someone', haul: 'on a haul', hunt: 'hunting' })[p] || null;
+      };
+      const went = (vid) => {
+        const aw = away[vid];
+        if (!aw || aw.nx == null || (aw.nx === hx && aw.ny === hy)) return null;
+        // journeys' place name is 'Unknown ground' off the ground you know
+        let name = null;
+        try { name = this.journeyPlaceName ? this.journeyPlaceName(aw.nx, aw.ny) : null; } catch (e) { console.warn('[greenField] place', e && e.message); }
+        return name && name !== 'Unknown ground' ? name : null;
+      };
       const atFire = (pc.people || []).filter(p => p.where === 'home').map(p => ({ vid: p.vid, name: p.name }));
-      const out = trips.map(t => ({ vid: t.vid, name: t.name, purpose: t.purpose, where: where(t) }));
+      const out = trips.map(t => ({ vid: t.vid, name: t.name, purpose: t.purpose, where: where(t), doing: kindWords(away[t.vid]), went: went(t.vid) }));
       return { atFire, out, gone: (pc.people || []).filter(p => p.where === 'gone').length, asks, nights: this.pantryDaysEstimate ? this.pantryDaysEstimate() : null };
     },
   });

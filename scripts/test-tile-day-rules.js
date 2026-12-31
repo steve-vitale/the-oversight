@@ -158,9 +158,124 @@ const T = K.reporter('tile-day-rules');
   T.ok('nothing already carried is counted as brought', haul.every(h => h.units > 0) && haul.length === (plant ? 3 : 2), JSON.stringify(haul));
   s.inventory = keepInv.slice();
 
+  T.section('home by dark: the reach in a player\'s words');
+  {
+    const keep = { t: s.dayTicks, kcal: s.kcal, part: G.dayPart };
+    s.inventory = keepInv.filter(it => !(it.kcalEach > 0)); s.kcal = 2200;
+    const LEG = G.JOURNEY_LEG_STEPS, dark = 3 * G.TIME.TICKS_PER_PART;
+    const backBy = (d, t0) => t0 + 2 * d * LEG < dark;
+    s.dayTicks = 0; G.dayPart = 0;
+    let tr = G.tripReach();
+    T.ok('at dawn on a full belly, the reach is the farthest trip back before dark', tr.byDark > 0 && backBy(tr.byDark, 0) && !backBy(tr.byDark + 1, 0) && !tr.foodShort, JSON.stringify({ byDark: tr.byDark, tiles: tr.tiles }));
+    const dawn = tr.byDark;
+    s.dayTicks = 300; G.dayPart = 2;
+    tr = G.tripReach();
+    T.ok('late in the day it is shorter, still back before dark', tr.byDark < dawn && backBy(tr.byDark, 300) && !backBy(tr.byDark + 1, 300), JSON.stringify(tr));
+    s.dayTicks = 390; G.dayPart = 3;
+    tr = G.tripReach();
+    T.ok('after dark there is no trip back before dark', tr.byDark === 0 && !tr.foodShort, JSON.stringify(tr));
+    s.dayTicks = 0; G.dayPart = 0; s.kcal = 100;
+    tr = G.tripReach();
+    T.ok('on an empty belly food, not the light, sets the reach, and says so', tr.byDark < dawn && tr.foodShort, JSON.stringify(tr));
+    s.dayTicks = keep.t; s.kcal = keep.kcal; G.dayPart = keep.part; s.inventory = keepInv.slice();
+  }
+
+  T.section('one truth for known ground');
+  {
+    const hv = { x: (G.state.village || {}).px ?? 4, y: (G.state.village || {}).py ?? 4 };
+    G.map.px = hv.x; G.map.py = hv.y;
+    // a tile the game revealed (the door's view, arriving maps around it) that you have not seen
+    let gl = null, fog = null;
+    for (let y = hv.y - 3; y <= hv.y + 3; y++) for (let x = hv.x - 3; x <= hv.x + 3; x++) {
+      const t = G.tileAt(x, y); if (!t) continue;
+      if (!G.mapSeen(x, y) && !t.revealed && !fog) fog = { x, y };
+    }
+    G.reveal(hv.x, hv.y);
+    for (let y = hv.y - 2; y <= hv.y + 2 && !gl; y++) for (let x = hv.x - 2; x <= hv.x + 2; x++) { const t = G.tileAt(x, y); if (t && t.revealed && !G.mapSeen(x, y)) { gl = { x, y }; break; } }
+    const cell = (w, x, y) => { for (const row of w.rows) for (const c of row) if (c.x === x && c.y === y) return c; return null; };
+    const w = G.worldInset(4);
+    T.ok('a revealed, unseen tile is glimpsed: not fog, and its kind not shown', gl && cell(w, gl.x, gl.y).glimpsed && !cell(w, gl.x, gl.y).seen && cell(w, gl.x, gl.y).type === null, JSON.stringify(gl && cell(w, gl.x, gl.y)));
+    T.ok('ground nobody knows is still fog', !fog || (!cell(w, fog.x, fog.y).glimpsed && !cell(w, fog.x, fog.y).seen), JSON.stringify(fog));
+    const fp = gl ? G.farWalkPlan(gl.x, gl.y) : null;
+    const onPath = fp && fp.plan ? fp.plan.path.filter(p => p.x !== gl.x || p.y !== gl.y) : [];
+    T.ok('every tile the far walk plans over is drawn as ground you know or glimpsed, never fog', fp && fp.plan && onPath.every(p => { const c = cell(w, p.x, p.y); return c && (c.seen || c.glimpsed); }), JSON.stringify({ path: fp && fp.plan && fp.plan.path, why: fp && fp.why }));
+  }
+
+  T.section('a sighting passed on the walk stays on its tile');
+  {
+    const a = { id: 'north_american_beaver', mx: 2, my: 3 };
+    const e = G.notePassed(a, 'cantTake');
+    const here = G.worldInset(2).rows[2][2];
+    T.ok('the passed creature is on the tile where it was seen, by what you know it as', e && here.you && here.passed.length === 1 && here.passed[0] === e.label && /beaver/i.test(e.label), JSON.stringify({ e, passed: here.passed }));
+    T.ok('...and where on the tile', G.passedOn(G.map.px, G.map.py)[0].mx === 2 && G.passedOn(G.map.px, G.map.py)[0].my === 3);
+    const d0 = s.day; s.day = d0 + 1;
+    T.ok('the next day it is gone from the board', G.passedOn(G.map.px, G.map.py).length === 0 && G.worldInset(2).rows[2][2].passed.length === 0);
+    s.day = d0;
+  }
+
+  T.section('a stay that means walking home in the dark says so');
+  {
+    const realFC = G.fieldChoices, keep = { t: s.dayTicks, part: G.dayPart, px: G.map.px, py: G.map.py };
+    G.fieldChoices = () => [
+      { id: 'patch:0', group: 'forage', label: 'x', info: { cells: 1, names: {}, avoid: {} } },
+      { id: 'work:1', group: 'forage', label: 'Work the ground until dusk', promise: 'p' },
+      { id: 'work:2', group: 'forage', label: 'Work the ground until night', promise: 'p' },
+    ];
+    const hv = { x: (G.state.village || {}).px ?? 4, y: (G.state.village || {}).py ?? 4 };
+    let away = null;
+    for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) { G.map.px = hv.x + dx; G.map.py = hv.y + dy; if (G.journeyHomePlan && G.journeyHomePlan()) { away = true; break; } }
+    s.dayTicks = 130; G.dayPart = 1;
+    const st = G.stayChoices(), w1 = st.list.find(c => c.id === 'work:1'), w2 = st.list.find(c => c.id === 'work:2');
+    const per = G.TIME.TICKS_PER_PART;
+    T.ok('until night (ends at the night part), the walk home is in the dark', away && w2 && w2.homeDark === true && w2.endTick === 3 * per, JSON.stringify(w2));
+    T.ok('until dusk, with a short walk home, it is not', w1 && w1.homeDark === false && w1.endTick + w1.homeTicks < 3 * per, JSON.stringify(w1));
+    G.map.px = hv.x; G.map.py = hv.y;
+    T.ok('at Haven there is no walk home to warn of', G.stayChoices().list.every(c => !c.homeDark));
+    G.fieldChoices = realFC; s.dayTicks = keep.t; G.dayPart = keep.part; G.map.px = keep.px; G.map.py = keep.py;
+  }
+
+  T.section('Sort the haul: today\'s haul first');
+  {
+    s.inventory = keepInv.slice();
+    const before = G.packSnapshot(), n0 = s.inventory.length;
+    s.inventory.push(Object.assign(G.foodCarcass({ id: 'eastern_box_turtle', name: 'Eastern Box Turtle' }, 600, s.day), { kg: 1.5 }));
+    s.inventory.push({ name: 'Smoked meat', kcalEach: 250, units: 3, kg: 0.2, edible: true });
+    const haul = G.haulBetween(before, G.packSnapshot());
+    const po = G.packOrder(haul);
+    const all = s.inventory.map((_, i) => i);
+    T.ok('the haul\'s rows come first', po.first === 2 && po.order.slice(0, 2).sort().join() === [n0, n0 + 1].join(), JSON.stringify(po));
+    T.ok('every row keeps its own index, each once (the view only reorders)', po.order.slice().sort((a, b) => a - b).join() === all.join(), JSON.stringify(po.order));
+    T.ok('the rest stay in pack order', po.order.slice(2).join() === all.slice(0, n0).join());
+    T.ok('with no haul nothing moves', G.packOrder([]).first === 0 && G.packOrder([]).order.join() === all.join());
+    s.inventory = keepInv.slice();
+  }
+
+  T.section('the screen says a step onto new ground in the tile day\'s words');
+  T.ok('"Travel 1 tile to trail edge." reads "You reach the trail edge."', G.screenWords('Travel 1 tile to trail edge.') === 'You reach the trail edge.', G.screenWords('Travel 1 tile to trail edge.'));
+  T.ok('Haven keeps its name', G.screenWords('Travel 2 tiles to Haven. — Home —') === 'You reach Haven. — Home —', G.screenWords('Travel 2 tiles to Haven. — Home —'));
+  T.ok('other lines are unchanged', G.screenWords('You travel far.') === 'You travel far.');
+
   T.section('the fire scene');
   const fs = G.fireScene();
   T.ok('the fire scene names who is at the fire and who is out', Array.isArray(fs.atFire) && Array.isArray(fs.out) && fs.atFire.every(p => p.name), JSON.stringify({ at: fs.atFire.length, out: fs.out.length }));
   T.ok('where someone is out shows only on ground you have seen', fs.out.every(o => o.where === null || typeof o.where.d === 'number'));
+  {
+    // Where they went: the kind Haven heard at the door, the place only on ground you know.
+    const v = G.state.village, hx = v.px ?? 4, hy = v.py ?? 4;
+    const vid = (v.roster || []).find(id => id !== G.villagerId && !(v.away || {})[id]);
+    v.away = v.away || {};
+    const known = [[0, 1], [1, 0], [-1, 0], [0, -1]].map(([dx, dy]) => ({ x: hx + dx, y: hy + dy })).find(p => G.groundKnown(p.x, p.y));
+    let fogT = null;
+    for (let d = 4; d >= 3 && !fogT; d--) for (const [dx, dy] of [[d, 0], [-d, 0], [0, d], [0, -d]]) { const x = hx + dx, y = hy + dy; if (G.tileAt(x, y) && !G.groundKnown(x, y)) { fogT = { x, y }; break; } }
+    v.away[vid] = { nx: known.x, ny: known.y, purpose: 'forage', role: 'fish', sinceDay: s.day, sincePart: G.dayPart || 0, duration: 4 };
+    let o = G.fireScene().out.find(x => x.vid === vid);
+    T.ok('a trip to ground you know is said by its kind and its place', o && o.doing === 'fishing' && o.went === G.journeyPlaceName(known.x, known.y), JSON.stringify(o));
+    if (fogT) {
+      v.away[vid] = { nx: fogT.x, ny: fogT.y, purpose: 'water', sinceDay: s.day, sincePart: G.dayPart || 0, duration: 4 };
+      o = G.fireScene().out.find(x => x.vid === vid);
+      T.ok('a trip into fog is said by its kind only: the place is not named', o && o.doing === 'fetching water' && o.went === null, JSON.stringify(o));
+    }
+    delete v.away[vid];
+  }
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });
