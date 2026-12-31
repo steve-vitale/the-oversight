@@ -46,10 +46,34 @@ unknown, not "none".
 ## Phone proof
 
 - Tile day: scripts/tile-day-browser.js, one whole day by CDP trusted touch,
-  seed 7, 24/24 at 390x844 and 24/24 at 390x736 (one screen at every stage,
+  seed 7, 25/25 at 390x844 and 25/25 at 390x736 (25th: Sort opens the pack with the fire closed) (one screen at every stage,
   at most 3 thumbs, no caught [tileday] warning).
 - Retained phone-frame witness refreshed by scripts/phone-frame-proof-update.js
   from fresh 17-stage receipts (phone-frame/receipt-736-r1.json,
   receipt-844-r1.json). Honest limit: that recipe switches the play loop on,
   so it proves the opt-in overlay and the classic fight/talk/pack, not the
   tile day.
+
+## Reshoot (one full day, 390x844, trusted touch, seed 7)
+
+Annotated images (decision / now / depth / problem) in D:/owtmp/tiles-final/
+(outside the repo; raw shots in D:/owtmp/tiles-final/run4). The reshoot found
+and fixed two faults before this note: Sort the haul opened the pack under the
+fire scene, and the far-walk button cut off its price. Problems still open are
+listed per image: the stay picks' small line clips, the sighting card title cuts off,
+the day-1 world board is mostly fog, a far walk is 3 taps from a place, and
+the next dawn carries an unsorted 6 kg haul when the player skips Sort.
+
+## Goals (queue line 56)
+
+`node scripts/goals-eval.js --par 6` on adb02ed674 (varied landing, 200 runs,
+exit 0). Later commits change only app.js, CSS, the browser driver and proof
+files, none loaded by the node sims. Two goals missed on the 16-seed screen
+and met in the baseline: food-limits (playloop) and skills-make-or-break
+(capable). Both were run again on the 64 confirmation seeds and met there
+(59.7% and 57.6% of resamples; the confirmation baseline met): not confirmed,
+so no slip. Goals not met on the screen and also not met in the baseline
+(abilities-make-or-break capable, synergies-make-or-break capable,
+abilities-used, waves-on-calendar capable unknown, food-decisions-matter,
+dark-side-tempts unknown) are standing gaps, not this change's slips. No goal
+threshold or goal seed was touched.
