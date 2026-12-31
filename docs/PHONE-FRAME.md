@@ -63,7 +63,24 @@ scoped field-layout CSS. The other mobile/desktop styles also serve onboarding,
 tent, history and management views; their old in-flow comments do not define
 the current field layout.
 
-## The play loop owns the phone screen (2026-12-14)
+## The board is the game; the play loop is opt-in (2026-12-31)
+
+Steve 2026-12-31: "Lock tiles, build for real." The tile board (the classic
+field with the agreed green sketch and the tile day, docs/GAME-FORMAT.md) is
+the default phone screen. The play-loop overlay below draws only when
+Settings > Journey screens is on (localStorage oversight.playloop = on); its
+code and systems stay. The tile day's own touch proof is
+scripts/tile-day-browser.js (one whole day by CDP trusted touch at 390x844 or
+390x736 with --height: dawn place pick, sighting card, stay picks, far walk on
+the world band, homecoming at the fire, a person at the fire, Sort the haul,
+Sleep, the next dawn; one screen at every stage, at most 3 thumbs, any caught
+[tileday] warning a failure). It is not yet the retained phone-frame witness:
+the retained recipe below still plays the play loop (it switches Journey
+screens on), so it proves the opt-in overlay and the classic fight, talk and
+pack, not the tile day. Moving the witness to the tile day is open work
+(ledger C55).
+
+## The play loop's phone screen (2026-12-14, opt-in since 2026-12-31)
 
 Steve approved the play loop on 2026-12-14. Dawn (the map and what the day is
 for), each place on the route (a painted scene, what you know of it, its
