@@ -13371,8 +13371,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // walkHome(): the compass's way home, as an ACTION (fixall-map slice
     // 1a, design §D). The compass line already reports direction +
     // distance; this walks it — tile by tile, through the same travelTo
-    // pipeline as walking out, so the cost is exactly the outbound cost
-    // (node travel is FREE by the standing rule; the world ticks and
+    // pipeline as walking out; each tile is a journeys.js leg and pays its
+    // price (JOURNEY_LEG_STEPS ticks and walking kcal, 2026-12-30: it skips
+    // the grid squares a manual crossing walks); the world ticks and
     // encounters on each step exactly as a manual walk would meet them).
     // NO TELEPORT: every step moves at most one tile, orthogonally, so
     // every step is a travelTargets-offered step (home tiles at d==1 and
@@ -13459,6 +13460,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (!moved) { interrupted = blocked ? 'blocked' : 'refused'; break; }
         steps++;
         path.push({ x: this.map.px, y: this.map.py });
+        // A TILE WALKED HOME IS A LEG (journeys.js leg_costs_walking): the
+        // walk skips the grid squares a manual crossing would walk, so it
+        // pays the leg's own price, JOURNEY_LEG_STEPS ticks and as many
+        // walking steps' kcal, as journeyLeg does. Free before (2026-12-30).
+        {
+          const leg = this.JOURNEY_LEG_STEPS || 8, s = this.state.scholar;
+          s.kcal = Math.max(0, (s.kcal || 0) - leg * this.walkStepKcal());
+          this.tickAction(leg, { moving: true });
+          if (this.over) { interrupted = 'over'; break; }
+        }
         if (this.inCombat && this.inCombat()) { interrupted = 'combat'; break; }
       }
       const reached = this.map.px === hx && this.map.py === hy;

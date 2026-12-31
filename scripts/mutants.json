@@ -56700,8 +56700,8 @@
    "area": "journeys",
    "why": "The home line must count every night the walk back crosses (calories.js dailyNeed + metabolicDaily), not only the walking kcal; dropping the night says a night out is affordable on one meal.",
    "file": "src/js/greenField.js",
-   "find": "const needKcal = plan.kcal + nights * nightKcal",
-   "replace": "const needKcal = plan.kcal",
+   "find": "const needKcal = Math.round(plan.kcal * burden.moveMult) + nights * nightKcal,",
+   "replace": "const needKcal = Math.round(plan.kcal * burden.moveMult),",
    "checks": [
     {
      "cmd": "scripts/test-green-home-reach.js"
@@ -56757,6 +56757,19 @@
    "checks": [
     {
      "cmd": "scripts/test-green-trip-reach.js"
+    }
+   ]
+  },
+  {
+   "id": "walkhome-free-ride",
+   "area": "journeys",
+   "why": "Walk home crosses tiles for nothing: a free ride home",
+   "file": "src/js/game.js",
+   "find": "this.tickAction(leg, { moving: true });\n          if (this.over) { interrupted = 'over'; break; }",
+   "replace": "if (this.over) { interrupted = 'over'; break; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-walkhome-pays-legs.js"
     }
    ]
   }
