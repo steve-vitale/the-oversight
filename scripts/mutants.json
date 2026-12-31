@@ -18508,7 +18508,7 @@
    "area": "food",
    "why": "a joined village's people take nothing from their ground through the rivals route",
    "file": "src/js/rivals.js",
-   "find": "        if (take) take(e); else this.stripGround(e.t, 1);\n        takes++;",
+   "find": "        if (take) stock = take(e) !== false; else this.stripGround(e.t, 1);\n        if (stock) takes++;",
    "replace": "        break;",
    "checks": [
     {
@@ -55652,7 +55652,7 @@
    "why": "the ground rule strips without the trip, so their work brings nothing",
    "mustKill": "Coordinator 2026-12-29 (P2 foraging): \"Use foodWorkPick weights against Haven's 0.05 threshold. foodTripCatch on rivalStrip ground, one take per trip, with workerBody reading their own body. Remove the hands-out roll and the 60% ranged food.\"",
    "file": "src/js/rivals.js",
-   "find": "        if (take) take(e); else this.stripGround(e.t, 1);",
+   "find": "        if (take) stock = take(e) !== false; else this.stripGround(e.t, 1);",
    "replace": "        this.stripGround(e.t, 1);",
    "checks": [
     {
@@ -56978,6 +56978,45 @@
    "checks": [
     {
      "cmd": "scripts/test-tile-day-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "rs-hunt-counted-as-strip",
+   "area": "villages",
+   "why": "a foreign hunt through rivalStrip took game, not standing stock: counting it as a take reports stock that was never stripped (ship-regressions 2026-12-31)",
+   "file": "src/js/rivals.js",
+   "find": "        if (stock) takes++;",
+   "replace": "        takes++;",
+   "checks": [
+    {
+     "cmd": "scripts/test-drifter-joinstay.js"
+    }
+   ]
+  },
+  {
+   "id": "rs-hunt-trip-says-strip",
+   "area": "villages",
+   "why": "the foreign food trip tells rivalStrip a hunt took no stock; saying every trip stripped reports takes that removed nothing",
+   "file": "src/js/game.js",
+   "find": "            return !(got && got.role && got.role !== 'gather');",
+   "replace": "            return true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-drifter-joinstay.js"
+    }
+   ]
+  },
+  {
+   "id": "winseek-followers-forever",
+   "area": "instruments",
+   "why": "the win-seeking bot strikes only the newest follower its leader keeps calling up, so a walled-in Influencer fight never ends and the 60-day run stops the clock (ship-regressions 2026-12-31)",
+   "file": "scripts/policies/winseek.js",
+   "find": "      if (lead && ctx._followerTurns > 8) {",
+   "replace": "      if (false && lead) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-winseek-followers.js"
     }
    ]
   }

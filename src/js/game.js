@@ -11936,6 +11936,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             if (got && got.kcal > 0 && got.role !== 'hunt' && this.creditDeed) {
               try { this.creditDeed(p.id, 'foraging'); } catch (eD) { console.warn('[villages] forage deed', eD && eD.message || eD); }
             }
+            // a hunt that took game (or tracked it) took no standing stock:
+            // rivalStrip counts no strip for it (a hunter who found nothing
+            // fit gathered instead, role 'gather', and that was a strip)
+            return !(got && got.role && got.role !== 'gather');
           });
         }
       }

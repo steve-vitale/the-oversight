@@ -45,7 +45,7 @@
 //   - _rivalGround(ov, r, work, day): what their people work they learn (plants by foraging, the land's animals by hunting); the ground itself is taken in their own day (simVillageDay)
 //   - _rivalProfile(ov) -> knowledgeProfile: what they know (made as the catch-up sim makes it)
 //   - _rivalGroundTypes(ov) -> {tileType: true}: the ground they work
-//   - rivalStrip(ov, n, take) -> {takes, shared}: a neighbour's take of its ground (take: a person's trip there), own ground first, shared ground as commons strain; a take within sightReach of another fire, Haven's too, teaches them it is there, a take on its own ground costs strainRegard of its regard
+//   - rivalStrip(ov, n, take) -> {takes, shared}: a neighbour's take of its ground (take: a person's trip there; a trip that returns false took game, not stock, and is no take), own ground first, shared ground as commons strain; a take within sightReach of another fire, Haven's too, teaches them it is there, a take on its own ground costs strainRegard of its regard
 //   - _rivalOwnTile(ov, x, y) -> bool: their own ground (nearer their fire than Haven)
 //   - _rivalHavenXY() -> [x, y]: where Haven's fire is (the commons' centre)
 //   - _rivalStripCell(t): a picked grid cell, as depleteRandomTile keeps the grid
@@ -294,8 +294,13 @@
         if (!e) { e = pick(shared); isShared = !!e; }
         if (!e && take) { e = own.filter(o => o.t.maxStock > 0).sort((p, q) => p.dO - q.dO || p.y - q.y || p.x - q.x)[0] || null; if (e) { take(e); continue; } }
         if (!e) break;
-        if (take) take(e); else this.stripGround(e.t, 1);
-        takes++;
+        // A trip that took no standing stock (a hunt or the water: game,
+        // not the ground's plants; foodTripCatch) is a trip worked there,
+        // seen there and felt there, but no strip: it is not counted as a
+        // take of stock and leaves the grid's plants as they stand.
+        let stock = true;
+        if (take) stock = take(e) !== false; else this.stripGround(e.t, 1);
+        if (stock) takes++;
         // HAVEN BY SIGHT (R11, the lead 2026-12-29: "a village learns of
         // Haven the same way it learns of any fire (its people working
         // within 2 tiles of it), plus the existing ways"): one rule for
@@ -319,7 +324,7 @@
           this._nudgeRegard(nb.id, ov.id, -num(C.strainRegard, 1), 'took our ground');
         }
         if (isShared) { sh++; try { this.noteSharedStrain(e.x, e.y, ov); } catch (er) { warn('strain', er); } }
-        this._rivalStripCell(e.t);
+        if (stock) this._rivalStripCell(e.t);
       }
       const r = this._rivalOf ? this._rivalOf(ov) : null;
       if (r) { r.stripped = (r.stripped || 0) + takes; r.sharedTakes = (r.sharedTakes || 0) + sh; }

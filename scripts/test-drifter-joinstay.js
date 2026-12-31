@@ -212,13 +212,21 @@ function nearestVillage() {
       } finally { Game.depleteRandomTile = deplete; if (strip) Game.rivalStrip = strip; }
       ok(v.day === day0 + 3,
         `seed ${s}: joined village day watermark advanced exactly 3 (${day0} -> ${v.day})`);
-      ok(turf0 > 0 && harvests.length >= 3,
+      // DESIGN CHANGED (c341ae665b, the world lane's "(c) step 2: a foreign
+      // fire's hunting is food, by Haven's own hunt"; Steve 2026-12-30 "other
+      // participants ... have the same opportunities", 41d20dbfa4): a trip
+      // through rivalStrip can be a hunt, which takes game and no standing
+      // stock, and reports takes 0 (ship-regressions 2026-12-31: it used to
+      // report a take of stock it never made). Every trip still removes
+      // exactly what it reports; the stock takes are counted on their own.
+      const stockTakes = harvests.filter(h => h.takes > 0);
+      ok(turf0 > 0 && stockTakes.length >= 3,
         `seed ${s}: actual day resolution dispatches the joined village's harvests`);
-      ok(harvests.every(h => h.x === v.x && h.y === v.y && h.takes > 0 && h.takes <= h.requested),
+      ok(harvests.every(h => h.x === v.x && h.y === v.y && h.takes >= 0 && h.takes <= h.requested),
         `seed ${s}: joined villagers take real stock from their own turf`);
       ok(harvests.every(h => h.before - h.after === h.takes * 200),
         `seed ${s}: every visible harvest removes exactly its reported stock calories`);
-      ok(new Set(harvests.map(h => h.day)).size === 3,
+      ok(new Set(stockTakes.map(h => h.day)).size === 3,
         `seed ${s}: harvests occur on three distinct actual days`);
       console.log('joined-harvest', JSON.stringify({ seed: s, region: Game.state.region,
         initialTurf: turf0, finalTurf: Game.turfKcal(v.x, v.y), harvests }));
