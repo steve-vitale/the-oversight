@@ -56876,6 +56876,32 @@
      "cmd": "scripts/test-tile-day-rules.js"
     }
    ]
+  },
+  {
+   "id": "rs-hunt-counted-as-strip",
+   "area": "world",
+   "why": "a foreign hunt through rivalStrip took game, not standing stock: counting it as a take reports stock that was never stripped (ship-regressions 2026-12-31)",
+   "file": "src/js/rivals.js",
+   "find": "        if (stock) takes++;",
+   "replace": "        takes++;",
+   "checks": [
+    {
+     "cmd": "scripts/test-drifter-joinstay.js"
+    }
+   ]
+  },
+  {
+   "id": "rs-hunt-trip-says-strip",
+   "area": "world",
+   "why": "the foreign food trip tells rivalStrip a hunt took no stock; saying every trip stripped reports takes that removed nothing",
+   "file": "src/js/game.js",
+   "find": "            return !(got && got.role && got.role !== 'gather');",
+   "replace": "            return true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-drifter-joinstay.js"
+    }
+   ]
   }
  ]
 }
