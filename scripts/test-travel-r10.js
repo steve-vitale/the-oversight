@@ -226,7 +226,10 @@ async function main() {
       let doneVal = 'unset';
       // Rebind the function's module-scope names (walkSeq, walkToken,
       // expeditionScreen) in a closure so the SHIPPED source runs as-is.
-      const runnerSrc = `let walkSeq = 0;\nconst walkToken = { current: null };\nconst expeditionScreen = () => {};\n${fnSrc}\nreturn walkPathAnimated;`;
+      // The tile day (2026-12-31) added sighting stops: a walk snapshots what is
+      // seen (tdSeenNow) and stops on something new (tdSightStop). Nothing new
+      // is seen on this fake path, so the full walk must still land.
+      const runnerSrc = `let walkSeq = 0;\nconst walkToken = { current: null };\nconst expeditionScreen = () => {};\nconst tdSeenNow = () => ({ animal: null, monster: null });\nconst tdSightStop = () => false;\n${fnSrc}\nreturn walkPathAnimated;`;
       const walkPathAnimated = new Function('Game', 'MoveAnim', runnerSrc)(stubGame, MoveAnim);
       walkPathAnimated(14, 0, (v) => { doneVal = v; });
       await drainMoveAnim();
