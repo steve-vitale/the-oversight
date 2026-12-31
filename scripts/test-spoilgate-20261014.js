@@ -63,16 +63,32 @@ const { spawnSync } = require('child_process');
   check('dawn sweep removes the spoiled stack', after.length === 1 && after[0].name === 'Dandelion greens');
   check('dawn sweep keeps the fresh stack', after.some(it => it.name === 'Dandelion greens'));
 
-  const live = spawnSync(process.execPath, [__filename, '--live'], { encoding: 'utf8', env: process.env, timeout: 110000, maxBuffer: 8e6 });
-  process.stdout.write(live.stdout || '');
-  if (live.stderr) process.stderr.write(live.stderr);
-  check('isolated live campaign proof passes', live.status === 0);
+  // Three honest campaigns, one seeded process each (ship-regressions
+  // 2026-12-31): whether a 30-day leadcourt bearer ever goes hungry enough
+  // to draw on the pantry is a matter of the world's draws. Seed 44 alone
+  // drew 8 takes until aefe5dc95e (a neighbour's faces are its people)
+  // moved the world's draws, then 0, while 45 and 46 kept drawing (7 seeds
+  // probed on both sides: 3 of 7 take, either way). The instrument must
+  // fire somewhere, and every take anywhere must be fresh.
+  let takes = 0, liveOk = true;
+  for (const ls of [44, 45, 46]) {
+    const live = spawnSync(process.execPath, [__filename, '--live', '--seed', String(ls)], { encoding: 'utf8', env: process.env, timeout: 110000, maxBuffer: 8e6 });
+    process.stdout.write(live.stdout || '');
+    if (live.stderr) process.stderr.write(live.stderr);
+    if (live.status !== 0) liveOk = false;
+    const m = /takes=(\d+), spoiled=(\d+)/.exec(live.stdout || '');
+    if (m) takes += Number(m[1]); else liveOk = false;
+  }
+  check('isolated live campaign proofs pass (every take fresh)', liveOk);
+  check('instrument fired: pantry takes recorded in 30d honest sims', takes > 0);
   console.log(fail === 0 ? '\nALL GREEN' : `\n${fail} FAILURES`);
   process.exit(fail === 0 ? 0 : 1);
   }
 
   // --- 3. dynamic: the take instrument is live; honest sims show 0 spoiled takes ---
-  const { Game: G2 } = await loadGame({ seed: 44, mode: 'proof-spoilgate-live', fullTelemetry: false });
+  const seedAt = process.argv.indexOf('--seed');
+  const liveSeed = seedAt > 0 ? Number(process.argv[seedAt + 1]) : 44;
+  const { Game: G2 } = await loadGame({ seed: liveSeed, mode: 'proof-spoilgate-live', fullTelemetry: false });
   await setupGame(G2);
   const W = { spoiled: 0, total: 0 };
   const oTake = G2.takeFromPantry;
@@ -84,9 +100,8 @@ const { spawnSync } = require('child_process');
     return oTake.call(this, idx);
   };
   await runDays(G2, leadcourt, { days: 30, manifest: null });
-  check('instrument fired: pantry takes recorded in a 30d honest sim', W.total > 0);
   check('honest sim: 0 spoiled takes (the kill measurement, mechanism level)', W.spoiled === 0);
-  console.log(`  (30d leadcourt s44: takes=${W.total}, spoiled=${W.spoiled})`);
+  console.log(`  (30d leadcourt s${liveSeed}: takes=${W.total}, spoiled=${W.spoiled})`);
 
   console.log(fail === 0 ? '\nALL GREEN' : `\n${fail} FAILURES`);
   process.exit(fail === 0 ? 0 : 1);
