@@ -28,7 +28,7 @@
 //   - missedTake(day, n, surface): the taker both use; asks with a deadline still to come first (always offered), then lines that matter (missWeight >= 3) by weight, a must-show flag before words at equal weight, newer first; at most MISS_SHOW offered (asks past it too), the other lines that matter reachable in the opened list (more), only the rest marked dropped (in Messages) -> {top, rest, more, asks, dropped}
 //   - missRank(note, day) -> 2 an ask whose deadline (entry.missAsk, a day) is still to come, 1 flagged must-show (entry.missFloor >= 3), 0 otherwise
 //   - missWeight(text, entry?) -> how much a missed line matters (an entry its sayer flagged with missFloor counts at least that): an ask or decision, harm or loss, your own things, asked work that stopped, food ground given out, a warning, a person by name; Haven's routine (MISS_ROUTINE) is 0
-//   - screenWords(text) -> string: a log line as a screen says it: a trust change printed as a number ("(Trust +5.)", "Trust -5.", "trust +3", "Trust in you: -8") becomes words (trustShiftWords); nothing else changes. The log keeps its numbers (tests, analyzers, missWeight read the original)
+//   - screenWords(text) -> string: a log line as a screen says it: a trust change printed as a number ("(Trust +5.)", "Trust -5.", "trust +3", "Trust in you: -8") becomes words (trustShiftWords), and the grid's "Travel 1 tile to X." becomes "You reach the X."; nothing else changes. The log keeps its numbers (tests, analyzers, missWeight read the original)
 //   - feedCount(day) -> {produced, shown:{surface:n}, listed, listedAt:{surface:n}, filtered:{reason:n}, unseen}: the accounting a sim asserts on (all days when day is omitted)
 // rules:
 //   - nothing_dropped: every noted line ends shown on a surface, listed at night, or filtered with a recorded reason; the night takes every line still unseen
@@ -168,7 +168,11 @@
     // line passes it through here. Only the known forms; every other number
     // (kcal, days, HP, tension) comes through unchanged.
     screenWords(text) {
-      const t = String(text == null ? '' : text);
+      let t = String(text == null ? '' : text);
+      // THE TILE DAY'S WORDS FOR A STEP ONTO NEW GROUND (tile polish,
+      // 2026-12-31): the grid's "Travel 1 tile to trail edge." is the old
+      // journey wording; the board says where you are now. The log keeps it.
+      t = t.replace(/^Travel \d+ tiles? to ([^.\n]+)\./, (m, nm) => 'You reach ' + (/^[A-Z]/.test(nm) ? nm : 'the ' + nm) + '.');
       if (!/[Tt]rust/.test(t)) return t;
       const words = (n) => { try { return G.trustShiftWords ? G.trustShiftWords(n) : (n > 0 ? 'trust grows' : n < 0 ? 'trust falls' : 'trust holds'); } catch (err) { console.warn('[systemFeed] trust words', err); return n > 0 ? 'trust grows' : 'trust falls'; } };
       const num = (sign, d) => (sign === '-' || sign === '\u2212' ? -1 : 1) * Number(d);

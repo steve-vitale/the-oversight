@@ -73,7 +73,7 @@ Systems: 194. Reached from the play loop: 131. Classic screens only: 9. Engine o
 | godpath | `godpath.js` | play-loop | 4/33 | 1 |
 | godverbs | `godverbs.js` | engine | 0/22 | 0 |
 | graves | `graves.js` | play-loop | 3/9 | 2 |
-| green-field | `greenField.js` | classic | 0/7 | 6 |
+| green-field | `greenField.js` | classic | 0/10 | 7 |
 | haven-life | `havenLife.js` | play-loop | 14/17 | 0 |
 | havenGrowth | `havenGrowth.js` | play-loop | 4/19 | 0 |
 | havenWork | `havenWork.js` | play-loop | 3/32 | 0 |
