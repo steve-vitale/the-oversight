@@ -1,0 +1,4677 @@
+{
+ "fixture": "Play-loop phone frame (ledger C16). PREPARED SCENE, labelled: new village, map marked known, one accessory taken off with unequip, the first other village moved onto the first stop of the first two-stop plan and caught up by the game, a monster set on the second stop and kept to its ground (lairOf); saved and entered by Continue. Math.random seeded before load. After that trusted touch only (taps; slow swipes only inside an opened list (the pack, the More here list)); no gameplay helper calls or grants.",
+ "recipe": "evidence/2026-12-16/phone-frame-playloop/replay-r1.js",
+ "seed": 4242,
+ "height": 736,
+ "prepared": {
+  "pick": {
+   "kind": "explore",
+   "plan": 0,
+   "path": [
+    {
+     "x": 4,
+     "y": 5
+    },
+    {
+     "x": 4,
+     "y": 6
+    },
+    {
+     "x": 4,
+     "y": 7
+    },
+    {
+     "x": 4,
+     "y": 8
+    }
+   ],
+   "tries": 4
+  },
+  "village": {
+   "id": "village_0",
+   "name": "Cranehaven",
+   "x": 4,
+   "y": 5,
+   "generated": true
+  },
+  "monster": {
+   "id": "gallowdeer",
+   "tx": 4,
+   "ty": 6,
+   "mx": 4,
+   "my": 3
+  },
+  "unequipped": "acc4",
+  "key": "scattering-save-v1-gen_caumuc3-1798732434730",
+  "bearer": "gen_caumuc3"
+ },
+ "taps": [
+  "button[data-load=\"scattering-save-v1-gen_caumuc3-1798732434730\"]",
+  "[data-sheetbtn]",
+  "[data-pl-kind=\"explore\"]",
+  "[data-pl=\"setout\"]",
+  ".pl-choices [data-pl-vc=\"talk\"]",
+  "[data-pl=\"more\"]",
+  "swipe .pl-choices",
+  ".pl-choices [data-pl-act]",
+  "[data-pl=\"more\"]",
+  "[data-pl=\"menu\"]",
+  "[data-pl-menu=\"pack\"]",
+  "[data-pk-line=\"gear\"]",
+  "[data-pk-item=\"0\"]",
+  "[data-pk-v=\"wearacc\"]",
+  "[data-pk=\"close\"]",
+  "[data-pl=\"next\"]",
+  ".pl-choices [data-pl-sd=\"strike\"]",
+  ".pl-fc .pl-choices [data-pl-fc=\"move:back\"]",
+  "[data-pl-fc=\"end:hold\"]",
+  "[data-pl-fc=\"escape:haul\"]",
+  "[data-pl=\"home\"]",
+  "[data-pl-line=\"people\"]",
+  "[data-plh-person]",
+  "[data-plh-do=\"talk\"]",
+  "[data-plh=\"reply-page\"]",
+  "[data-plh=\"reply-page\"]",
+  "[data-plh=\"reply-page\"]",
+  "[data-plh-reply]",
+  "[data-plh=\"talk-end\"]",
+  "[data-plh=\"close\"]",
+  "[data-pl=\"fire\"]",
+  "[data-pl=\"sleep\"]",
+  "button[data-load=\"scattering-save-v1-gen_caumuc3-1798732434730\"]"
+ ],
+ "trace": [
+  {
+   "label": "dawn map",
+   "screen": "dawn",
+   "field": null,
+   "viewport": [
+    390,
+    736
+   ],
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "rects": {
+    ".pl-map": {
+     "x": 38,
+     "y": 117.5,
+     "width": 314,
+     "height": 160,
+     "bottom": 277.5
+    },
+    ".pl-route": {
+     "x": 38,
+     "y": 289.5,
+     "width": 314,
+     "height": 44.5,
+     "bottom": 334
+    },
+    ".pl-foot": {
+     "x": 0,
+     "y": 594,
+     "width": 390,
+     "height": 142,
+     "bottom": 736
+    }
+   },
+   "bearer": "gen_caumuc3",
+   "day": 1,
+   "part": 0,
+   "home": true,
+   "hp": 100,
+   "kcal": 2200,
+   "ticks": 0,
+   "pos": [
+    4,
+    4
+   ],
+   "fight": false,
+   "player": null,
+   "sheet": null,
+   "talk": null,
+   "worn": [
+    "acc1:reading_glasses",
+    "acc2:energy_bar_wrapper",
+    "acc3:field_suture_kit"
+   ],
+   "threat": null,
+   "standoff": null,
+   "message": "The old trail\n1 leg · a short walk",
+   "controls": [
+    {
+     "id": null,
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pl=other",
+     "text": "Another way (1/3)",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plKind=forage",
+     "text": "Forage What grows",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plKind=hunt",
+     "text": "Hunt What runs",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plKind=explore",
+     "text": "Explore What lies past",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plKind=visit",
+     "text": "Visit Cranehaven",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pl=setout",
+     "text": "Set out",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pl=stay",
+     "text": "Stay and tend Haven",
+     "disabled": false
+    }
+   ],
+   "floating": [
+    0,
+    0,
+    false
+   ],
+   "phone": {
+    "touch": 5,
+    "coarse": true,
+    "hover": false,
+    "dpr": 2
+   },
+   "touches": [
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 520.71875,
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_caumuc3-1798732434730\">Continue</"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 399.9375,
+     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small\">The dark"
+    }
+   ],
+   "kinds": 4
+  },
+  {
+   "label": "dawn choice",
+   "screen": "dawn",
+   "field": null,
+   "viewport": [
+    390,
+    736
+   ],
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "rects": {
+    ".pl-map": {
+     "x": 38,
+     "y": 117.5,
+     "width": 314,
+     "height": 160,
+     "bottom": 277.5
+    },
+    ".pl-route": {
+     "x": 38,
+     "y": 289.5,
+     "width": 314,
+     "height": 44.5,
+     "bottom": 334
+    },
+    ".pl-foot": {
+     "x": 0,
+     "y": 594,
+     "width": 390,
+     "height": 142,
+     "bottom": 736
+    }
+   },
+   "bearer": "gen_caumuc3",
+   "day": 1,
+   "part": 0,
+   "home": true,
+   "hp": 100,
+   "kcal": 2200,
+   "ticks": 0,
+   "pos": [
+    4,
+    4
+   ],
+   "fight": false,
+   "player": null,
+   "sheet": null,
+   "talk": null,
+   "worn": [
+    "acc1:reading_glasses",
+    "acc2:energy_bar_wrapper",
+    "acc3:field_suture_kit"
+   ],
+   "threat": null,
+   "standoff": null,
+   "message": "Cranehaven → The old trail → The old place\n4 legs · a long walk · The old place, not yet worked",
+   "controls": [
+    {
+     "id": null,
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plKind=forage",
+     "text": "Forage What grows",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plKind=hunt",
+     "text": "Hunt What runs",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plKind=explore",
+     "text": "Explore What lies past",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plKind=visit",
+     "text": "Visit Cranehaven",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pl=setout",
+     "text": "Set out",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pl=stay",
+     "text": "Stay and tend Haven",
+     "disabled": false
+    }
+   ],
+   "floating": [
+    0,
+    0,
+    false
+   ],
+   "phone": {
+    "touch": 5,
+    "coarse": true,
+    "hover": false,
+    "dpr": 2
+   },
+   "touches": [
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 520.71875,
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_caumuc3-1798732434730\">Continue</"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 399.9375,
+     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small\">The dark"
+    },
+    {
+     "trusted": true,
+     "x": 105,
+     "y": 526,
+     "control": "<button type=\"button\" class=\"pl-kind\" data-pl-kind=\"explore\" aria-pressed=\"false\">\n       "
+    }
+   ],
+   "picked": "explore"
+  },
+  {
+   "label": "travel",
+   "screen": "place",
+   "field": null,
+   "viewport": [
+    390,
+    736
+   ],
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "rects": {
+    ".pl-art": {
+     "x": 0,
+     "y": 0,
+     "width": 390,
+     "height": 160,
+     "bottom": 160
+    },
+    ".pl-title": {
+     "x": 20,
+     "y": 201,
+     "width": 350,
+     "height": 61.5,
+     "bottom": 262.5
+    },
+    ".pl-choices": {
+     "x": 20,
+     "y": 361.5,
+     "width": 350,
+     "height": 241,
+     "bottom": 602.5
+    }
+   },
+   "bearer": "gen_caumuc3",
+   "day": 1,
+   "part": 0,
+   "home": false,
+   "hp": 100,
+   "kcal": 2184,
+   "ticks": 8,
+   "pos": [
+    4,
+    5
+   ],
+   "fight": false,
+   "player": null,
+   "sheet": null,
+   "talk": null,
+   "worn": [
+    "acc1:reading_glasses",
+    "acc2:energy_bar_wrapper",
+    "acc3:field_suture_kit"
+   ],
+   "threat": null,
+   "standoff": null,
+   "message": "Cranehaven's clearing. Voices, a cookfire, somebody else's home. You're a guest here — act like it. Cranehaven warns you off Creekmouth marsh: a heron that isn't quite there when you look at it holds it, and the deep pool with it. Cranehaven warns you off The old place: something heavy rooting in the grass, dust rising for no reason holds it, and the sealed cellar with it.",
+   "controls": [
+    {
+     "id": null,
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plVc=talk,vg=0",
+     "text": "Sit & talk (a while) Trade news.",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plVc=sharefood,vg=700",
+     "text": "Share a day's food (700 kcal) Feed their fire from your pack.",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plFc=patch:3,1",
+     "text": "Forage the green 4 unfamiliar, 2 trees",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pl=next",
+     "text": "Go on to the old trail",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pl=more",
+     "text": "More here (13)",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pl=home",
+     "text": "Head home",
+     "disabled": false
+    }
+   ],
+   "floating": [
+    0,
+    0,
+    false
+   ],
+   "phone": {
+    "touch": 5,
+    "coarse": true,
+    "hover": false,
+    "dpr": 2
+   },
+   "touches": [
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 520.71875,
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_caumuc3-1798732434730\">Continue</"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 399.9375,
+     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small\">The dark"
+    },
+    {
+     "trusted": true,
+     "x": 105,
+     "y": 526,
+     "control": "<button type=\"button\" class=\"pl-kind\" data-pl-kind=\"explore\" aria-pressed=\"false\">\n       "
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 637,
+     "control": "<button type=\"button\" class=\"pl-primary\" data-pl=\"setout\">Set out</button>"
+    }
+   ]
+  },
+  {
+   "label": "village card",
+   "screen": "place",
+   "field": null,
+   "viewport": [
+    390,
+    736
+   ],
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "rects": {
+    ".pl-art": {
+     "x": 0,
+     "y": 0,
+     "width": 390,
+     "height": 160,
+     "bottom": 160
+    },
+    ".pl-title": {
+     "x": 20,
+     "y": 201,
+     "width": 350,
+     "height": 61.5,
+     "bottom": 262.5
+    },
+    ".pl-choices": {
+     "x": 20,
+     "y": 361.5,
+     "width": 350,
+     "height": 238,
+     "bottom": 599.5
+    }
+   },
+   "bearer": "gen_caumuc3",
+   "day": 1,
+   "part": 0,
+   "home": false,
+   "hp": 100,
+   "kcal": 2184,
+   "ticks": 72,
+   "pos": [
+    4,
+    5
+   ],
+   "fight": false,
+   "player": null,
+   "sheet": null,
+   "talk": null,
+   "worn": [
+    "acc1:reading_glasses",
+    "acc2:energy_bar_wrapper",
+    "acc3:field_suture_kit"
+   ],
+   "threat": null,
+   "standoff": null,
+   "message": "Cranehaven has its pickings drying on every line, and a woman with bark under her nails turns the best of it face down as you sit. Somebody asks what a good axe would fetch, your way. Nobody looks at the axe. Nobody says where the good ground is, and they notice you not asking. Come back. That's most of it. In return you show them Dandelion. Someone sketches it in the dirt, memorizing. Cranehaven knows a little more because you came.",
+   "controls": [
+    {
+     "id": null,
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plVc=talk,vg=0",
+     "text": "Sit & talk (a while) Trade news and plant knowledge.",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plVc=study,vg=0",
+     "text": "Study their codex Link their knowledge to yours",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plVc=sharefood,vg=700",
+     "text": "Share a day's food (700 kcal) Feed their fire from your pack.",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pl=next",
+     "text": "Go on to the old trail",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pl=more",
+     "text": "More here (14)",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pl=home",
+     "text": "Head home",
+     "disabled": false
+    }
+   ],
+   "floating": [
+    0,
+    0,
+    false
+   ],
+   "phone": {
+    "touch": 5,
+    "coarse": true,
+    "hover": false,
+    "dpr": 2
+   },
+   "touches": [
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 520.71875,
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_caumuc3-1798732434730\">Continue</"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 399.9375,
+     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small\">The dark"
+    },
+    {
+     "trusted": true,
+     "x": 105,
+     "y": 526,
+     "control": "<button type=\"button\" class=\"pl-kind\" data-pl-kind=\"explore\" aria-pressed=\"false\">\n       "
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 637,
+     "control": "<button type=\"button\" class=\"pl-primary\" data-pl=\"setout\">Set out</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 387.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-vc=\"talk\" data-vg=\"0\"><span>Sit &amp; talk"
+    }
+   ],
+   "vcChoices": 2,
+   "vcTapped": "talk",
+   "villageHere": true
+  },
+  {
+   "label": "place action",
+   "screen": "place",
+   "field": null,
+   "viewport": [
+    390,
+    736
+   ],
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "rects": {
+    ".pl-art": {
+     "x": 0,
+     "y": 0,
+     "width": 390,
+     "height": 160,
+     "bottom": 160
+    },
+    ".pl-title": {
+     "x": 20,
+     "y": 201,
+     "width": 350,
+     "height": 61.5,
+     "bottom": 262.5
+    },
+    ".pl-choices": {
+     "x": 20,
+     "y": 361.5,
+     "width": 350,
+     "height": 296.5,
+     "bottom": 658
+    }
+   },
+   "bearer": "gen_caumuc3",
+   "day": 1,
+   "part": 0,
+   "home": false,
+   "hp": 100,
+   "kcal": 2174,
+   "ticks": 88,
+   "pos": [
+    4,
+    5
+   ],
+   "fight": false,
+   "player": null,
+   "sheet": null,
+   "talk": null,
+   "worn": [
+    "acc1:reading_glasses",
+    "acc2:energy_bar_wrapper",
+    "acc3:field_suture_kit"
+   ],
+   "threat": null,
+   "standoff": null,
+   "message": "You gather fallen limbs from under the tree. +2 branches +2 bark strips. Slow, but free.",
+   "controls": [
+    {
+     "id": null,
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plVc=talk,vg=0",
+     "text": "Sit & talk (a while) Trade news and plant knowledge.",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plVc=study,vg=0",
+     "text": "Study their codex Link their knowledge to yours",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plVc=sharefood,vg=700",
+     "text": "Share a day's food (700 kcal) Feed their fire from your pack.",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plFc=patch:3,1",
+     "text": "Forage the green 4 unfamiliar, 2 trees",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plFc=work:1",
+     "text": "Work the ground until midday About 2 patches; unknowns to sort",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plAct=Gather fallen,cx=4,cy=0",
+     "text": "Gather fallen Firewood",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plHeld=scout,heldId=scout",
+     "text": "Scout the old trail Look it over first · a while",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plFc=patch:4,7",
+     "text": "Forage the other patch 3 unfamiliar",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plFc=patch:1,8",
+     "text": "Gather dandelion Dandelion, 1 unfamiliar",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plFc=known:1",
+     "text": "Take only known greens until midday About 1 known patch; the rest stands",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plFc=work:2",
+     "text": "Work the ground until dusk Ground holds about 8; unknowns to sort",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plFc=known:2",
+     "text": "Take only known greens until dusk About 1 known patch; the rest stands",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plFc=look:3,0",
+     "text": "Look closely at the bush A close look, no harvest.",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plAct=Examine,cx=3,cy=0",
+     "text": "Examine Look closely",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plAct=Clear brush (a while),cx=3,cy=0",
+     "text": "Clear brush A while",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plAct=Start a fire (big job),cx=2,cy=0",
+     "text": "Start a fire Big job",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plhField=bury",
+     "text": "Bury a stash here Only you and your journal will know",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plSk=field_medicine",
+     "text": "Field Medicine Already at full health.",
+     "disabled": true
+    },
+    {
+     "id": null,
+     "data": "pl=next",
+     "text": "Go on to the old trail",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pl=more",
+     "text": "Fewer",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pl=home",
+     "text": "Head home",
+     "disabled": false
+    }
+   ],
+   "floating": [
+    0,
+    0,
+    false
+   ],
+   "phone": {
+    "touch": 5,
+    "coarse": true,
+    "hover": false,
+    "dpr": 2
+   },
+   "touches": [
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 520.71875,
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_caumuc3-1798732434730\">Continue</"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 399.9375,
+     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small\">The dark"
+    },
+    {
+     "trusted": true,
+     "x": 105,
+     "y": 526,
+     "control": "<button type=\"button\" class=\"pl-kind\" data-pl-kind=\"explore\" aria-pressed=\"false\">\n       "
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 637,
+     "control": "<button type=\"button\" class=\"pl-primary\" data-pl=\"setout\">Set out</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 387.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-vc=\"talk\" data-vg=\"0\"><span>Sit &amp; talk"
+    },
+    {
+     "trusted": true,
+     "x": 73.59375,
+     "y": 692,
+     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">More here (14)</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 638,
+     "control": "<button type=\"button\" class=\"pl-choice pl-field\" data-pl-fc=\"work:1\"><span>Work the ground"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 594.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-act=\"Gather fallen\" data-cx=\"4\" data-cy=\"0"
+    }
+   ]
+  },
+  {
+   "label": "pack open",
+   "screen": "pack",
+   "field": null,
+   "viewport": [
+    390,
+    736
+   ],
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "rects": {
+    ".pf-head": {
+     "x": 20,
+     "y": 14,
+     "width": 350,
+     "height": 32,
+     "bottom": 46
+    },
+    ".pf-lines": {
+     "x": 20,
+     "y": 54,
+     "width": 350,
+     "height": 610,
+     "bottom": 664
+    },
+    ".pf-foot": {
+     "x": 20,
+     "y": 672,
+     "width": 350,
+     "height": 50,
+     "bottom": 722
+    }
+   },
+   "bearer": "gen_caumuc3",
+   "day": 1,
+   "part": 0,
+   "home": false,
+   "hp": 100,
+   "kcal": 2174,
+   "ticks": 88,
+   "pos": [
+    4,
+    5
+   ],
+   "fight": false,
+   "player": null,
+   "sheet": "Pack",
+   "talk": null,
+   "worn": [
+    "acc1:reading_glasses",
+    "acc2:energy_bar_wrapper",
+    "acc3:field_suture_kit"
+   ],
+   "threat": null,
+   "standoff": null,
+   "message": "Pack\n10 items · 2.7 of 20 kg",
+   "controls": [
+    {
+     "id": null,
+     "data": "pkLine=water",
+     "text": "Water 2 L clean",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pkLine=food",
+     "text": "Food Trail mix, Dried meat",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pkLine=gear",
+     "text": "Gear Home key, Dog Tags",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pkLine=things",
+     "text": "Things Branch, Bark strip",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pkLine=worn",
+     "text": "Worn Reading Glasses, Energy Bar Wrapper, Field suture kit",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pkLine=make",
+     "text": "Make Woven cloth, Water Filter, Stone knife…",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pkLine=counter",
+     "text": "The counter Back at camp",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pk=close",
+     "text": "Back to the day",
+     "disabled": false
+    }
+   ],
+   "floating": [
+    0,
+    0,
+    false
+   ],
+   "phone": {
+    "touch": 5,
+    "coarse": true,
+    "hover": false,
+    "dpr": 2
+   },
+   "touches": [
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 520.71875,
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_caumuc3-1798732434730\">Continue</"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 399.9375,
+     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small\">The dark"
+    },
+    {
+     "trusted": true,
+     "x": 105,
+     "y": 526,
+     "control": "<button type=\"button\" class=\"pl-kind\" data-pl-kind=\"explore\" aria-pressed=\"false\">\n       "
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 637,
+     "control": "<button type=\"button\" class=\"pl-primary\" data-pl=\"setout\">Set out</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 387.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-vc=\"talk\" data-vg=\"0\"><span>Sit &amp; talk"
+    },
+    {
+     "trusted": true,
+     "x": 73.59375,
+     "y": 692,
+     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">More here (14)</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 638,
+     "control": "<button type=\"button\" class=\"pl-choice pl-field\" data-pl-fc=\"work:1\"><span>Work the ground"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 594.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-act=\"Gather fallen\" data-cx=\"4\" data-cy=\"0"
+    },
+    {
+     "trusted": true,
+     "x": 44.15625,
+     "y": 692,
+     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">Fewer</button>"
+    },
+    {
+     "trusted": true,
+     "x": 352,
+     "y": 28,
+     "control": "<button type=\"button\" class=\"pl-more\" data-pl=\"menu\" aria-label=\"Pack, people, codex and m"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 366,
+     "control": "<button type=\"button\" class=\"pl-row\" data-pl-menu=\"pack\"><span>Pack</span><svg width=\"18\" "
+    }
+   ]
+  },
+  {
+   "label": "pack worn",
+   "screen": "pack",
+   "field": null,
+   "viewport": [
+    390,
+    736
+   ],
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "rects": {
+    ".pf-head": {
+     "x": 20,
+     "y": 14,
+     "width": 350,
+     "height": 32,
+     "bottom": 46
+    },
+    ".pf-lines": {
+     "x": 20,
+     "y": 54,
+     "width": 350,
+     "height": 610,
+     "bottom": 664
+    },
+    ".pf-foot": {
+     "x": 20,
+     "y": 672,
+     "width": 350,
+     "height": 50,
+     "bottom": 722
+    }
+   },
+   "bearer": "gen_caumuc3",
+   "day": 1,
+   "part": 0,
+   "home": false,
+   "hp": 100,
+   "kcal": 2174,
+   "ticks": 88,
+   "pos": [
+    4,
+    5
+   ],
+   "fight": false,
+   "player": null,
+   "sheet": "Pack",
+   "talk": null,
+   "worn": [
+    "acc1:reading_glasses",
+    "acc2:energy_bar_wrapper",
+    "acc3:field_suture_kit",
+    "acc4:home_key"
+   ],
+   "threat": null,
+   "standoff": null,
+   "message": "Pack\n9 items · 2.6 of 20 kg",
+   "controls": [
+    {
+     "id": null,
+     "data": "pkLine=water",
+     "text": "Water 2 L clean",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pkLine=food",
+     "text": "Food Trail mix, Dried meat",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pkLine=gear",
+     "text": "Gear Dog Tags",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pkItem=2",
+     "text": "Dog Tags 0.0 kg · keepsake, only a thing you carry, so far",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pkLine=things",
+     "text": "Things Branch, Bark strip",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pkLine=worn",
+     "text": "Worn Reading Glasses, Energy Bar Wrapper, Field suture kit…",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pkLine=make",
+     "text": "Make Woven cloth, Water Filter, Stone knife…",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pkLine=counter",
+     "text": "The counter Back at camp",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pk=close",
+     "text": "Back to the day",
+     "disabled": false
+    }
+   ],
+   "floating": [
+    0,
+    0,
+    false
+   ],
+   "phone": {
+    "touch": 5,
+    "coarse": true,
+    "hover": false,
+    "dpr": 2
+   },
+   "touches": [
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 520.71875,
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_caumuc3-1798732434730\">Continue</"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 399.9375,
+     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small\">The dark"
+    },
+    {
+     "trusted": true,
+     "x": 105,
+     "y": 526,
+     "control": "<button type=\"button\" class=\"pl-kind\" data-pl-kind=\"explore\" aria-pressed=\"false\">\n       "
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 637,
+     "control": "<button type=\"button\" class=\"pl-primary\" data-pl=\"setout\">Set out</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 387.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-vc=\"talk\" data-vg=\"0\"><span>Sit &amp; talk"
+    },
+    {
+     "trusted": true,
+     "x": 73.59375,
+     "y": 692,
+     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">More here (14)</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 638,
+     "control": "<button type=\"button\" class=\"pl-choice pl-field\" data-pl-fc=\"work:1\"><span>Work the ground"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 594.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-act=\"Gather fallen\" data-cx=\"4\" data-cy=\"0"
+    },
+    {
+     "trusted": true,
+     "x": 44.15625,
+     "y": 692,
+     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">Fewer</button>"
+    },
+    {
+     "trusted": true,
+     "x": 352,
+     "y": 28,
+     "control": "<button type=\"button\" class=\"pl-more\" data-pl=\"menu\" aria-label=\"Pack, people, codex and m"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 366,
+     "control": "<button type=\"button\" class=\"pl-row\" data-pl-menu=\"pack\"><span>Pack</span><svg width=\"18\" "
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 170,
+     "control": "<button type=\"button\" class=\"pf-line\" data-pk-line=\"gear\"><b>Gear</b><i>Home key, Dog Tags"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 219.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pk-item=\"0\"><span>Home key</span><small>0.1 k"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 277.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pk-v=\"wearacc\"><span>Wear</span><small>Keepsa"
+    }
+   ],
+   "wore": "wearacc"
+  },
+  {
+   "label": "monster met",
+   "screen": "place",
+   "field": null,
+   "viewport": [
+    390,
+    736
+   ],
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "rects": {
+    ".pl-art": {
+     "x": 0,
+     "y": 0,
+     "width": 390,
+     "height": 190,
+     "bottom": 190
+    },
+    ".pl-title": {
+     "x": 20,
+     "y": 231,
+     "width": 350,
+     "height": 61.5,
+     "bottom": 292.5
+    },
+    ".pl-choices": {
+     "x": 20,
+     "y": 391.5,
+     "width": 350,
+     "height": 232,
+     "bottom": 623.5
+    }
+   },
+   "bearer": "gen_caumuc3",
+   "day": 1,
+   "part": 0,
+   "home": false,
+   "hp": 100,
+   "kcal": 2158,
+   "ticks": 96,
+   "pos": [
+    4,
+    6
+   ],
+   "fight": false,
+   "player": null,
+   "sheet": null,
+   "talk": null,
+   "worn": [
+    "acc1:reading_glasses",
+    "acc2:energy_bar_wrapper",
+    "acc3:field_suture_kit",
+    "acc4:home_key"
+   ],
+   "threat": "The thing with headlights for eyes, standing too still Hasn't seen you · 3 paces",
+   "standoff": {
+    "aware": "unaware",
+    "shown": true,
+    "dist": 3
+   },
+   "message": "An old trail — Scat on the trail, still soft. You study it longer than is dignified and learn exactly one thing: walk louder.",
+   "controls": [
+    {
+     "id": null,
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plSd=strike",
+     "text": "Strike first It moves second",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plSd=close",
+     "text": "Close in Unseen · 2 paces",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plSd=back",
+     "text": "Back off Further off · 4 paces",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plSd=go",
+     "text": "Go on along the old trail It hasn't seen you",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pl=more",
+     "text": "More here (7)",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plSd=home",
+     "text": "Head home",
+     "disabled": false
+    }
+   ],
+   "floating": [
+    0,
+    0,
+    false
+   ],
+   "phone": {
+    "touch": 5,
+    "coarse": true,
+    "hover": false,
+    "dpr": 2
+   },
+   "touches": [
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 520.71875,
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_caumuc3-1798732434730\">Continue</"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 399.9375,
+     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small\">The dark"
+    },
+    {
+     "trusted": true,
+     "x": 105,
+     "y": 526,
+     "control": "<button type=\"button\" class=\"pl-kind\" data-pl-kind=\"explore\" aria-pressed=\"false\">\n       "
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 637,
+     "control": "<button type=\"button\" class=\"pl-primary\" data-pl=\"setout\">Set out</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 387.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-vc=\"talk\" data-vg=\"0\"><span>Sit &amp; talk"
+    },
+    {
+     "trusted": true,
+     "x": 73.59375,
+     "y": 692,
+     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">More here (14)</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 638,
+     "control": "<button type=\"button\" class=\"pl-choice pl-field\" data-pl-fc=\"work:1\"><span>Work the ground"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 594.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-act=\"Gather fallen\" data-cx=\"4\" data-cy=\"0"
+    },
+    {
+     "trusted": true,
+     "x": 44.15625,
+     "y": 692,
+     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">Fewer</button>"
+    },
+    {
+     "trusted": true,
+     "x": 352,
+     "y": 28,
+     "control": "<button type=\"button\" class=\"pl-more\" data-pl=\"menu\" aria-label=\"Pack, people, codex and m"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 366,
+     "control": "<button type=\"button\" class=\"pl-row\" data-pl-menu=\"pack\"><span>Pack</span><svg width=\"18\" "
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 170,
+     "control": "<button type=\"button\" class=\"pf-line\" data-pk-line=\"gear\"><b>Gear</b><i>Home key, Dog Tags"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 219.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pk-item=\"0\"><span>Home key</span><small>0.1 k"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 277.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pk-v=\"wearacc\"><span>Wear</span><small>Keepsa"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 697,
+     "control": "<button type=\"button\" class=\"pl-primary\" data-pk=\"close\">Back to the day</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 573.5,
+     "control": "<button type=\"button\" class=\"pl-go\" data-pl=\"next\"><span>Go on to the old trail</span><svg"
+    }
+   ],
+   "sdChoices": 4,
+   "monsterNow": {
+    "tx": 4,
+    "ty": 6,
+    "mx": 4,
+    "my": 3,
+    "stance": null,
+    "hp": 150
+   }
+  },
+  {
+   "label": "zero moves one action",
+   "screen": "place",
+   "field": null,
+   "viewport": [
+    390,
+    736
+   ],
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "rects": {
+    ".pl-art": {
+     "x": 0,
+     "y": 0,
+     "width": 390,
+     "height": 184,
+     "bottom": 184
+    },
+    ".pl-title": {
+     "x": 20,
+     "y": 190,
+     "width": 350,
+     "height": 40,
+     "bottom": 230
+    },
+    ".pl-choices": {
+     "x": 20,
+     "y": 335,
+     "width": 350,
+     "height": 172,
+     "bottom": 507
+    }
+   },
+   "bearer": "gen_caumuc3",
+   "day": 1,
+   "part": 0,
+   "home": false,
+   "hp": 100,
+   "kcal": 2158,
+   "ticks": 96,
+   "pos": [
+    4,
+    6
+   ],
+   "fight": true,
+   "player": {
+    "x": 0,
+    "y": 0,
+    "moves": 0,
+    "acted": false
+   },
+   "sheet": null,
+   "talk": null,
+   "worn": [
+    "acc1:reading_glasses",
+    "acc2:energy_bar_wrapper",
+    "acc3:field_suture_kit",
+    "acc4:home_key"
+   ],
+   "threat": "The thing with headlights for eyes, standing too still 4 paces · looks unhurt · ✋ hesitating",
+   "standoff": null,
+   "message": "It watches you · it feels like death.",
+   "controls": [
+    {
+     "id": null,
+     "data": "plFc=act:ability:patient_aim.take_aim",
+     "text": "Take Aim Ability.",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plFc=act:shout",
+     "text": "Shout Noise scatters what fears it. 2 left this fight.",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plFc=act:study",
+     "text": "Study it Watch how it moves. Costs the action.",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plFc=end:hold",
+     "text": "Hold still Spend the rest of the turn watching.",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plFc=escape:haul",
+     "text": "Run with what you carry You get clear.",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plFcmore=1",
+     "text": "More choices (1)",
+     "disabled": false
+    }
+   ],
+   "floating": [
+    0,
+    0,
+    false
+   ],
+   "phone": {
+    "touch": 5,
+    "coarse": true,
+    "hover": false,
+    "dpr": 2
+   },
+   "touches": [
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 520.71875,
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_caumuc3-1798732434730\">Continue</"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 399.9375,
+     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small\">The dark"
+    },
+    {
+     "trusted": true,
+     "x": 105,
+     "y": 526,
+     "control": "<button type=\"button\" class=\"pl-kind\" data-pl-kind=\"explore\" aria-pressed=\"false\">\n       "
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 637,
+     "control": "<button type=\"button\" class=\"pl-primary\" data-pl=\"setout\">Set out</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 387.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-vc=\"talk\" data-vg=\"0\"><span>Sit &amp; talk"
+    },
+    {
+     "trusted": true,
+     "x": 73.59375,
+     "y": 692,
+     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">More here (14)</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 638,
+     "control": "<button type=\"button\" class=\"pl-choice pl-field\" data-pl-fc=\"work:1\"><span>Work the ground"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 594.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-act=\"Gather fallen\" data-cx=\"4\" data-cy=\"0"
+    },
+    {
+     "trusted": true,
+     "x": 44.15625,
+     "y": 692,
+     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">Fewer</button>"
+    },
+    {
+     "trusted": true,
+     "x": 352,
+     "y": 28,
+     "control": "<button type=\"button\" class=\"pl-more\" data-pl=\"menu\" aria-label=\"Pack, people, codex and m"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 366,
+     "control": "<button type=\"button\" class=\"pl-row\" data-pl-menu=\"pack\"><span>Pack</span><svg width=\"18\" "
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 170,
+     "control": "<button type=\"button\" class=\"pf-line\" data-pk-line=\"gear\"><b>Gear</b><i>Home key, Dog Tags"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 219.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pk-item=\"0\"><span>Home key</span><small>0.1 k"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 277.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pk-v=\"wearacc\"><span>Wear</span><small>Keepsa"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 697,
+     "control": "<button type=\"button\" class=\"pl-primary\" data-pk=\"close\">Back to the day</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 573.5,
+     "control": "<button type=\"button\" class=\"pl-go\" data-pl=\"next\"><span>Go on to the old trail</span><svg"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 417.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-sd=\"strike\"><span>Strike first</span><smal"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 361,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-fc=\"move:back\"><span>Back off</span><small"
+    }
+   ],
+   "turnStart": 3,
+   "inPlace": true
+  },
+  {
+   "label": "Wait resolved",
+   "screen": "place",
+   "field": null,
+   "viewport": [
+    390,
+    736
+   ],
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "rects": {
+    ".pl-art": {
+     "x": 0,
+     "y": 0,
+     "width": 390,
+     "height": 184,
+     "bottom": 184
+    },
+    ".pl-title": {
+     "x": 20,
+     "y": 190,
+     "width": 350,
+     "height": 40,
+     "bottom": 230
+    },
+    ".pl-choices": {
+     "x": 20,
+     "y": 335,
+     "width": 350,
+     "height": 202,
+     "bottom": 537
+    }
+   },
+   "bearer": "gen_caumuc3",
+   "day": 1,
+   "part": 0,
+   "home": false,
+   "hp": 100,
+   "kcal": 2158,
+   "ticks": 96,
+   "pos": [
+    4,
+    6
+   ],
+   "fight": true,
+   "player": {
+    "x": 0,
+    "y": 0,
+    "moves": 3,
+    "acted": false
+   },
+   "sheet": null,
+   "talk": null,
+   "worn": [
+    "acc1:reading_glasses",
+    "acc2:energy_bar_wrapper",
+    "acc3:field_suture_kit",
+    "acc4:home_key"
+   ],
+   "threat": "The thing with headlights for eyes, standing too still 4 paces · looks unhurt",
+   "standoff": null,
+   "message": "It watches you · it feels like death.",
+   "controls": [
+    {
+     "id": null,
+     "data": "plFc=move:close:m_0",
+     "text": "Close in 3 steps. Ends within your reach of it.",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plFc=move:side:right",
+     "text": "Sideways, right 3 steps. Off the line between you and it, 4 squares away.",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plFc=move:side:left",
+     "text": "Sideways, left 3 steps. Off the line between you and it, 3 squares away.",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plFc=end:hold",
+     "text": "Hold still Spend the rest of the turn watching.",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plFc=escape:haul",
+     "text": "Run with what you carry You get clear.",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plFcmore=1",
+     "text": "More choices (4)",
+     "disabled": false
+    }
+   ],
+   "floating": [
+    0,
+    0,
+    false
+   ],
+   "phone": {
+    "touch": 5,
+    "coarse": true,
+    "hover": false,
+    "dpr": 2
+   },
+   "touches": [
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 520.71875,
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_caumuc3-1798732434730\">Continue</"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 399.9375,
+     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small\">The dark"
+    },
+    {
+     "trusted": true,
+     "x": 105,
+     "y": 526,
+     "control": "<button type=\"button\" class=\"pl-kind\" data-pl-kind=\"explore\" aria-pressed=\"false\">\n       "
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 637,
+     "control": "<button type=\"button\" class=\"pl-primary\" data-pl=\"setout\">Set out</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 387.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-vc=\"talk\" data-vg=\"0\"><span>Sit &amp; talk"
+    },
+    {
+     "trusted": true,
+     "x": 73.59375,
+     "y": 692,
+     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">More here (14)</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 638,
+     "control": "<button type=\"button\" class=\"pl-choice pl-field\" data-pl-fc=\"work:1\"><span>Work the ground"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 594.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-act=\"Gather fallen\" data-cx=\"4\" data-cy=\"0"
+    },
+    {
+     "trusted": true,
+     "x": 44.15625,
+     "y": 692,
+     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">Fewer</button>"
+    },
+    {
+     "trusted": true,
+     "x": 352,
+     "y": 28,
+     "control": "<button type=\"button\" class=\"pl-more\" data-pl=\"menu\" aria-label=\"Pack, people, codex and m"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 366,
+     "control": "<button type=\"button\" class=\"pl-row\" data-pl-menu=\"pack\"><span>Pack</span><svg width=\"18\" "
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 170,
+     "control": "<button type=\"button\" class=\"pf-line\" data-pk-line=\"gear\"><b>Gear</b><i>Home key, Dog Tags"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 219.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pk-item=\"0\"><span>Home key</span><small>0.1 k"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 277.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pk-v=\"wearacc\"><span>Wear</span><small>Keepsa"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 697,
+     "control": "<button type=\"button\" class=\"pl-primary\" data-pk=\"close\">Back to the day</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 573.5,
+     "control": "<button type=\"button\" class=\"pl-go\" data-pl=\"next\"><span>Go on to the old trail</span><svg"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 417.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-sd=\"strike\"><span>Strike first</span><smal"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 361,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-fc=\"move:back\"><span>Back off</span><small"
+    },
+    {
+     "trusted": true,
+     "x": 105.5,
+     "y": 565.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-fc=\"end:hold\"><span>Hold still</span><smal"
+    }
+   ],
+   "inPlace": true
+  },
+  {
+   "label": "escape",
+   "screen": "place",
+   "field": null,
+   "viewport": [
+    390,
+    736
+   ],
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "rects": {
+    ".pl-art": {
+     "x": 0,
+     "y": 0,
+     "width": 390,
+     "height": 190,
+     "bottom": 190
+    },
+    ".pl-title": {
+     "x": 20,
+     "y": 231,
+     "width": 350,
+     "height": 85.5,
+     "bottom": 316.5
+    },
+    ".pl-choices": {
+     "x": 20,
+     "y": 415.5,
+     "width": 350,
+     "height": 235,
+     "bottom": 650.5
+    }
+   },
+   "bearer": "gen_caumuc3",
+   "day": 1,
+   "part": 0,
+   "home": false,
+   "hp": 100,
+   "kcal": 2158,
+   "ticks": 96,
+   "pos": [
+    4,
+    6
+   ],
+   "fight": false,
+   "player": null,
+   "sheet": null,
+   "talk": null,
+   "worn": [
+    "acc1:reading_glasses",
+    "acc2:energy_bar_wrapper",
+    "acc3:field_suture_kit",
+    "acc4:home_key"
+   ],
+   "threat": null,
+   "standoff": null,
+   "message": "You escape. The thicket keeps its secrets. You lived to tell it — the thing with headlights for eyes, standing too still's moves are burned into your memory. (1/2 — one more survived encounter and you'll have its trick.) You escaped.",
+   "controls": [
+    {
+     "id": null,
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plFc=patch:1,1",
+     "text": "Forage the green 6 unfamiliar",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plAct=Examine,cx=0,cy=0",
+     "text": "Examine Look closely",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plHeld=scout,heldId=scout",
+     "text": "Scout the old trail Look it over first · a while",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pl=next",
+     "text": "Go on along the old trail",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pl=more",
+     "text": "More here (8)",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pl=home",
+     "text": "Head home",
+     "disabled": false
+    }
+   ],
+   "floating": [
+    0,
+    0,
+    false
+   ],
+   "phone": {
+    "touch": 5,
+    "coarse": true,
+    "hover": false,
+    "dpr": 2
+   },
+   "touches": [
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 520.71875,
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_caumuc3-1798732434730\">Continue</"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 399.9375,
+     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small\">The dark"
+    },
+    {
+     "trusted": true,
+     "x": 105,
+     "y": 526,
+     "control": "<button type=\"button\" class=\"pl-kind\" data-pl-kind=\"explore\" aria-pressed=\"false\">\n       "
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 637,
+     "control": "<button type=\"button\" class=\"pl-primary\" data-pl=\"setout\">Set out</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 387.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-vc=\"talk\" data-vg=\"0\"><span>Sit &amp; talk"
+    },
+    {
+     "trusted": true,
+     "x": 73.59375,
+     "y": 692,
+     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">More here (14)</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 638,
+     "control": "<button type=\"button\" class=\"pl-choice pl-field\" data-pl-fc=\"work:1\"><span>Work the ground"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 594.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-act=\"Gather fallen\" data-cx=\"4\" data-cy=\"0"
+    },
+    {
+     "trusted": true,
+     "x": 44.15625,
+     "y": 692,
+     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">Fewer</button>"
+    },
+    {
+     "trusted": true,
+     "x": 352,
+     "y": 28,
+     "control": "<button type=\"button\" class=\"pl-more\" data-pl=\"menu\" aria-label=\"Pack, people, codex and m"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 366,
+     "control": "<button type=\"button\" class=\"pl-row\" data-pl-menu=\"pack\"><span>Pack</span><svg width=\"18\" "
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 170,
+     "control": "<button type=\"button\" class=\"pf-line\" data-pk-line=\"gear\"><b>Gear</b><i>Home key, Dog Tags"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 219.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pk-item=\"0\"><span>Home key</span><small>0.1 k"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 277.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pk-v=\"wearacc\"><span>Wear</span><small>Keepsa"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 697,
+     "control": "<button type=\"button\" class=\"pl-primary\" data-pk=\"close\">Back to the day</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 573.5,
+     "control": "<button type=\"button\" class=\"pl-go\" data-pl=\"next\"><span>Go on to the old trail</span><svg"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 417.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-sd=\"strike\"><span>Strike first</span><smal"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 361,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-fc=\"move:back\"><span>Back off</span><small"
+    },
+    {
+     "trusted": true,
+     "x": 105.5,
+     "y": 565.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-fc=\"end:hold\"><span>Hold still</span><smal"
+    },
+    {
+     "trusted": true,
+     "x": 284.5,
+     "y": 595.5,
+     "control": "<button type=\"button\" class=\"pl-choice pl-fc-run\" data-pl-fc=\"escape:haul\"><span>Run with "
+    }
+   ],
+   "ran": "escape:haul",
+   "fled": true
+  },
+  {
+   "label": "evening at Haven",
+   "screen": "evening",
+   "field": null,
+   "viewport": [
+    390,
+    736
+   ],
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "rects": {
+    ".pl-art": {
+     "x": 0,
+     "y": 0,
+     "width": 390,
+     "height": 309,
+     "bottom": 309
+    },
+    ".pf-head": {
+     "x": 20,
+     "y": 313,
+     "width": 350,
+     "height": 32,
+     "bottom": 345
+    },
+    ".pf-lines": {
+     "x": 20,
+     "y": 453,
+     "width": 350,
+     "height": 211,
+     "bottom": 664
+    },
+    ".pf-foot": {
+     "x": 20,
+     "y": 672,
+     "width": 350,
+     "height": 50,
+     "bottom": 722
+    }
+   },
+   "bearer": "gen_caumuc3",
+   "day": 1,
+   "part": 0,
+   "home": true,
+   "hp": 100,
+   "kcal": 2126,
+   "ticks": 112,
+   "pos": [
+    4,
+    4
+   ],
+   "fight": false,
+   "player": null,
+   "sheet": null,
+   "talk": null,
+   "worn": [
+    "acc1:reading_glasses",
+    "acc2:energy_bar_wrapper",
+    "acc3:field_suture_kit",
+    "acc4:home_key"
+   ],
+   "threat": null,
+   "standoff": null,
+   "message": "You keep a day's food (1400 kcal) — nothing extra for the pantry this time. You walk back into Haven. 2 Codex entries. The village is glad to see you.",
+   "controls": [
+    {
+     "id": null,
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plLine=stores",
+     "text": "Stores Food: 1 night",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plLine=people",
+     "text": "Haven's people 11 at the fire Sit and talk",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plLine=v:village_0",
+     "text": "Cranehaven No ties News",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plLine=around",
+     "text": "Around Haven forage, clear brush, start a fire",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pl=again",
+     "text": "Set out again",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pl=fire",
+     "text": "Go to the fire The whole day goes with it",
+     "disabled": false
+    }
+   ],
+   "floating": [
+    0,
+    0,
+    false
+   ],
+   "phone": {
+    "touch": 5,
+    "coarse": true,
+    "hover": false,
+    "dpr": 2
+   },
+   "touches": [
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 520.71875,
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_caumuc3-1798732434730\">Continue</"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 399.9375,
+     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small\">The dark"
+    },
+    {
+     "trusted": true,
+     "x": 105,
+     "y": 526,
+     "control": "<button type=\"button\" class=\"pl-kind\" data-pl-kind=\"explore\" aria-pressed=\"false\">\n       "
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 637,
+     "control": "<button type=\"button\" class=\"pl-primary\" data-pl=\"setout\">Set out</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 387.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-vc=\"talk\" data-vg=\"0\"><span>Sit &amp; talk"
+    },
+    {
+     "trusted": true,
+     "x": 73.59375,
+     "y": 692,
+     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">More here (14)</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 638,
+     "control": "<button type=\"button\" class=\"pl-choice pl-field\" data-pl-fc=\"work:1\"><span>Work the ground"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 594.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-act=\"Gather fallen\" data-cx=\"4\" data-cy=\"0"
+    },
+    {
+     "trusted": true,
+     "x": 44.15625,
+     "y": 692,
+     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">Fewer</button>"
+    },
+    {
+     "trusted": true,
+     "x": 352,
+     "y": 28,
+     "control": "<button type=\"button\" class=\"pl-more\" data-pl=\"menu\" aria-label=\"Pack, people, codex and m"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 366,
+     "control": "<button type=\"button\" class=\"pl-row\" data-pl-menu=\"pack\"><span>Pack</span><svg width=\"18\" "
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 170,
+     "control": "<button type=\"button\" class=\"pf-line\" data-pk-line=\"gear\"><b>Gear</b><i>Home key, Dog Tags"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 219.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pk-item=\"0\"><span>Home key</span><small>0.1 k"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 277.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pk-v=\"wearacc\"><span>Wear</span><small>Keepsa"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 697,
+     "control": "<button type=\"button\" class=\"pl-primary\" data-pk=\"close\">Back to the day</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 573.5,
+     "control": "<button type=\"button\" class=\"pl-go\" data-pl=\"next\"><span>Go on to the old trail</span><svg"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 417.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-sd=\"strike\"><span>Strike first</span><smal"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 361,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-fc=\"move:back\"><span>Back off</span><small"
+    },
+    {
+     "trusted": true,
+     "x": 105.5,
+     "y": 565.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-fc=\"end:hold\"><span>Hold still</span><smal"
+    },
+    {
+     "trusted": true,
+     "x": 284.5,
+     "y": 595.5,
+     "control": "<button type=\"button\" class=\"pl-choice pl-fc-run\" data-pl-fc=\"escape:haul\"><span>Run with "
+    },
+    {
+     "trusted": true,
+     "x": 326.53125,
+     "y": 692,
+     "control": "<button type=\"button\" class=\"pl-text\" data-pl=\"home\">Head home</button>"
+    }
+   ]
+  },
+  {
+   "label": "conversation choices",
+   "screen": "talk",
+   "field": null,
+   "viewport": [
+    390,
+    736
+   ],
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "rects": {
+    ".pl-art": {
+     "x": 0,
+     "y": 0,
+     "width": 390,
+     "height": 88,
+     "bottom": 88
+    },
+    ".pf-head": {
+     "x": 20,
+     "y": 92,
+     "width": 350,
+     "height": 32,
+     "bottom": 124
+    },
+    ".pl-talk": {
+     "x": 20,
+     "y": 227,
+     "width": 350,
+     "height": 268,
+     "bottom": 495
+    },
+    ".pf-foot": {
+     "x": 20,
+     "y": 672,
+     "width": 350,
+     "height": 50,
+     "bottom": 722
+    }
+   },
+   "bearer": "gen_caumuc3",
+   "day": 1,
+   "part": 0,
+   "home": true,
+   "hp": 100,
+   "kcal": 2116,
+   "ticks": 113,
+   "pos": [
+    4,
+    4
+   ],
+   "fight": false,
+   "player": null,
+   "sheet": null,
+   "talk": {
+    "vid": "gen_jmeihqe",
+    "active": true,
+    "said": 1,
+    "card": true
+   },
+   "worn": [
+    "acc1:reading_glasses",
+    "acc2:energy_bar_wrapper",
+    "acc3:field_suture_kit",
+    "acc4:home_key"
+   ],
+   "threat": null,
+   "standoff": null,
+   "message": "\"What do you make of all this? Really.\"",
+   "controls": [
+    {
+     "id": null,
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plLine=stores",
+     "text": "Stores Food: 1 night",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plLine=people",
+     "text": "Haven's people 11 at the fire Sit and talk",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plh=talk-person",
+     "text": "Talking with Elijah ›",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plh=talk-hist",
+     "text": "What was said",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plhReply=ans:q_think:a_end",
+     "text": "\"The world's ended. We're what's left.\"",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plhReply=ans:q_think:a_test",
+     "text": "\"Something's testing us.\"",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plhReply=ans:q_think:a_chance",
+     "text": "\"A second chance. Maybe.\"",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plh=reply-page",
+     "text": "More replies (1/3)",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plh=talk-end",
+     "text": "End it",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plLine=quiet",
+     "text": "Quiet tonight Cranehaven",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plLine=around",
+     "text": "Around Haven forage, clear brush, start a fire",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pl=again",
+     "text": "Set out again",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pl=fire",
+     "text": "Go to the fire The whole day goes with it",
+     "disabled": false
+    }
+   ],
+   "floating": [
+    0,
+    0,
+    false
+   ],
+   "phone": {
+    "touch": 5,
+    "coarse": true,
+    "hover": false,
+    "dpr": 2
+   },
+   "touches": [
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 520.71875,
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_caumuc3-1798732434730\">Continue</"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 399.9375,
+     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small\">The dark"
+    },
+    {
+     "trusted": true,
+     "x": 105,
+     "y": 526,
+     "control": "<button type=\"button\" class=\"pl-kind\" data-pl-kind=\"explore\" aria-pressed=\"false\">\n       "
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 637,
+     "control": "<button type=\"button\" class=\"pl-primary\" data-pl=\"setout\">Set out</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 387.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-vc=\"talk\" data-vg=\"0\"><span>Sit &amp; talk"
+    },
+    {
+     "trusted": true,
+     "x": 73.59375,
+     "y": 692,
+     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">More here (14)</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 638,
+     "control": "<button type=\"button\" class=\"pl-choice pl-field\" data-pl-fc=\"work:1\"><span>Work the ground"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 594.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-act=\"Gather fallen\" data-cx=\"4\" data-cy=\"0"
+    },
+    {
+     "trusted": true,
+     "x": 44.15625,
+     "y": 692,
+     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">Fewer</button>"
+    },
+    {
+     "trusted": true,
+     "x": 352,
+     "y": 28,
+     "control": "<button type=\"button\" class=\"pl-more\" data-pl=\"menu\" aria-label=\"Pack, people, codex and m"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 366,
+     "control": "<button type=\"button\" class=\"pl-row\" data-pl-menu=\"pack\"><span>Pack</span><svg width=\"18\" "
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 170,
+     "control": "<button type=\"button\" class=\"pf-line\" data-pk-line=\"gear\"><b>Gear</b><i>Home key, Dog Tags"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 219.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pk-item=\"0\"><span>Home key</span><small>0.1 k"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 277.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pk-v=\"wearacc\"><span>Wear</span><small>Keepsa"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 697,
+     "control": "<button type=\"button\" class=\"pl-primary\" data-pk=\"close\">Back to the day</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 573.5,
+     "control": "<button type=\"button\" class=\"pl-go\" data-pl=\"next\"><span>Go on to the old trail</span><svg"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 417.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-sd=\"strike\"><span>Strike first</span><smal"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 361,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-fc=\"move:back\"><span>Back off</span><small"
+    },
+    {
+     "trusted": true,
+     "x": 105.5,
+     "y": 565.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-fc=\"end:hold\"><span>Hold still</span><smal"
+    },
+    {
+     "trusted": true,
+     "x": 284.5,
+     "y": 595.5,
+     "control": "<button type=\"button\" class=\"pl-choice pl-fc-run\" data-pl-fc=\"escape:haul\"><span>Run with "
+    },
+    {
+     "trusted": true,
+     "x": 326.53125,
+     "y": 692,
+     "control": "<button type=\"button\" class=\"pl-text\" data-pl=\"home\">Head home</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 523,
+     "control": "<button type=\"button\" class=\"pf-line\" data-pl-line=\"people\"><b>Haven's people</b><i>11 at "
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 305.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-plh-person=\"gen_jmeihqe\"><span>A person, mayb"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 407,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-plh-do=\"talk\"><span>Talk</span><small>10 kcal"
+    }
+   ]
+  },
+  {
+   "label": "paged choices",
+   "screen": "talk",
+   "field": null,
+   "viewport": [
+    390,
+    736
+   ],
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "rects": {
+    ".pl-art": {
+     "x": 0,
+     "y": 0,
+     "width": 390,
+     "height": 88,
+     "bottom": 88
+    },
+    ".pf-head": {
+     "x": 20,
+     "y": 92,
+     "width": 350,
+     "height": 32,
+     "bottom": 124
+    },
+    ".pl-talk": {
+     "x": 20,
+     "y": 227,
+     "width": 350,
+     "height": 268,
+     "bottom": 495
+    },
+    ".pf-foot": {
+     "x": 20,
+     "y": 672,
+     "width": 350,
+     "height": 50,
+     "bottom": 722
+    }
+   },
+   "bearer": "gen_caumuc3",
+   "day": 1,
+   "part": 0,
+   "home": true,
+   "hp": 100,
+   "kcal": 2116,
+   "ticks": 113,
+   "pos": [
+    4,
+    4
+   ],
+   "fight": false,
+   "player": null,
+   "sheet": null,
+   "talk": {
+    "vid": "gen_jmeihqe",
+    "active": true,
+    "said": 1,
+    "card": true
+   },
+   "worn": [
+    "acc1:reading_glasses",
+    "acc2:energy_bar_wrapper",
+    "acc3:field_suture_kit",
+    "acc4:home_key"
+   ],
+   "threat": null,
+   "standoff": null,
+   "message": "\"What do you make of all this? Really.\"",
+   "controls": [
+    {
+     "id": null,
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plLine=stores",
+     "text": "Stores Food: 1 night",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plLine=people",
+     "text": "Haven's people 11 at the fire Sit and talk",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plh=talk-person",
+     "text": "Talking with Elijah ›",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plh=talk-hist",
+     "text": "What was said",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plhReply=ans:q_think:a_end",
+     "text": "\"The world's ended. We're what's left.\"",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plhReply=ans:q_think:a_test",
+     "text": "\"Something's testing us.\"",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plhReply=ans:q_think:a_chance",
+     "text": "\"A second chance. Maybe.\"",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plh=reply-page",
+     "text": "More replies (1/3)",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plh=talk-end",
+     "text": "End it",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plLine=quiet",
+     "text": "Quiet tonight Cranehaven",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plLine=around",
+     "text": "Around Haven forage, clear brush, start a fire",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pl=again",
+     "text": "Set out again",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pl=fire",
+     "text": "Go to the fire The whole day goes with it",
+     "disabled": false
+    }
+   ],
+   "floating": [
+    0,
+    0,
+    false
+   ],
+   "phone": {
+    "touch": 5,
+    "coarse": true,
+    "hover": false,
+    "dpr": 2
+   },
+   "touches": [
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 520.71875,
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_caumuc3-1798732434730\">Continue</"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 399.9375,
+     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small\">The dark"
+    },
+    {
+     "trusted": true,
+     "x": 105,
+     "y": 526,
+     "control": "<button type=\"button\" class=\"pl-kind\" data-pl-kind=\"explore\" aria-pressed=\"false\">\n       "
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 637,
+     "control": "<button type=\"button\" class=\"pl-primary\" data-pl=\"setout\">Set out</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 387.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-vc=\"talk\" data-vg=\"0\"><span>Sit &amp; talk"
+    },
+    {
+     "trusted": true,
+     "x": 73.59375,
+     "y": 692,
+     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">More here (14)</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 638,
+     "control": "<button type=\"button\" class=\"pl-choice pl-field\" data-pl-fc=\"work:1\"><span>Work the ground"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 594.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-act=\"Gather fallen\" data-cx=\"4\" data-cy=\"0"
+    },
+    {
+     "trusted": true,
+     "x": 44.15625,
+     "y": 692,
+     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">Fewer</button>"
+    },
+    {
+     "trusted": true,
+     "x": 352,
+     "y": 28,
+     "control": "<button type=\"button\" class=\"pl-more\" data-pl=\"menu\" aria-label=\"Pack, people, codex and m"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 366,
+     "control": "<button type=\"button\" class=\"pl-row\" data-pl-menu=\"pack\"><span>Pack</span><svg width=\"18\" "
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 170,
+     "control": "<button type=\"button\" class=\"pf-line\" data-pk-line=\"gear\"><b>Gear</b><i>Home key, Dog Tags"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 219.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pk-item=\"0\"><span>Home key</span><small>0.1 k"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 277.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pk-v=\"wearacc\"><span>Wear</span><small>Keepsa"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 697,
+     "control": "<button type=\"button\" class=\"pl-primary\" data-pk=\"close\">Back to the day</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 573.5,
+     "control": "<button type=\"button\" class=\"pl-go\" data-pl=\"next\"><span>Go on to the old trail</span><svg"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 417.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-sd=\"strike\"><span>Strike first</span><smal"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 361,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-fc=\"move:back\"><span>Back off</span><small"
+    },
+    {
+     "trusted": true,
+     "x": 105.5,
+     "y": 565.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-fc=\"end:hold\"><span>Hold still</span><smal"
+    },
+    {
+     "trusted": true,
+     "x": 284.5,
+     "y": 595.5,
+     "control": "<button type=\"button\" class=\"pl-choice pl-fc-run\" data-pl-fc=\"escape:haul\"><span>Run with "
+    },
+    {
+     "trusted": true,
+     "x": 326.53125,
+     "y": 692,
+     "control": "<button type=\"button\" class=\"pl-text\" data-pl=\"home\">Head home</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 523,
+     "control": "<button type=\"button\" class=\"pf-line\" data-pl-line=\"people\"><b>Haven's people</b><i>11 at "
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 305.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-plh-person=\"gen_jmeihqe\"><span>A person, mayb"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 407,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-plh-do=\"talk\"><span>Talk</span><small>10 kcal"
+    },
+    {
+     "trusted": true,
+     "x": 83.84375,
+     "y": 473,
+     "control": "<button type=\"button\" class=\"pl-text left\" data-plh=\"reply-page\">More replies (1/3)</butto"
+    },
+    {
+     "trusted": true,
+     "x": 84.9921875,
+     "y": 473,
+     "control": "<button type=\"button\" class=\"pl-text left\" data-plh=\"reply-page\">More replies (2/3)</butto"
+    },
+    {
+     "trusted": true,
+     "x": 84.9921875,
+     "y": 373,
+     "control": "<button type=\"button\" class=\"pl-text left\" data-plh=\"reply-page\">More replies (3/3)</butto"
+    }
+   ],
+   "pages": 3,
+   "pageTaps": 3,
+   "choices": [
+    "\"The world's ended. We're what's left.\"\n\"Something's testing us.\"\n\"A second chance. Maybe.\"",
+    "\"I'd rather not say.\"\n(change the subject)\n\"I should go.\"",
+    "\"...\""
+   ]
+  },
+  {
+   "label": "real reply",
+   "screen": "talk",
+   "field": null,
+   "viewport": [
+    390,
+    736
+   ],
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "rects": {
+    ".pl-art": {
+     "x": 0,
+     "y": 0,
+     "width": 390,
+     "height": 88,
+     "bottom": 88
+    },
+    ".pf-head": {
+     "x": 20,
+     "y": 92,
+     "width": 350,
+     "height": 32,
+     "bottom": 124
+    },
+    ".pl-talk": {
+     "x": 20,
+     "y": 227,
+     "width": 350,
+     "height": 314,
+     "bottom": 541
+    },
+    ".pf-foot": {
+     "x": 20,
+     "y": 672,
+     "width": 350,
+     "height": 50,
+     "bottom": 722
+    }
+   },
+   "bearer": "gen_caumuc3",
+   "day": 1,
+   "part": 0,
+   "home": true,
+   "hp": 100,
+   "kcal": 2116,
+   "ticks": 114,
+   "pos": [
+    4,
+    4
+   ],
+   "fight": false,
+   "player": null,
+   "sheet": null,
+   "talk": {
+    "vid": "gen_jmeihqe",
+    "active": true,
+    "said": 3,
+    "card": true
+   },
+   "worn": [
+    "acc1:reading_glasses",
+    "acc2:energy_bar_wrapper",
+    "acc3:field_suture_kit",
+    "acc4:home_key"
+   ],
+   "threat": null,
+   "standoff": null,
+   "message": "\"The world's ended. We're what's left.\"\n\n\"Bleak. Probably true. I keep looking for the part where it's not.\"",
+   "controls": [
+    {
+     "id": null,
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plLine=stores",
+     "text": "Stores Food: 1 night",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plLine=people",
+     "text": "Haven's people 11 at the fire Sit and talk",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plh=talk-person",
+     "text": "Talking with Elijah ›",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plh=talk-hist",
+     "text": "What was said",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plhReply=goon",
+     "text": "\"Go on.\"",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plhReply=recap",
+     "text": "\"Wait — what were we talking about?\"",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plhReply=dlg:subject",
+     "text": "\"Can I ask you something else?\"",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plh=reply-page",
+     "text": "More replies (1/2)",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plh=talk-end",
+     "text": "End it",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plLine=quiet",
+     "text": "Quiet tonight Cranehaven",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plLine=around",
+     "text": "Around Haven forage, clear brush, start a fire",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pl=again",
+     "text": "Set out again",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pl=fire",
+     "text": "Go to the fire The whole day goes with it",
+     "disabled": false
+    }
+   ],
+   "floating": [
+    0,
+    0,
+    false
+   ],
+   "phone": {
+    "touch": 5,
+    "coarse": true,
+    "hover": false,
+    "dpr": 2
+   },
+   "touches": [
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 520.71875,
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_caumuc3-1798732434730\">Continue</"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 399.9375,
+     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small\">The dark"
+    },
+    {
+     "trusted": true,
+     "x": 105,
+     "y": 526,
+     "control": "<button type=\"button\" class=\"pl-kind\" data-pl-kind=\"explore\" aria-pressed=\"false\">\n       "
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 637,
+     "control": "<button type=\"button\" class=\"pl-primary\" data-pl=\"setout\">Set out</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 387.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-vc=\"talk\" data-vg=\"0\"><span>Sit &amp; talk"
+    },
+    {
+     "trusted": true,
+     "x": 73.59375,
+     "y": 692,
+     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">More here (14)</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 638,
+     "control": "<button type=\"button\" class=\"pl-choice pl-field\" data-pl-fc=\"work:1\"><span>Work the ground"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 594.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-act=\"Gather fallen\" data-cx=\"4\" data-cy=\"0"
+    },
+    {
+     "trusted": true,
+     "x": 44.15625,
+     "y": 692,
+     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">Fewer</button>"
+    },
+    {
+     "trusted": true,
+     "x": 352,
+     "y": 28,
+     "control": "<button type=\"button\" class=\"pl-more\" data-pl=\"menu\" aria-label=\"Pack, people, codex and m"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 366,
+     "control": "<button type=\"button\" class=\"pl-row\" data-pl-menu=\"pack\"><span>Pack</span><svg width=\"18\" "
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 170,
+     "control": "<button type=\"button\" class=\"pf-line\" data-pk-line=\"gear\"><b>Gear</b><i>Home key, Dog Tags"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 219.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pk-item=\"0\"><span>Home key</span><small>0.1 k"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 277.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pk-v=\"wearacc\"><span>Wear</span><small>Keepsa"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 697,
+     "control": "<button type=\"button\" class=\"pl-primary\" data-pk=\"close\">Back to the day</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 573.5,
+     "control": "<button type=\"button\" class=\"pl-go\" data-pl=\"next\"><span>Go on to the old trail</span><svg"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 417.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-sd=\"strike\"><span>Strike first</span><smal"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 361,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-fc=\"move:back\"><span>Back off</span><small"
+    },
+    {
+     "trusted": true,
+     "x": 105.5,
+     "y": 565.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-fc=\"end:hold\"><span>Hold still</span><smal"
+    },
+    {
+     "trusted": true,
+     "x": 284.5,
+     "y": 595.5,
+     "control": "<button type=\"button\" class=\"pl-choice pl-fc-run\" data-pl-fc=\"escape:haul\"><span>Run with "
+    },
+    {
+     "trusted": true,
+     "x": 326.53125,
+     "y": 692,
+     "control": "<button type=\"button\" class=\"pl-text\" data-pl=\"home\">Head home</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 523,
+     "control": "<button type=\"button\" class=\"pf-line\" data-pl-line=\"people\"><b>Haven's people</b><i>11 at "
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 305.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-plh-person=\"gen_jmeihqe\"><span>A person, mayb"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 407,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-plh-do=\"talk\"><span>Talk</span><small>10 kcal"
+    },
+    {
+     "trusted": true,
+     "x": 83.84375,
+     "y": 473,
+     "control": "<button type=\"button\" class=\"pl-text left\" data-plh=\"reply-page\">More replies (1/3)</butto"
+    },
+    {
+     "trusted": true,
+     "x": 84.9921875,
+     "y": 473,
+     "control": "<button type=\"button\" class=\"pl-text left\" data-plh=\"reply-page\">More replies (2/3)</butto"
+    },
+    {
+     "trusted": true,
+     "x": 84.9921875,
+     "y": 373,
+     "control": "<button type=\"button\" class=\"pl-text left\" data-plh=\"reply-page\">More replies (3/3)</butto"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 321,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-plh-reply=\"ans:q_think:a_end\"><span>\"The worl"
+    }
+   ]
+  },
+  {
+   "label": "night",
+   "screen": "night",
+   "field": null,
+   "viewport": [
+    390,
+    736
+   ],
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "rects": {
+    ".pl-art": {
+     "x": 0,
+     "y": 0,
+     "width": 390,
+     "height": 128,
+     "bottom": 128
+    },
+    ".pl-title": {
+     "x": 20,
+     "y": 134,
+     "width": 350,
+     "height": 55.5,
+     "bottom": 189.5
+    },
+    ".pl-foot": {
+     "x": 20,
+     "y": 606,
+     "width": 350,
+     "height": 108,
+     "bottom": 714
+    }
+   },
+   "bearer": "gen_caumuc3",
+   "day": 1,
+   "part": 2,
+   "home": true,
+   "hp": 100,
+   "kcal": 2116,
+   "ticks": 370,
+   "pos": [
+    4,
+    4
+   ],
+   "fight": false,
+   "player": null,
+   "sheet": null,
+   "talk": null,
+   "worn": [
+    "acc1:reading_glasses",
+    "acc2:energy_bar_wrapper",
+    "acc3:field_suture_kit",
+    "acc4:home_key"
+   ],
+   "threat": null,
+   "standoff": null,
+   "message": "The day is done\nNight 1",
+   "controls": [
+    {
+     "id": null,
+     "data": "pl=sleep",
+     "text": "Sleep",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pl=night-x",
+     "text": "Not yet",
+     "disabled": false
+    }
+   ],
+   "floating": [
+    0,
+    0,
+    false
+   ],
+   "phone": {
+    "touch": 5,
+    "coarse": true,
+    "hover": false,
+    "dpr": 2
+   },
+   "touches": [
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 520.71875,
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_caumuc3-1798732434730\">Continue</"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 399.9375,
+     "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small\">The dark"
+    },
+    {
+     "trusted": true,
+     "x": 105,
+     "y": 526,
+     "control": "<button type=\"button\" class=\"pl-kind\" data-pl-kind=\"explore\" aria-pressed=\"false\">\n       "
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 637,
+     "control": "<button type=\"button\" class=\"pl-primary\" data-pl=\"setout\">Set out</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 387.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-vc=\"talk\" data-vg=\"0\"><span>Sit &amp; talk"
+    },
+    {
+     "trusted": true,
+     "x": 73.59375,
+     "y": 692,
+     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">More here (14)</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 638,
+     "control": "<button type=\"button\" class=\"pl-choice pl-field\" data-pl-fc=\"work:1\"><span>Work the ground"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 594.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-act=\"Gather fallen\" data-cx=\"4\" data-cy=\"0"
+    },
+    {
+     "trusted": true,
+     "x": 44.15625,
+     "y": 692,
+     "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"more\">Fewer</button>"
+    },
+    {
+     "trusted": true,
+     "x": 352,
+     "y": 28,
+     "control": "<button type=\"button\" class=\"pl-more\" data-pl=\"menu\" aria-label=\"Pack, people, codex and m"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 366,
+     "control": "<button type=\"button\" class=\"pl-row\" data-pl-menu=\"pack\"><span>Pack</span><svg width=\"18\" "
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 170,
+     "control": "<button type=\"button\" class=\"pf-line\" data-pk-line=\"gear\"><b>Gear</b><i>Home key, Dog Tags"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 219.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pk-item=\"0\"><span>Home key</span><small>0.1 k"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 277.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pk-v=\"wearacc\"><span>Wear</span><small>Keepsa"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 697,
+     "control": "<button type=\"button\" class=\"pl-primary\" data-pk=\"close\">Back to the day</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 573.5,
+     "control": "<button type=\"button\" class=\"pl-go\" data-pl=\"next\"><span>Go on to the old trail</span><svg"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 417.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-sd=\"strike\"><span>Strike first</span><smal"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 361,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-fc=\"move:back\"><span>Back off</span><small"
+    },
+    {
+     "trusted": true,
+     "x": 105.5,
+     "y": 565.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-pl-fc=\"end:hold\"><span>Hold still</span><smal"
+    },
+    {
+     "trusted": true,
+     "x": 284.5,
+     "y": 595.5,
+     "control": "<button type=\"button\" class=\"pl-choice pl-fc-run\" data-pl-fc=\"escape:haul\"><span>Run with "
+    },
+    {
+     "trusted": true,
+     "x": 326.53125,
+     "y": 692,
+     "control": "<button type=\"button\" class=\"pl-text\" data-pl=\"home\">Head home</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 523,
+     "control": "<button type=\"button\" class=\"pf-line\" data-pl-line=\"people\"><b>Haven's people</b><i>11 at "
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 305.5,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-plh-person=\"gen_jmeihqe\"><span>A person, mayb"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 407,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-plh-do=\"talk\"><span>Talk</span><small>10 kcal"
+    },
+    {
+     "trusted": true,
+     "x": 83.84375,
+     "y": 473,
+     "control": "<button type=\"button\" class=\"pl-text left\" data-plh=\"reply-page\">More replies (1/3)</butto"
+    },
+    {
+     "trusted": true,
+     "x": 84.9921875,
+     "y": 473,
+     "control": "<button type=\"button\" class=\"pl-text left\" data-plh=\"reply-page\">More replies (2/3)</butto"
+    },
+    {
+     "trusted": true,
+     "x": 84.9921875,
+     "y": 373,
+     "control": "<button type=\"button\" class=\"pl-text left\" data-plh=\"reply-page\">More replies (3/3)</butto"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 321,
+     "control": "<button type=\"button\" class=\"pl-choice\" data-plh-reply=\"ans:q_think:a_end\"><span>\"The worl"
+    },
+    {
+     "trusted": true,
+     "x": 346.484375,
+     "y": 519,
+     "control": "<button type=\"button\" class=\"pl-text\" data-plh=\"talk-end\">End it</button>"
+    },
+    {
+     "trusted": true,
+     "x": 347.6796875,
+     "y": 590.5,
+     "control": "<button type=\"button\" class=\"pl-text\" data-plh=\"close\">Close</button>"
+    },
+    {
+     "trusted": true,
+     "x": 265.5,
+     "y": 697,
+     "control": "<button type=\"button\" class=\"pl-primary\" data-pl=\"fire\">Go to the fire<small>The whole day"
+    }
+   ]
+  },
+  {
+   "label": "Continue after reload",
+   "screen": "dawn",
+   "field": null,
+   "viewport": [
+    390,
+    736
+   ],
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "rects": {
+    ".pl-map": {
+     "x": 38,
+     "y": 117.5,
+     "width": 314,
+     "height": 160,
+     "bottom": 277.5
+    },
+    ".pl-route": {
+     "x": 38,
+     "y": 318.390625,
+     "width": 314,
+     "height": 44.5,
+     "bottom": 362.890625
+    },
+    ".pl-foot": {
+     "x": 0,
+     "y": 594,
+     "width": 390,
+     "height": 142,
+     "bottom": 736
+    }
+   },
+   "bearer": "gen_caumuc3",
+   "day": 2,
+   "part": 0,
+   "home": true,
+   "hp": 100,
+   "kcal": 2385,
+   "ticks": 0,
+   "pos": [
+    4,
+    4
+   ],
+   "fight": false,
+   "player": null,
+   "sheet": null,
+   "talk": null,
+   "worn": [
+    "acc1:reading_glasses",
+    "acc2:energy_bar_wrapper",
+    "acc3:field_suture_kit",
+    "acc4:home_key"
+   ],
+   "threat": null,
+   "standoff": null,
+   "message": "The old trail\n1 leg · a short walk",
+   "controls": [
+    {
+     "id": null,
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pl=other",
+     "text": "Another way (1/3)",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plKind=forage",
+     "text": "Forage What grows",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plKind=hunt",
+     "text": "Hunt What runs",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plKind=explore",
+     "text": "Explore What lies past",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "plKind=visit",
+     "text": "Visit Cranehaven",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pl=setout",
+     "text": "Set out",
+     "disabled": false
+    },
+    {
+     "id": null,
+     "data": "pl=stay",
+     "text": "Stay and tend Haven",
+     "disabled": false
+    }
+   ],
+   "floating": [
+    0,
+    0,
+    false
+   ],
+   "phone": {
+    "touch": 5,
+    "coarse": true,
+    "hover": false,
+    "dpr": 2
+   },
+   "touches": [
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 520.71875,
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_caumuc3-1798732434730\">Continue</"
+    }
+   ],
+   "saved": {
+    "day": 2,
+    "kcal": 2385,
+    "ticks": 0,
+    "bearer": "gen_caumuc3"
+   },
+   "fresh": true
+  }
+ ],
+ "networkInputs": {
+  "/src/css/main.css?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "5acb6d0442f4ce98d44e12537534e77cb5538224742e01eac776356131e46b27"
+  },
+  "/": {
+   "normalizedSha256": "5a548b61afb2c6930a6070263303a9d65b60e0b1be10d485ff37eaab9cb9aab5"
+  },
+  "/src/css/playloop.css?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "e18b6ea83ffe4da15fe654177bb6bdd2a7fb0b9ca769661b5df784674c5d4ae3"
+  },
+  "/src/css/playloop-scatter.css?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "d00e36fa62239b34c3136dbd7cdeed2bf464764c8ef538730bcece596cf0a13b"
+  },
+  "/src/js/engine/farCopy.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "62f9ac4fa41fe1414e3a149e023ae607336c660415987c46b65df94436e238c2"
+  },
+  "/src/js/engine/state.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "9b0b8bab701b2b1b0a6120badedd2b72fc316ec0eb3fb21a8eea351bb2d1d38a"
+  },
+  "/src/js/engine/modifiers.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "1f586fbdd9d48279cc2ef491ec528acd193dd0d982a10c0f465a1b2b63ae42b5"
+  },
+  "/src/js/engine/calories.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "45376c1ad84fd5821b7da34e1823653d5581e9c318cb0b5d034397684eb7c7b2"
+  },
+  "/src/js/engine/day.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "764b1d5e776401c1ed66751c9f7f17e625cddf07c0f2bd221c2940ce6d7bb94c"
+  },
+  "/src/js/engine/triggers.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "fc1d2ecb8d1d7b1f7ac4a80c21728147e95757013387a8e2083cce6abf39e502"
+  },
+  "/src/js/engine/forage.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "c9eaa4c2fbd176c25ea8563c780fd3c646d89806bc55cbc52ab13dc645721236"
+  },
+  "/src/js/engine/combat.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "9965f37e0cbdf7af53d90f93c964fd78de026dd3050e73d2f94789c2c1ee064d"
+  },
+  "/src/js/text.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "50ee22026d71a661942b0209f9e92a15b897e857fef19d7c89c17e0e2bfe59a0"
+  },
+  "/src/js/audio-registry.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "3d51209436865033edf63d471f01b0b3f07bcb1202b97d5d11221036d93a791b"
+  },
+  "/src/js/naming-rite.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "0060ac90d98481eb68597512807d28296c92ee45729618d796ea3160bc20757f"
+  },
+  "/src/js/convo-mood.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "b19076cc6499e31b14e50ea13779e1856c3734639b23f1f9dfc8dca6cbd24d9e"
+  },
+  "/src/js/encounters.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "5408ead25fdae8042c53fd11e514876ad7b7012157a8a2dcb4fabd079d83ded2"
+  },
+  "/src/js/convoTopics.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "4c6539e0795dbb28e5d4685c8475c184ee8f266cbcbf93ae7b1aedfd05a30833"
+  },
+  "/src/js/convo-beats.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "9976bba53599c762e8f25e3c5f40f37597ee3f0d872cd1f059fc375cfdae5819"
+  },
+  "/src/js/convo-scene.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "e51629be8feb3c792fef152b5eb5689e6f84e175ea429ff23b6e753db6d93158"
+  },
+  "/src/js/convo-dialogue.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "891c94dfc5459df1544f4bfc244ab22feef3781346c2dbb4f566fb9909cb8d29"
+  },
+  "/src/js/convo-wants.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "e17fa441a309446c281f8eb3886ee7d56558b7a3ae4b4b659262292bdbc011e4"
+  },
+  "/src/js/voice-piper.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "f0ce3ed323a808f9e36daf4e793e54c6025b49df76f2b5cb64b1cb3dcddcaf66"
+  },
+  "/src/js/voice-system.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "c292cfe937d57099d489a47f50f72cbe7000a3a610aa081ae380db275e78e086"
+  },
+  "/src/js/examine.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "eb64d6753f39c23eb5e7bd69c353ebddbe0d60adc6e35b8c1f2bc624e07997cd"
+  },
+  "/src/js/equipment.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "5dbf03ba25d0c0498c8264f435086b97476f763cf69971753907432afb6b3c47"
+  },
+  "/src/js/conversation.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "207ee4502ea145797fce25d648e730883db3a4e9988ae0cbd41ef4006232f5c3"
+  },
+  "/src/js/favor-water.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "ef903eafdd1f8214130a723b1b15bdc6dc4700fb542ca0e8b68c081354f1ce1c"
+  },
+  "/src/js/journal.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "69788b401283f645c904ed4ff2ae8b63ce8355ae75746629b6568fd323f0faea"
+  },
+  "/src/js/favor-forage.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "d55bf4777bedbf671ad4d889179bfb7c399682977ff8c02b47d21f622b976c44"
+  },
+  "/src/js/party.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "1e960a02452907d0e6259d54c19077845d8b4e587fe0d325212f70a66efae7f0"
+  },
+  "/src/js/favor-outing.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "1f8009439b36d0bc648a8b074cd7657aa1e69bbf5b3dc00485f05d21f4edf633"
+  },
+  "/src/js/galactic-cast.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "c5757bbc1a3581959a73e85e7c2c96d74b328e029958b2375cd9aeede6b199e1"
+  },
+  "/src/js/party-formal.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "90de104341e98f04f60097508062a98be14ac22afdc7e8b8fd41cf883aed4d2d"
+  },
+  "/src/js/broadcast.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "18e8b425b4cbcc0ef0a005a8521c0db40795164f259cd9101ab24c05ff232b8e"
+  },
+  "/src/js/truth.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "3b03e555b3fbcab33be0240614ea36ac186fa991e988e24d0b898c331d449ce7"
+  },
+  "/src/js/contestEngine.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "bcf43138236caee722a1ca424cd9c80b624794dcce21e577282e1ae426bead1b"
+  },
+  "/src/js/perceive.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "8038ccb884f985e198a44e07b27d28c1de2f7af2684204db0d1bd8d031784ffc"
+  },
+  "/src/js/storage.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "2e17b466c3dd43158964b4a9e1268f91bbbfe7ffd846008b853a59ec6cfe60a0"
+  },
+  "/src/js/alienPlayers.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "1be9709e1fb452a1fa14fa6fd2c6ed54827d0eebde8bf95c0da75c9a2848bd07"
+  },
+  "/src/js/carexplore.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "2857aa5c3099736cbbfd5d7786510c17ffc2a15d66874b2c3ed38f674ba2e072"
+  },
+  "/src/js/justice.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "ffd66b4b464756b4e6bb8e71cc3c831c87dfea348289297c32a9c4b88f33dd24"
+  },
+  "/src/js/contests.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "12e01ada08d604675a480a9e3da69678f46e83eb69f00178ba1e144e8c820453"
+  },
+  "/src/js/corruption.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "ae313c714c9d644eac119aa4a88debb610dfacf75e58ad18207768b9f9d4a619"
+  },
+  "/src/js/corpses.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "d1f9f9c8ebb227fbb3cbec8438895d7b199a6b825adf46e886e6480260754f4f"
+  },
+  "/src/js/lifeseed.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "718a7a10b54c56d853e7f1165bb4e10f9f5ea7bf4a501b6d1aeddeb2cb5341e2"
+  },
+  "/src/js/food.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "cf51c62129583920e5f06ff5066a112f61b44f2e69588db43067302eda79069f"
+  },
+  "/src/js/spawn-knack.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "e021c2560bd63388a0ad1e85918d0dce39ea8f368587e6a1dce4c84e67ae3554"
+  },
+  "/src/js/trial-deeds.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "86895e6569a351c703ab1a81c40c77162a97ef98178c4c8972f428376f600994"
+  },
+  "/src/js/betrayal.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "b08e1ca0fad3a57055d3cecf82daee96ddba829834ed8d3033f9aff01bdfe98f"
+  },
+  "/src/js/practice-deeds.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "14a7af12d03f1a770fdfd9dc16c604f58b19ee3419a0cd6427f47e96ef2c147d"
+  },
+  "/src/js/tracks.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "0f5a6b151db80849449469c79e2b4548834bf39685469457b2d8321822522838"
+  },
+  "/src/js/waveLedger.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "263607a6d28e8560b7b06231d22d9464830794320d0886908423a4fd21493cb0"
+  },
+  "/src/js/standing.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "c94cc3886ab13d4321dfebf5859ef47565983b76f3a50c759483700cd1b27095"
+  },
+  "/src/js/progression.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "60f42c29bb92b7b864a49de87c7d7fb0566f02867f5f1ce7612f4a094d25b676"
+  },
+  "/src/js/villager-build.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "8f0c751e3260c4327c43f9070c778ba1f815677359b5ee76b47a6b933b52d031"
+  },
+  "/src/js/ladder.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "b5e3965fca035fc1b0379040e408b78d2d98e7a1daf5e4b42d4dd4d41e7b68e6"
+  },
+  "/src/js/feastBuff.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "c0b49d792f16642bc230b05a71a5decb916d77a93708ca71cdb256863290891c"
+  },
+  "/src/js/exposure.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "a088065bb45161648232152b0e15a33a56fc29ee902a2d24237ab210a628f997"
+  },
+  "/src/js/ledger.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "b20b19a2ddd1c0dc414ebee07b5b02ed05bc9287c59b08cc6cfe0befa75b3089"
+  },
+  "/src/js/buildarounds.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "45b1040490049cb69f7787d7bf5da0450ddfc66cf657a153c9b392ed858c78cc"
+  },
+  "/src/js/abilityActions.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "8964fd5750673223e62ea54f4c8ba3799fe4a816868eccedddd00eb8b219ab70"
+  },
+  "/src/js/foodPower.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "50b9b114b10f1c40e014a157ccdd046fcbef389989514394101ac23acbe9da27"
+  },
+  "/src/js/monsterBehaviors.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "47f5e5a0f7335ce3ddcaf19a588707648db99362042acd4bc5f6a2595b215f6a"
+  },
+  "/src/js/foodStore.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "5b23e4a2ed12ff4f0c7cb8de9e0c8957e1bbf3ab48ee5f5495c53e78b45642ba"
+  },
+  "/src/js/partyTactics.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "5e92b635466592958e9b1b2742f53481e42ba7c86e7fea1cfec466cac2cd271d"
+  },
+  "/src/js/sigW3a.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "b76515427bcebb1e6919f9f6bd9eed1adb29c3b99f61d71ab339ca967233dc7f"
+  },
+  "/src/js/statusEffects.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "58776e25abd043f0e4f6215dda35159ceb60a58b49abd0a2586b9f83230bf119"
+  },
+  "/src/js/sigW3b.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "35ec58f14fd2f5d1b3e2465ba50778c32691f0222c68fade93c23c80509a5e8c"
+  },
+  "/src/js/game.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "949aaa73b036e96ce7366416b1ca94895fdea97d0f771ed6ca3bdac83a8a7898"
+  },
+  "/src/js/metaProgression.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "b5561b09b6acd1af652354d460146e76644e6c2a144285db45f88142db20020a"
+  },
+  "/src/js/sigW3c.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "12fcd79e7a0d70439c73e74293bdb99add9091dfaff96c132de613ab577b27a3"
+  },
+  "/src/js/sigW4.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "cdf2c83dc1f26679edc1deef98b134364fd376fd8a972f41f3c9b7ce2e74461e"
+  },
+  "/src/js/sigW5.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "0cb40bfc7a6eebf41a79adccfdfb54a9687dc988b43045dc9a3058e6b2ebbf5a"
+  },
+  "/src/js/villager-agency.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "94a72ac9980a0a12b4a342caa6c83ac4347d133946e75520a2247385d2746988"
+  },
+  "/src/js/party-wiring.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "55fa1b9a0163e546bac99ac07f0b18a9dd4c3289c805d8bc52c456898e08b97a"
+  },
+  "/src/js/npc-triggers.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "d2e7f6282ae28897e14b6f404bbd6abeff4199c850511fce119382f0a101bd88"
+  },
+  "/src/js/party-bond.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "5d33683d2310bc3f586f15be3a950e9799ace62a0d7a495d9ce4a8f1af58ac00"
+  },
+  "/src/js/win-plan.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "19ae984ebfe3867dcb9024ea5239a4b2df9548c2dcb12bd6e16d51e20ef929b6"
+  },
+  "/src/js/villager-goals.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "b63fc179d8be347610a49770665ed6a43afca37719263cd39509caaaba8120bc"
+  },
+  "/src/js/villager-objectives.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "b62e66732db7b3fffdd8ffe20562fb64661c7e36ebce567ff4bcfe95d74e8e39"
+  },
+  "/src/js/fieldFights.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "46cf8f1e751807ebd94c73d2a43dc86e420ad4a40af473469744e167f9a4c641"
+  },
+  "/src/js/villager-mapmem.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "d363f1e814304647b48b30f6a534776d11d6b25cfd38c71d0694fe635e1311a7"
+  },
+  "/src/js/ofUse.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "78c50ac33352adfd0d1383b778f69020d4ceaf5825bfff3d951009fc8d12847c"
+  },
+  "/src/js/villager-brain.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "261f5af48bc0f66a97f0fabdcad59c426109f6e82bbd9f8b8ddd9bec32a79062"
+  },
+  "/src/js/minds.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "0bc230551f38c430c5375a7aa5ca752ae61e912db4eb95d96b5694897b99d9fb"
+  },
+  "/src/js/killCarry.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "b3ceccc6b7efa33142ccc389b62cf422f561e21c11ec6d15dfa36489994971cc"
+  },
+  "/src/js/bond-initiation.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "085a3c95d82e57053935d5b7647c333693c4caac9eaedacd97bf51f1ccb4a4ff"
+  },
+  "/src/js/fallen-memorial.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "ed91ccea792ab0a4a1f732524e476597f548c661648f5abf36936ee4b249b8ae"
+  },
+  "/src/js/graves.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "1dce3fccbb526b8c374d88f7dd10185868ae4b3f5591dfb23d39542f6723403f"
+  },
+  "/src/js/codex-people.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "7cc572698450d5e8b9092e7fd2a0e77e7dc425d7a040ba70db984ba0d2b661ca"
+  },
+  "/src/js/havenGrowth.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "40c442606447f575cfc8706695661e90e777acbad20441b57cbdf80794c3465d"
+  },
+  "/src/js/gardenCultivation.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "bf8c8b074d92a0d97ea48ff9191a6d755e1d445d3b5e452849f6fb23f4588e66"
+  },
+  "/src/js/membership.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "993902d5f1e6954c781f576f202c2a905aa9fc0d80bfbe3b62367d3a64889972"
+  },
+  "/src/js/shelter.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "c9bda352a6eef31327606729bd85524d43901cad6652bdb8aa3ce430d055fcd0"
+  },
+  "/src/js/scaleDiscovery.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "b803ba521df298f06b305f8c1cb17718a6de6b1f79218f88d9fff5871406e3d2"
+  },
+  "/src/js/pods.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "8ef109f6774421233fef49466d40bba68b90ad8dc6b7b39a10bb14ac0c2a7bb2"
+  },
+  "/src/js/comms.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "5e17895d3ff6e799dbd0adc8d05f29c8b97f97904fc37e66cb7aec459c12ebed"
+  },
+  "/src/js/table.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "e378ba958251f4682157c6ceea953fddbfb47dc784370fb83b84e7bf95cac594"
+  },
+  "/src/js/hierarchy.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "9399937936d10fdfe080362368a257c258fde4f97ef3ef4ab4b1f3c136cd7a89"
+  },
+  "/src/js/finale-campaign.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "5f2c30e59f961999eae32f24637ecac23dcadacb5df33f0b2dce6453b6906038"
+  },
+  "/src/js/godhood.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "661defcbc81c1899c362b0ca515cfe6cc63bbfcdda256b7e559b28c191e4d581"
+  },
+  "/src/js/pantheon.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "db2db7fe0e43dd8ca4f766ec128147840dabc71077c6301de55fe0e7d9f5ddd4"
+  },
+  "/src/js/records.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "9c4b9e4f7f98cfa7823ecd34f5f730ee4af9e964fb48a97930349bb3989e372e"
+  },
+  "/src/js/table-feared.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "f41a147f14d66db11430fad0ffead171c60a84fb93cdad51c90d7fdd2981577f"
+  },
+  "/src/js/titans.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "7e264c06bd91be1831ea77c606515d1f3b7532f94a81577921f066c7ece5943f"
+  },
+  "/src/js/table-indispensable.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "41182943879db0c968161bb3dfc08fdc0e36f9ef4abf696f42348ca98f583757"
+  },
+  "/src/js/table-beloved.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "353befa6fcd9cc4abf1683abb5d6b9e03ef146bbf19e99f134fcb89483059a53"
+  },
+  "/src/js/table-witness.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "5dff81dac328b96512a5f00eef1ec5969aab843258ef078133873332807dbdf6"
+  },
+  "/src/js/table-assimilated.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "460b2aaf5a7cce34613fbad7d6b5000e9d96336382d1be90235ab82dbae06686"
+  },
+  "/src/js/relay-ext.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "39ad8859da6b78e14b5468a3d0085bf5f0c75b1913dbcc3b95e09599c54a5a97"
+  },
+  "/src/js/table-defiant.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "7f81e47e2394e30d74fd344f5c98063a2155c71ae2cec16bbd32a2cec87927ff"
+  },
+  "/src/js/relay-dialogue.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "b0bcd35adeab8b8fbb01c3a74e396c1438b70e7b5371d0b0ee01b3d7adefe60e"
+  },
+  "/src/js/table-relay.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "554b7e63e9d2038dd263b0c5052308d4ab923a29251d85610fad49ac832f7c14"
+  },
+  "/src/js/table-storm.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "4c14fd18808cddcd34d5088c9a58124da6fc00b8555aab5d6c039d04a5483322"
+  },
+  "/src/js/roads.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "10eb377b9b0267c1a573878cb2d75bf5ba2ba78351657afcecba692f18922518"
+  },
+  "/src/js/safetynets.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "2cfe9abb7a9c25fefd334b3bb9c699565026ea72ca7f4e9fd6a7d5093cb63c80"
+  },
+  "/src/js/villageAgency.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "6cdb5fae637d411e137d34f880c8539cf753133a4a7542c4443952ad01dc787d"
+  },
+  "/src/js/memdepth.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "86b2b7258eb080cd8f2c17e53e7ff0a4923f1c549212562739b17e1cc6e11928"
+  },
+  "/src/js/difficultyCurve.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "a0a69643c55439bc78cd15049493100d02b5281f0357694883f11c44dad63fbd"
+  },
+  "/src/js/villagePressure.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "4ad8b95a43a10956e1fae20d0d043a5e5603e9555a8f5634b7413ab20700e59a"
+  },
+  "/src/js/havenWork.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "4de0c399138efa8349a5ba6a4b1e9abc52356bc6b7d0acb2684b8947f231ac0f"
+  },
+  "/src/js/overtime.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "06d3e587866ff83679f4a35b77b560ce68887b3cb561f2094f0a131ef2a39fbf"
+  },
+  "/src/js/network-campaign.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "8081ebc3b82422dc1ff601b92d0ab94427d49d5cb5eeaeb3b0716849ebd2cdb6"
+  },
+  "/src/js/stageBeats.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "b29df8e5f25e31b8188e139f9e3e2943120aa516addf25d9e26c9291f0bb3b00"
+  },
+  "/src/js/keepsakes.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "a182bb6d4524e9f402a1f7d8573ae9eab7228df7f50a641b3de68e880c28380d"
+  },
+  "/src/js/skill-teaching.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "befb15a69a7f67ca03a924d1bab509428850b5359ea519b7f6ceba315b98c466"
+  },
+  "/src/js/debug-scenarios.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "11b6d50a4007f1cac5af2ba28afe0f7237d76c5661f56d6344f00a03edf61440"
+  },
+  "/src/js/villager-learning.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "ebe350ad5dc7cc55eb2ff7bee43b0718ae60a561c5db258ca33eaff03cedf7b0"
+  },
+  "/src/js/villager-magic.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "407addf2d630af994af5d56bb169a44a7f6c3a49a2a4ae65059bc01bc612fe1d"
+  },
+  "/src/js/person-trust.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "8cd80cf4b585940240a7215ed56b6ad591b517df942791ccc89f06c745305448"
+  },
+  "/src/js/companion-score.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "ed64e5f39c4e48ef03064ae02f1bba896849fe3c5d3ffabbff6c8236069848d9"
+  },
+  "/src/js/world.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "930a7430eec0592342ef0b80fd00eee07e7155c3f1d6f9a387881494854c5dce"
+  },
+  "/src/js/nomad.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "056035cb2f304038d587c0c5b33355bdd0b87f77bdc5e285be209a30bc052324"
+  },
+  "/src/js/nomad-wild.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "3780e2095f2fab0523fb68af48719d75e37adc55d5173069e4c19a70b81da6da"
+  },
+  "/src/js/nomad-scenes.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "9705a63dc8d40eeb19f0cc38d0cbf39eb57ae01f2eef2a617aa66bc42a7eac49"
+  },
+  "/src/js/nomad-drive.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "9d67ea0008d37ffd6716ae7890afbfe8698c1d4244823e7c8dfeeed9c6d55a6b"
+  },
+  "/src/js/temperature.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "0ed4b6612453e2efdc75e76343f2e9e115c3ecaf12ad6dbe149e2d99a21fe74a"
+  },
+  "/src/js/villager-roster.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "e17086e1acd540a8de672097411231c0afc4f4f009b01b86cb5c4b66f81a0b4c"
+  },
+  "/src/js/challengeOptions.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "ccaee9047fc09782443a0abf2ba72372dda464485d704754fd590db55374109e"
+  },
+  "/src/js/godverbs.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "a4e4149d33859ded8bb4eb4fcdbf9a8f8931e7f170bb7a95717177c7ae677abc"
+  },
+  "/src/js/godpath.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "1bea32985f28e62e25b51a6b9472548717e51c431d42d7d4adf8ae640c5eb596"
+  },
+  "/src/js/wayfarers.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "4ff2f20c59c6eccd25453b1948ad7c3d35a34a2cc440603aff6b1f5473754614"
+  },
+  "/src/js/landmarks.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "96e39349c5c5b77d23cce989dcd17a6ead62c409dc2253b15c7dd2965814c662"
+  },
+  "/src/js/endingKey.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "3a4aa371a519994478852351a725b70735a85914266f0a100b64c09f35935c60"
+  },
+  "/src/js/telemetry-hooks.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "71707ad9185c6f88354a71cb062a6933eeb984debb43cd42fa9c02f2845f51e9"
+  },
+  "/src/js/finishLog.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "ea3521eff3fbe769af8e2018b3b15457053af917e2c7dfefdab15badc2c30aa0"
+  },
+  "/src/js/feel.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "97b96144798996dbe63669a477ded0b444d873718b03271e119ea4bb3a2510cb"
+  },
+  "/src/js/build.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "9b0c21b79070785b4ec8e3b1ef543b1c591f74226c387feb4d0e4b5afb580e04"
+  },
+  "/src/js/whereAreWe.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "83f683797f251a32cbe4f53805d20e95780e7bba05335217e4018d920a17697d"
+  },
+  "/src/js/standoff.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "008624bb2eacd2dca5dfeb411b2b37162ddf9c386aae393fc40cb13358f6c901"
+  },
+  "/src/js/placeLore.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "752dd333eaec7f607c469efd9ea461b42ff5964e2ea62007b2d7db337b8e9575"
+  },
+  "/src/js/journeys.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "fe94bb52d1231d2ce4e7656c8da58e8165d2a747b02316d122c900a9e716a3ba"
+  },
+  "/src/js/scatter.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "90da991ab4cad5f272286eaf0f16df7af26c7f1779e6faddecf1a54a1d6faa90"
+  },
+  "/src/js/fightChoices.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "5c1a4a5970279faffc2bbd270b9fdb17c81885b5d242859ce39cd2fa33359535"
+  },
+  "/src/js/fieldChoices.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "89ffed47a88c462b3090d0c30b9cac6bbe704ef00ee6a3b1d59b65041c37d821"
+  },
+  "/src/js/heldPlaces.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "17c87f815dc869fc01366813c36ebba48e202091b4e2f60f5bb3f94e81859416"
+  },
+  "/src/js/raidSources.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "4a50df989b907ef90eee78056eedb3b44036760958983c4be3c487835b219d76"
+  },
+  "/src/js/rivals.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "0934a7edb924ec5be500bcaac70f4610ddef8d6cdd6faa4d117005f37b00c230"
+  },
+  "/src/js/systemFeed.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "5e6e55d672a761e7635ddf736b99d3f5550add56bab527321cd9591248cddacc"
+  },
+  "/src/js/tributeWeek.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "56fa2cc3a3a1a9d50e5366569e10c3df41ebab8727527ec193fa6f96eebea190"
+  },
+  "/src/js/playloop-roads.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "446001217a74d368664ef2bff298b88aa781b724f12d681cd73b957a906edf67"
+  },
+  "/src/js/intuitions.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "e2b1cdbe0d747db97ea15148e6247030fd7823c2da712161605c85cfabb4e99f"
+  },
+  "/src/js/lootClaims.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "7875989fe3b960b5c03b2f341d5367efaf411e08bfb09d88c0ce9686e01e809d"
+  },
+  "/src/js/fieldStores.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "47583e96d9ea868a149b3875306a1595720432575ce70d276ba30ff8674ba4a9"
+  },
+  "/src/js/burial.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "47004d7ca013dd39f5e6cb382b3f32c809539da22b29950a801e43ad63344d6d"
+  },
+  "/src/js/nightWord.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "6b4ca25914dd4c0450c21f7eaeec4bf29e55b1d7880f7802b58418316fb66d75"
+  },
+  "/src/js/standOrRun.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "cc242146bc3357ec1b8220d2bf5cb7f759a3bafdcc7f44b076486a615efb3868"
+  },
+  "/src/js/seenWord.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "c842cc4fafa2a6803c3894f4f1d8d1ec48ef8861a44ad10474ff76fc4b438b31"
+  },
+  "/src/js/campVoices.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "6a0a02d142695f2927d2bb88d395c2476ad3e548c0a6da738261fbee022256cc"
+  },
+  "/src/js/tableTalk.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "39cfc639653db7b990321104279045cd9641a7095dee8e1e8209a9d83d918ca7"
+  },
+  "/src/js/greenField.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "ccd824451ad5ce09b002e0bef3ad857f1475d73c926d227ab27b09db954c75f9"
+  },
+  "/src/js/darkPulls.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "47535a18db05ddc5e28bfc3823a74542d8134c11e1b5e92498f64af292bbc7d3"
+  },
+  "/src/js/drama.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "cc8f10905ee8489d029fc3a5ee69f2af465ae197ef4ac6ce46df1669bbdf09fd"
+  },
+  "/src/js/move-anim.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "93237d297f3e044fb9359275cb2fb9d5cfca739fd13733ab0cb622c03c97e9df"
+  },
+  "/src/js/havenLife.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "dd27e6e2286d692e67e2af341937378d681b34fb1df528b253d7370f0c4174fe"
+  },
+  "/src/js/presentation.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "9da4dbe20c4b603aabb1bc20846e7d28e660c92bfe19d5b2db9db4dcad41dec6"
+  },
+  "/src/js/regional-audio.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "c6385ee175d7b746b5a86aab2acb45a6ad6e053dcfa57fa309be364fa8166d25"
+  },
+  "/src/js/tile-scenes.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "07c743d2b508b76bee68799728e0353a2b8d71d8a3fd7d8978f6a1cf7fa7cc86"
+  },
+  "/src/js/favor-company.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "923c572495a8a5d3b9a5565bbf3582a04547598d769e6be9a518b41410f3519f"
+  },
+  "/src/js/timeSettlement.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "2bc232ffced5edca2dcb5a0fcafc5b4edf7d7a3b1833a16d6a887c665cb351a9"
+  },
+  "/src/js/playloop-field.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "8ce8b54abc50d9280bbb4bb400b59b7fb06f6d72f6902f5aec440f4c44a59ee4"
+  },
+  "/src/js/playloop-held.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "89948e4126257d7bb5b07b73546c83d04a52e4b0c081b4bbece4a604288f1558"
+  },
+  "/src/js/playloop-scatter.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "33ed7e5afcb3a671d77fbe58ae6964f804daa519dc9ff10ed59f798e05691f33"
+  },
+  "/src/js/playloop-haven.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "dc13632311e2a14f66b8e81ce1afdecf09712b89ef4e26da78b32b3bc492f3be"
+  },
+  "/src/js/playloop-nomad.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "d8360e24115953a8cbbb963b66278aca3fe307acb8fa5cd061e464c9b1bb68cc"
+  },
+  "/src/js/playloop.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "614f7b73e007240320f50c4e5f04c9a51d5c2e560c843ee231145be4ececa701"
+  },
+  "/src/js/sprites.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "19a13c204b324443b8278f331642833d7acf58d9ddf488dbdaafaed29d703cd2"
+  },
+  "/src/js/theirThings.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "8d525d962d3ff0edfcc5be088e6b1832af1f27f154013600ca04ce382221e57f"
+  },
+  "/src/js/playloop-feed.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "5773814207f705115067550bf75adf0df542d1888b68fa58de49007e99ec1f37"
+  },
+  "/src/js/raidFight.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "49faa4feb83aa9cae29bf899ff63fb62af9506fa014a87c28befcec61d810afc"
+  },
+  "/src/js/playloop-contest.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "37d178d36ea39beaaf3ca7f34050d81f0830c1125467b91e0ceeff22d7ca4623"
+  },
+  "/src/js/playloop-fight.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "6d66cac915f37e7836b656ee7b473a95cbef31e29c770c3e202ef6e910b76706"
+  },
+  "/src/js/playloop-market.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "d2ef2010324220ac084fb4985bb8115c2241c7ac28a86e983a01a152379caa90"
+  },
+  "/src/js/wholeAction.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "2738a759a1819cf0bf4b9db5606a28e94ea5915bb5d8ba9cad4a36994a46eaa1"
+  },
+  "/src/js/feel-audio.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "0951fdaa872edb0e2869e42931bf9ce2dd98a348e0cec568be7c38d7ad6c516e"
+  },
+  "/src/js/playloop-pack.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "d3bb7b9a1e67011ba47e2868771fde8486101cbe1c5956ee46e2923769026857"
+  },
+  "/src/js/app.js?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "f9d7e718d59cb80cbe5977983a7c75b2a63f2348b5f19af55758cd15944c424a"
+  },
+  "/src/data/plants.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "7a543d33d8e15043bc63e436bcdebc5013117781f651b48925a6f9391edb6a7c"
+  },
+  "/src/data/biomes.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "2584b2332c0a3a37395de1a4d284e68959084e825244ce7dcc0b314fe07f05ca"
+  },
+  "/src/data/monsters.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "516be3a0efe8b3c6c0670bdefc83abc7aa76901be6b2b061a9395e5a73ccf07e"
+  },
+  "/src/data/villagers.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+  },
+  "/src/data/abilities.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "176cf1c9671291b37ebbd16821f00673bd61e077dcb4e1e97fec0549d0a04f4c"
+  },
+  "/src/data/items.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "bfa35f87952ffdce04d1df066503a4ddd4bc6f6e6021899e959e5784a4312d12"
+  },
+  "/src/data/background_survivors.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "5a77040f0f458c925c48a0a35ef85b6f4ac3e39f68505e822351fbba772fd8ad"
+  },
+  "/src/data/cell_defs.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "f15efcb7dd51a69230a3a860ea3e85b13bd28be0d3e6e9f624d205e3ca034a61"
+  },
+  "/src/data/animals.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "643d029cb8abe0428a88e2570397d63b20cce0d972f52197c4fb929d17293d50"
+  },
+  "/src/data/recipes.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "d397936b806e6517945c754b056c388b95adbf8dab9cff512be56dc2b3e86470"
+  },
+  "/src/data/books.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "7032dad04b3610ec81e02411b88b8992391a4dafcb05c78a908512b2b87c3a62"
+  },
+  "/src/data/relicEnhancements.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "41c7d8f198e474f8726150f048913f2b48d1a806ccc3a2f39bc3e3e430fd8443"
+  },
+  "/src/data/locations.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "3095498a6e031f30b2024b26b5d66321a6f2ca58d5cff16f4d97f74179775bf9"
+  },
+  "/src/data/characterGen.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "81e9239ccf57988f13b123c15d5c31856fb6ec7acd4f12460efcf12519048bd6"
+  },
+  "/src/data/knowledge.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "fce081690fa2ec611f89f8b4053ae75821496d38bb5d54aaafa88106145dba0e"
+  },
+  "/src/data/synergies.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "6a7f203f6b1bf208dc4a567a467b4354100c5e168fe419ddf7a9ba8d78b804f6"
+  },
+  "/src/data/nameCultures.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "62091e4c4bfbf03f55ded7e1c1feed974f1b5780c90364939ccf52baeb8bfab9"
+  },
+  "/src/data/originPicker.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "9230855e7544cbc746a6ff4a697bc4de0f230938d7da86557498d0cd0da70cca"
+  },
+  "/src/data/foreignSpeech.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "f0cd02a3445f6554807d1b67d5c3e4b61010f16b6d99fb2140d91a656e3cdd5f"
+  },
+  "/src/data/lifeseeds.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "d7cfbe68228ba43860def322ce92d34352d713b80eca27313607b8734e36942e"
+  },
+  "/src/data/arrivalText.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "97c77ad08574d595dff488e5613a6830bd5780ebd40228902e46f5c5562fdc72"
+  },
+  "/src/data/justiceVoice.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "a07176eb668e7c747022b0631af70ca0fa609f8e7815c832b611cdf7474dba09"
+  },
+  "/src/data/alienPlayers.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "843cbf8d2094b285a69151dcde1ba8138aebe4313513bf4487487635e2e3fcdc"
+  },
+  "/src/data/regions.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "512b6f44380a6bbfa664bc4b501aa880a355e355b04cc095ad287c9849724335"
+  },
+  "/src/data/monsterBehaviors.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "ff0e28845790fa0e8186b3a58051aaf1a24815f1b45612811c939757a198fe9f"
+  },
+  "/src/data/contests.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "a34e81d2e5288c0889e00a82b466f312d9bcd90bec9067311718d44239eeb13e"
+  },
+  "/src/data/events.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "f64536bd54d1d5a4dbd0b96dd7a90b047e2b29ba47b1a5afdb21e75cd1d4f75b"
+  },
+  "/src/data/statusEffects.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "2ec8ca335543fc87403e204909a497590fc845025f924ebc9929bc67e80af0c7"
+  },
+  "/src/data/cooking.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "f3e2a3566b34fa2d950b84ae52a739521b90be9a603772078f8f31e61e365e87"
+  },
+  "/src/data/build-notes.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "3ea228ab383a97c2a084544e248077d17db7606e1022c79601bd09a5c3a6dc8c"
+  },
+  "/src/data/wave-ledger.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "aefe31ef9daccb3b0a60aec740192ed166a72649681c7d59625e9bb410f3b348"
+  },
+  "/src/data/feast-surge.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "f5a3c30bf860438aabe3f8fda58fc42d0f83ade18311fcf7d0c18d8ee059519b"
+  },
+  "/src/data/evolutions.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "83446eb6df801c60c192d49f20f8a0eaf1b1900e43a86d69dd3f8b568fe5396e"
+  },
+  "/src/data/titans.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "6b7475a2bb5d51e9119ac2d0f349b404957d8f5d75ee758c6c5ff4c0bb26b1fb"
+  },
+  "/src/data/godpaths.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "6e300ecb0c936cefa76cba4d7163f7bb00086492dda9e9b81a9fa652d1775982"
+  },
+  "/src/data/tracks.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "20716cf5f7826099330ac12e9b6f264d6220b43445f5c246fafa1d1da3173f46"
+  },
+  "/src/data/gardening.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "6e03ac5953a158565ca5b45e1437fee9702585abed11c0f8d242135ad6aea3d9"
+  },
+  "/src/data/reward-economy.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "095f264df7deb8f95b62ea9754f951b7be2ff3be87fbf3e2117cade6e9abdff6"
+  },
+  "/src/data/favor-rules.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "d212907d8058f7bc6c08ffe015914013cd8c6be9157aaf467293a0c05f029e48"
+  },
+  "/src/data/ladder-capstones.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "96a232e912faef922e3cb089fd92ed2c2611d7ba1766b98b7e996da53f019a08"
+  },
+  "/src/data/pellet-boost.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "c30d8d0a480d0d60820ec3372d990355fe146ab7f0cd52dcd7e1cd51d2bae0c4"
+  },
+  "/src/data/roads.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "313be799ede769d0d544627b9b93d9831b51d6925027021f461e6130a47aa1d7"
+  },
+  "/src/data/migration.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "637ba0aded9d517e0269a5df6a824e45423c392966fa06bc5b375844c3718281"
+  },
+  "/version.json?t=mybqukxy": {
+   "normalizedSha256": "db4c7d2edd3a6e3a890eb4bf6748eed4d25cae0e30ebfb39b77bcaf8b6fa862c"
+  },
+  "/src/data/keepsakes.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "ad3b63c1dfffb86d6afab1a57c680330e9215c1b25016f187378a2bfbe945949"
+  },
+  "/src/data/presentation.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "0ce7c123fe7b3b17ee32728dd6450170e0a0aa8390ae607b2eccb6e29491c8a3"
+  },
+  "/src/audio/system/manifest.json": {
+   "normalizedSha256": "436e425f27ad5ac75b1031eac9e7351ad08f4e21e6b8139a43c83ab333c673db"
+  },
+  "/version.json?t=mybqult3": {
+   "normalizedSha256": "db4c7d2edd3a6e3a890eb4bf6748eed4d25cae0e30ebfb39b77bcaf8b6fa862c"
+  },
+  "/src/data/intuitions.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "a32c25a925f3e89713828fc5defe067bf43de3ea4942153611fb1e4fb673a66b"
+  },
+  "/src/data/climates.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "ea0f76c82546f4681f6557fa9a70f943464ad918f8dbef37f0e258c50c59eebe"
+  },
+  "/src/data/table-beats.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "5c2a9850b29cce7eae284362d525db42b11024a02edfe3fa5c4a4e81999b8af6"
+  },
+  "/src/data/table-endings.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "8114c18207ac9a64e242ce545540d7b14dd3d154d5c5db81491e122aff1b73da"
+  },
+  "/src/data/challenge-options.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "6d90288884e045967150b55b2cdafdbcbc7aa0c39b3b813591848e7220bc3c41"
+  },
+  "/src/data/party-orders.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "ad02311d5a157b5a5f6e8f953c35339e9c03879fdfa2797f583c1f2b9aa88a1d"
+  },
+  "/src/data/stage-beats.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "8bfdd037edf772f5926cf34318cfb33ab19d15edb4b19e59f3b75092ac5747e3"
+  },
+  "/src/data/early-variety.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "4e08fd05d17e784ab812d0249522d0c35fb49ef596ec74dae08b0f4d97b26261"
+  },
+  "/src/data/place-lore.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "fae6f79ff7a7f403944be8b18e13e75ce726a969ed977e401223edf40459d700"
+  },
+  "/src/data/difficulty-curve.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "b749bcd1807f7c9ba2e46a7619673e9b069ade9233c94803355b562b8d86fe74"
+  },
+  "/src/data/haven-work.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "303a8140aed7acdb02342bfa738cafcf7db49b5b364deda249e3b6d174033048"
+  },
+  "/src/data/darkPulls.json?v=92e1a9350d-20261227-214250": {
+   "normalizedSha256": "c52270ffbb254874ff3f8ec11d5120570eae8ca47859c4cfcee85a204450f621"
+  },
+  "/version.json?t=mybqvw3y": {
+   "normalizedSha256": "db4c7d2edd3a6e3a890eb4bf6748eed4d25cae0e30ebfb39b77bcaf8b6fa862c"
+  },
+  "/version.json?t=mybqw09o": {
+   "normalizedSha256": "db4c7d2edd3a6e3a890eb4bf6748eed4d25cae0e30ebfb39b77bcaf8b6fa862c"
+  }
+ },
+ "networkFailures": [],
+ "pageErrors": [],
+ "failure": null
+}

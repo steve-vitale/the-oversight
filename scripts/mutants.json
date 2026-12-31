@@ -56681,6 +56681,201 @@
      "cmd": "scripts/godpath/test-foreign-gifts.js"
     }
    ]
+  },
+  {
+   "id": "green-inset-fog-leak",
+   "area": "journeys",
+   "why": "The green field's world inset (the agreed sketch's world map beside the detail grid) must keep the world map's fog: unseen ground shown as seen leaks its type",
+   "file": "src/js/greenField.js",
+   "find": "          const seen = this.mapSeen(x, y);",
+   "replace": "          const seen = this.mapSeen(x, y) || 'shared';",
+   "checks": [
+    {
+     "cmd": "scripts/test-green-world-inset.js"
+    }
+   ]
+  },
+  {
+   "id": "green-home-skips-the-night",
+   "area": "journeys",
+   "why": "The home line must count every night the walk back crosses (calories.js dailyNeed + metabolicDaily), not only the walking kcal; dropping the night says a night out is affordable on one meal.",
+   "file": "src/js/greenField.js",
+   "find": "const needKcal = plan.kcal + nights * nightKcal,",
+   "replace": "const needKcal = plan.kcal,",
+   "checks": [
+    {
+     "cmd": "scripts/test-green-home-reach.js"
+    }
+   ]
+  },
+  {
+   "id": "green-trips-fog-leak",
+   "area": "villages",
+   "why": "Trip markers must keep the world map's fog: a person out on ground the bearer has never seen is out, not placed (If you don't know, it doesn't show).",
+   "file": "src/js/greenField.js",
+   "find": "seen: !!this.mapSeen(node.nx, node.ny)",
+   "replace": "seen: true",
+   "checks": [
+    {
+     "cmd": "scripts/test-green-trips.js"
+    }
+   ]
+  },
+  {
+   "id": "green-people-skip-trust",
+   "area": "villages",
+   "why": "The people list must hold the party's own trust gate (partyTrustFloor after the System, the follower line before it): without it a stranger reads as ready to ask, and the party code refuses them.",
+   "file": "src/js/greenField.js",
+   "find": "else if (t < line) ready = 'not_yet';",
+   "replace": "else if (false) ready = 'not_yet';",
+   "checks": [
+    {
+     "cmd": "scripts/test-green-haven-people.js"
+    }
+   ]
+  },
+  {
+   "id": "green-haven-view-forgets-the-far",
+   "area": "villages",
+   "why": "Haven's own view must name everyone out on a trip, even past what the bearer has seen (Haven knows who left); dropping them makes a trekker vanish from home's count of who is out.",
+   "file": "src/js/greenField.js",
+   "find": "trips = this.tripMarkers().map(k => ({ name: k.name, reason: k.reason, seen: k.seen }));",
+   "replace": "trips = this.tripMarkers().filter(k => k.seen).map(k => ({ name: k.name, reason: k.reason, seen: k.seen }));",
+   "checks": [
+    {
+     "cmd": "scripts/test-green-haven-view.js"
+    }
+   ]
+  },
+  {
+   "id": "green-trip-reach-skips-the-night",
+   "area": "journeys",
+   "why": "A round trip that crosses a night must pay the night's eating at the overnight rates (dailyNeed + metabolicDaily), or the trip range says a far trip is affordable on the walking kcal alone.",
+   "file": "src/js/greenField.js",
+   "find": "const kcal = ticks * step + nights * nightKcal, hyd",
+   "replace": "const kcal = ticks * step, hyd",
+   "checks": [
+    {
+     "cmd": "scripts/test-green-trip-reach.js"
+    }
+   ]
+  },
+  {
+   "id": "walkhome-free-ride",
+   "area": "journeys",
+   "why": "Walk home crosses tiles for nothing: a free ride home",
+   "file": "src/js/game.js",
+   "find": "this.tickAction(leg, { moving: true });\n          if (this.over) { interrupted = 'over'; break; }",
+   "replace": "if (this.over) { interrupted = 'over'; break; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-walkhome-pays-legs.js"
+    }
+   ]
+  },
+  {
+   "id": "walk-load-free",
+   "area": "journeys",
+   "why": "Game format item 7: walking costs the journeys.js price per tile times the heavy-pack multiplier (calories.js burdenTier moveMult, Steve 2026-10-06 \"Movement multiplies\"); without it a full pack walks at the light price",
+   "file": "src/js/game.js",
+   "find": "        if (mm > 1) cost = Math.round(cost * mm * 10) / 10;",
+   "replace": "        if (mm > 1) cost = cost;",
+   "checks": [
+    {
+     "cmd": "scripts/test-tile-day-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "tileday-repeat-stops",
+   "area": "journeys",
+   "why": "Game format item 2: a far walk does not stop again for a kind you already left that day; forgetting the left-be kinds stops the walk for every one",
+   "file": "src/js/greenField.js",
+   "find": "      return !!(id && lb && lb.day === s.day && Array.isArray(lb.ids) && lb.ids.includes(id));",
+   "replace": "      return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-tile-day-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "tileday-pass-unknown-animal",
+   "area": "journeys",
+   "why": "An animal you do not know always stops a walk: you do not know what takes it (If you don't know, it doesn't show); passing it as untakeable claims knowledge you lack",
+   "file": "src/js/greenField.js",
+   "find": "        if (!def || !this.encAnimalKnown || !this.encAnimalKnown(a.id)) return false;",
+   "replace": "        if (!def) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-tile-day-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "tileday-pass-territorial",
+   "area": "journeys",
+   "why": "A territorial kind advances on you (encounters.js, Steve 2026-10-06) and a region predator comes for you: they always stop a walk, whatever you carry",
+   "file": "src/js/greenField.js",
+   "find": "        if (def.behavior === 'territorial' || (this.isRegionPredator && this.isRegionPredator(a.id))) return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-tile-day-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "tileday-refused-offered",
+   "area": "journeys",
+   "why": "Game format item 4: a choice the game would refuse is hidden or shows its reason, never a dead button; offering refused hunt moves puts a dead Strike on the card",
+   "file": "src/js/greenField.js",
+   "find": "      const offered = list.filter(c => c.ok !== false);",
+   "replace": "      const offered = list;",
+   "checks": [
+    {
+     "cmd": "scripts/test-tile-day-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "tileday-stay-overfull",
+   "area": "journeys",
+   "why": "A stay whose first sweep the pack cannot carry (game.js forage estKg against canCarry) is refused by the game; offering it is a dead button",
+   "file": "src/js/greenField.js",
+   "find": "      const list = stays.filter(fits);",
+   "replace": "      const list = stays;",
+   "checks": [
+    {
+     "cmd": "scripts/test-tile-day-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "tileday-home-no-carcass",
+   "area": "journeys",
+   "why": "Game format item 6: the home line counts carcasses (not food until cleaned); dropping the count hides the load you carry home",
+   "file": "src/js/greenField.js",
+   "find": "      const carcasses = (s.inventory || []).filter(it => it && it.foodState === 'carcass').length;",
+   "replace": "      const carcasses = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-tile-day-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "tileday-haul-carcass-as-food",
+   "area": "journeys",
+   "why": "The haul says what it is as far as you know it: a carcass is a carcass, not food till cleaned",
+   "file": "src/js/greenField.js",
+   "find": "        const what = it.foodState === 'carcass' ? 'carcass' : known ? 'food'",
+   "replace": "        const what = known ? 'food'",
+   "checks": [
+    {
+     "cmd": "scripts/test-tile-day-rules.js"
+    }
+   ]
   }
  ]
 }

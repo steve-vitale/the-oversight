@@ -37,6 +37,8 @@ async function open(opts) {
     const ctx = await browser.newContext({ viewport: { width: 390, height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
     const page = await ctx.newPage(), errors = [];
     page.on('pageerror', e => errors.push(String((e && e.message) || e)));
+    // A tile-day render that throws is caught and warned, never silent: count it.
+    page.on('console', m => { const t = m.text(); if (/^\[tileday\]/.test(t)) errors.push(t.slice(0, 200)); });
     const c = await ctx.newCDPSession(page);
     await c.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
     await page.addInitScript(require('../screen-truth-check.js').runDice, SEED);

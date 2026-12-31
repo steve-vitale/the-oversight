@@ -44,9 +44,9 @@ const extract=name=>{const m=src.match(new RegExp('  function '+name+'\\([^\\n]*
  const alive=tile.plots.find(p=>p.pid&&!p.dead)||tile.plots[0];G.gardenPlant(alive,'lambs_quarters',sch.day);K.giveAbility(G,'green_thumb',2);sch.kcal=3000;
  const cultivated=run(()=>G.cultivateGarden());assert.equal(sch.kcal,2800,'actual L2 cultivation costs200');assert(cultivated.includes('coax')&&cultivated.includes('200 kcal — food becomes green thumb'),'compressing chatter must retain the actual cultivation price');
  const nodes=[];let opened=0;
- const line={style:{},prepend:(button)=>nodes.push(button)};
+ const line={style:{},dataset:{},prepend:(button)=>nodes.push(button)};
  const doc={querySelector:()=>line,querySelectorAll:()=>[],createElement:()=>({dataset:{}})};
- const show=new Function('Game','chatView','matchMedia','document','openGarden','let latestFieldActionFeedback;'+extract('showFieldActionFeedback')+'return showFieldActionFeedback;')(G,null,()=>({matches:true}),doc,()=>opened++);
+ const show=new Function('Game','chatView','matchMedia','document','openGarden','fitFieldMessage','let latestFieldActionFeedback;'+extract('showFieldActionFeedback')+'return showFieldActionFeedback;')(G,null,()=>({matches:true}),doc,()=>opened++,()=>{}); // fitFieldMessage: the phone line's layout fit (DOM only)
  G.pendingEncounter=false;G.state.activeContest=null;
  show('Garden: 2 crop beds died.');assert.equal(nodes.length,1,'at-Haven report offers the real Garden entry');nodes[0].onclick();assert.equal(opened,1,'entry routes once without inventing work');
  G.state.activeContest={kind:'prepared story guard'};show('Garden: 2 crop beds died.');assert.equal(nodes.length,1,'waiting story gets no recovery shortcut');nodes[0].onclick();assert.equal(opened,1,'stale recovery cannot override the story');G.state.activeContest=null;

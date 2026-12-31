@@ -9,10 +9,10 @@
    "openWork": 13
   },
   "now": {
-   "classic-only": 0,
+   "classic-only": 1,
    "partial": 0,
    "unwired": 0,
-   "openWork": 6
+   "openWork": 7
   },
   "done": {
    "classic-only": 0,
@@ -1294,6 +1294,18 @@
    "done": [
     "41d20dbfa4 and 2732689e4c. Holdout: foreign famine days 4,596 to 2,721 (playloop) and 8,366 to 4,389 (capable); end pantries 45k to 128k and 28k to 82k kcal; foreign gardens 93M and 89M kcal; nearly every living foreign person holds a gift. Haven wins 61 to 60 (4 lost, 3 gained) and 42 to 34 (19 lost, 11 gained, p about 0.2); capable full seat 39 to 28; raids on Haven 9 to 17 and 333 to 228. goals-eval: no confirmed slip; skills-make-or-break (playloop) missed on confirmation but met in 20.9% of resamples, not confirmed. Bands unchanged."
    ]
+  },
+  {
+   "id": "C55",
+   "title": "The agreed sketch on the green field, built for real as the tile day (2026-12-31)",
+   "status": "in-progress",
+   "steve": "We want the older game content with the new game easy of playability",
+   "today": "Tiles are the game (Steve 2026-12-31 \"Lock tiles, build for real.\"). The play-loop overlay draws only when Settings > Journey screens is on (playloop.js enabled() reads 'on'); its code and systems stay. On the board: world band above the detail grid, home line weighing the walk back with the load (walkStepKcal carries moveMult), trip markers, Haven's own view, and the tile day (greenField.js sightPass, sightingChoices, stayChoices, farWalkPlan, packSnapshot/haulBetween, fireScene; app.js td*): no repeat stops, refused moves as reasons, stay picks in thumb reach, far walks by the world band at journeys' price, the homecoming at the fire, Sort the haul and Sleep at evening, a held place's choices in the thumb row. Reached only through the play-loop screens (no board path yet): the cistern offer (havenLife cisternOffer), villagers' roads and place lore told at the fire (playloop-roads, placeLore*), the evening feed and gift choices (foodStore feedTonight/giftTonight), the scatter outlook (playloop-scatter), the nomad wild (playloop-nomad), havenGatherDo, the dawn meeting plan, and the play loop's own wrappers of classic panels (bodies, troubles, counter, skills, afflictions, snares) whose classic panels remain on the board. evidence/2026-12-31/tiles/README.md.",
+   "doneWhen": [
+    "Each agreed piece has a node test that fails on the old code, a killed mutant, check-wired clean and a 390x844 / 390x736 browser proof by trusted touch",
+    "The play-loop-only list above each gets a board path (or the lead retires it from the board on purpose)"
+   ],
+   "sim": "walkStepKcal now carries the load (load_taxes_walking): a rule change, measured by the 64-seed holdout in evidence/2026-12-31/tiles."
   }
  ],
  "systems": {
@@ -2430,6 +2442,12 @@
    "work": "C13",
    "disposition": "keep",
    "why": "Built for the play loop (2026-12-28, lane long): the Market God's Name Your Price on one phone screen, the classic market card's steps (app.js renderMarketInline) calling the same godverbs quote and the same activateAbility('god.name_price', itemId)."
+  },
+  "green-field": {
+   "status": "classic-only",
+   "work": "C55",
+   "disposition": "keep",
+   "why": "The agreed sketch's pieces on the green field, which is the default screen again (Steve 2026-12-29): the world map beside the detail grid, can I get home, other villagers' trips, building a party at Haven, Haven in its own view, trip range. It reads existing systems only (journeys.js, party.js, membership.js, calories.js); the play loop, no longer the default, does not draw it."
   }
  },
  "lost": {

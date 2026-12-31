@@ -1,0 +1,165 @@
+#!/usr/bin/env node
+// tile-day-browser.js: one day on the tile board (docs/GAME-FORMAT.md) at a
+// phone, driven only by trusted CDP touch through the real game
+// (scripts/lib/phone-touch.js serves the checkout on a loopback port and
+// stops it at the end). The prepared scene is labelled in the trace: a new
+// run through genRoster/newGame/depart, saved and Continued by touch. After
+// that it only taps; the page is read (never written) to choose where to tap.
+// Screenshots, log.json (state and the thumb row at every stage) and
+// rects.json (the boxes of what each stage shows, for annotation) go to
+// --out, never into the repo.
+//   PLAYWRIGHT=<pkg> node scripts/tile-day-browser.js --out <dir> [--seed 4242] [--height 844]
+'use strict';
+const path = require('path'), fs = require('fs');
+const P = require('./lib/phone-touch');
+const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i >= 0 ? process.argv[i + 1] : d; };
+const OUT = path.resolve(arg('out', path.join(require('os').tmpdir(), 'tile-day')));
+const HEIGHT = Number(arg('height', '844'));
+const log = [], taps = [], rects = {};
+// What the screen shows: the thumb row, the home line, the card, the fire, the board.
+const READ = () => {
+  const G = Scattering.Game, s = G.state.scholar, q = (sel) => document.querySelector(sel);
+  const box = (el) => { if (!el || !el.offsetParent) return null; const r = el.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)]; };
+  return {
+    t: s.dayTicks, part: G.dayPart, day: s.day, map: [G.map.px, G.map.py], me: [s.mx, s.my], inside: !!s.insideHaven,
+    animal: s.animal && s.animal.id, kcal: Math.round(s.kcal), hyd: Math.round(s.hydration), kg: Math.round(G.packWeight() * 10) / 10,
+    td: Scattering.ui.tdState(), msg: (q('.ord-narration') || {}).innerText,
+    row: [...document.querySelectorAll('.phone-primary-actions > *')].filter(b => b.offsetParent).map(b => (b.tagName === 'BUTTON' ? '' : '[text] ') + b.innerText.replace(/\s+/g, ' ').trim() + (b.disabled ? ' [disabled]' : '')),
+    home: (q('[data-home-line] .home-text') || {}).innerText, card: (q('.td-card') || {}).innerText, fire: (q('.td-fire') || {}).innerText, sheet: (q('.td-sheet') || {}).innerText,
+    boxes: { board: box(q('.ord-gridwrap')), row: box(q('.phone-primary-actions')), home: box(q('[data-home-line]')), band: box(q('[data-worldinset]')), msg: box(q('.ord-narration')), card: box(q('.td-card')), fire: box(q('.td-fire')), sheet: box(q('.td-sheet')), world: box(q('.td-world')), target: box(q('.cell.td-target')), picked: box(q('.td-wt.td-picked')),
+      btns: [...document.querySelectorAll('.phone-primary-actions > button, .td-btns > button')].filter(b => b.offsetParent).map(b => ({ text: b.innerText.replace(/\s+/g, ' ').trim(), box: box(b) })),
+      fireBits: ['.td-fire-ring', '.td-fire-out', '.td-fire-haul', '.td-fire-ask'].map(s2 => box(q(s2))) },
+    page: document.documentElement.scrollHeight,
+  };
+};
+(async () => {
+  const run = await P.open({ out: OUT, seed: Number(arg('seed', '4242')) });
+  await run.session(HEIGHT, 'day', async H => {
+    let n = 0;
+    const tap = async (sel, why) => { taps.push({ sel, why }); await H.tap(sel); };
+    const stage = async (what) => {
+      const r = await H.page.evaluate(READ); n++;
+      const label = String(n).padStart(2, '0') + '-' + what.replace(/\W+/g, '-');
+      log.push(Object.assign({ stage: label, taps: taps.length }, r)); rects[label] = r.boxes;
+      console.log(label, JSON.stringify({ t: r.t, part: r.part, map: r.map, row: r.row, td: r.td }));
+      await H.shot(label);
+      H.check(label + ': one phone screen, no page scroll', r.page <= HEIGHT + 1, r.page);
+      return r;
+    };
+    async function settle(max) {
+      let last = '';
+      for (let i = 0; i < (max || 160); i++) {
+        await H.page.waitForTimeout(250);
+        const k = await H.page.evaluate(() => { const G = Scattering.Game, s = G.state.scholar, t = Scattering.ui.tdState(); return [G.map.px, G.map.py, s.mx, s.my, s.dayTicks, t.card, !!(t.far && !t.far.stopped)].join(','); });
+        if (k === last && !/true$/.test(k)) return; last = k;
+      }
+    }
+    // A sighting met on the way: read it, creep and strike when offered, else leave it.
+    async function meet(tag, hunt) {
+      if (!(await H.has('[data-td="leave"]'))) return false;
+      await stage(tag + '-sighting');
+      if (hunt) {
+        if (await H.has('[data-td-more]')) { await tap('[data-td-more]', 'all ways'); await stage(tag + '-all-ways-sheet'); await tap('[data-td-x]', 'close the sheet'); }
+        for (let i = 0; i < 6 && await H.has('[data-td="bold"]'); i++) {
+          const bold = await H.text('[data-td="bold"]');
+          if (/^Strike/.test(bold || '')) { await tap('[data-td="bold"]', 'strike'); await settle(30); await stage(tag + '-strike'); continue; }
+          if (await H.has('[data-td="quiet"]')) { await tap('[data-td="quiet"]', 'quietly'); await settle(30); await stage(tag + '-quietly'); continue; }
+          break;
+        }
+      }
+      if (await H.has('[data-td="leave"]')) { await tap('[data-td="leave"]', 'leave it'); await settle(); }
+      return true;
+    }
+    async function walkOn(tag, hunt) {
+      for (let i = 0; i < 6; i++) {
+        if (await meet(tag + i, hunt && i === 0)) continue;
+        if (await H.has('[data-td-on]')) { await tap('[data-td-on]', 'walk on'); await settle(); continue; }
+        break;
+      }
+    }
+    // A known world tile d tiles off with a plan the engine will walk.
+    const pickFar = (dmin, dmax, notHome) => H.page.evaluate(([a, b, nh]) => {
+      const G = Scattering.Game, v = G.state.village || {}, hx = v.px ?? 4, hy = v.py ?? 4, out = [];
+      for (const el of document.querySelectorAll('[data-wt]')) {
+        const [x, y] = el.dataset.wt.split(',').map(Number), d = Math.abs(x - G.map.px) + Math.abs(y - G.map.py);
+        if (d < a || d > b || (nh && x === hx && y === hy)) continue;
+        const fp = G.farWalkPlan(x, y); if (fp.plan) out.push({ x, y, d, seen: !!G.mapSeen(x, y) });
+      }
+      out.sort((p, q) => (q.seen - p.seen) || (q.d - p.d));
+      return out[0] || null;
+    }, [dmin, dmax, !!notHome]);
+    async function stay(tag) {
+      if (!(await H.has('[data-td-stay]'))) return false;
+      await tap('[data-td-stay]', 'stay and forage'); await stage(tag + '-how-long');
+      const picks = await H.page.evaluate(() => [...document.querySelectorAll('[data-td-stay-pick]')].map(b => b.dataset.tdStayPick));
+      const id = picks.find(p => /^work:1/.test(p)) || picks[0];
+      if (!id) { await tap('[data-td-back]', 'back'); return false; }
+      await tap(`[data-td-stay-pick="${id}"]`, 'stay ' + id); await settle(80); await stage(tag + '-stayed');
+      return true;
+    }
+    await H.prepare('a new run through genRoster/newGame/depart (the play loop not chosen), saved, Continued by touch', () => {
+      localStorage.removeItem('oversight.playloop');
+      const G = Scattering.Game; G.genRoster('Columbus, Ohio'); G.newGame('Columbus, Ohio', null, G.generatedRoster[0].id); G.depart();
+    });
+    const k = await H.page.evaluate(() => { const G = Scattering.Game; if (Scattering.state.save(G.state) !== true) throw Error('save refused'); return G.state.runKey; });
+    await H.page.reload();
+    await H.page.waitForFunction(() => document.querySelector('[data-load]'), null, { timeout: 60000 });
+    await tap('button[data-load="' + k + '"]', 'Continue'); await H.page.waitForTimeout(1500); await H.sheets();
+    taps.length = 0;
+    const dawn = await stage('dawn-at-haven');
+    H.check('dawn offers a named place in the thumb row', dawn.row.some(t => /: /.test(t) && !/Unknown ground/.test(t)), dawn.row);
+    H.check('never more than 3 thumb buttons', dawn.row.filter(t => !t.startsWith('[text]')).length <= 3, dawn.row);
+    // The first pick is a place: the dawn lead.
+    if (await H.has('[data-td-lead]')) { await tap('[data-td-lead]', 'the dawn lead: a named place'); await settle(); }
+    await walkOn('a', true);
+    let r = await stage('arrived');
+    // Stay and forage, from the thumb row.
+    await meet('b', false);
+    await stay('c');
+    await meet('c2', false);
+    // A far walk on the world board: the band, then a tile, then the same tile again (2 taps on the board).
+    await tap('[data-worldinset]', 'the world on the board'); await stage('world-board');
+    const far = await pickFar(2, 4, true);
+    if (far) {
+      await tap(`[data-wt="${far.x},${far.y}"]`, 'pick a far tile'); r = await stage('far-tile-picked');
+      H.check('a picked far tile shows the engine\'s walk in the thumb row', r.row.some(t => /^Walk \d+ tile/.test(t)), r.row);
+      await tap(`[data-wt="${far.x},${far.y}"]`, 'the same tile again: go'); await settle();
+      await walkOn('d', false);
+      await stage('far-arrived');
+      for (let i = 0; i < 3 && (await H.page.evaluate(() => Scattering.Game.dayPart)) < 2; i++) { await meet('e' + i, false); if (!(await stay('e' + i))) break; }
+    }
+    await meet('f', false);
+    await stage('before-home');
+    if (await H.has('[data-td-home]')) { await tap('[data-td-home]', 'head home'); await settle(); }
+    await walkOn('g', false);
+    for (let i = 0; i < 4 && !(await H.page.evaluate(() => Scattering.Game.state.scholar.insideHaven)); i++) {
+      if (await H.has('[data-td-home]')) { await tap('[data-td-home]', 'head home'); await settle(); await walkOn('g' + i, false); } else break;
+    }
+    // Dusk comes through play: back out until it does, if it has not.
+    for (let o = 0; o < 3 && (await H.page.evaluate(() => Scattering.Game.dayPart)) < 2; o++) {
+      if (await H.has('[data-td-lead]')) { await tap('[data-td-lead]', 'out again'); await settle(); await walkOn('h' + o, false); }
+      for (let i = 0; i < 2 && (await H.page.evaluate(() => Scattering.Game.dayPart)) < 2; i++) { await meet('i' + o + i, false); if (!(await stay('i' + o + i))) break; }
+      await meet('j' + o, false);
+      if (await H.has('[data-td-home]')) { await tap('[data-td-home]', 'head home'); await settle(); await walkOn('k' + o, false); }
+    }
+    r = await stage('homecoming');
+    H.check('the homecoming is a scene on the board, people at the fire', !!r.td.fire && !!r.boxes.fire, r.td);
+    if (await H.has('[data-fire-person]')) {
+      await tap('[data-fire-person]', 'talk with someone at the fire'); await stage('person-at-the-fire');
+      if (await H.has('[data-open-haven]')) { await tap('[data-open-haven]', 'back to the fire'); await stage('the-fire-again'); }
+    }
+    if (await H.has('[data-td-sort]')) {
+      await tap('[data-td-sort]', 'sort the haul'); const so = await stage('sort-the-haul');
+      H.check('Sort the haul opens the pack with the fire closed, not under it', !so.td.fire && !so.boxes.fire, so.td);
+      if (await H.has('.sheet [data-sheetclose], [data-inv-close], .inv-close')) await tap('.sheet [data-sheetclose], [data-inv-close], .inv-close', 'close the pack');
+      else await H.page.keyboard.press('Escape');
+      await H.page.waitForTimeout(500);
+    }
+    if (await H.has('[data-td-sleep]')) { await tap('[data-td-sleep]', 'sleep till dawn'); await H.page.waitForTimeout(1500); await H.sheets(); await settle(); }
+    r = await stage('next-dawn');
+    H.check('the next dawn gives a reason to go somewhere', r.row.some(t => /: /.test(t)), r.row);
+  });
+  fs.writeFileSync(path.join(OUT, 'log.json'), JSON.stringify({ log, taps }, null, 1));
+  fs.writeFileSync(path.join(OUT, 'rects.json'), JSON.stringify(rects, null, 1));
+  await run.close('tile-day');
+})();
