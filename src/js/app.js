@@ -13261,7 +13261,7 @@
     latestFieldActionFeedback={text:feedback,state:Game.state,actor:Game.state.scholar,last:(Game.log||[]).slice(-1)[0]};
     const line=document.querySelector('.field-layout .ord-narration .narr-box .dlg-line');
     if(line){
-      line.textContent=feedback;line.style.whiteSpace='pre-line';
+      delete line.dataset.full;line.textContent=feedback;line.style.whiteSpace='pre-line';
       document.querySelectorAll('[data-field-recover-garden]').forEach(b=>b.remove());
       // Reuse the real Garden entry. Never offer remote recovery or cover a
       // waiting fight/story choice with an ordinary work shortcut.
@@ -13277,6 +13277,7 @@
         };
         document.querySelector('.phone-primary-actions:not(.reply-actions)')?.prepend(button);
       }
+      fitFieldMessage();
     }
   }
 
@@ -13294,6 +13295,62 @@
     if(receipt&&receipt.state===Game.state&&receipt.actor===Game.state.scholar&&receipt.last===(Game.log||[]).slice(-1)[0])showFieldActionFeedback(receipt.text);
     if (targeting) { notice.textContent = targeting.prompt; notice.hidden = false; }
     return notice;
+  }
+
+  // THE MESSAGE AS A LINE (review 2026-12-29, the sketch's current message):
+  // the latest message shows in whole sentences, up to two lines; what is
+  // left is a tap away in Messages. A sentence is never cut in half: one
+  // longer than two lines shows whole.
+  function fitFieldMessage() {
+    const frame = document.querySelector('.field-layout');
+    if (!frame || !matchMedia('(max-width: 899px)').matches) return;
+    const line = frame.querySelector('.ord-narration .narr-box .dlg-line');
+    if (!line || frame.querySelector('.ord-narration .dialogue-box:not(.narr-box)')) return;
+    line.querySelectorAll('[data-msg-more]').forEach(b => b.remove());
+    const span = line.querySelector('span.narr') || line;
+    const full = (span.dataset.full != null ? span.dataset.full : span.textContent).trim();
+    span.dataset.full = full;
+    const parts = full.match(/[^.!?…]+(?:[.!?…]+["'”’)\]]*|$)\s*/g) || [full];
+    const lh = parseFloat(getComputedStyle(line).lineHeight) || 17.5;
+    const max = lh * 2 + 2;
+    let n = parts.length;
+    span.textContent = full;
+    if (line.scrollHeight > max && parts.length > 1) {
+      n = 1; span.textContent = parts[0].trim();
+      while (n < parts.length) { span.textContent = parts.slice(0, n + 1).join('').trim(); if (line.scrollHeight > max) { span.textContent = parts.slice(0, n).join('').trim(); break; } n++; }
+    }
+    line.classList.add('msg-fit');
+    if (n < parts.length) {
+      const more = document.createElement('button'); more.className = 'msg-more'; more.dataset.msgMore = ''; more.textContent = 'more ›';
+      more.setAttribute('aria-label', 'The rest of the message, in Messages');
+      more.onclick = () => { const m = frame.querySelector('.lm-btn[data-field-panel="messages"]'); if (m) m.click(); };
+      span.appendChild(document.createTextNode(' ')); span.appendChild(more);
+    }
+  }
+  // ALL THE ACTIONS UNDER THE MAP (review 2026-12-29): every action shows
+  // while the detail grid keeps cells at least three quarters as tall as they
+  // are wide; only then do the last ones go behind Actions.
+  function fitPhoneActions(frame, row, bin, open) {
+    const board = frame.querySelector('.ord-gridwrap');
+    if (!board || !row) return;
+    const minH = Math.round(board.clientWidth * 0.75);
+    let more = row.querySelector('[data-field-panel="actions"]');
+    const acts = () => [...row.children].filter(b => b !== more && b.tagName === 'BUTTON' && b.dataset.fieldRecoverGarden == null);
+    const label = () => { const n = bin.querySelectorAll('button').length; more.textContent = n ? `Actions (${n} more)…` : 'Actions…'; };
+    // An action's name on its button; what it does stays in its title (and
+    // in Actions), never an ellipsis through the middle of a sentence.
+    for (const b of acts()) {
+      if (!b.classList.contains('ab-btn') || b.dataset.shortName) continue;
+      const full = b.textContent.trim(), i = full.indexOf(' — ');
+      if (i > 0) { b.dataset.shortName = '1'; if (!b.title) b.title = full; b.setAttribute('aria-label', full); b.textContent = full.slice(0, i); }
+    }
+    let guard = 0;
+    while (board.clientHeight < minH && acts().length > 2 && guard++ < 20) {
+      const b = acts().pop(); bin.prepend(b);
+      if (!more) { more = document.createElement('button'); more.className = 'self-btn'; more.dataset.fieldPanel = 'actions'; more.onclick = open; row.appendChild(more); }
+      label();
+    }
+    row.dataset.shown = String(acts().length);
   }
 
   // One phone frame: board, message area and thumb controls never scroll away.
@@ -13489,7 +13546,7 @@
       ? [...targetButtons.filter(b => b.id === 't-cancel'), ...targetButtons.filter(b => b.id !== 't-cancel')].slice(0,3)
       : st.inCombat
         ? buttons.filter(b => (buttons.some(x => x.id === 'c-swap') ? ['c-strike','c-swap','c-wait'] : ['c-strike','c-study','c-wait']).includes(b.id))
-        : [...actions.querySelectorAll('.ord-danger button'), ...actions.querySelectorAll('.ord-ctx button,.ord-self button')].slice(0,3);
+        : [...new Set([...actions.querySelectorAll('.ord-danger button'), ...actions.querySelectorAll('.ord-ctx button,.ord-self button'), ...actions.querySelectorAll('button')])]; // every action under the map; fitPhoneActions puts back what does not fit
     const row = document.createElement('div'); row.className = 'phone-primary-actions';
     if (deciding) row.classList.add('reply-actions');
     primary.forEach(b => row.appendChild(b));
@@ -13555,6 +13612,9 @@
     if (inlineView && inlineView.kind !== 'person') fieldPanel = null;
     if (st.pendingEncounter) fieldPanel = 'place';
     choose(fieldPanel);
+    const plain = !deciding && !targeting && !st.inCombat && !(inlineView && inlineView.kind === 'person');
+    fitFieldMessage();
+    if (plain) fitPhoneActions(frame, row, contents.actions, () => choose(fieldPanel === 'actions' ? null : 'actions'));
   }
 
   matchMedia('(max-width: 899px)').addEventListener('change', () => {
@@ -13631,8 +13691,63 @@
     else if (inlineView.kind === 'feast') renderFeastInline(target, inlineView);
     else if (inlineView.kind === 'market') renderMarketInline(target, inlineView);
     else if (inlineView.kind === 'roster') renderRosterInline(target);
+    else if (inlineView.kind === 'people') renderPeopleInline(target);
+    else if (inlineView.kind === 'haven') renderHavenInline(target);
     else if (inlineView.kind === 'wake') renderWakeInline(target);
     else target.innerHTML = '';
+  }
+
+  // HAVEN IN ITS OWN VIEW (the agreed sketch, Steve 2026-12-27: Haven on
+  // screen "Both"): from anywhere, its people, stores and what waits on
+  // you (Game.havenView). At Haven its full panel (Place) is a tap away.
+  function renderHavenInline(slot) {
+    let h = null;
+    try { h = Game.havenView(); } catch (e) { console.warn('[haven view]', e); }
+    if (!h) { slot.innerHTML = ''; return; }
+    const pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+    const food = h.nights == null ? '' : h.nights >= 999 ? 'Its people feed it.' : h.nights <= 0 ? '<b class="short">No food put by.</b>' : `Food put by for <b>${pl(h.nights, 'night')}</b>.`;
+    const hungry = h.hungryNights ? `<p class="small"><b class="short">${pl(h.hungryNights, 'hungry night')}</b> of ${h.graceNights}: more and Haven scatters.</p>` : '';
+    const trips = h.trips.length ? h.trips.map(k => `<p class="small" data-haven-trip>🚶 <b>${esc(k.name)}</b>: ${esc(k.reason || 'out on a trip.')}${k.seen ? '' : ' <span class="dim">(past what you have seen)</span>'}</p>`).join('') : '<p class="small">Nobody is out on a trip.</p>';
+    const waits = h.applications ? `<p class="small">📨 ${pl(h.applications, 'request')} to join waits on you.</p>` : '';
+    const where = h.atHaven ? 'You are here.' : `${h.arrow} ${pl(h.dist, 'tile')} away.`;
+    slot.innerHTML = `<div class="inlinecard haven-card">${inlineHead('⌂ Haven')}<div class="inline-body">
+      <p class="small" data-haven-where>${where}</p>
+      <p class="small" data-haven-people>${h.people.home} home · ${h.people.out} out · ${h.people.withYou} with you${h.people.gone ? ` · ${h.people.gone} gone` : ''}</p>
+      <p class="small" data-haven-food>${food} Water ${h.water.clean} L clean${h.water.dirty ? `, ${h.water.dirty} L dirty` : ''}.</p>
+      ${hungry}${trips}${waits}
+      <div class="inline-btns"><button class="btn sm" data-haven-everyone>👥 Everyone</button>${h.atHaven ? '<button class="btn sm" data-haven-place>Stores, sleep, building</button>' : ''}</div>
+    </div></div>`;
+    wireInlineX(slot);
+    const ev = slot.querySelector('[data-haven-everyone]');
+    if (ev) ev.onclick = () => { inlineView = { kind: 'people', mapKey: inlineMapKey() }; refresh(); };
+    const place = slot.querySelector('[data-haven-place]');
+    if (place) place.onclick = () => { inlineView = null; refresh(); const b = [...document.querySelectorAll('.ord-lowermenu .lm-btn')].find(x => x.innerText.trim() === 'Place'); if (b) b.click(); };
+  }
+
+  // BUILDING YOUR PARTY AT HAVEN (the agreed sketch's people list): who is
+  // home, out or with you, and what stands between you and asking them
+  // along (Game.partyCandidates: the party's own gates). Talk opens their card;
+  // asking them along stays in the conversation (invite_party).
+  function renderPeopleInline(slot) {
+    let h = null;
+    try { h = Game.partyCandidates(); } catch (e) { console.warn('[people]', e); }
+    if (!h) { slot.innerHTML = ''; return; }
+    const READY = { party: 'In your party.', following: 'Coming with you.', no_party: 'There is no party to ask them into yet.', full: h.formal ? `Your party is full (${h.cap}).` : 'Two already follow you.', ask: 'Talk, and ask them to travel with you.', may_come: 'They may come along on their own.' };
+    const atHaven = (() => { try { const hv = Game.homeVector(); return !hv || hv.dist === 0; } catch (e) { console.warn('[people] home', e); return false; } })();
+    const order = { with_you: 0, home: 1, out: 2, gone: 3 };
+    const rows = h.people.slice().sort((x, y) => order[x.where] - order[y.where]).map(p => {
+      let say = READY[p.ready] || '';
+      if (p.ready === 'not_yet') say = p.words;
+      else if (p.ready === 'held') say = p.holdSay || 'Held home to help.';
+      if (p.where === 'out') { try { say = Game.awayReasonSentence(p.vid) || 'Out on a trip.'; } catch (e) { console.warn('[people] away', e); say = 'Out on a trip.'; } }
+      if (p.where === 'gone') say = 'Walked away from Haven.';
+      const talk = p.where === 'home' && atHaven ? `<button class="btn sm" data-people-talk="${esc(p.vid)}">Talk</button>` : '';
+      return `<div class="people-row" data-person-row="${esc(p.vid)}" data-ready="${p.ready}" data-where="${p.where}"><div><b>${esc(p.name)}</b> <span class="small">${{ home: 'home', out: 'out', gone: 'gone', with_you: 'with you' }[p.where]}</span><br><span class="small">${esc(say)}</span></div>${talk}</div>`;
+    }).join('');
+    const home = h.people.filter(p => p.where === 'home').length, out = h.people.filter(p => p.where === 'out').length;
+    slot.innerHTML = `<div class="inlinecard people-card">${inlineHead('👥 Everyone')}<div class="inline-body"><p class="small">${home} home · ${out} out · ${h.withYou} with you${h.formal && h.open ? ` · party ${h.withYou}/${h.cap}` : ''}</p>${rows}</div></div>`;
+    wireInlineX(slot);
+    slot.querySelectorAll('[data-people-talk]').forEach(b => b.onclick = () => openPerson(b.dataset.peopleTalk));
   }
 
   function inlineHead(title) {
@@ -17135,6 +17250,24 @@
       });
 
     }
+    // The home line's pad toggle (the agreed sketch: the map is walked by
+    // tapping it; the pad is secondary). The pad's own – hides it too.
+    const wi = document.querySelector('[data-worldinset]');
+    if (wi) wi.onclick = () => { try { if (Game.backfillSeen) Game.backfillSeen(); } catch (e) { console.warn('[world inset] seen', e); } const c = document.getElementById('compass'); if (c) c.click(); };
+    // BUILDING YOUR PARTY AT HAVEN (the agreed sketch's people list).
+    // HAVEN IN ITS OWN VIEW (the agreed sketch: Haven on screen "Both").
+    const hvb = document.querySelector('[data-open-haven]');
+    if (hvb) hvb.onclick = () => { inlineView = { kind: 'haven', mapKey: inlineMapKey() }; refresh(); };
+    const pp = document.querySelector('[data-open-people]');
+    if (pp) pp.onclick = () => { inlineView = { kind: 'people', mapKey: inlineMapKey() }; refresh(); };
+    const tog = document.querySelector('[data-padtoggle]');
+    const frame = document.querySelector('.field-layout');
+    if (tog && frame) {
+      const set = (on) => { setPadShown(on); const pd = document.getElementById('dpad'); if (pd && on) pd.classList.remove('hidden'); frame.classList.toggle('pad-shown', on); tog.setAttribute('aria-pressed', String(on)); tog.setAttribute('aria-label', (on ? 'Hide' : 'Show') + ' the walk pad'); };
+      tog.onclick = () => set(!frame.classList.contains('pad-shown'));
+      const min2 = document.getElementById('dp-min');
+      if (min2 && matchMedia('(max-width: 899px)').matches) min2.onclick = (e) => { e.stopPropagation(); set(false); };
+    }
     const show = document.getElementById('dpshow');
     if (show) show.onclick = () => {
       show.classList.add('hidden');
@@ -17350,7 +17483,7 @@
     screen.innerHTML = `
       <div id="exphead">${expHeadHTML(st, n.epithet)}</div>
       <div id="daytickwrap">${dayTickBar(st)}</div>
-      <div class="game-cols field-layout">
+      <div class="game-cols field-layout${padShown() ? ' pad-shown' : ''}">
         <div class="game-col-main">
           <div class="ord-gridwrap">
             ${titanBarHTML(st)}
@@ -17358,6 +17491,8 @@
             ${surroundHTML(st)}
             <div id="inlineslot"></div>
           </div>
+          ${worldInsetHTML(st)}
+          <div class="ord-home" data-home-line>${homeLineHTML(st)}</div>
           ${isTutorialDone() ? '' : '<p class="small ord-taphint" id="taphint">🧭 d-pad walks a step · hold to keep walking · tap a far tile to walk the full path · 🗺 walk to the edge, tap yourself, head out <button class="linklike" id="taphint-x" style="font-size:12px">got it</button></p>'}
           <div class="ord-compass">${compassHTML(st)}</div>
           <div id="mapoverlay" class="mapoverlay hidden"></div>
@@ -17418,6 +17553,16 @@
         let _hiveHead = false;
         try { _hiveHead = !!(Game.hiveSight && Game.hiveSight()); } catch (e) {}
         overlay.innerHTML = `<div class="mapoverlay-back"></div><div class="mapoverlay-box"><div class="mapoverlay-head"><span>🗺️ World (${_seenCount} seen${_hiveHead ? ' · hive sight' : ''})</span><button class="btn sm ghost" id="mapoverlay-x" aria-label="Close world map">✕</button></div><div class="map minimap">${renderMap(st, tset)}</div></div>`;
+        // TRIP RANGE ON THE MAP (the agreed sketch): ground past what a round
+        // trip from Haven reaches on what you carry now is dimmed.
+        try {
+          if (Game.tripReach) {
+            const tr = Game.tripReach(), vv = Game.state.village || {}, hx = vv.px ?? 4, hy = vv.py ?? 4;
+            overlay.querySelectorAll('.tile[data-x]').forEach(el => { const d = Math.abs(+el.dataset.x - hx) + Math.abs(+el.dataset.y - hy); if (d > tr.tiles) el.classList.add('beyond-reach'); });
+            const head = overlay.querySelector('.mapoverlay-head span');
+            if (head) head.insertAdjacentHTML('beforeend', ` · out and back: <b data-map-reach="${tr.tiles}">${tr.tiles}${tr.more ? '+' : ''}</b>`);
+          }
+        } catch (e) { console.warn('[map] reach', e); }
         overlay.classList.remove('hidden');
         overlay.querySelector('#mapoverlay-x').onclick = () => overlay.classList.add('hidden');
         overlay.querySelector('.mapoverlay-back').onclick = () => overlay.classList.add('hidden');
@@ -20228,6 +20373,73 @@
   // compassHTML (Steve 2026-10-05): the minimap was 49 tiles for minor info.
   // This is one line: where you are, where home is, where you're going,
   // what's nearby. Tap to expand the full map.
+  // THE HOME LINE (the agreed sketch, Steve 2026-12-27 "Haven on screen":
+  // "Both"): one line under the map says how Haven stands from where you
+  // are. Every figure is the game's own: the living roster, Haven's stores
+  // in the header's whole nights (pantryDaysEstimate), the compass's way
+  // home (homeVector). The pad toggle rides at its end: tapping the map
+  // walks every move, so the walk pad is there when wanted, not in the way.
+  function homeLineHTML(st) {
+    if (st.over) return '';
+    let line = '';
+    try {
+      const v = Game.state.village || {};
+      const people = (v.roster || []).filter(id => { const p = Game.getPerson ? Game.getPerson(id) : null; return !(p && (p.dead || p.departed)); }).length;
+      const d = Game.pantryDaysEstimate ? Game.pantryDaysEstimate() : null;
+      const food = d == null ? '' : d >= 999 ? 'its people feed it' : `food for <b>${d}</b> night${d === 1 ? '' : 's'}`;
+      const hv = Game.homeVector ? Game.homeVector() : null;
+      const home = !hv || hv.dist === 0; // on Haven's own tile (playerAtHaven also counts a step off)
+      // CAN I GET HOME (the agreed sketch): away, the line weighs what you
+      // carry against the walk back (Game.homeReach: the game's own way
+      // home and its own night costs).
+      const hr = !home && Game.homeReach ? Game.homeReach() : null;
+      const n = x => Math.round(x).toLocaleString('en-US');
+      // TRIP RANGE (the agreed sketch: trip length "Grows over the run"):
+      // how far out and back what you carry takes you, from Game.tripReach.
+      let reach = '';
+      try { if (home && Game.tripReach) { const tr = Game.tripReach(); reach = ` · out and back: <b data-reach="${tr.tiles}">${tr.tiles}${tr.more ? '+' : ''}</b> tile${tr.tiles === 1 ? '' : 's'}`; } } catch (e) { console.warn('[home line] reach', e); }
+      if (home) line = `<b>Haven</b>: <button class="home-people" data-open-people aria-label="Everyone: who is home, who is out, who could come with you">👥 <b>${people}</b> ${people === 1 ? 'person' : 'people'}</button>${food ? ' · ' + food : ''}${reach}.`;
+      else if (hr && hr.noWay) line = `<b class="short">No way home</b> that you know of. Haven ${hv.arrow} ${hv.dist} tile${hv.dist === 1 ? '' : 's'}.`;
+      else if (hr && hr.verdict) {
+        const word = { enough: 'Enough', tight: 'Just enough', short: 'Not enough' }[hr.verdict];
+        const when = hr.nights ? (hr.nights === 1 ? 'night falls on the way' : `${hr.nights} nights on the way`) : hr.dark ? 'home after dark, before the day ends' : 'home before dark';
+        const L = x => Math.ceil(x / 50);
+        line = `<b class="${hr.verdict}" data-home-verdict="${hr.verdict}">${word}</b> to get home: ${hv.arrow} <b>${hr.legs}</b> tile${hr.legs === 1 ? '' : 's'}, ${when}${hr.nights ? '' : '.'}`
+          + (hr.nights ? ` (a night's food: <b>${n(hr.needKcal)}</b> kcal · <b>${L(hr.needHyd)}</b> L); you have ${n(hr.haveKcal)} · ${L(hr.haveHyd)} L.` : ` You carry ${n(hr.foodKcal)} kcal of food, ${hr.waterL} L.`);
+      } else line = `<b>Haven</b> ${hv.arrow} <b>${hv.dist}</b> tile${hv.dist === 1 ? '' : 's'} away${food ? ' · ' + food : ''}.`;
+    } catch (e) { console.warn('[home line]', e); }
+    const shown = padShown();
+    return `<button class="home-open" data-open-haven aria-label="Haven: its own view">⌂</button><div class="home-text">${line}</div><button class="home-pad" data-padtoggle aria-pressed="${shown}" aria-label="${shown ? 'Hide' : 'Show'} the walk pad">🧭</button>`;
+  }
+  // THE WORLD MAP BESIDE THE DETAIL GRID (the agreed sketch, Steve
+  // 2026-12-27: main play screen "World map + detail grid"): the world
+  // around you in the board's corner, read from Game.worldInset (the world
+  // map's own fog and Haven tile); the board itself is the detail grid of
+  // the tile you stand on. Tapping it opens the full world map.
+  function worldInsetHTML(st) {
+    if (st.inCombat || st.over || !Game.worldInset) return '';
+    let w = null;
+    try { w = Game.worldInset(2); } catch (e) { console.warn('[world inset]', e); return ''; }
+    const TS = (typeof Scattering !== 'undefined' && Scattering.TileScenes) || null;
+    let stage = 0;
+    try { stage = Game.presentationStage ? Game.presentationStage() : 0; } catch (e) { console.warn('[world inset] stage', e && e.message); }
+    const col = (type) => { try { return (TS && TS.palette) ? TS.palette(type || 'meadow', stage).base : '#1a2f1a'; } catch (e) { return '#1a2f1a'; } };
+    const cells = w.rows.map(row => row.map(c => {
+      const cls = 'wi-cell' + (c.you ? ' wi-you' : '') + (c.haven ? ' wi-haven' : '') + (c.village ? ' wi-village' : '') + (c.seen ? '' : ' wi-fog') + (c.seen === 'shared' ? ' wi-shared' : '') + (c.trips && c.trips.length ? ' wi-trip' : '');
+      const bg = c.seen ? ` style="background:${col(c.type)}"` : '';
+      const who = c.trips && c.trips.length ? ` data-trip="${esc(c.trips.join(', '))}"` : '';
+      return `<span class="${cls}"${bg}${who}></span>`;
+    }).join('')).join('');
+    // The band above the detail grid: the world around you, and what this
+    // world tile is (the compass's own name for it), tapped for the world map.
+    let here = '';
+    try { here = Game.nodeDetail ? String(Game.nodeDetail().epithet || '').split('—')[0].trim() : ''; } catch (e) { console.warn('[world inset] name', e && e.message); }
+    let out = 0;
+    try { out = Game.tripMarkers ? Game.tripMarkers().length : 0; } catch (e) { console.warn('[world inset] trips', e && e.message); }
+    return `<button class="ord-worldinset" data-worldinset aria-label="The world around you: open the world map"><span class="wi-grid" style="--wi:${2 * w.r + 1}">${cells}</span><span class="wi-cap"><b>${esc(here || 'Here')}</b><span>${out ? `🚶 ${out} of Haven's out · ` : ''}World map ›</span></span></button>`;
+  }
+  function padShown() { try { return localStorage.getItem('oversight.pad') === 'on'; } catch (e) { console.warn('[pad]', e); return false; } }
+  function setPadShown(on) { try { localStorage.setItem('oversight.pad', on ? 'on' : 'off'); } catch (e) { console.warn('[pad]', e); } }
   function compassHTML(st) {
     // OVER-FLAG HONESTY (break-it travel r11 2026-10-10): phantom Game.state.over -> live st.over.
     if (st.inCombat || st.over) return '';
@@ -20312,6 +20524,8 @@
     // the edge the window slides with you. At home this is exactly the old
     // 0..8 board. data-x/data-y carry world coords; tile taps already read
     // through Game.tileAt, which resolves beyond tiles.
+    let _trips = [];
+    try { _trips = Game.tripMarkers ? Game.tripMarkers().filter(k => k.seen) : []; } catch (e) { console.warn('[map] trips', e && e.message); }
     const _win = (Game.mapWindow ? Game.mapWindow() : null);
     for (let _ry = 0; _ry < 9; _ry++) {
       html += '<div class="mrow">';
@@ -20362,6 +20576,9 @@
           let _bridgeBadge = '';
           try { _bridgeBadge = Game.bridgeBadgeHTML(x, y) || ''; } catch (e) {}
           try { if (Game.landmarkBadgeHTML) _bridgeBadge += Game.landmarkBadgeHTML(x, y) || ''; } catch (e) { console.warn('[landmarks] badge', e && e.message); }
+          // OTHER PARTIES' TRIPS (the agreed sketch): Haven's people out on
+          // trips of their own, where they are now, on ground you have seen.
+          try { const _tr = _trips.filter(k => k.nx === x && k.ny === y); if (_tr.length) _bridgeBadge += `<span class="map-trip" data-trip="${esc(_tr.map(k => k.name).join(', '))}" title="${esc(_tr.map(k => k.name + ': ' + (k.reason || 'out on a trip')).join(' '))}">🚶${_tr.length > 1 ? _tr.length : ''}</span>`; } catch (e) { console.warn('[map] trips', e && e.message); }
           const _tilePos = _bridgeBadge ? ' style="position:relative"' : '';
           if (_svgValid) {
             html += `<div class="tile" data-x="${x}" data-y="${y}"${_tilePos}>${_svgOut}${_bridgeBadge}</div>`;

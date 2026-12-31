@@ -9,10 +9,10 @@
    "openWork": 13
   },
   "now": {
-   "classic-only": 0,
+   "classic-only": 1,
    "partial": 0,
    "unwired": 0,
-   "openWork": 6
+   "openWork": 7
   },
   "done": {
    "classic-only": 0,
@@ -1294,6 +1294,18 @@
    "done": [
     "41d20dbfa4 and 2732689e4c. Holdout: foreign famine days 4,596 to 2,721 (playloop) and 8,366 to 4,389 (capable); end pantries 45k to 128k and 28k to 82k kcal; foreign gardens 93M and 89M kcal; nearly every living foreign person holds a gift. Haven wins 61 to 60 (4 lost, 3 gained) and 42 to 34 (19 lost, 11 gained, p about 0.2); capable full seat 39 to 28; raids on Haven 9 to 17 and 333 to 228. goals-eval: no confirmed slip; skills-make-or-break (playloop) missed on confirmation but met in 20.9% of resamples, not confirmed. Bands unchanged."
    ]
+  },
+  {
+   "id": "C55",
+   "title": "The agreed sketch on the green field (default screen again, 2026-12-29)",
+   "status": "in-progress",
+   "steve": "We want the older game content with the new game easy of playability",
+   "today": "The green field is the default (playloop.js enabled() reads 'on' only). Built inside the classic field from the agreed sketch (a3be39c8): world band above the detail grid, home line weighing the walk back, trip markers, Everyone at Haven, Haven's own view. Trip range that grows over the run is next. This system is classic-only by the census because the classic field is the screen Steve chose; whether the play loop should also draw it is the lead's call.",
+   "doneWhen": [
+    "Each agreed piece has a node test that fails on the old code, a killed mutant, check-wired clean and a 390x844 / 390x736 browser proof by trusted touch",
+    "The lead decides whether green-field stays classic-only (the green field is the game) or the play loop draws it too"
+   ],
+   "sim": "Pure screen over existing reads: no rule changes, no sim needed until a piece changes a rule (then a holdout)."
   }
  ],
  "systems": {
@@ -2430,6 +2442,12 @@
    "work": "C13",
    "disposition": "keep",
    "why": "Built for the play loop (2026-12-28, lane long): the Market God's Name Your Price on one phone screen, the classic market card's steps (app.js renderMarketInline) calling the same godverbs quote and the same activateAbility('god.name_price', itemId)."
+  },
+  "green-field": {
+   "status": "classic-only",
+   "work": "C55",
+   "disposition": "keep",
+   "why": "The agreed sketch's pieces on the green field, which is the default screen again (Steve 2026-12-29): the world map beside the detail grid, can I get home, other villagers' trips, building a party at Haven, Haven in its own view, trip range. It reads existing systems only (journeys.js, party.js, membership.js, calories.js); the play loop, no longer the default, does not draw it."
   }
  },
  "lost": {

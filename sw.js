@@ -184,6 +184,7 @@ const ASSETS = [
   "./src/js/tableTalk.js?v=92e1a9350d-20261227-214250",
   "./src/js/havenLife.js?v=92e1a9350d-20261227-214250",
   "./src/js/darkPulls.js?v=92e1a9350d-20261227-214250",
+  "./src/js/greenField.js?v=92e1a9350d-20261227-214250",
   "./src/js/drama.js?v=92e1a9350d-20261227-214250",
   "./src/js/move-anim.js?v=92e1a9350d-20261227-214250",
   "./src/js/presentation.js?v=92e1a9350d-20261227-214250",
