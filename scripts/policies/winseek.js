@@ -177,6 +177,7 @@ function winseekFight(Game, ctx) {
     if (ctx._fightObj !== f) {
       ctx._fightObj = f;
       ctx._fledThisFight = false;
+      ctx._followerTurns = 0;
       dpsRaceInit(ctx); // DPS-race assessment (scale-wall r1): snapshot the race baseline
       try {
         const faced = (Game.deedState ? Game.deedState().wavesFaced : {}) || {};
@@ -253,7 +254,19 @@ function winseekFight(Game, ctx) {
     const alive = f.fighters.filter(x => x.kind === 'monster' && (x.hp || 0) > 0);
     if (!alive.length) return false;
     alive.sort((a, b) => (a.hp || 0) - (b.hp || 0));
-    const tgt = alive[0];
+    let tgt = alive[0];
+    // FOLLOWERS COME BACK (ship-regressions 2026-12-31): the weakest foe can
+    // be a follower its leader keeps calling up (the Influencer's fans,
+    // sigW4.js spawnFan, one every other turn while it stands). Striking
+    // only the newest follower never ends the fight: a walled-in Influencer
+    // out of everyone's reach let the bot kill 15,000 fans with the clock
+    // stopped (seed 11, day 61). After eight turns on followers, go for the
+    // leader, as a player who saw them keep coming would.
+    if (tgt.fanOf) {
+      ctx._followerTurns = (ctx._followerTurns || 0) + 1;
+      const lead = alive.find(x => x.key === tgt.fanOf);
+      if (lead && ctx._followerTurns > 8) { tgt = lead; ctx.leaderStruck = (ctx.leaderStruck || 0) + 1; }
+    }
     const px = p.mx != null ? p.mx : 4, py = p.my != null ? p.my : 4;
     const tmx = tgt.mx != null ? tgt.mx : 4, tmy = tgt.my != null ? tgt.my : 4;
     // Close the distance first (striking out of range is a no-op).

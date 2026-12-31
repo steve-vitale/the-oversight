@@ -56902,6 +56902,19 @@
      "cmd": "scripts/test-drifter-joinstay.js"
     }
    ]
+  },
+  {
+   "id": "winseek-followers-forever",
+   "area": "fights",
+   "why": "the win-seeking bot strikes only the newest follower its leader keeps calling up, so a walled-in Influencer fight never ends and the 60-day run stops the clock (ship-regressions 2026-12-31)",
+   "file": "scripts/policies/winseek.js",
+   "find": "      if (lead && ctx._followerTurns > 8) {",
+   "replace": "      if (false && lead) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-winseek-followers.js"
+    }
+   ]
   }
  ]
 }
