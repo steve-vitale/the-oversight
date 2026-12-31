@@ -149,7 +149,8 @@ const READ = () => {
       if (await H.has('[data-open-haven]')) { await tap('[data-open-haven]', 'back to the fire'); await stage('the-fire-again'); }
     }
     if (await H.has('[data-td-sort]')) {
-      await tap('[data-td-sort]', 'sort the haul'); await stage('sort-the-haul');
+      await tap('[data-td-sort]', 'sort the haul'); const so = await stage('sort-the-haul');
+      H.check('Sort the haul opens the pack with the fire closed, not under it', !so.td.fire && !so.boxes.fire, so.td);
       if (await H.has('.sheet [data-sheetclose], [data-inv-close], .inv-close')) await tap('.sheet [data-sheetclose], [data-inv-close], .inv-close', 'close the pack');
       else await H.page.keyboard.press('Escape');
       await H.page.waitForTimeout(500);

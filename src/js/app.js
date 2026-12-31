@@ -17446,7 +17446,7 @@
       if (fp.plan) {
         const c = tdCostLine(fp.plan);
         const names = fp.plan.names || [], to = fp.home ? 'Haven' : names.length ? names[names.length - 1] : '';
-        const go = tdBtn('td-go', 'tdGo', `Walk ${fp.plan.legs} tile${fp.plan.legs === 1 ? '' : 's'}${to && to !== 'Unknown ground' ? ' to ' + esc(to) : ''} <small>${esc(c.line)}${fp.plan.backBy ? ' · ' + esc(tdBackWords(fp.plan.backBy)) : ''}</small>`, () => tdFarWalk(x, y, fp.home));
+        const go = tdBtn('td-go', 'tdGo', `Walk ${fp.plan.legs} tile${fp.plan.legs === 1 ? '' : 's'}${to && to !== 'Unknown ground' ? ' to ' + esc(to) : !Game.mapSeen(x, y) ? ' into the fog' : ''} <small>${esc(c.line)}${/back|tonight/.test(tdBackWords(fp.plan.backBy || '')) ? ' · ' + esc(tdBackWords(fp.plan.backBy)) : ''}</small>`, () => tdFarWalk(x, y, fp.home));
         put([go, back()], null, true);
       } else {
         const why = document.createElement('div'); why.className = 'td-why'; why.textContent = fp.why || 'No way there that you can find.';
@@ -17490,7 +17490,7 @@
       mine.push(tdBtn('td-lead', 'tdLead', `${esc(lead.label)}: ${esc(lead.name)} <small>${esc(tdTime(lead.plan.ticks))}</small>`, () => tdFarWalk(lead.plan.target.x, lead.plan.target.y, false, lead.kind)));
     }
     if (!away && s.insideHaven && (Game.dayPart || 0) >= 2) {
-      mine.push(tdBtn('td-sort', 'tdSort', 'Sort the haul <small>clean, cook, store</small>', () => invSheet()));
+      mine.push(tdBtn('td-sort', 'tdSort', 'Sort the haul <small>clean, cook, store</small>', () => { if (tdHome) tdHome.open = false; invSheet(); }));
       mine.push(tdBtn('td-sleep', 'tdSleep', 'Sleep till dawn', () => { tdHome = tdHome && Object.assign(tdHome, { open: false }); actAndRefresh(() => Game.sleep()); }, 'Game.sleep: the same rule as the Menu sleep'));
     }
     put(mine.concat(ranked).slice(0, 2), note);
