@@ -32,11 +32,11 @@ const T = K.reporter('green-home-reach');
   s.dayTicks = 0;
   let r = G.homeReach();
   T.ok('the walk back is the way home the game plans', r.legs === plan.legs && r.ticks === plan.ticks, JSON.stringify(r));
-  // proto/tile-day: the walk costs its kcal times the burden tier's moveMult
-  // (calories.js burdenTier) and its own water (hydrationBurn over its ticks).
+  // The walk costs its kcal (walkStepKcal carries the load's moveMult, so the
+  // plan's kcal already does) and its own water (hydrationBurn over its ticks).
   const C0 = globalThis.Scattering.calories, bt = () => C0.burdenTier(G.packWeight(), G.packCapacity());
   const walkHyd = () => C0.hydrationBurn(s, { weather: G.state.weather, dayTicks: plan.ticks });
-  T.ok('inside the day there is no night out, and only the walk costs: its kcal under the load, its water', r.nights === 0 && r.needKcal === Math.round(plan.kcal * bt().moveMult) && r.needHyd === walkHyd(), JSON.stringify(r));
+  T.ok('inside the day there is no night out, and only the walk costs: its kcal under the load, its water', r.nights === 0 && r.needKcal === plan.kcal && r.needHyd === walkHyd(), JSON.stringify(r));
 
   T.section('a short walk home at night');
   // Dark, but the walk ends before the day's 512th tick: no night on the

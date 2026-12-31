@@ -76,14 +76,15 @@
       const at = (s.dayTicks || 0) + plan.ticks;
       const nights = Math.floor(at / T.TICKS_PER_DAY);
       const { nightKcal, nightHyd } = this.greenNightCost();
-      // TILE DAY (proto): the load is a calorie tax on the walk (calories.js
-      // burdenTier, Steve 2026-10-06: "Movement multiplies"); the walk itself
-      // burns water by calories.js hydrationBurn over its own ticks.
+      // The load is a calorie tax on every step (game.js walkStepKcal reads
+      // calories.js burdenTier, Steve 2026-10-06: "Movement multiplies"), so
+      // the plan's kcal already carries it; burden is returned for the line.
+      // The walk itself burns water by calories.js hydrationBurn over its ticks.
       const C = S.calories || {};
       let burden = { name: 'light', moveMult: 1 };
       try { if (C.burdenTier) burden = C.burdenTier(this.packWeight(), this.packCapacity()); } catch (e) { console.warn('[greenField] burden', e && e.message); }
       const walkHyd = nights ? 0 : (C.hydrationBurn ? C.hydrationBurn(s, { weather: this.state.weather, dayTicks: plan.ticks }) : 0);
-      const needKcal = Math.round(plan.kcal * burden.moveMult) + nights * nightKcal, needHyd = nights ? nights * nightHyd : walkHyd;
+      const needKcal = plan.kcal + nights * nightKcal, needHyd = nights ? nights * nightHyd : walkHyd;
       const { foodKcal, waterL, haveKcal, haveHyd } = this.greenCarried();
       const carcasses = (s.inventory || []).filter(it => it && it.foodState === 'carcass').length;
       // calories.js resolveDay: the night starves a belly below 0 kcal and
@@ -233,6 +234,168 @@
         hungryNights: reserve.warning ? reserve.nights : 0, graceNights: reserve.limit,
         trips, applications,
       };
+    },
+    // ===== THE TILE DAY (game format, Steve 2026-12-31: "Lock tiles, build
+    // for real") =====
+    // The rules the board's walk, its sighting card and its thumb row obey,
+    // here so node tests and sims can hold them; app.js draws them.
+
+    // NO REPEAT STOPS (format item 2): "it doesn't stop again for a kind you
+    // already left that day". Left-be kinds are the bearer's own decision,
+    // kept on the save for the day.
+    leaveBe(id) {
+      const s = this.state.scholar || {};
+      if (!id) return;
+      if (!s.leftBe || s.leftBe.day !== s.day) s.leftBe = { day: s.day, ids: [] };
+      if (!s.leftBe.ids.includes(id)) s.leftBe.ids.push(id);
+    },
+    leftBeToday(id) {
+      const s = this.state.scholar || {}, lb = s.leftBe;
+      return !!(id && lb && lb.day === s.day && Array.isArray(lb.ids) && lb.ids.includes(id));
+    },
+    // "... or for prey you have no way to take": you know the animal's habits
+    // (encAnimalKnown) and no hunt method it allows has its tool ready
+    // (encounters.js encMethodToolReady over def.method). An unknown animal
+    // always stops you (you do not know what it takes), and so does one that
+    // comes for you: a region predator (encounters.js isRegionPredator) or a
+    // territorial kind, which "advances on YOU" (encounters.js, Steve
+    // 2026-10-06).
+    cantTakeKnown(a) {
+      try {
+        const def = a && this.encAnimalDef ? this.encAnimalDef(a.id) : null;
+        if (!def || !this.encAnimalKnown || !this.encAnimalKnown(a.id)) return false;
+        if (def.behavior === 'territorial' || (this.isRegionPredator && this.isRegionPredator(a.id))) return false;
+        const m = def.method || [];
+        return m.length > 0 && !m.some(x => this.encMethodToolReady(x, def));
+      } catch (e) { console.warn('[greenField] cantTake', e && e.message); return false; }
+    },
+    // A walk meets an animal: null to stop and show its card, or why it is
+    // passed and the line said as you walk on.
+    sightPass(a) {
+      if (!a || !a.id) return null;
+      let label = 'an animal';
+      try { label = (this.encAnimalLabel ? this.encAnimalLabel(a) : '') || label; } catch (e) { console.warn('[greenField] label', e && e.message); }
+      const L = String(label).charAt(0).toUpperCase() + String(label).slice(1);
+      if (this.leftBeToday(a.id)) return { why: 'left', line: `${L} again. You left one be today, and walk on.` };
+      if (this.cantTakeKnown(a)) return { why: 'cantTake', line: `${L}. Nothing you carry takes one; you walk on.` };
+      return null;
+    },
+
+    // THE SIGHTING CARD (format item 3, 4): 2-3 choices from the game's own
+    // hunt moves (fieldChoices group 'hunt'). A move the game would refuse
+    // (ok false) is never a button: it is listed with its reason.
+    sightingChoices() {
+      let list = [];
+      try { list = (this.fieldChoices() || []).filter(c => c.group === 'hunt'); } catch (e) { console.warn('[greenField] choices', e && e.message); }
+      const offered = list.filter(c => c.ok !== false);
+      const refused = list.filter(c => c.ok === false).map(c => ({ id: c.id, label: c.label, why: c.promise || '' }));
+      const get = (...ids) => { for (const id of ids) { const c = offered.find(x => x.id === id || x.id.split(':')[0] === id); if (c) return c; } return null; };
+      return { quiet: get('creep', 'downwind', 'hold'), bold: get('strike', 'chase', 'walk'), offered, refused };
+    },
+
+    // STAY CHOICES (fieldChoices work:N / known:N): a stay the pack cannot
+    // take is not offered. Its first sweep is the first patch fieldChoices
+    // offers with nothing to avoid; game.js forage refuses a sweep whose
+    // estKg (cells x 4 x 0.1 kg) the pack cannot carry (canCarry). When no
+    // stay fits, why says so in the forage refusal's own words.
+    stayChoices() {
+      let all = [];
+      try { all = this.fieldChoices() || []; } catch (e) { console.warn('[greenField] stays', e && e.message); }
+      const stays = all.filter(c => c.group === 'forage' && /^(work|known):[12]$/.test(c.id) && c.ok !== false);
+      const pats = all.filter(c => /^patch:/.test(c.id) && c.info && !Object.keys(c.info.avoid || {}).length).map(c => c.info);
+      const sweepKg = (known) => {
+        const q = pats.find(p => !known || Object.keys(p.names || {}).length);
+        if (!q) return null;
+        const n = known ? Object.values(q.names).reduce((a, b) => a + b, 0) : q.cells;
+        return Math.round(n * 4 * 0.1 * 10) / 10;
+      };
+      const fits = c => { const k = sweepKg(/^known/.test(c.id)); return k == null || this.canCarry(k); };
+      const list = stays.filter(fits);
+      const why = stays.length && !list.length ? 'Your pack is full. Eat something, test a lump from your pack, or leave some for the woods.' : null;
+      return { list, why };
+    },
+
+    // A FAR WALK (format item 2, 7): the engine's own plan (journeyHomePlan,
+    // journeyPlanTo, through fog when no known road goes), every tile a
+    // journeys.js leg at walkStepKcal (which carries the load's moveMult).
+    // -> {plan} | {why}
+    farWalkPlan(tx, ty, opts) {
+      opts = opts || {};
+      const v = this.state.village || {}, hx = v.px ?? 4, hy = v.py ?? 4;
+      const home = !!opts.home || (tx === hx && ty === hy);
+      if (this.map.px === tx && this.map.py === ty) return { why: 'You are standing there.', here: true, home };
+      if (home) {
+        const p = this.journeyHomePlan ? this.journeyHomePlan() : null;
+        return p && p.legs ? { plan: p, home: true } : { why: (this.journeyNoWayHome && this.journeyNoWayHome()) || 'No way home from here that you know of.', home: true };
+      }
+      const kind = opts.kind || 'explore';
+      const p = this.journeyPlanTo ? this.journeyPlanTo(kind, { x: tx, y: ty }) : null;
+      if (p) return { plan: p };
+      if (this.journeyPlanPick && this.mapSeen(tx, ty)) { const pk = this.journeyPlanPick(kind, tx, ty); if (pk && pk.why) return { why: pk.why }; }
+      return { why: 'No way there that you can find today.' };
+    },
+
+    // WHAT YOU CARRY, AS FAR AS YOU KNOW IT (format "First work": the haul
+    // says what it is, as far as you know it): one row per name the pack
+    // shows (itemDisplayName, knowledge-gated), its units and kg, its kcal
+    // only when the food's value is known (kcalShown), a carcass as a
+    // carcass (not food till cleaned), an unnamed green as not known food.
+    packSnapshot() {
+      const rows = new Map();
+      for (const it of ((this.state.scholar || {}).inventory || [])) {
+        if (!it) continue;
+        let name = it.name || 'something';
+        try { name = (this.itemDisplayName ? this.itemDisplayName(it) : name) || name; } catch (e) { console.warn('[greenField] name', e && e.message); }
+        const units = it.units ?? 1, kg = units * (it.kg || 0.1);
+        let kcal = null, known = false;
+        try { known = it.kcalEach > 0 && it.edible !== false && (!this.kcalShown || this.kcalShown(it)) && !(this.isSpoiled && this.isSpoiled(it)); } catch (e) { console.warn('[greenField] food', e && e.message); }
+        if (known) kcal = units * it.kcalEach;
+        const what = it.foodState === 'carcass' ? 'carcass' : known ? 'food' : (it.plantId && !String(it.plantId).startsWith('meat_')) || it.kcalEach > 0 ? 'unknown' : 'thing';
+        const key = name + '|' + what;
+        const r = rows.get(key) || { name, what, units: 0, kg: 0, kcal: what === 'food' ? 0 : null };
+        r.units += units; r.kg += kg; if (r.kcal != null && kcal != null) r.kcal += kcal;
+        rows.set(key, r);
+      }
+      return [...rows.values()];
+    },
+    // The difference between two snapshots: what is in b beyond a.
+    haulBetween(a, b) {
+      const key = r => r.name + '|' + r.what, A = new Map((a || []).map(r => [key(r), r]));
+      const out = [];
+      for (const r of (b || [])) {
+        const o = A.get(key(r)), du = r.units - (o ? o.units : 0);
+        if (du <= 0) continue;
+        const f = du / (r.units || 1);
+        out.push({ name: r.name, what: r.what, units: du, kg: Math.round(r.kg * f * 10) / 10, kcal: r.kcal != null ? Math.round(r.kcal * f) : null });
+      }
+      return out;
+    },
+    haulWords(r) {
+      const n = r.units > 1 ? r.units + ' ' : '';
+      const note = r.what === 'carcass' ? 'a carcass: not food till cleaned'
+        : r.what === 'food' ? (r.kcal != null ? Math.round(r.kcal).toLocaleString('en-US') + ' kcal' : 'food')
+        : r.what === 'unknown' ? 'not known as food yet' : '';
+      return { name: n + r.name, note };
+    },
+
+    // THE HOMECOMING AT THE FIRE (format item 8): who is at the fire (Haven's
+    // people at home, named as the bearer knows them), who is still out and
+    // where (only on ground the bearer has seen, tripMarkers), what is asked
+    // (havenFireLines asks) and the stores (pantryDaysEstimate).
+    fireScene() {
+      let pc = { people: [] }, trips = [], asks = [];
+      try { pc = this.partyCandidates(); } catch (e) { console.warn('[greenField] people', e && e.message); }
+      try { trips = this.tripMarkers(); } catch (e) { console.warn('[greenField] trips', e && e.message); }
+      try { const fl = this.havenFireLines ? this.havenFireLines() : null; asks = ((fl && fl.asks) || []).map(a => typeof a === 'string' ? a : (a && (a.text || a.words || a.line || a.say || a.label)) || '').filter(Boolean); } catch (e) { console.warn('[greenField] asks', e && e.message); }
+      const v = this.state.village || {}, hx = v.px ?? 4, hy = v.py ?? 4;
+      const where = t => {
+        if (!t.seen || t.nx == null) return null;
+        const dx = t.nx - hx, dy = t.ny - hy, d = Math.abs(dx) + Math.abs(dy);
+        return d ? { d, dir: (dy < 0 ? 'N' : dy > 0 ? 'S' : '') + (dx > 0 ? 'E' : dx < 0 ? 'W' : '') } : { d: 0, dir: '' };
+      };
+      const atFire = (pc.people || []).filter(p => p.where === 'home').map(p => ({ vid: p.vid, name: p.name }));
+      const out = trips.map(t => ({ vid: t.vid, name: t.name, purpose: t.purpose, where: where(t) }));
+      return { atFire, out, gone: (pc.people || []).filter(p => p.where === 'gone').length, asks, nights: this.pantryDaysEstimate ? this.pantryDaysEstimate() : null };
     },
   });
 })();

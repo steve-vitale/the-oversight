@@ -119,7 +119,7 @@
 //   - compareMaps(vid) -> {newCount} (conversation action: merge their visited into your shared knowledge; records the sharing for the codex MAPS gate)
 //   - villageMapKnown() -> {"x,y":1} (codex MAPS: your seen tiles + visited tiles of villagers who actually shared via compareMaps; unshared seed tiles are never shown)
 //   - walkCost(n) -> kcal (the one honest price of a committed n-square walk: quoted by the "Walk here" button AND equal to the sum of the per-step charges pathStep levies as squares land; applies travel.cost_mult)
-//   - walkStepKcal() -> kcal (the honest price of ONE square of walking; microMove and pathStep both levy exactly this — one square, one price, whichever verb walks it)
+//   - walkStepKcal() -> kcal (the honest price of ONE square of walking; microMove and pathStep both levy exactly this — one square, one price, whichever verb walks it; a journeys.js leg is 8 of them; times the load's moveMult)
 // rules:
 //   - terraform_difficult_cost: 2 (code: tbTerrainCost)
 //   - terraform_entry_damage: 1 (code: tbTerrainStep)
@@ -142,6 +142,7 @@
 //   - dead_dont_move: movement + map interaction (beginPathWalk, pathStep, microMove, _cellInteract, enterBuilding, exitBuilding, clearBlockage, buildBridge) refuse when over — the corpse walks nothing, builds nothing, the world advances nothing (code: beginPathWalk, break-it travel r6 2026-10-09)
 //   - no_mid_fight_interact: _cellInteract refuses inCombat — interacting runs monster/animal/villager turns while tickAction(1) no-ops mid-fight, so a stale tile card could grant free interacts AND free monster turns; same class as the examineCell guard (code: _cellInteract, explorer break-it 2026-10-09)
 //   - walk_bills_landed_squares: beginPathWalk validates affordability and announces the quote but charges nothing; pathStep levies walkStepKcal() per landed square, so an interrupted walk (combat starts mid-path) never bills squares never walked (code: pathStep, break-it travel r6 2026-10-09)
+//   - load_taxes_walking: every square walked costs walkStepKcal times calories.js burdenTier moveMult for the pack carried (laden x1.25, heavy x1.6, straining x2; Steve 2026-10-06 "Movement multiplies"; game format 2026-12-31 item 7), so grid steps, journey legs and the walk home all pay the load (code: walkStepKcal)
 //   - one_square_one_price: microMove and pathStep levy the same walkStepKcal() — one square, one price, whichever verb walks it; the committed walk no longer costs 5x a hand-walked trail (code: walkStepKcal, microMove, explorer break-it 2026-10-10)
 //   - entry_has_exit: findWalkableEntry prefers the nearest walkable cell with at least one walkable neighbor — travel never strands the player in a pocket with zero grid moves; falls back to the nearest walkable only when the whole tile is pockets (code: findWalkableEntry, explorer break-it 2026-10-10)
 //   - travel_world_step_priced: travelTimeStep's needs+gossip world-step is proportional to player time actually spent — each travel banks its elapsed dayTicks; every 128 banked (one day-part) releases one step. The zero-tick ping-pong (2026-10-08) and the 1-tick re-arm (r7) buy nothing the clock didn't pay for. Exception (by design): the first crossing ever and each new day's first crossing grant one step — the crossing itself is a beat (code: travelTimeStep, break-it travel r7 2026-10-09)
@@ -16469,6 +16470,17 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const mult = this.modTarget('travel.cost_mult', 1);
         if (mult !== 1) cost = Math.max(1, Math.round(cost * mult));
       } catch (e) {}
+      // THE LOAD IS A TAX ON EVERY STEP (calories.js burdenTier, Steve
+      // 2026-10-06: "weight is a calorie tax ... Movement multiplies"; the
+      // game format 2026-12-31: walking costs the journeys.js price per
+      // tile "times the heavy-pack multiplier"). burdenTier was read only
+      // by combat speed and dodge; a full pack walked at the light price.
+      // Kept to a tenth so laden x1.25 and heavy x1.6 stay distinct.
+      try {
+        const bt = (globalThis.Scattering.calories || {}).burdenTier;
+        const mm = bt ? bt(this.packWeight(), this.packCapacity()).moveMult : 1;
+        if (mm > 1) cost = Math.round(cost * mm * 10) / 10;
+      } catch (e) { console.warn('[walk] burden', e && e.message); }
       return cost;
     },
 
@@ -16478,7 +16490,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // 2026-10-09: the old Math.max(n, round(n*10*mult)) form disagreed with
     // the per-step sum under fractional mults).
     walkCost(n) {
-      return n * this.walkStepKcal();
+      return Math.round(n * this.walkStepKcal() * 10) / 10;
     },
 
     // beginPathWalk: validate a committed walk (path exists, affordable) and
