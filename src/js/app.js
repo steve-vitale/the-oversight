@@ -17408,6 +17408,13 @@
   }
   // journeys' backBy is either when you would be back (after dark, not
   // tonight) or how long the walk is; say each as itself.
+  // A stay pick on one thumb: the label on one line (Until midday, Known
+  // only), the rest of it and the ground's promise in the small line.
+  function tdStayWords(c) {
+    const l = String(c.label || ''), k = l.match(/^Take only known greens until (.+)$/), w = l.match(/^Work the ground until (.+)$/);
+    const head = k ? 'Known only' : w ? 'Until ' + w[1] : l, sub = (k ? 'till ' + k[1] + ' · ' : '') + (c.promise || '');
+    return `${esc(head)} <small>${esc(sub)}</small>`;
+  }
   function tdBackWords(b) { return b === 'not tonight' ? 'not back tonight' : b === 'after dark' ? 'back after dark' : b; }
   function tdBtn(cls, data, html, fn, title) {
     const b = document.createElement('button'); b.className = 'self-btn ' + cls; b.dataset[data] = ''; b.innerHTML = html;
@@ -17436,7 +17443,7 @@
     if (tdRow === 'stay') {
       const st = Game.stayChoices();
       if (!st.list.length) { tdRow = null; } else {
-        put(st.list.slice(0, 2).map(c => { const b = tdBtn('td-stay-pick', 'tdStayPick', `${esc(c.label.replace('Work the ground until', 'Until').replace('Take only known greens until', 'Known only, until'))} <small>${esc(c.promise || '')}</small>`, () => tdDoStay(c)); b.dataset.tdStayPick = c.id; return b; }).concat([back()]));
+        put(st.list.slice(0, 2).map(c => { const b = tdBtn('td-stay-pick', 'tdStayPick', tdStayWords(c), () => tdDoStay(c)); b.dataset.tdStayPick = c.id; return b; }).concat([back()]));
         row.classList.add('td-rowmode'); return;
       }
     }
