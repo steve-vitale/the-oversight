@@ -13618,6 +13618,15 @@
     const tdC = plain ? tdCardEl() : null;
     if (tdC) { [...row.children].forEach(b => contents.actions.appendChild(b)); row.replaceChildren(tdC); row.classList.add('td-cardrow'); frame.classList.add('td-carding'); const an = Game.state.scholar.animal; const tc = an && frame.querySelector(`.ord-gridwrap .detail .cell[data-cx="${an.mx}"][data-cy="${an.my}"]`); if (tc) tc.classList.add('td-target'); }
     else if (plain) { try { tdTileRow(row, contents.actions, () => choose(fieldPanel === 'actions' ? null : 'actions')); } catch (e) { console.warn('[tileday] row', e); } }
+    // A creature the walk passed without stopping, still here: marked on its
+    // square with what it is (Game.passedOn), not only said in a line.
+    if (plain && !tdC && !tdWorld) {
+      try {
+        const an = Game.state.scholar.animal, p = an && Game.passedOn(Game.map.px, Game.map.py).find(e => e.id === an.id);
+        const pc = p && frame.querySelector(`.ord-gridwrap .detail .cell[data-cx="${an.mx}"][data-cy="${an.my}"]`);
+        if (pc) { pc.classList.add('td-passed'); pc.dataset.tdPassed = an.id; const tag = document.createElement('span'); tag.className = 'td-passed-tag'; tag.textContent = String(p.label).split(',')[0].trim().split(' ').pop(); pc.appendChild(tag); }
+      } catch (e) { console.warn('[tileday] passed mark', e); }
+    }
     if (plain) {
       try { const gw = frame.querySelector('.ord-gridwrap'), sh = tdSheetEl() || tdFireEl(); if (sh && gw) gw.appendChild(sh); } catch (e) { console.warn('[tileday] sheet', e); }
       try { tdWireWorld(frame); } catch (e) { console.warn('[tileday] world', e); }
@@ -16014,6 +16023,19 @@
     return r.needs.map(n => `${Math.min(n.have, n.need)}/${n.need} ${n.mat}${n.have < n.need ? ' (short)' : ''}`).join(', ');
   }
 
+  // TODAY'S HAUL FIRST (tile polish, 2026-12-31; Game.packOrder): the
+  // pack's rows, built at their canonical indices, shown with tonight's
+  // haul first under its own label. Only the order changes; every button
+  // still carries its own item's index.
+  function packHaulOrder() {
+    try { if (tdHome && tdHome.day === tdDay() && (tdHome.brought || []).length) return Game.packOrder(tdHome.brought); } catch (e) { console.warn('[pack] haul order', e); }
+    return { order: ((Game.state.scholar || {}).inventory || []).map((_, i) => i), first: 0 };
+  }
+  function packInHaulOrder(rows) {
+    const po = packHaulOrder();
+    if (!po.first || po.order.length !== rows.length) return rows.join('');
+    return po.order.map((idx, k) => (k === 0 ? '<p class="small td-haul-lab" data-haul-first>Today\u2019s haul, to sort</p>' : k === po.first ? '<p class="small td-haul-lab">Carried before</p>' : '') + rows[idx]).join('');
+  }
   function renderInvInline(slot, view) {
     const selection=view.donation;
     const meal=view.meal;
@@ -16040,11 +16062,15 @@
     // L2 was unreachable at runtime. Materials stay hidden at L1 — that list
     // is L2 knowledge. The button names the odds; blind is never "disabled".
     const craftableRecipes = recipes.filter(r => ((Game.state.codex.recipes || {})[r.id] || {}).level >= 1);
+    // Sort the haul: with today's haul to sort, the pack opens on it and the
+    // water follows the carried list.
+    const haulOn = packHaulOrder().first > 0;
+    const waterHtml = (() => { const w = Game.state.scholar.water || []; if (!w.length) return ''; const clean = w.filter(b => b.quality === 'clean').length; const risky = w.filter(b => b.quality === 'risky').length; const hasFilter = (Game.state.scholar.tools || []).some(t => t.recipeId === 'water_filter' && (t.uses || 0) > 0); return `<p class="small" style="margin:8px 0;padding:8px;background:#1a2a3a;border-radius:6px"><b>\uD83D\uDCA7 Water:</b> ${clean}L clean${risky ? `, ${risky}L risky` : ''} (${w.length}kg)${risky && hasFilter ? ` <button class="btn ghost sm" data-filterwater="1">Filter ${risky}L</button>` : ''} <button class="btn ghost sm" data-drinkwater="1" title="Drink 1L from your bottles (clean first). 1 tick.">Drink</button> <button class="btn ghost sm" data-pourwater="1" title="Pour out 1L, risky first. Water is heavy.">Pour out 1L</button></p>`; })();
     const bodyHtml = `
-        ${(() => { const w = Game.state.scholar.water || []; if (!w.length) return ''; const clean = w.filter(b => b.quality === 'clean').length; const risky = w.filter(b => b.quality === 'risky').length; const hasFilter = (Game.state.scholar.tools || []).some(t => t.recipeId === 'water_filter' && (t.uses || 0) > 0); return `<p class="small" style="margin:8px 0;padding:8px;background:#1a2a3a;border-radius:6px"><b>\uD83D\uDCA7 Water:</b> ${clean}L clean${risky ? `, ${risky}L risky` : ''} (${w.length}kg)${risky && hasFilter ? ` <button class="btn ghost sm" data-filterwater="1">Filter ${risky}L</button>` : ''} <button class="btn ghost sm" data-drinkwater="1" title="Drink 1L from your bottles (clean first). 1 tick.">Drink</button> <button class="btn ghost sm" data-pourwater="1" title="Pour out 1L, risky first. Water is heavy.">Pour out 1L</button></p>`; })()}
+        ${haulOn ? '' : waterHtml}
         <h3 style="margin:12px 0 6px">🎒 Carried <span style="opacity:.8;font-weight:normal;font-size:13px">(${Game.pluralize(inv.length, 'item')})</span></h3>
         ${inv.some(i => i.lump) ? '<p class="small">Careful testing takes up to an eighth of a day. Rushing is faster and risks more sickness. Animal signs are hints, not proof.</p>' : ''}
-        ${inv.length ? inv.map((i, idx) => {
+        ${inv.length ? packInHaulOrder(inv.map((i, idx) => {
           // FOOD REALITY: per-item processing buttons + state markers.
           let foodBtns = '';
           let foodMark = '';
@@ -16106,7 +16132,8 @@
             }
             return (i.kcalEach || 0) * i.units;
           } catch (e) { return (i.kcalEach || 0) * i.units; } })()} kcal · ${(((i.kg || 0.1)) * i.units).toFixed(1)} kg)${foodMark}${i.bonded ? ` <span class="small" title="Bonded relic \u2014 grown, not found">${esc([(Game.isKeepsake && Game.isKeepsake(i)) ? '' : Game.keepsakeFelt(i)].concat(i.enhancements || []).filter(Boolean).join(' \u00B7 '))}</span>` : ''}${(Game.isKeepsake && Game.isKeepsake(i)) ? ` <span class="small" style="opacity:.8">keepsake</span>${ksPips(i)}` : ''}${(() => { try { const et = Game.keepsakeEffectText ? Game.keepsakeEffectText(i) : null; return et ? ` <span class="small" style="opacity:.75">⚙ ${et}</span>` : ''; } catch (e) { return ''; } })()}${(Game.isSpoiled && Game.isSpoiled(i)) ? ' \u26A0 spoiled' : ''}${i.bookId ? ` <button class="btn ghost sm" data-read="${i.bookId}">Read</button>` : ''}${Game.isUsable(i) && !i.bonded ? ` <button class="btn ghost sm" data-use="${idx}">Use</button>` : ''}${i.unopened ? ` <button class="btn ghost sm" data-openpkg="1">Open it (${Game.timeWords(128)}, on camera)</button>` : ''}${(i.kcalEach || 0) > 0 && i.edible !== false && !i.bonded ? ` <button class="btn ghost sm" data-eatone="${idx}">Eat</button>` : ''}${foodBtns}${i._cookable ? ` <button class="btn ghost sm" data-cook="${idx}">Cook</button>` : ''}${Game.isWeapon(i) ? ` <button class="btn ghost sm" data-equip-w="${idx}">Equip</button>` : ''}${Game.isArmor(i) ? ` <button class="btn ghost sm" data-equip-a="${idx}">Wear</button>` : ''}${ksWearable(i) ? ` <button class="btn ghost sm" data-wear-acc="${idx}" title="Accessory slot — keepsakes and accessories share the same four">Wear</button>` : ''}${(Game.isKeepsake && Game.isKeepsake(i) && Game.sentimentTaught && Game.sentimentTaught()) ? ` <button class="btn ghost sm" data-channel="${idx}">${(() => { try { return Game.channelLabel ? Game.channelLabel() : '💛 Channel'; } catch (e) { return '💛 Channel'; } })()}</button>` : ''}${(i.kcalEach || 0) > 0 && i.edible !== false && !i.bonded ? ` <button class="btn ghost sm" data-donate="${idx}">Donate</button>` : ''}${!i.bonded && !(Game.isKeepsake && Game.isKeepsake(i)) ? ` <button class="btn ghost sm" data-drop="${idx}">Leave it</button>` : ''}${i.material && (!Game.isStashableMaterial || Game.isStashableMaterial(i.material)) ? ` <button class="btn ghost sm" data-stashmat="${idx}">Stash</button>` : ''}${Game.isStashableTool(i) ? ` <button class="btn ghost sm" data-stashtool="${idx}">Stash</button>` : ''}${Game.isStashableWeapon(i) ? ` <button class="btn ghost sm" data-stashweapon="${idx}" title="Deposit to the armory — becomes communal">Armory</button>` : ''}${Game.isStashableArmor && Game.isStashableArmor(i) ? ` <button class="btn ghost sm" data-stasharmor="${idx}" title="Deposit to the armory — becomes communal">Armory</button>` : ''}${Game.isMedicine(i) ? ` <button class="btn ghost sm" data-stashmed="${idx}" title="Deposit to the pharmacy — becomes communal">Pharmacy</button>` : ''}</p>`;
-        }).join('') : '<p class="small">Empty. The world provides.</p>'}
+        })) : '<p class="small">Empty. The world provides.</p>'}
+        ${haulOn ? waterHtml : ''}
         ${stashSectionHtml()}
         ${tools.length ? `<h3 style="margin-top:12px">🔧 Tools</h3>${tools.map(t => `<p class="small"><b>${t.name}</b> (${t.uses} uses left) <button class="btn ghost sm" data-settrap="${t.recipeId}">Set</button></p>`).join('')}` : ''}
         ${craftableRecipes.length ? `<h3 style="margin-top:12px">Craft</h3>${craftableRecipes.map(r => {
@@ -17247,7 +17274,7 @@
     const mon = now.monster && now.monster !== seen.monster;
     if (fresh && !mon) {
       const pass = Game.sightPass ? Game.sightPass(now.animal) : null;
-      if (pass) { seen.animal = now.animal; Game.say(pass.line); return false; }
+      if (pass) { seen.animal = now.animal; try { Game.notePassed(now.animal, pass.why); } catch (e) { console.warn('[tileday] passed', e); } Game.say(pass.line); return false; }
     }
     if (!fresh && !mon) return false;
     MoveAnim.purgeKind('path');
@@ -17394,11 +17421,18 @@
   // whose last stop is not "Unknown ground"), up to two kinds.
   function tdDawnLeads() {
     if (!tdAtHaven() || (Game.dayPart || 0) >= 2) return [];
+    return tdPlaceLeads();
+  }
+  // The same named places from wherever you stand (not this tile): the
+  // world board opens with the first one picked, so a far walk from a
+  // place is the band, then the walk that shows its price (2 taps); any
+  // other tile is a tap away.
+  function tdPlaceLeads() {
     const out = [], named = new Set();
     try {
       for (const k of Game.journeyKinds()) {
         if (k.id === 'tend' || k.id === 'visit' || out.length >= 2) continue;
-        const p = (k.plans || []).find(q => q.names && q.names.length && q.names[q.names.length - 1] !== 'Unknown ground');
+        const p = (k.plans || []).find(q => q.names && q.names.length && q.names[q.names.length - 1] !== 'Unknown ground' && q.target && !(q.target.x === Game.map.px && q.target.y === Game.map.py));
         const nm = p && p.names[p.names.length - 1];
         // One lead per place: two ways to the same grove are one choice.
         if (p && !named.has(nm)) { named.add(nm); out.push({ kind: k.id, label: k.label, name: nm, plan: p }); }
@@ -17410,10 +17444,11 @@
   // tonight) or how long the walk is; say each as itself.
   // A stay pick on one thumb: the label on one line (Until midday, Known
   // only), the rest of it and the ground's promise in the small line.
+  // A stay that leaves the walk home in the dark says so first (Game.stayChoices homeDark).
   function tdStayWords(c) {
     const l = String(c.label || ''), k = l.match(/^Take only known greens until (.+)$/), w = l.match(/^Work the ground until (.+)$/);
     const head = k ? 'Known only' : w ? 'Until ' + w[1] : l, sub = (k ? 'till ' + k[1] + ' · ' : '') + (c.promise || '');
-    return `${esc(head)} <small>${esc(sub)}</small>`;
+    return `${esc(head)}${c.homeDark ? ' <span class="td-dark" aria-hidden="true">☾</span>' : ''} <small>${c.homeDark ? '<b class="td-warn" data-home-dark>Home in the dark.</b> ' : ''}${esc(sub)}</small>`;
   }
   function tdBackWords(b) { return b === 'not tonight' ? 'not back tonight' : b === 'after dark' ? 'back after dark' : b; }
   function tdBtn(cls, data, html, fn, title) {
@@ -17444,16 +17479,16 @@
       const st = Game.stayChoices();
       if (!st.list.length) { tdRow = null; } else {
         put(st.list.slice(0, 2).map(c => { const b = tdBtn('td-stay-pick', 'tdStayPick', tdStayWords(c), () => tdDoStay(c)); b.dataset.tdStayPick = c.id; return b; }).concat([back()]));
-        row.classList.add('td-rowmode'); return;
+        row.classList.add('td-rowmode', 'td-stayrow'); return;
       }
     }
     // A far world tile picked on the board: its walk, at the engine's price.
     if (tdRow && tdRow.walk) {
-      const { x, y } = tdRow.walk, fp = Game.farWalkPlan(x, y);
+      const { x, y } = tdRow.walk, kind = tdRow.kind, fp = Game.farWalkPlan(x, y, kind ? { kind } : undefined);
       if (fp.plan) {
         const c = tdCostLine(fp.plan);
         const names = fp.plan.names || [], to = fp.home ? 'Haven' : names.length ? names[names.length - 1] : '';
-        const go = tdBtn('td-go', 'tdGo', `Walk ${fp.plan.legs} tile${fp.plan.legs === 1 ? '' : 's'}${to && to !== 'Unknown ground' ? ' to ' + esc(to) : !Game.mapSeen(x, y) ? ' into the fog' : ''} <small>${esc(c.line)}${/back|tonight/.test(tdBackWords(fp.plan.backBy || '')) ? ' · ' + esc(tdBackWords(fp.plan.backBy)) : ''}</small>`, () => tdFarWalk(x, y, fp.home));
+        const go = tdBtn('td-go', 'tdGo', `Walk ${fp.plan.legs} tile${fp.plan.legs === 1 ? '' : 's'}${to && to !== 'Unknown ground' ? ' to ' + esc(to) : !Game.mapSeen(x, y) ? ' into the fog' : ''} <small>${esc(c.line)}${/back|tonight/.test(tdBackWords(fp.plan.backBy || '')) ? ' · ' + esc(tdBackWords(fp.plan.backBy)) : ''}</small>`, () => tdFarWalk(x, y, fp.home, kind));
         put([go, back()], null, true);
       } else {
         const why = document.createElement('div'); why.className = 'td-why'; why.textContent = fp.why || 'No way there that you can find.';
@@ -17512,10 +17547,12 @@
     const col = (type) => { try { return (TS && TS.palette) ? TS.palette(type || 'meadow', stage).base : '#1a2f1a'; } catch (e) { return '#1a2f1a'; } };
     const pick = tdRow && tdRow.walk;
     const cells = w.rows.map(row => row.map(c => {
-      const cls = 'td-wt' + (c.you ? ' wi-you' : '') + (c.haven ? ' wi-haven' : '') + (c.village ? ' wi-village' : '') + (c.seen ? '' : ' wi-fog') + (c.seen === 'shared' ? ' wi-shared' : '') + (pick && pick.x === c.x && pick.y === c.y ? ' td-picked' : '');
+      const cls = 'td-wt' + (c.you ? ' wi-you' : '') + (c.haven ? ' wi-haven' : '') + (c.village ? ' wi-village' : '') + (c.seen || c.glimpsed ? '' : ' wi-fog') + (c.seen === 'shared' ? ' wi-shared' : '') + (c.glimpsed ? ' wi-glimpsed' : '') + (pick && pick.x === c.x && pick.y === c.y ? ' td-picked' : '');
       const glyph = c.you ? '<span class="td-wt-you">●</span>' : c.haven ? '⌂' : c.village ? '🏘️' : '';
       const trip = c.trips && c.trips.length ? `<span class="td-wt-trip" title="${esc(c.trips.join(', '))}">🚶</span>` : '';
-      return `<button type="button" class="${cls}" data-wt="${c.x},${c.y}"${c.seen ? ` style="background:${col(c.type)}"` : ''} aria-label="${c.you ? 'You' : c.haven ? 'Haven' : c.seen ? 'Known ground' : 'Unknown ground'}">${glyph}${trip}</button>`;
+      // A creature passed on today's walk, on the tile where you saw it.
+      const passed = c.passed && c.passed.length ? `<span class="td-wt-passed" data-wt-passed title="${esc(c.passed.join(', '))}">🐾</span>` : '';
+      return `<button type="button" class="${cls}" data-wt="${c.x},${c.y}"${c.seen ? ` style="background:${col(c.type)}"` : ''} aria-label="${c.you ? 'You' : c.haven ? 'Haven' : c.seen ? 'Known ground' : c.glimpsed ? 'Ground you have glimpsed' : 'Unknown ground'}${c.passed && c.passed.length ? ': ' + esc(c.passed.join(', ')) + ' seen here' : ''}">${glyph}${trip}${passed}</button>`;
     }).join('')).join('');
     return `<div class="td-world" style="--wn:${2 * w.r + 1}">${cells}</div>`;
   }
@@ -17526,8 +17563,8 @@
         if (x === Game.map.px && y === Game.map.py) { tdWorld = false; tdRow = null; expeditionScreen(); return; }
         // A second tap on the picked tile walks: tile, then go (2 taps).
         if (tdRow && tdRow.walk && tdRow.walk.x === x && tdRow.walk.y === y) {
-          const fp = Game.farWalkPlan(x, y);
-          if (fp.plan) { tdFarWalk(x, y, fp.home); return; }
+          const kind = tdRow.kind, fp = Game.farWalkPlan(x, y, kind ? { kind } : undefined);
+          if (fp.plan) { tdFarWalk(x, y, fp.home, kind); return; }
         }
         tdRow = { walk: { x, y } }; expeditionScreen();
       };
@@ -17571,8 +17608,11 @@
       const first = String(p.name || 'Someone'), label = short(first);
       return `<button type="button" class="td-fp" data-fire-person="${esc(p.vid)}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%" aria-label="Talk with ${esc(first)}" title="${esc(first)}"><span class="td-fp-spr">${spr || '🧍'}</span><span class="td-fp-name">${esc(label)}</span></button>`;
     }).join('');
-    const where = o => o.where ? (o.where.d ? `${o.where.d} ${o.where.dir}` : 'near') : 'past your map';
-    const outLine = sc.out.length ? sc.out.slice(0, 3).map(o => `<span class="td-chip">🚶 ${esc(short(o.name))} · ${esc(o.purpose || 'out')} · ${esc(where(o))}</span>`).join('') + (sc.out.length > 3 ? `<span class="td-chip">+${sc.out.length - 3} out</span>` : '') : '<span class="td-chip">Everyone is home</span>';
+    // Where each is: on ground you have seen, where they are now; else the
+    // place their trip was for, when it is ground you know; else the kind of
+    // trip Haven heard at the door; "past your map" only when none is known.
+    const where = o => [o.doing || null, o.where ? (o.where.d ? `${o.where.d} ${o.where.dir} of here` : 'near') : o.went ? 'to ' + o.went : o.doing ? null : 'past your map'].filter(Boolean).join(' · ');
+    const outLine = sc.out.length ? sc.out.slice(0, 3).map(o => `<span class="td-chip" data-fire-out="${esc(o.vid)}">🚶 ${esc(short(o.name))} · ${esc(where(o))}</span>`).join('') + (sc.out.length > 3 ? `<span class="td-chip">+${sc.out.length - 3} out</span>` : '') : '<span class="td-chip">Everyone is home</span>';
     const hw = r => { const w = Game.haulWords(r); return `<span class="td-chip td-haul-${esc(r.what)}"><b>${esc(w.name)}</b>${w.note ? ' · ' + esc(w.note) : ''}</span>`; };
     const brought = (tdHome.brought || []);
     const stored = (tdHome.stored || []);
@@ -17583,7 +17623,10 @@
       + (stored.length ? `<div class="td-fire-haul"><span class="td-lab">The stores took</span>${stored.slice(0, 4).map(hw).join('')}</div>` : brought.some(r => r.what === 'carcass' || r.what === 'unknown') ? '<div class="td-fire-haul"><span class="td-lab">Still in your pack: Sort the haul to clean, test and store it.</span></div>' : '')
       + `<div class="td-fire-ask"><span class="td-lab">Asked of you</span> ${sc.asks.length ? esc(sc.asks[0]) + (sc.asks.length > 1 ? ` (+${sc.asks.length - 1})` : '') : 'nothing tonight.'}</div>`;
     el.querySelector('[data-td-fire-x]').onclick = () => { tdHome.open = false; expeditionScreen(); };
-    el.querySelectorAll('[data-fire-person]').forEach(b => { b.onclick = () => { tdHome.open = false; openPerson(b.dataset.firePerson); }; });
+    // Talking with someone keeps the fire open behind their card: when the
+    // card or the talk closes, the fire is there again (it draws only when
+    // no person card is up).
+    el.querySelectorAll('[data-fire-person]').forEach(b => { b.onclick = () => { openPerson(b.dataset.firePerson); }; });
     return el;
   }
   // The world map overlay's tile: its walk at the engine's price (the map
@@ -17676,7 +17719,14 @@
     const wi = document.querySelector('[data-worldinset]');
     // THE WORLD ON THE BOARD (the tile day): the band turns the board to the
     // world tiles around you and back; the whole world map stays on the compass.
-    if (wi) wi.onclick = () => { try { if (Game.backfillSeen) Game.backfillSeen(); } catch (e) { console.warn('[world inset] seen', e); } tdWorld = !tdWorld; tdRow = null; tdCard = null; tdSheet = null; expeditionScreen(); };
+    if (wi) wi.onclick = () => {
+      try { if (Game.backfillSeen) Game.backfillSeen(); } catch (e) { console.warn('[world inset] seen', e); }
+      tdWorld = !tdWorld; tdRow = null; tdCard = null; tdSheet = null;
+      // The board opens with the first named place picked: its walk and
+      // price are in the thumb row at once (the confirm), another tile is a tap.
+      if (tdWorld) { const lead = tdPlaceLeads()[0]; if (lead && lead.plan.target) tdRow = { walk: { x: lead.plan.target.x, y: lead.plan.target.y }, kind: lead.kind }; }
+      expeditionScreen();
+    };
     // BUILDING YOUR PARTY AT HAVEN (the agreed sketch's people list).
     // HAVEN IN ITS OWN VIEW (the agreed sketch: Haven on screen "Both").
     const hvb = document.querySelector('[data-open-haven]');
@@ -17991,7 +18041,7 @@
             const tr = Game.tripReach(), vv = Game.state.village || {}, hx = vv.px ?? 4, hy = vv.py ?? 4;
             overlay.querySelectorAll('.tile[data-x]').forEach(el => { const d = Math.abs(+el.dataset.x - hx) + Math.abs(+el.dataset.y - hy); if (d > tr.tiles) el.classList.add('beyond-reach'); });
             const head = overlay.querySelector('.mapoverlay-head span');
-            if (head) head.insertAdjacentHTML('beforeend', ` · out and back: <b data-map-reach="${tr.tiles}">${tr.tiles}${tr.more ? '+' : ''}</b>`);
+            if (head) head.insertAdjacentHTML('beforeend', ` · food for <b data-map-reach="${tr.tiles}">${tr.tiles}${tr.more ? '+' : ''}</b> out and back`);
           }
         } catch (e) { console.warn('[map] reach', e); }
         overlay.classList.remove('hidden');
@@ -20827,10 +20877,18 @@
       // home and its own night costs).
       const hr = !home && Game.homeReach ? Game.homeReach() : null;
       const n = x => Math.round(x).toLocaleString('en-US');
-      // TRIP RANGE (the agreed sketch: trip length "Grows over the run"):
-      // how far out and back what you carry takes you, from Game.tripReach.
+      // TRIP RANGE (the agreed sketch: trip length "Grows over the run"),
+      // in a player's words (tile polish, 2026-12-31): how far out you can
+      // go and still be home by dark on what you carry (Game.tripReach
+      // byDark); when food, not the light, is what stops you, it says so.
       let reach = '';
-      try { if (home && Game.tripReach) { const tr = Game.tripReach(); reach = ` · out and back: <b data-reach="${tr.tiles}">${tr.tiles}${tr.more ? '+' : ''}</b> tile${tr.tiles === 1 ? '' : 's'}`; } } catch (e) { console.warn('[home line] reach', e); }
+      try {
+        if (home && Game.tripReach) {
+          const tr = Game.tripReach(), b = tr.byDark, t = x => `<b data-reach="${b}">${x}</b> tile${x === 1 ? '' : 's'}`;
+          reach = b > 0 ? (tr.foodShort ? ` · food to go ${t(b)} out and back` : ` · go up to ${t(b)} out and be home by dark`)
+            : tr.foodShort ? ' · <span data-reach="0">not enough food to go out and back</span>' : ' · <span data-reach="0">too late to go out and be back before dark</span>';
+        }
+      } catch (e) { console.warn('[home line] reach', e); }
       if (home) line = `<b>Haven</b>: <button class="home-people" data-open-people aria-label="Everyone: who is home, who is out, who could come with you">👥 <b>${people}</b> ${people === 1 ? 'person' : 'people'}</button>${food ? ' · ' + food : ''}${reach}.`;
       else if (hr && hr.noWay) line = `<b class="short">No way home</b> that you know of. Haven ${hv.arrow} ${hv.dist} tile${hv.dist === 1 ? '' : 's'}.`;
       else if (hr && hr.verdict) {
@@ -20860,10 +20918,10 @@
     try { stage = Game.presentationStage ? Game.presentationStage() : 0; } catch (e) { console.warn('[world inset] stage', e && e.message); }
     const col = (type) => { try { return (TS && TS.palette) ? TS.palette(type || 'meadow', stage).base : '#1a2f1a'; } catch (e) { return '#1a2f1a'; } };
     const cells = w.rows.map(row => row.map(c => {
-      const cls = 'wi-cell' + (c.you ? ' wi-you' : '') + (c.haven ? ' wi-haven' : '') + (c.village ? ' wi-village' : '') + (c.seen ? '' : ' wi-fog') + (c.seen === 'shared' ? ' wi-shared' : '') + (c.trips && c.trips.length ? ' wi-trip' : '');
+      const cls = 'wi-cell' + (c.you ? ' wi-you' : '') + (c.haven ? ' wi-haven' : '') + (c.village ? ' wi-village' : '') + (c.seen || c.glimpsed ? '' : ' wi-fog') + (c.seen === 'shared' ? ' wi-shared' : '') + (c.glimpsed ? ' wi-glimpsed' : '') + (c.trips && c.trips.length ? ' wi-trip' : '');
       const bg = c.seen ? ` style="background:${col(c.type)}"` : '';
-      const who = c.trips && c.trips.length ? ` data-trip="${esc(c.trips.join(', '))}"` : '';
-      return `<span class="${cls}"${bg}${who}></span>`;
+      const who = (c.trips && c.trips.length ? ` data-trip="${esc(c.trips.join(', '))}"` : '') + (c.passed && c.passed.length ? ` data-passed="${esc(c.passed.join(', '))}"` : '');
+      return `<span class="${cls}${c.passed && c.passed.length ? ' wi-passed' : ''}"${bg}${who}></span>`;
     }).join('')).join('');
     // The band above the detail grid: the world around you, and what this
     // world tile is (the compass's own name for it), tapped for the world map.
@@ -21763,7 +21821,7 @@
   // actions through these, so a place's buttons and the classic buttons are
   // the same code.
   globalThis.Scattering.ui = Object.assign(globalThis.Scattering.ui || {}, {
-    tdState: () => ({ card: !!tdCard, sheet: tdSheet ? tdSheet.kind : null, row: tdRow, world: tdWorld, fire: !!(tdHome && tdHome.open), far: tdFar ? Object.assign({}, tdFar, { seen: null }) : null, left: ((Game.state.scholar || {}).leftBe || {}).ids || [] }),
+    tdState: () => ({ card: !!tdCard, sheet: tdSheet ? tdSheet.kind : null, row: tdRow, world: tdWorld, fire: !!(tdHome && tdHome.open), brought: tdHome && tdHome.day === tdDay() ? (tdHome.brought || []).length : 0, far: tdFar ? Object.assign({}, tdFar, { seen: null }) : null, left: ((Game.state.scholar || {}).leftBe || {}).ids || [] }),
     rerender, doContextAction, runCellAction, invSheet, codexScreen, recordsScreen, characterSheet, openRoster, openSettings,
     // The play loop's "Back to the day": an open card or talk closes as its ✕ would (VERDICTS C1).
     // The play loop's pack (playloop-pack.js) runs each press through the classic pack's own feedback and save.

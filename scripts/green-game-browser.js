@@ -344,9 +344,11 @@ const scenes = {
   // what you carry, and the world map dims the ground past it.
   async reach(H) {
     await newRun(H, () => { const s = Scattering.Game.state.scholar; s.dayTicks = 0; s.inventory = []; s.water = []; s.kcal = 2200; s.hydration = 100; });
-    const read = () => H.page.evaluate(() => { const e = document.querySelector('[data-home-line] [data-reach]'); return { shown: e ? +e.dataset.reach : null, text: (document.querySelector('[data-home-line]') || {}).innerText, game: Scattering.Game.tripReach().tiles }; });
+    // Tile polish 2026-12-31: the line says how far out you can go and be
+    // home by dark (tripReach byDark); the world map keeps the food reach.
+    const read = () => H.page.evaluate(() => { const e = document.querySelector('[data-home-line] [data-reach]'); const tr = Scattering.Game.tripReach(); return { shown: e ? +e.dataset.reach : null, text: (document.querySelector('[data-home-line]') || {}).innerText, game: tr.byDark, food: tr.tiles }; });
     let a = await read();
-    H.check('at Haven the home line says how far a trip reaches out and back', a.shown === a.game && a.game >= 1 && /out and back/.test(a.text), a);
+    H.check('at Haven the home line says how far out you can go and be home by dark', a.shown === a.game && a.game >= 1 && /be home by dark/.test(a.text), a);
     let f = await fieldState(H);
     H.check('the reach line still fits one phone screen', f.page <= f.inner && f.homeRow && f.homeRow.visible, f);
     await H.shot('1-belly-only');
@@ -358,13 +360,13 @@ const scenes = {
     const m = await H.page.evaluate(() => { const o = document.getElementById('mapoverlay'), G = Scattering.Game, v = G.state.village, hx = v.px ?? 4, hy = v.py ?? 4, r = G.tripReach().tiles;
       const tiles = [...o.querySelectorAll('.tile[data-x]')]; const wrong = tiles.filter(el => (Math.abs(+el.dataset.x - hx) + Math.abs(+el.dataset.y - hy) > r) !== el.classList.contains('beyond-reach')).length;
       return { n: tiles.length, beyond: o.querySelectorAll('.beyond-reach').length, wrong, head: (o.querySelector('[data-map-reach]') || {}).innerText }; });
-    H.check('the world map dims exactly the ground past the reach and names it', m.n > 0 && m.wrong === 0 && m.beyond > 0 && m.head === String(late.game), m);
+    H.check('the world map dims exactly the ground past the reach and names it', m.n > 0 && m.wrong === 0 && m.beyond > 0 && m.head === String(late.food), m);
     await H.shot('2-late-world-map');
     await H.tap('#mapoverlay-x');
     await H.prepare('back at dawn, carrying 6000 kcal of smoked meat and two litres', () => { const G = Scattering.Game, s = G.state.scholar; s.dayTicks = 0; G.dayPart = 0; s.inventory = [{ name: 'Smoked meat', kcalEach: 500, units: 12, edible: true }]; s.water = [{ liters: 1 }, { liters: 1 }]; Scattering.ui.rerender(); });
     await H.sheets();
     const fed = await read();
-    H.check('carrying food and water, the line says the trip reaches further', fed.shown === fed.game && fed.shown > a.shown, { a, fed });
+    H.check('carrying food and water, the trip with nights out reaches further, and the line still says the reach by dark', fed.shown === fed.game && fed.food > a.food, { a, fed });
     await H.shot('3-carrying');
   },
   // Can I get home: the home line weighs what you carry against the walk back.
