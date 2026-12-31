@@ -1656,3 +1656,10 @@ Lead's actions (not Steve's words): the journey-screen format in
 docs/GAME-FORMAT.md is withdrawn; one marked-up mockup of a day on the tile
 board is made before anything is built; the classic view's removal is stopped,
 because the classic view is the tile world.
+
+## 2026-12-30/31 (question UI): the tile day
+
+On the first tile-day mockup (10 annotated screenshots, real game), Steve
+chose: "Right direction, fix and reshow (Recommended)". On the second round,
+he chose: "Lock tiles, build for real (Recommended)". The format is written
+in docs/GAME-FORMAT.md.
