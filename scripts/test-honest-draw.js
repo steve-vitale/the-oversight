@@ -60,10 +60,14 @@ const pantryKcal = v => (v.pantry || []).reduce((t, i) => t + (i.kcalEach || 0) 
       v.trust = v.trust || {}; v.trust[Game.villagerId] = 45;
       delete v.rationing;
       const left = () => (v.pantry || []).filter(i => i.name === 'Meal leftovers');
+      // These scenes price the leftovers of one bowl, so the pot serves the
+      // bowl whole (the one pot's share, early stakes 2027-01-01, is proved
+      // in godpath/test-bearer-meal.js section 11).
       const meal = async (pieces, room) => {
         scholar.kcal = cap - room; scholar.health = 100;
         v.pantry = pieces;
-        await quietLog(async () => { Game.villageMeal(); });
+        const pot = Game.potShare; Game.potShare = () => 1;
+        try { await quietLog(async () => { Game.villageMeal(); }); } finally { Game.potShare = pot; }
         return left();
       };
       // Poisoned, unsafe food the fire doesn't make safe: it stays so.

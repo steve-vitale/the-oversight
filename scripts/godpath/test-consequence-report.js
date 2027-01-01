@@ -37,12 +37,13 @@ const extract=name=>{const m=src.match(new RegExp('  function '+name+'\\([^\\n]*
  // Nobody else keeps the beds here: since 2026-12-18 (gardens from real rates) a keeper
  // whose day comes up in the same part clears every dead bed they have time for.
  G.state.village.gardenKeeper=null;G.state.village.gardenKeeperDeclined=true;
- const reclaim=run(()=>{G.reclaimGarden();for(let i=0;i<8;i++)G.say('Prepared ambient chatter '+i);});
- assert.equal(sch.kcal,1960,'real dead-bed recovery must cost40');assert.equal(tile.plots.filter(p=>p.dead).length,1,'one real bed is cleared');
+ const paid0=K.bodyPaid(G);const reclaim=run(()=>{G.reclaimGarden();for(let i=0;i<8;i++)G.say('Prepared ambient chatter '+i);});
+ // the body's day drain billed at a part's turn is not the bed's price (early stakes 2027-01-01)
+ assert.equal(sch.kcal+(K.bodyPaid(G)-paid0),1960,'real dead-bed recovery must cost40');assert.equal(tile.plots.filter(p=>p.dead).length,1,'one real bed is cleared');
  assert(reclaim.includes('You clear a dead bed.')&&reclaim.includes('Other village updates are in Messages.')&&!reclaim.includes('Prepared ambient chatter'),'paid garden result must stay concise while preserving other updates');
  assert(G.log.map(String).some(t=>t==='Prepared ambient chatter 7'),'compressed chatter remains available');
  const alive=tile.plots.find(p=>p.pid&&!p.dead)||tile.plots[0];G.gardenPlant(alive,'lambs_quarters',sch.day);K.giveAbility(G,'green_thumb',2);sch.kcal=3000;
- const cultivated=run(()=>G.cultivateGarden());assert.equal(sch.kcal,2800,'actual L2 cultivation costs200');assert(cultivated.includes('coax')&&cultivated.includes('200 kcal — food becomes green thumb'),'compressing chatter must retain the actual cultivation price');
+ const paid1=K.bodyPaid(G);const cultivated=run(()=>G.cultivateGarden());assert.equal(sch.kcal+(K.bodyPaid(G)-paid1),2800,'actual L2 cultivation costs200');assert(cultivated.includes('coax')&&cultivated.includes('200 kcal — food becomes green thumb'),'compressing chatter must retain the actual cultivation price');
  const nodes=[];let opened=0;
  const line={style:{},dataset:{},prepend:(button)=>nodes.push(button)};
  const doc={querySelector:()=>line,querySelectorAll:()=>[],createElement:()=>({dataset:{}})};

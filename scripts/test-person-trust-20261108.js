@@ -635,7 +635,17 @@ const BASELINE = {
   // Checked 2026-12-30 (lead, merging world's foreign gifts onto the faces
   // fix): the merged tree reads FORAGE 7, EAT 27, HUNT 21, SEEK 20, the same
   // as the faces merge, measured twice; inside every bar, so nothing moves.
-  kinds: { LEAVE: 1, WATER: 59, EAT: 27, VISIT: 50, FORAGE: 7, SEEK: 20, HUNT: 23 },
+  // Re-pinned 2027-01-01 (early stakes, on purpose: Steve "Your body drains
+  // through the day as you walk and work"): the bearer's belly falls at the
+  // turn of each day part, so the competent bot eats and works by a body
+  // that is no longer full all day, and the 30-day seeded run moves: HUNT
+  // 21 -> 17 (the only kind outside its bar; the pinned 23 was last met
+  // before the world lane's foreign gifts). Bisected: with the drain
+  // mutated off (mutants.json body-drain-off) the panel reads HUNT 21 and
+  // passes; the one pot alone does not move it (HUNT 17 with the drain on
+  // and the pot off). Measured twice, identical. Only the failing kind
+  // moves; tolerance stays 25%.
+  kinds: { LEAVE: 1, WATER: 59, EAT: 27, VISIT: 50, FORAGE: 7, SEEK: 20, HUNT: 17 },
 
 
 };

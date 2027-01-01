@@ -491,7 +491,7 @@
    "area": "food",
    "why": "the night burns no kcal: metabolism off",
    "file": "src/js/engine/calories.js",
-   "find": "    scholar.kcal -= need;",
+   "find": "    scholar.kcal -= need - (paid.kcal || 0);",
    "replace": "    scholar.kcal -= 0;"
   },
   {
@@ -19937,8 +19937,8 @@
    "area": "abilities",
    "why": "a fed body wakes near empty, and its gifts are put to rest as if it starved",
    "file": "src/js/game.js",
-   "find": "this.settleGifts('player', scholar.kcal + _tablePaid,",
-   "replace": "this.settleGifts('player', scholar.kcal + _tablePaid - 2200,",
+   "find": "this.settleGifts('player', scholar.kcal + (_dayPaid.kcal || 0) + _tablePaid,",
+   "replace": "this.settleGifts('player', scholar.kcal + (_dayPaid.kcal || 0) + _tablePaid - 2200,",
    "checks": [
     {
      "cmd": "scripts/godpath/test-villager-magic.js"
@@ -22047,8 +22047,8 @@
    "area": "food",
    "why": "the bearer eats an ordinary plate at Haven",
    "file": "src/js/game.js",
-   "find": "      const want = Math.min(Math.max(0, due * _plateP - belly), room);",
-   "replace": "      const want = Math.min(Math.max(0, due - belly), room);",
+   "find": "      let want = Math.min(Math.max(0, due * _plateP - belly), room);",
+   "replace": "      let want = Math.min(Math.max(0, due - belly), room);",
    "checks": [
     {
      "cmd": "scripts/godpath/test-well-fed.js"
@@ -22060,7 +22060,7 @@
    "area": "food",
    "why": "the bearer's night never grows",
    "file": "src/js/game.js",
-   "find": "          if (_need > 0) this.wellFedGrow('player', (scholar.kcal || 0) / _need, scholar.day || 0);",
+   "find": "          if (_need > 0) this.wellFedGrow('player', ((scholar.kcal || 0) + (_dayPaid.kcal || 0)) / _need, scholar.day || 0);",
    "replace": "",
    "checks": [
     {
@@ -27497,8 +27497,8 @@
    "area": "food",
    "why": "The hall meal fills the bearer's whole bank (Deep Reserves) instead of the need. Must be seen by test-bearer-meal.js.",
    "file": "src/js/game.js",
-   "find": "const want = Math.min(Math.max(0, due * _plateP - belly), room);",
-   "replace": "const want = room;",
+   "find": "let want = Math.min(Math.max(0, due * _plateP - belly), room);",
+   "replace": "let want = room;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-bearer-meal.js"
@@ -27510,8 +27510,8 @@
    "area": "food",
    "why": "The hall meal ignores what the bearer's belly still holds. Must be seen by test-bearer-meal.js.",
    "file": "src/js/game.js",
-   "find": "const want = Math.min(Math.max(0, due * _plateP - belly), room);",
-   "replace": "const want = Math.min(Math.max(0, due * _plateP), room);",
+   "find": "let want = Math.min(Math.max(0, due * _plateP - belly), room);",
+   "replace": "let want = Math.min(Math.max(0, due * _plateP), room);",
    "checks": [
     {
      "cmd": "scripts/godpath/test-bearer-meal.js"
@@ -27549,8 +27549,8 @@
    "area": "food",
    "why": "The hall serves no separate part for the abilities' price, so a dear-ability bearer at Haven runs short past the fed line. Must be seen by test-bearer-meal.js.",
    "file": "src/js/game.js",
-   "find": "      const pricePart = Math.round(_price * _cut * Math.min(1, _plateP) * (_ration ? 0.5 : 1));",
-   "replace": "      const pricePart = 0;",
+   "find": "      let pricePart = Math.round(_price * _cut * Math.min(1, _plateP) * (_ration ? 0.5 : 1));",
+   "replace": "      let pricePart = 0;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-bearer-meal.js"
@@ -27575,8 +27575,8 @@
    "area": "food",
    "why": "What the hall paid for the price is never cleared, so it covers later nights away. Must be seen by test-bearer-meal.js.",
    "file": "src/js/game.js",
-   "find": "      scholar.tablePrice = 0;\n      if (this.settleGifts) this.settleGifts('player', scholar.kcal + _tablePaid,",
-   "replace": "      if (this.settleGifts) this.settleGifts('player', scholar.kcal + _tablePaid,",
+   "find": "      scholar.tablePrice = 0;\n      // What the day drained already (bodyDrain)",
+   "replace": "      // What the day drained already (bodyDrain)",
    "checks": [
     {
      "cmd": "scripts/godpath/test-bearer-meal.js"
@@ -48589,8 +48589,8 @@
    "area": "food",
    "why": "endDay does not tell the night who the bearer is, so no last hit can name the game's own night death.",
    "file": "src/js/game.js",
-   "find": "        weather: this.state.weather, dayTicks: scholar.dayTicks, bearer: this.villagerId,\n",
-   "replace": "        weather: this.state.weather, dayTicks: scholar.dayTicks,\n",
+   "find": "        weather: this.state.weather, dayTicks: scholar.dayTicks, bearer: this.villagerId, paid: _dayPaid,\n",
+   "replace": "        weather: this.state.weather, dayTicks: scholar.dayTicks, paid: _dayPaid,\n",
    "checks": [
     {
      "cmd": "scripts/test-cold-death-name.js"
@@ -56700,7 +56700,7 @@
    "area": "journeys",
    "why": "The home line must count every night the walk back crosses (calories.js dailyNeed + metabolicDaily), not only the walking kcal; dropping the night says a night out is affordable on one meal.",
    "file": "src/js/greenField.js",
-   "find": "const needKcal = plan.kcal + nights * nightKcal,",
+   "find": "const needKcal = plan.kcal + drain.kcal,",
    "replace": "const needKcal = plan.kcal,",
    "checks": [
     {
@@ -56752,8 +56752,8 @@
    "area": "journeys",
    "why": "A round trip that crosses a night must pay the night's eating at the overnight rates (dailyNeed + metabolicDaily), or the trip range says a far trip is affordable on the walking kcal alone.",
    "file": "src/js/greenField.js",
-   "find": "const kcal = ticks * step + nights * nightKcal, hyd",
-   "replace": "const kcal = ticks * step, hyd",
+   "find": "const kcal = ticks * step + (dr ? dr.kcal : nights * nightKcal),",
+   "replace": "const kcal = ticks * step,",
    "checks": [
     {
      "cmd": "scripts/test-green-trip-reach.js"
@@ -57199,6 +57199,149 @@
    "checks": [
     {
      "cmd": "scripts/test-turn-order-dead.js"
+    }
+   ]
+  },
+  {
+   "id": "body-drain-night-bills-all",
+   "area": "food",
+   "why": "Early stakes 2027-01-01 (Steve: \"Your body drains through the day as you walk and work ... Total food burned stays the same\"): a night that ignores what the day drained bills the day twice",
+   "file": "src/js/engine/calories.js",
+   "find": "    scholar.kcal -= need - (paid.kcal || 0);",
+   "replace": "    scholar.kcal -= need;",
+   "checks": [
+    {
+     "cmd": "scripts/test-body-drain.js"
+    }
+   ]
+  },
+  {
+   "id": "body-drain-night-water-twice",
+   "area": "food",
+   "why": "Early stakes 2027-01-01 (Steve: \"Your body drains through the day as you walk and work ... Total food burned stays the same\"): a night that ignores the water the day drained bills it twice",
+   "file": "src/js/engine/calories.js",
+   "find": "    scholar.hydration -= hydrationBurn(scholar, opts) - (paid.hyd || 0);",
+   "replace": "    scholar.hydration -= hydrationBurn(scholar, opts);",
+   "checks": [
+    {
+     "cmd": "scripts/test-body-drain.js"
+    }
+   ]
+  },
+  {
+   "id": "body-drain-off",
+   "area": "food",
+   "why": "Early stakes 2027-01-01 (Steve: \"Your body drains through the day as you walk and work ... Total food burned stays the same\"): without the tick drain the belly is full all day and the night bills it all (the flat day)",
+   "file": "src/js/game.js",
+   "find": "      try { this.bodyDrainTick(_drainFrom); } catch",
+   "replace": "      try { void _drainFrom; } catch",
+   "checks": [
+    {
+     "cmd": "scripts/test-body-drain.js"
+    }
+   ]
+  },
+  {
+   "id": "body-drain-by-tick-not-part",
+   "area": "food",
+   "why": "Early stakes 2027-01-01 (Steve: \"Your body drains through the day as you walk and work ... Total food burned stays the same\"): Steve's \"over the day's parts as they pass\": billed tick by tick, every small action would carry a slice of the day's burn",
+   "file": "src/js/engine/calories.js",
+   "find": "    const parts = opts && opts.parts > 0 ? Math.round(opts.parts) : 0;",
+   "replace": "    const parts = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-body-drain.js"
+    }
+   ]
+  },
+  {
+   "id": "body-drain-trip-double-night",
+   "area": "journeys",
+   "why": "Early stakes 2027-01-01 (Steve: \"Your body drains through the day as you walk and work ... Total food burned stays the same\"): the trip line must read the same drain the clock bills: adding a night on top counts the night twice",
+   "file": "src/js/greenField.js",
+   "find": "const kcal = ticks * step + (dr ? dr.kcal : nights * nightKcal),",
+   "replace": "const kcal = ticks * step + (dr ? dr.kcal + dr.nights * nightKcal : nights * nightKcal),",
+   "checks": [
+    {
+     "cmd": "scripts/test-green-trip-reach.js"
+    }
+   ]
+  },
+  {
+   "id": "body-drain-home-double-night",
+   "area": "journeys",
+   "why": "Early stakes 2027-01-01 (Steve: \"Your body drains through the day as you walk and work ... Total food burned stays the same\"): the home line must read the same drain the clock bills: adding a night on top counts the night twice",
+   "file": "src/js/greenField.js",
+   "find": "const needKcal = plan.kcal + drain.kcal,",
+   "replace": "const needKcal = plan.kcal + drain.kcal + nights * nightKcal,",
+   "checks": [
+    {
+     "cmd": "scripts/test-green-home-reach.js"
+    }
+   ]
+  },
+  {
+   "id": "body-drain-sleep-saves-less",
+   "area": "food",
+   "why": "Early stakes 2027-01-01 (Steve: \"Your body drains through the day as you walk and work ... Total food burned stays the same\"): the sleeping body's 30% saving must read the night as before the drain, or a drained day sleeps dearer",
+   "file": "src/js/game.js",
+   "find": "      const lost = startKcal + bedPaid - Math.round(s.kcal || 0);",
+   "replace": "      const lost = startKcal - Math.round(s.kcal || 0);",
+   "checks": [
+    {
+     "cmd": "scripts/test-body-drain.js"
+    }
+   ]
+  },
+  {
+   "id": "body-drain-hunger-alarm-daily",
+   "area": "food",
+   "why": "Early stakes 2027-01-01 (Steve: \"Your body drains through the day as you walk and work ... Total food burned stays the same\"): the day's own burn is not hunger: reading the drained belly, the hunger lesson would fire every fed afternoon",
+   "file": "src/js/game.js",
+   "find": "          const kcal = (s.kcal || 0) + (((s.dayDrain || {}).day === s.day && (s.dayDrain || {}).vid === this.villagerId) ? (s.dayDrain.kcal || 0) : 0);",
+   "replace": "          const kcal = s.kcal || 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-body-drain.js"
+    }
+   ]
+  },
+  {
+   "id": "one-pot-bearer-first",
+   "area": "villages",
+   "why": "Early stakes 2027-01-01 (Steve: \"You eat from the same pot as everyone, not first.\"): served first, the bearer eats the whole need from a short pot while the residents go without",
+   "file": "src/js/game.js",
+   "find": "      const _pot = this.potShare ? this.potShare((want + pricePart) * (_ration ? 0.5 : 1)) : 1;",
+   "replace": "      const _pot = 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bearer-meal.js"
+    }
+   ]
+  },
+  {
+   "id": "one-pot-residents-not-counted",
+   "area": "villages",
+   "why": "Early stakes 2027-01-01 (Steve: \"You eat from the same pot as everyone, not first.\"): a pot share that counts only the bearer leaves the bearer first again",
+   "file": "src/js/game.js",
+   "find": "        demand += Math.max(0, need);\n      }\n      if (!(demand > 0)) return 1;",
+   "replace": "      }\n      if (!(demand > 0)) return 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bearer-meal.js"
+    }
+   ]
+  },
+  {
+   "id": "one-pot-meal-not-with-residents",
+   "area": "villages",
+   "why": "Early stakes 2027-01-01 (Steve: \"You eat from the same pot as everyone, not first.\"): the bearer's meal must be served with the residents' from the day's stores; without the call at the pot the bearer never eats at Haven",
+   "file": "src/js/game.js",
+   "find": "      this.villageMeal();\n      this.villageEats();",
+   "replace": "      this.villageEats();",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bearer-meal.js"
     }
    ]
   }

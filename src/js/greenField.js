@@ -27,8 +27,8 @@
 //   - homeVector(), pantryDaysEstimate(), pantryReserveStatus() (game.js); village.water; mshipState().applications (membership.js)
 // rules:
 //   - knowledge_only: a tile the bearer has not seen (mapSeen null) shows no type, no village and no Haven; fog is fog (Steve 2026-10-06 "only tiles you've WALKED IN reveal"; "If you don't know, it doesn't show.") (code: worldInset)
-//   - home_costs_are_the_nights: the walk back costs its legs' walking kcal (journeyHomePlan); every night it crosses (the day's 512 ticks run out on the way: tickAction ends the day at 512 and calories.js resolveDay charges the day's dailyNeed, with metabolicDaily, from the belly wherever the bearer is) costs a night's eating and drinking at the overnight rates (dailyNeed + metabolicDaily kcal, hydrationBurn; water must stay above 0, where resolveDay dehydrates); a walk that ends before the day's 512th tick crosses no night and costs only its walking, against the belly (kcal) and food you carry and your hydration plus 50 a carried litre (the drink's own +50 per litre). Enough with a night's food to spare, or no night out, is enough; less spare is tight; less than needed is short (the sketch's own ok / tight / short). (code: homeReach)
-//   - reach_grows_with_what_you_carry: a trip of d tiles out and back is 2d journeys.js legs (LEG_STEPS 8 ticks, 8 x walkStepKcal), starting now, plus each night it crosses at homeReach's night price, against the belly, food carried, hydration and carried water; reach is the largest d that fits (up to 40), so it grows only as what you carry grows (code: tripReach)
+//   - home_costs_are_the_nights: the walk back costs its legs' walking kcal (journeyHomePlan) and what the body burns while it walks: the day drains dailyNeed and hydrationBurn as its ticks pass and the night settles the rest (early stakes, Steve 2027-01-01; game.js bodyDrainAhead, the clock's own drain, never counted twice), and every night it crosses adds the abilities' price (metabolicDaily) as endDay takes it; water must stay above 0 through a night, where resolveDay dehydrates. Against the belly (kcal) and food you carry and your hydration plus 50 a carried litre (the drink's own +50 per litre). Enough with a night's food to spare, or no night out, is enough; less spare is tight; less than needed is short (the sketch's own ok / tight / short). (code: homeReach)
+//   - reach_grows_with_what_you_carry: a trip of d tiles out and back is 2d journeys.js legs (LEG_STEPS 8 ticks, 8 x walkStepKcal), starting now, plus the body's drain over those ticks and any night crossed (bodyDrainAhead, homeReach's own price), against the belly, food carried, hydration and carried water; reach is the largest d that fits (up to 40), so it grows only as what you carry grows (code: tripReach)
 //   - trips_where_known: a person out on a trip of their own (village.away, not one who walked away for good, not one travelling with the bearer, not the dead) is marked at their own map node, only on ground the bearer has seen; elsewhere they are out past what the bearer knows (code: tripMarkers)
 //   - party_by_its_own_gates: after the System a person can be asked once the party exists (partyUnlocked), they are not held home (sendHomeHoldWhy), trust reaches partyTrustFloor (20) and the party has room (partyCap); before it nobody is asked, a person at the follower line (trust 50, party.js followerCheck) may come along on their own while fewer than two follow. Whether they say yes stays the conversation's own decision (inviteToParty); trust shows as words, never the number (code: partyCandidates)
 //   - haven_counts_everyone: Haven's own view counts each living person but the bearer once (home, out, with you, gone), names everyone out on a trip of their own even past what the bearer has seen (Haven knows who left), and reads its stores by the header's one rule (pantryDaysEstimate) and its hungry nights by pantryReserveStatus (code: havenView)
@@ -126,8 +126,12 @@
       const C = S.calories || {};
       let burden = { name: 'light', moveMult: 1 };
       try { if (C.burdenTier) burden = C.burdenTier(this.packWeight(), this.packCapacity()); } catch (e) { console.warn('[greenField] burden', e && e.message); }
-      const walkHyd = nights ? 0 : (C.hydrationBurn ? C.hydrationBurn(s, { weather: this.state.weather, dayTicks: plan.ticks }) : 0);
-      const needKcal = plan.kcal + nights * nightKcal, needHyd = nights ? nights * nightHyd : walkHyd;
+      // THE BODY DRAINS ON THE WAY (early stakes, Steve 2027-01-01): the
+      // walk costs its steps and what the body burns while it walks, the
+      // night's bill included when one falls on the way (game.js
+      // bodyDrainAhead: the same drain the clock bills, never twice).
+      const drain = this.bodyDrainAhead ? this.bodyDrainAhead(plan.ticks) : { kcal: nights * nightKcal, hyd: nights * nightHyd };
+      const needKcal = plan.kcal + drain.kcal, needHyd = drain.hyd;
       const { foodKcal, waterL, haveKcal, haveHyd } = this.greenCarried();
       const carcasses = (s.inventory || []).filter(it => it && it.foodState === 'carcass').length;
       // calories.js resolveDay: the night starves a belly below 0 kcal and
@@ -146,6 +150,12 @@
     // over a full day's ticks).
     greenNightCost() {
       const s = this.state.scholar || {}, C = S.calories || {}, T = this.TIME || { TICKS_PER_DAY: 512 };
+      // A whole day's bill, as the body pays it (game.js bodyDayTotals: the
+      // day drains it and the night settles the rest).
+      if (this.bodyDayTotals) {
+        const tot = this.bodyDayTotals();
+        return { nightKcal: tot.kcal + (this.metabolicDaily ? this.metabolicDaily() : 0), nightHyd: tot.hyd };
+      }
       return {
         nightKcal: (C.dailyNeed ? C.dailyNeed(s) : 2200) + (this.metabolicDaily ? this.metabolicDaily() : 0),
         nightHyd: C.hydrationBurn ? C.hydrationBurn(s, { weather: this.state.weather, dayTicks: T.TICKS_PER_DAY }) : 58,
@@ -179,8 +189,11 @@
       const { nightKcal, nightHyd } = this.greenNightCost();
       const { haveKcal, haveHyd, foodKcal, waterL } = this.greenCarried();
       const fits = d => {
-        const ticks = 2 * d * LEG, nights = Math.floor(((s.dayTicks || 0) + ticks) / T.TICKS_PER_DAY);
-        const kcal = ticks * step + nights * nightKcal, hyd = nights * nightHyd;
+        const ticks = 2 * d * LEG;
+        // the body's drain on the way and any night crossed (bodyDrainAhead)
+        const dr = this.bodyDrainAhead ? this.bodyDrainAhead(ticks) : null;
+        const nights = dr ? dr.nights : Math.floor(((s.dayTicks || 0) + ticks) / T.TICKS_PER_DAY);
+        const kcal = ticks * step + (dr ? dr.kcal : nights * nightKcal), hyd = dr ? dr.hyd : nights * nightHyd;
         return haveKcal >= kcal && (nights === 0 || haveHyd > hyd) ? { nights, kcal, hyd } : null;
       };
       let tiles = 0, at = null;
