@@ -11,6 +11,10 @@
 //   - greenNightCost() -> {nightKcal, nightHyd}; greenCarried() -> {foodKcal, waterL, haveKcal, haveHyd}: the night's price and what the bearer carries, shared by homeReach and tripReach
 //   - tripMarkers() -> [{vid, name, purpose, nx, ny, seen, reason}]: Haven's people out on trips of their own (village.away), where they are now (npcNode); a marker is placed only on ground the bearer has seen
 //   - partyCandidates() -> {formal, open, line, cap, withYou, people:[{vid, name, where:'home'|'out'|'gone'|'with_you', ready:'party'|'following'|'no_party'|'held'|'not_yet'|'full'|'ask'|'may_come', words, holdSay}]}: who could travel with you, by the party's own gates (party.js inviteToParty before its decision; followerCheck before the System)
+//   - walkToWords(x, y, plan) -> ' to <place>' | ' to new ground' | ' into the fog' | '': the far walk's end in the button, named only when walked or told of (mapSeen)
+//   - knownReach() -> legs: how far out from Haven the ground journeys.js plans over goes (4-neighbour steps over groundKnown); tripReach().known carries it
+//   - sortDefault(item, atHaven) -> 'clean'|'ask'|'test'|'meattest'|'shell'|'donate'|'eatone'|'stashmat'|'stashtool'|'stashmed'|null: the pack row's one default way to sort it (data-<key>), the rest behind it
+//   - stayNearName(animal) -> string: the short name a stay warning gives a creature on the tile (its name once known, else "Something alive")
 //   - havenView() -> {atHaven, dist, arrow, people:{home, out, withYou, gone}, nights, water:{clean, dirty}, hungryNights, graceNights, trips:[{name, reason, seen}], applications}: Haven in its own view, from anywhere: its people, stores and what waits on you, from the game's own reads
 // consumes:
 //   - tileAt(x, y), mapSeen(x, y) (game.js); the bearer's world tile (map px/py)
@@ -38,6 +42,12 @@
 //   - dark_stay_warned: a stay that ends with the walk home at or past the night part says so (code: stayChoices homeDark)
 //   - out_where_heard: a person out is said by the kind of trip Haven heard at the door, and by its place only on ground you know; past your map only when neither is known (code: fireScene doing, went)
 //   - haul_first: Sort the haul lists today's haul first, every row keeping its own index (code: packOrder)
+//   - named_when_walked: a far walk names where it ends only on ground walked or told of (mapSeen); glimpsed ground is new ground, the rest fog (Steve 2026-10-06 "only tiles you've WALKED IN reveal") (code: walkToWords)
+//   - reach_within_known: the home line says how far the ground you know goes before how far the light lets you walk, so a reach past the map is not read as ground to go to (code: knownReach, tripReach known)
+//   - one_default_sort: each haul row shows one way to sort it, chosen from the row's own buttons by what the thing is and where you are; every other button stays one tap behind it (code: sortDefault)
+//   - said_at_the_door: a person out is said with when they told Haven they'd be back, when someone heard it (code: fireScene back)
+//   - stay_shares_ground: a stay on ground where a creature you can see is now says so on its choices, by what you know it as (code: stayChoices near)
+//   - stores_with_yours: the fire says how many nights the stores would last with the known food you carry added, by the header's rule (code: fireScene withYours)
 (function () {
   'use strict';
   const S = globalThis.Scattering;
@@ -184,7 +194,9 @@
       let byDark = 0;
       for (let d = 1; d <= 40; d++) { if ((s.dayTicks || 0) + 2 * d * LEG >= darkAt || !fits(d)) break; byDark = d; }
       const lightTiles = Math.max(0, Math.ceil((darkAt - (s.dayTicks || 0)) / (2 * LEG)) - 1);
-      return { tiles, more: tiles === 40 && !!fits(41), nights: at ? at.nights : 0, needKcal: at ? at.kcal : 0, needHyd: at ? at.hyd : 0, haveKcal, haveHyd, foodKcal, waterL, byDark, foodShort: byDark < Math.min(40, lightTiles) };
+      let known = 0;
+      try { known = this.knownReach(); } catch (e) { console.warn('[greenField] known reach', e && e.message); }
+      return { tiles, more: tiles === 40 && !!fits(41), nights: at ? at.nights : 0, needKcal: at ? at.kcal : 0, needHyd: at ? at.hyd : 0, haveKcal, haveHyd, foodKcal, waterL, byDark, foodShort: byDark < Math.min(40, lightTiles), known };
     },
 
     // OTHER PARTIES' TRIPS (the agreed sketch's markers on the map): who
@@ -302,6 +314,17 @@
     // comes for you: a region predator (encounters.js isRegionPredator) or a
     // territorial kind, which "advances on YOU" (encounters.js, Steve
     // 2026-10-06).
+    // The short name a stay's warning gives a creature on the tile: its
+    // name once you know it ("Timber Rattlesnake"), else only that
+    // something is there (If you don't know, it doesn't show). The long
+    // sight line stays on the animal's own card.
+    stayNearName(a) {
+      try {
+        const def = a && this.encAnimalDef ? this.encAnimalDef(a.id) : null;
+        if (def && def.name && this.encAnimalKnown && this.encAnimalKnown(a.id)) return String(def.name);
+      } catch (e) { console.warn('[greenField] nearName', e && e.message); }
+      return 'Something alive';
+    },
     cantTakeKnown(a) {
       try {
         const def = a && this.encAnimalDef ? this.encAnimalDef(a.id) : null;
@@ -391,7 +414,17 @@
         return Object.assign({}, c, { endTick, homeTicks: atHome ? 0 : homeTicks, homeDark: !atHome && endTick + homeTicks >= 3 * per });
       });
       const why = stays.length && !list.length ? 'Your pack is full. Eat something, test a lump from your pack, or leave some for the woods.' : null;
-      return { list, why };
+      // WHO ELSE IS ON THIS GROUND (tile fun, 2026-12-31): a stay works the
+      // tile for hours; a creature you can see on it now (the board's own
+      // animal, by what you know it as) shares those hours, and the choice
+      // says so. The 2026-12-31 play: a rattlesnake left be, a stay until
+      // dusk beside it, health 100 to 34, and the stay said only its patches.
+      let near = null;
+      try {
+        const sc = this.state.scholar || {}, a = sc.animal;
+        if (a && a.id && !atHome) near = { id: a.id, label: this.stayNearName(a), paces: Math.max(Math.abs((a.mx || 0) - (sc.mx || 0)), Math.abs((a.my || 0) - (sc.my || 0))) };
+      } catch (e) { console.warn('[greenField] stay near', e && e.message); }
+      return { list, why, near };
     },
 
     // A FAR WALK (format item 2, 7): the engine's own plan (journeyHomePlan,
@@ -487,6 +520,64 @@
     // people at home, named as the bearer knows them), who is still out and
     // where (only on ground the bearer has seen, tripMarkers), what is asked
     // (havenFireLines asks) and the stores (pantryDaysEstimate).
+    // WHERE A WALK GOES, AS FAR AS YOU KNOW IT (tile fun, 2026-12-31; Steve
+    // 2026-10-06: "only tiles you've WALKED IN reveal"): the far walk names
+    // its end only when it is ground you have walked or been told of
+    // (mapSeen); ground only glimpsed is new ground, and fog is fog, though
+    // journeys.js plans over glimpsed ground and names it in its own plan.
+    walkToWords(x, y, plan) {
+      const v = this.state.village || {};
+      if (x === (v.px ?? 4) && y === (v.py ?? 4)) return ' to Haven';
+      const names = (plan && plan.names) || [], nm = names.length ? names[names.length - 1] : '';
+      if (this.mapSeen(x, y)) return nm && nm !== 'Unknown ground' ? ' to ' + nm : '';
+      return this.groundKnown(x, y) === 'glimpsed' ? ' to new ground' : ' into the fog';
+    },
+
+    // HOW FAR THE GROUND YOU KNOW GOES (tile fun, 2026-12-31): the most legs
+    // out from Haven to ground journeys.js will plan over (groundKnown), by
+    // 4-neighbour steps across that ground. A reach past it is a walk into
+    // fog, so the home line says the known ground first.
+    knownReach() {
+      const v = this.state.village || {}, hx = v.px ?? 4, hy = v.py ?? 4;
+      const seen = new Set([hx + ',' + hy]), q = [[hx, hy, 0]];
+      let far = 0;
+      while (q.length) {
+        const [x, y, d] = q.shift();
+        if (d > far) far = d;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = x + dx, ny = y + dy, k = nx + ',' + ny;
+          if (seen.has(k)) continue;
+          let t = null;
+          try { t = this.tileAt(nx, ny); } catch (e) { console.warn('[greenField] reach', e && e.message); }
+          if (!t || !this.groundKnown(nx, ny)) continue;
+          seen.add(k); q.push([nx, ny, d + 1]);
+        }
+      }
+      return far;
+    },
+
+    // ONE SENSIBLE WAY TO SORT EACH THING (tile fun, 2026-12-31: "Decisions,
+    // not chores"; "don't restrict depth"): the pack row's own button to put
+    // first, the rest a tap behind it. It reads what the row already offers:
+    // a carcass is cleaned (or taken to a butcher), an unknown lump or meat
+    // is tested, food goes to Haven's stores when you are at Haven (the
+    // stores are what the village eats) and is eaten when you are not,
+    // materials and tools to the stash, gear and medicine to theirs. Returns
+    // the button's data key (data-<key>), or null for the row's first.
+    sortDefault(it, atHaven) {
+      if (!it) return null;
+      const food = (it.kcalEach || 0) > 0 && it.edible !== false && !it.bonded;
+      if (it.foodState === 'carcass') return this.knowsTechnique && this.knowsTechnique('clean') ? 'clean' : 'ask';
+      if (it.lump) return 'test';
+      if (it.foodKind === 'meat' && it.edible === false) return 'meattest';
+      if (it.foodKind === 'nut' && it.foodState === 'in_shell') return 'shell';
+      if (food) return atHaven ? 'donate' : 'eatone';
+      if (it.material && (!this.isStashableMaterial || this.isStashableMaterial(it.material))) return 'stashmat';
+      if (this.isStashableTool && this.isStashableTool(it)) return 'stashtool';
+      if (this.isMedicine && this.isMedicine(it)) return 'stashmed';
+      return null;
+    },
+
     fireScene() {
       let pc = { people: [] }, trips = [], asks = [];
       try { pc = this.partyCandidates(); } catch (e) { console.warn('[greenField] people', e && e.message); }
@@ -520,8 +611,26 @@
         return name && name !== 'Unknown ground' ? name : null;
       };
       const atFire = (pc.people || []).filter(p => p.where === 'home').map(p => ({ vid: p.vid, name: p.name }));
-      const out = trips.map(t => ({ vid: t.vid, name: t.name, purpose: t.purpose, where: where(t), doing: kindWords(away[t.vid]), went: went(t.vid) }));
-      return { atFire, out, gone: (pc.people || []).filter(p => p.where === 'gone').length, asks, nights: this.pantryDaysEstimate ? this.pantryDaysEstimate() : null };
+      // WHEN THEY SAID THEY'D BE BACK (tile fun, 2026-12-31): what was heard
+      // at the door (away.saidBack, villager-objectives.js tripSaid), in the
+      // same words as the Haven view (playloop-haven.js); null when nobody
+      // heard it.
+      const now = ((this.state.scholar || {}).day || 0) * 4 + (this.dayPart || 0);
+      const back = (vid) => {
+        const aw = away[vid];
+        if (!aw || aw.saidBack == null) return null;
+        try { return aw.saidBack < now ? 'meant to be back by now' : 'back ' + this.tripBackWord(aw.saidBack); } catch (e) { console.warn('[greenField] back', e && e.message); return null; }
+      };
+      const out = trips.map(t => ({ vid: t.vid, name: t.name, purpose: t.purpose, where: where(t), doing: kindWords(away[t.vid]), went: went(t.vid), back: back(t.vid) }));
+      // WHAT YOUR FOOD WOULD MEAN TO THE STORES (tile fun): the known food you
+      // carry (greenCarried, kcal only where you know it) added to the
+      // pantry, in the header's own nights (pantryNightsFor).
+      let withYours = null;
+      try {
+        const pk = (v.pantry || []).reduce((t, i) => t + (i.kcalEach || 0) * (i.units || 1), 0), mine = this.greenCarried().foodKcal || 0;
+        if (mine > 0 && this.pantryNightsFor) withYours = this.pantryNightsFor(pk + mine);
+      } catch (e) { console.warn('[greenField] stores with yours', e && e.message); }
+      return { atFire, out, gone: (pc.people || []).filter(p => p.where === 'gone').length, asks, nights: this.pantryDaysEstimate ? this.pantryDaysEstimate() : null, withYours };
     },
   });
 })();

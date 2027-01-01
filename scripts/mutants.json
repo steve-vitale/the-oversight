@@ -57045,6 +57045,71 @@
      "cmd": "scripts/test-forager-nightfall.js"
     }
    ]
+  },
+  {
+   "id": "tileday-walk-names-glimpsed",
+   "area": "journeys",
+   "why": "Steve 2026-10-06 \"only tiles you have WALKED IN reveal\": the far-walk button names its end only on ground walked or told of; naming journeys plan names for glimpsed ground shows a kind you have not seen",
+   "file": "src/js/greenField.js",
+   "find": "return this.groundKnown(x, y) === 'glimpsed' ? ' to new ground' : ' into the fog';",
+   "replace": "return nm && nm !== 'Unknown ground' ? ' to ' + nm : ' into the fog';",
+   "checks": [
+    {
+     "cmd": "scripts/test-tile-day-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "tileday-reach-past-known",
+   "area": "journeys",
+   "why": "The home line says how far the ground you know goes; counting fog as known ground says a reach onto ground nobody knows",
+   "file": "src/js/greenField.js",
+   "find": "if (!t || !this.groundKnown(nx, ny)) continue;",
+   "replace": "if (!t) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/test-tile-day-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "tileday-sort-default-eats-at-haven",
+   "area": "journeys",
+   "why": "Sort the haul puts one sensible way first: at Haven known food goes to the stores the village eats from; defaulting to Eat hides the stake",
+   "file": "src/js/greenField.js",
+   "find": "if (food) return atHaven ? 'donate' : 'eatone';",
+   "replace": "if (food) return 'eatone';",
+   "checks": [
+    {
+     "cmd": "scripts/test-tile-day-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "tileday-stay-near-unsaid",
+   "area": "journeys",
+   "why": "A stay works the tile for hours; a creature you can see on it shares them. Leaving it unsaid is how a stay until dusk beside a rattlesnake read only as patches (health 100 to 34)",
+   "file": "src/js/greenField.js",
+   "find": "if (a && a.id && !atHome) near =",
+   "replace": "if (false) near =",
+   "checks": [
+    {
+     "cmd": "scripts/test-tile-day-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "tileday-stay-near-unknown-named",
+   "area": "journeys",
+   "why": "A stay warning must not name an animal you do not know (If you don't know, it doesn't show).",
+   "file": "src/js/greenField.js",
+   "find": "if (def && def.name && this.encAnimalKnown && this.encAnimalKnown(a.id)) return String(def.name);",
+   "replace": "if (def && def.name) return String(def.name);",
+   "checks": [
+    {
+     "cmd": "scripts/test-tile-day-rules.js"
+    }
+   ]
   }
  ]
 }

@@ -2377,3 +2377,13 @@ body.large-text .sheet .small { font-size: 15px; }
 .td-chip.td-haul-food b { color:#9ef0a6; }
 .td-chip.td-haul-carcass b, .td-chip.td-haul-unknown b { color:#f2c27a; }
 .td-lab { color:#f2c27a; margin-right:2px; }
+/* SORT THE HAUL, QUICKLY (tile fun, 2026-12-31): each haul row is its name,
+   one default button (Game.sortDefault) and the rest behind "N more". */
+.td-sort-row { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:6px 0; }
+.td-sort-row > button.td-sort-first, .td-sort-more > button.btn { flex:1 1 40%; width:auto; min-height:44px; height:auto; margin:0; padding:6px 10px; font-size:15px; line-height:1.2; }
+.td-sort-more { flex:0 0 auto; }
+.td-sort-more > summary { list-style:none; min-height:44px; min-width:88px; box-sizing:border-box; display:flex; align-items:center; justify-content:center; padding:0 10px; border:1px solid #3d5a33; border-radius:6px; color:var(--acc); cursor:pointer; font-size:14px; }
+.td-sort-more > summary::-webkit-details-marker { display:none; }
+.td-sort-more[open] { flex:1 1 100%; display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.td-sort-more[open] > summary { flex:0 0 auto; min-width:0; }
+.td-sort-more[open] > button.btn { flex:1 1 30%; }
