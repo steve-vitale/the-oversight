@@ -2453,7 +2453,14 @@
           // the day was for (npcNodeTravel: dayTrip adds the part the turn
           // has not counted). A danger-tightened leash and a night start are
           // as before.
-          if (!obj.tightened && _dp < 3 && obj.partsLeft >= 2) { obj.partsLeft -= 1; _dayTrip = true; }
+          // Only a trip that runs to the dark is shortened (_dp + partsLeft
+          // reaches the night part): the rest of an asked day begun at dawn
+          // (two parts, _dt) already walks in as night falls. Shortened, it
+          // came home at dusk carrying the dusk part's food, then went out
+          // again at dusk for that same part and stayed out the night
+          // (famine 2027-01-01: Haven's food trips doubled, and the ground
+          // it shares with its neighbours was stripped twice for one day).
+          if (!obj.tightened && _dp < 3 && obj.partsLeft >= 2 && _dp + obj.partsLeft >= 3) { obj.partsLeft -= 1; _dayTrip = true; }
         }
       } catch (eDay) { console.warn('[objectives] forager day', eDay); }
       v.away = v.away || {};

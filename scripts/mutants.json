@@ -57025,11 +57025,27 @@
    "area": "villages",
    "why": "Tile fun 2026-12-31: a forager out for the daylight walks in as night falls; without the one-part shortening the trip runs through the night (home at the day end) and says \"late tonight\", and the dusk fire is empty",
    "file": "src/js/villager-objectives.js",
-   "find": "if (!obj.tightened && _dp < 3 && obj.partsLeft >= 2) { obj.partsLeft -= 1; _dayTrip = true; }",
-   "replace": "if (!obj.tightened && _dp < 3 && obj.partsLeft >= 2) { _dayTrip = true; }",
+   "find": "if (!obj.tightened && _dp < 3 && obj.partsLeft >= 2 && _dp + obj.partsLeft >= 3) { obj.partsLeft -= 1; _dayTrip = true; }",
+   "replace": "if (!obj.tightened && _dp < 3 && obj.partsLeft >= 2 && _dp + obj.partsLeft >= 3) { _dayTrip = true; }",
    "checks": [
     {
      "cmd": "scripts/test-forager-nightfall.js"
+    }
+   ]
+  },
+  {
+   "id": "forager-nightfall-only-past-dusk",
+   "area": "villages",
+   "why": "Famine 2027-01-01: only a trip that runs to the dark is shortened to come home at nightfall; shortening the rest of an asked day begun at dawn (two parts, already home as night falls) brings it home at dusk with the dusk part\u0027s food, and the forager goes out again at dusk for the same part: a second trip and a second strip of shared ground",
+   "file": "src/js/villager-objectives.js",
+   "find": "if (!obj.tightened && _dp < 3 && obj.partsLeft >= 2 && _dp + obj.partsLeft >= 3) { obj.partsLeft -= 1; _dayTrip = true; }",
+   "replace": "if (!obj.tightened && _dp < 3 && obj.partsLeft >= 2) { obj.partsLeft -= 1; _dayTrip = true; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-forager-nightfall.js"
+    },
+    {
+     "cmd": "scripts/test-asked-day.js"
     }
    ]
   },

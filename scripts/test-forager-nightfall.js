@@ -32,5 +32,36 @@ const T = K.reporter('forager-nightfall');
   T.ok('every day trip is home when the night part begins', dayTrips > 0 && outAtNight === 0 && homeAtNight === dayTrips, JSON.stringify({ dayTrips, homeAtNight, outAtNight }));
   T.ok('what they said at the door is "back by dark", never "late tonight"', said.byDark > 0 && said.late === 0, JSON.stringify(said));
   T.ok('the haul counts the daylight parts the trip was for', worked.length > 0 && worked.every(w => w.parts === w.planned), JSON.stringify(worked.slice(0, 6)));
+
+  // AN ASKED DAY ALREADY ENDS AT NIGHTFALL (famine 2027-01-01). Prepared scene
+  // (labelled): one resident asked to forage works the dawn part at the task
+  // (foodStore.js dutyFood), then walks out on the rest of that day (objDepart
+  // _dt: two parts). Those two parts end as night falls, so the nightfall
+  // shortening must leave them whole: shortened, the trip came home at the
+  // turn into dusk with the dusk part's food, and the person went out again at
+  // dusk for that same part (a second trip, a second strip of the ground).
+  // Failing control: the mutant forager-nightfall-only-past-dusk.
+  {
+    const R = hv.roster.find(id => id !== H.villagerId && H.getPerson(id) && !H.getPerson(id).dead);
+    hv.away = {}; hv.assignments = {}; hv.workedToday = {}; hv.dutyTrip = {};
+    (hv.health = hv.health || {})[R] = 100; (hv.trust = hv.trust || {})[R] = 60;
+    H.dayPart = 0;
+    const brought0 = H.foodBroughtToday(R);
+    H.resolveOneAssignment(R, { task: 'forage' });
+    const morning = H.foodBroughtToday(R) - brought0;
+    const left = ((hv.dutyTrip || {})[R] || {}).left;
+    const catches = [];
+    const realCatch = H.foodTripCatch;
+    H.foodTripCatch = function (vid, away, parts, roll) { if (vid === R) catches.push(parts); return realCatch.call(this, vid, away, parts, roll); };
+    H.objDepart(R, { purpose: 'forage', foodRole: 'gather', tx: 3, ty: 3, partsLeft: 3 });
+    const aw = Object.assign({}, hv.away[R]);
+    H.dayPart = 1; H.npcNodeTravel(); const outAtDusk = !!hv.away[R];
+    H.dayPart = 2; H.npcNodeTravel(); const homeAtNight = !hv.away[R];
+    H.foodTripCatch = realCatch;
+    const day = H.foodBroughtToday(R) - brought0;
+    T.ok('scene: the morning was worked at the task and two parts of the day are left', morning > 0 && left === 2, JSON.stringify({ morning, left }));
+    T.ok('the rest of an asked day begun at dawn is not shortened: out through dusk', outAtDusk && aw.duration === 2 && !aw.dayTrip, JSON.stringify(aw));
+    T.ok('and home when the night part begins, with the rest of that one haul', homeAtNight && day > morning && catches.length === 0, JSON.stringify({ homeAtNight, morning, day, catches }));
+  }
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });
