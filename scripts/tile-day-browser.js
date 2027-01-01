@@ -147,7 +147,11 @@ const READ = () => {
       const picks = await H.page.evaluate(() => [...document.querySelectorAll('[data-td-stay-pick]')].map(b => b.dataset.tdStayPick));
       const id = picks.find(p => /^work:1/.test(p)) || picks[0];
       if (!id) { await tap('[data-td-back]', 'back'); return false; }
-      await tap(`[data-td-stay-pick="${id}"]`, 'stay ' + id); await settle(80); await stage(tag + '-stayed');
+      await tap(`[data-td-stay-pick="${id}"]`, 'stay ' + id); await settle(80); const st = await stage(tag + '-stayed');
+      if (st.hp < hl.hp) {
+        const tail = await H.page.evaluate(() => (Scattering.Game.log || []).slice(-12).map(e => typeof e === 'string' ? e : JSON.stringify(e).slice(0, 200)));
+        H.check(tag + ': a stay that cost health says why, not only the numbers', /Health \d+ → \d+(?: — [^.]+)?\. (?!more ›)\S|Health \d+ → \d+ — [^.]+\./.test(st.msg || ''), { hp: [hl.hp, st.hp], msg: st.msg, log: tail });
+      }
       return true;
     }
     await H.prepare('a new run through genRoster/newGame/depart (the play loop not chosen), saved, Continued by touch', () => {

@@ -22,12 +22,13 @@
 //   - encWindRate(a, px, py) -> number: how the wind changes how fast an animal notices you (animalTurn reads it)
 //   - fieldHoldStill() -> true: stay still one beat; the world (monsters, the animal, villagers) takes its turn
 //   - fieldDo('twist') -> {ok, ran:'craft', line}: by water with no line and the recipe's materials in the pack, make the fishing line (Game.craft('fishing_line'): its own materials, odds and words; line is the craft's own outcome sentence)
-//   - fieldDo('work:1'|'work:2') -> {ok, sweeps, stop, got, line}: stay and work the ground: the best safe patch, sweep after sweep, until the next day part (or the one after) turns, the safe green is gone, the pack is full or something interrupts
+//   - fieldDo('work:1'|'work:2') -> {ok, sweeps, stop, got, line}: stay and work the ground: the best safe patch, sweep after sweep, until the next day part (or the one after) turns, the safe green is gone, the pack is full or something interrupts (a wound ends it: stop 'hurt')
 //   - fieldDo('known:1'|'known:2') -> the same stay, known greens only: each sweep takes only what you know is food (doAction forage knownOnly) and leaves the unfamiliar standing; offered beside a stay when the safe ground holds both
 // rules:
 //   - real_engine: each choice is one engine call (or a path of microMove steps) the grid already made; nothing here rolls an outcome of its own
 //   - one_decision_not_presses: working a place's green is one choice (how long to stay); its yield is the real sweeps the time and the ground allow, not repeated presses (decisions-not-grind 2026-12-17)
 //   - what_to_take: a stay's second decision is what to take, everything green or the known greens only (Steve's Q5 (c), 2026-12-18); the known card shows only where the two differ (code: forageChoices, workGround)
+//   - hurt_ends_stay: a stay stops at the first sweep that costs the worker health; the line says "You break off, hurt." (code: workGround stop hurt)
 //   - promise_first: a choice says what it does before it is pressed (distance kept or closed, what the patch holds as far as you know, what the line is for), and a test holds each promise
 //   - whole_tradeoff: the whole stay's card says it takes unknowns, to be sorted at camp, when its sweeps (looked ahead) take any unfamiliar green (w13's busy-work audit, 2026-12-18; code: forageChoices, unfamiliarTaken)
 //   - worn_is_no_choice: "Ready the X" shows only when the press would change what is in hand; a ranged weapon readied behind a blade in hand stows the blade (code: weaponChoices, handAfter, fieldDo 'ready')
@@ -644,6 +645,7 @@
     if (stop === 'clean') why = known ? (n ? ' The green you know here is worked.' : ' There is no green you know here.') : (n ? ' The safe green here is worked.' : ' There is no safe green to work here.');
     else if (stop === 'nothing') why = ' ' + (refusal || 'Nothing more comes up.');
     else if (stop === 'interrupted') why = ' Something cuts the work short.';
+    else if (stop === 'hurt') why = ' You break off, hurt.';
     // The green is there; the way to it from this side is not (journeys
     // areaPrepare, w9 2026-12-25).
     else if (stop === 'noway') why = ' No way through to the green from this side.';
@@ -669,10 +671,16 @@
       const say0 = G.say;
       G.say = function (m) { last = String((m && m.text) || m || ''); return say0.apply(this, arguments); };
       let r;
+      const hp0 = s.health;
       try { r = known ? G.doAction('forage', { cx: q.cx, cy: q.cy, knownOnly: true }) : G.cellInteract(q.cx, q.cy); }
       finally { G.say = say0; }
       if (r == null) { stop = 'nothing'; refusal = last; break; }
       n++;
+      // HURT ENDS THE STAY (tile fun, 2026-12-31): a wound is something
+      // interrupting. A goose's eleven wing-beats took 71 -> 2 inside one
+      // "until night" stay, then the bearer died in the night; nobody keeps
+      // picking greens while a bird beats them.
+      if ((s.health || 0) < (hp0 || 0)) { stop = 'hurt'; break; }
     }
     const after = packCounts();
     const got = Object.keys(after).filter(k => after[k] > (before[k] || 0)).map(k => ({ name: k, n: after[k] - (before[k] || 0) })).sort((a, b) => b.n - a.n);

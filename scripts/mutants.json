@@ -57110,6 +57110,19 @@
      "cmd": "scripts/test-tile-day-rules.js"
     }
    ]
+  },
+  {
+   "id": "stay-hurt-works-on",
+   "area": "journeys",
+   "why": "A wound must end a stay; working on while a goose beats you took 71 -> 2 in one stay.",
+   "file": "src/js/fieldChoices.js",
+   "find": "if ((s.health || 0) < (hp0 || 0)) { stop = 'hurt'; break; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-forage-work.js"
+    }
+   ]
   }
  ]
 }

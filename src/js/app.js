@@ -17439,6 +17439,8 @@
   function tdDoStay(c) {
     let r = null;
     const s = Game.state.scholar || {}, h0 = Math.round(s.health || 0), last0 = (Game.log || []).slice(-1)[0];
+    let near0 = null;
+    try { near0 = (Game.stayChoices() || {}).near || null; } catch (e) { console.warn('[tileday] stay near', e); }
     try { r = Game.fieldDo(c.id); } catch (e) { console.warn('[tileday] stay do', e); }
     if (r && r.line) Game.say(r.line);
     else if (r && r.ok === false && r.why) Game.say(r.why);
@@ -17449,8 +17451,14 @@
     const h1 = Math.round((Game.state.scholar || {}).health || 0);
     if (h1 < h0) {
       const log = Game.log || [], from = last0 === undefined ? 0 : log.lastIndexOf(last0) + 1;
-      const said = log.slice(from).map(e => String((e && (e.text || e.msg)) || e || '')).find(t => /bit|bite|strik|hurt|wound|venom|claw|gore|fang/i.test(t));
-      Game.say(`Health ${h0} → ${h1}.${said ? ' ' + said.replace(/\s+/g, ' ').slice(0, 140) : ''}`);
+      // A hurt line carries the engine's own damage marks (encounters.js
+      // encHp "(-N HP)", encDmg "N damage") or its words for a wound; a goose's
+      // "wings hammering, beak pinching (-7 HP)" took 71 -> 2 unsaid before.
+      const hurt = log.slice(from).map(e => String((e && (e.text || e.msg)) || e || '')).filter(t => /\(-\d+ HP\)|\d+ damage|bit|bite|strik|hurt|wound|venom|claw|gore|fang/i.test(t));
+      // The first sentence names who and how often (the message line shows
+      // whole sentences, up to two lines); the game's own line follows.
+      const said = hurt[0], who = near0 ? ' — ' + near0.label : '', times = hurt.length > 1 ? `, ${hurt.length} hits` : '';
+      Game.say(`Health ${h0} → ${h1}${who}${times}.${said ? ' ' + said.replace(/\s+/g, ' ').slice(0, 140) : ''}`);
     }
     tdRow = null; tdSheet = null; expeditionScreen();
   }
