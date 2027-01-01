@@ -19,8 +19,9 @@
 //   - face_never_living: the Callback's face is picked from corpse records only, excluding current roster members (code: sigPickFace).
 //   - no_silent_actions: every signature beat narrates through game.say, including misses and refusals (code: all hooks and tbPlayer* actions).
 //   - signature_interleaves: hooks add the signature layer; the generic encounter interpreter still runs on off-beats (code: hooks return false when not consuming).
+//   - one_sponsor: the ad break has one sponsor-creature; it rides back in with each ad until it is struck down, then the ads run unsponsored (code: adSpawnSponsor).
 // consumes:
-//   - tbFighter, tbIsPlayerTurn, tbAfterPlayerAction, tbDamage, tbEndCheck, tbRefreshTelegraphUI, encSubject, corpses, convLineLog, havenViewership, say
+//   - tbFighter, tbIsPlayerTurn, tbAfterPlayerAction, tbDamage, tbEndCheck, tbRefreshTelegraphUI, encSubject, corpses, convLineLog, havenViewership, say, tbFollowerCalled
 /* SIG W3C — src/js/sigW3c.js
  *
  * Wave 3 batch C signature mechanics (Steve 2026-10-10 directive: build all
@@ -349,9 +350,30 @@
     m.adSponsorKey = null;
   }
 
+  // ONE SPONSOR (2026-12-31): the ad break has one sponsor-creature, not a
+  // fresh one for every break. It rides the glyph away when an ad ends and
+  // rides it back in with the next, wounds and all; struck down, it is gone,
+  // and the ads that follow run unsponsored. Its following is one
+  // (tbFollowerCalled, the rule every summoner keeps). Returns the sponsor,
+  // or null when there is none left to ride.
   function adSpawnSponsor(game, m) {
     var f = game.tbfight;
-    if (!f) return;
+    if (!f) return null;
+    var prev = m.adSponsorLast ? game.tbFighter(m.adSponsorLast) : null;
+    if (prev && prev.alive) {
+      prev.fled = false;
+      prev.mx = m.mx; prev.my = m.my;
+      prev.moveLeft = 0; prev.acted = false;
+      m.adSponsorKey = prev.key;
+      m.adSponsorSlain = false;
+      if (f.order.indexOf(prev.key) < 0) {
+        var at = f.order.indexOf(m.key);
+        if (at >= 0) f.order.splice(at + 1, 0, prev.key);
+        else f.order.push(prev.key);
+      }
+      return prev;
+    }
+    if (prev || !game.tbFollowerCalled(m, 'sponsor', 1)) { m.adSponsorKey = null; return null; }
     m.adCount = (m.adCount || 0) + 1;
     var skey = 'ad_sponsor_' + m.adCount;
     // Different ad-break hosts have independent counters. A corpse still owns
@@ -361,20 +383,24 @@
       skey = 'ad_sponsor_' + m.adCount;
     }
     m.adSponsorKey = skey;
+    m.adSponsorLast = skey;
     m.adSponsorSlain = false;
+    var sp = null;
     try {
-      f.fighters.push({
+      sp = {
         key: skey, kind: 'monster', name: 'Sponsor-creature', emoji: '🧚',
         mdef: { id: 'ad_sponsor', name: 'Sponsor-creature' },
         hp: 40, maxHp: 40, speed: 1,
         mx: m.mx, my: m.my,
         alive: true, fled: false, telegraph: null,
         moveLeft: 0, acted: false, clingSaid: false,
-      });
+      };
+      f.fighters.push(sp);
       var idx = f.order.indexOf(m.key);
       if (idx >= 0) f.order.splice(idx + 1, 0, skey);
       else f.order.push(skey);
-    } catch (e) {}
+    } catch (e) { console.warn('[sigW3c] sponsor', e); }
+    return sp;
   }
 
   function adHook(game, m) {
@@ -446,13 +472,14 @@
     var tier = vw >= 25 ? 2 : vw >= 12 ? 1 : 0;
     var total = Math.max(2, 4 - tier);
     m.adActive = { progress: 0, total: total, skipAt: Math.max(1, total - 1), skipOffered: false };
-    adSpawnSponsor(game, m);
+    var sponsor = adSpawnSponsor(game, m);
     try { game.audioEvent('adbreakCut', {}); } catch (e) {} // the glyph unfolds: jingle curdles (break-it audio 2026-10-11)
     if (preempted) game.say('The glyph unfolds mid-wind-up — the attack dies unspent, pre-empted by the break. (The ad pauses everything.)');
     game.say('⏸ AD BREAK. A giant glyph unfolds overhead — PROGRESS BAR: ' + adBar(m.adActive) +
       '. During the pause it repositions and heals, and you watch. ' +
-      (tier > 0 ? '(The audience likes you — the sponsor is already nervous.) ' : '') +
-      '(Kill the sponsor-creature riding the glyph to shorten it — or look away: the ad\'s power is that you WATCH.)');
+      (tier > 0 && sponsor ? '(The audience likes you — the sponsor is already nervous.) ' : '') +
+      (sponsor ? '(Kill the sponsor-creature riding the glyph to shorten it — or look away: the ad\'s power is that you WATCH.)'
+        : '(No sponsor rides this one — you struck it down. Look away: the ad\'s power is that you WATCH.)'));
     try { game.tbRefreshTelegraphUI(); } catch (e) {}
     if (game.tbEndCheck && game.tbEndCheck()) return true;
     return true;

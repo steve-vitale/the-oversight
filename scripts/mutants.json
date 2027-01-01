@@ -57123,6 +57123,84 @@
      "cmd": "scripts/godpath/test-forage-work.js"
     }
    ]
+  },
+  {
+   "id": "followers-influencer-endless",
+   "area": "combat",
+   "why": "the Influencer calls a new fan whenever fewer than four stand, forever: a walled-in Influencer is an endless well of fan kills (finite-followers 2026-12-31)",
+   "file": "src/js/sigW4.js",
+   "find": "    if (I.followers < I.maxF && I.cycle % 2 === 1 && game.tbFollowerCalled(m, 'fans', I.maxF)) {",
+   "replace": "    if (I.followers < I.maxF && I.cycle % 2 === 1) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-finite-followers.js"
+    }
+   ]
+  },
+  {
+   "id": "followers-rule-unbounded",
+   "area": "combat",
+   "why": "the one rule every summoner keeps lets any number come: a following has no size (finite-followers 2026-12-31)",
+   "file": "src/js/game.js",
+   "find": "      if ((c[pool] || 0) >= size) return false;",
+   "replace": "      if (false) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-finite-followers.js"
+    }
+   ]
+  },
+  {
+   "id": "followers-sponsor-fresh-each-ad",
+   "area": "combat",
+   "why": "a struck-down sponsor is replaced by a fresh one with the next ad, so the ad break is a well of sponsor kills (finite-followers 2026-12-31)",
+   "file": "src/js/sigW3c.js",
+   "find": "    if (prev || !game.tbFollowerCalled(m, 'sponsor', 1)) { m.adSponsorKey = null; return null; }",
+   "replace": "    if (false) { m.adSponsorKey = null; return null; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-finite-followers.js"
+    }
+   ]
+  },
+  {
+   "id": "followers-sponsor-not-returning",
+   "area": "combat",
+   "why": "the sponsor that rode away alive does not ride back with the next ad (finite-followers 2026-12-31)",
+   "file": "src/js/sigW3c.js",
+   "find": "    if (prev && prev.alive) {",
+   "replace": "    if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-finite-followers.js"
+    }
+   ]
+  },
+  {
+   "id": "followers-picket-every-call",
+   "area": "combat",
+   "why": "the union rep's Call to Action brings a new picket every time it is made (finite-followers 2026-12-31)",
+   "file": "src/js/game.js",
+   "find": "          if (f && md && !m.urSummoned && this.tbFollowerCalled(m, 'picket', 1)) {",
+   "replace": "          if (f && md) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-finite-followers.js"
+    }
+   ]
+  },
+  {
+   "id": "turn-order-keeps-dead",
+   "area": "combat",
+   "why": "the dead stay in the turn order for the rest of the fight, so every round walks past every corpse (finite-followers 2026-12-31)",
+   "file": "src/js/game.js",
+   "find": "      this.tbOrderDropDead(f);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-turn-order-dead.js"
+    }
+   ]
   }
  ]
 }
