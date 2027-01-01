@@ -1663,3 +1663,11 @@ On the first tile-day mockup (10 annotated screenshots, real game), Steve
 chose: "Right direction, fix and reshow (Recommended)". On the second round,
 he chose: "Lock tiles, build for real (Recommended)". The format is written
 in docs/GAME-FORMAT.md.
+
+## 2027-01-01 (question UI): early stakes
+
+Asked: "The day never feels tight: you sit at full food and water all day because the game charges your body only at night, and the hall meal refills you before anyone else eats. How should the first days get real stakes?"
+
+Steve chose **"All three (Recommended)"**. The option text (the lead's words, which Steve chose): "(1) Your body drains through the day as you walk and work, so a long trip costs food and water while you're out, the thirst clock on every trip. (2) You eat from the same pot as everyone, not first. (3) The stores line shows the winter you're preparing for, e.g. 'Winter in 30 days: you have 4 of 20 nights put by'. Total food burned stays the same; checked with 64 test runs. If it feels wrong, undoing it later is one revert."
+
+Not chosen: "Show winter + same pot" only; restoring the founder's 14-day half ration (which under "everyone is new at once" would have to apply to every resident).
