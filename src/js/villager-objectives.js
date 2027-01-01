@@ -2437,12 +2437,23 @@
       // A FORAGER'S DAY (work food, 2026-12-17): a food trip is out for the
       // daylight left (dawn: dawn, midday and dusk) and home by night, not a
       // drawn length; a danger-tightened trip keeps its short leash.
+      var _dayTrip = false;
       try {
         if (obj.purpose === 'forage' && this.workFoodOn && this.workFoodOn()) {
           var _dp = this.dayPart || 0;
           var _day = _dp < 3 ? 3 - _dp : 1;
           if (_dt) { _day = Math.max(1, Math.min(_day, _dt.left)); _dt.left = 0; }
           obj.partsLeft = obj.tightened ? Math.min(_day, obj.partsLeft || 2) : _day;
+          // HOME AT NIGHTFALL (tile fun, 2026-12-31): a trip comes home at the
+          // turn after its last part out (npcNodeTravel runs before the
+          // clock moves), so a forager given the daylight left was out the
+          // whole night and home at the day's end, and said "back late
+          // tonight". Out for the daylight, they walk in as night falls: the
+          // last part out is dusk. The haul still counts the daylight parts
+          // the day was for (npcNodeTravel: dayTrip adds the part the turn
+          // has not counted). A danger-tightened leash and a night start are
+          // as before.
+          if (!obj.tightened && _dp < 3 && obj.partsLeft >= 2) { obj.partsLeft -= 1; _dayTrip = true; }
         }
       } catch (eDay) { console.warn('[objectives] forager day', eDay); }
       v.away = v.away || {};
@@ -2454,6 +2465,7 @@
         sinceDay: s.day, sincePart: this.dayPart, duration: obj.partsLeft,
       };
       if (_dt) v.away[vid].asked = true; // sent, not their own choice of day
+      if (_dayTrip) v.away[vid].dayTrip = true; // out for the daylight, home at nightfall
       // A water run brings home only what it finds: objAwayStep marks the
       // water they stand on (waterFound); objReturnEffect reads it.
       if (obj.purpose === 'water') { v.away[vid].waterRun = obj.waterSearch ? 'search' : 'known'; }

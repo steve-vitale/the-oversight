@@ -131,7 +131,7 @@ const K = require('./lib'), T = K.reporter('day-moot');
       T.ok(purpose + ' from part ' + part + ': ' + ends[end], p === end && line.includes(ends[end]), JSON.stringify({ line, p, end })); said3.push(line); }
     T.ok('nobody out all day says before dark', !said3.some(x => /before dark|be long/.test(x)), JSON.stringify(said3));
     const five = []; for (let d = 0; d < 5; d++) { morning(); G._fvDepartDay = s.day; G._fvDepartSeq = d; G._fvDepartUsed = {}; five.push(go(worker, 'forage', 0, 3)); }
-    T.ok('five ways of saying it', new Set(five).size === 5 && five.every(x => x.includes('late tonight')), JSON.stringify(five));
+    T.ok('five ways of saying it', new Set(five).size === 5 && five.every(x => x.includes('by dark')), JSON.stringify(five));
     morning(); const many = new Set(ids.slice(2).map(id => go(id, 'visit', 0, 1).split('talked."').pop()));
     T.ok('and it is said differently by different people', many.size > 1, JSON.stringify([...many])); }
   { const c = morning(); G.dayPart = 1; s.dayTicks = PART + 5; const o = Object.assign(G.objOf(worker), { purpose: 'water', partsLeft: 1, state: 'ready' });

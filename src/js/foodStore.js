@@ -1156,7 +1156,7 @@
           const aw = v.away[id];
           if (!aw || aw.purpose !== 'forage' || aw.sinceDay !== day) continue;
           const role = aw.role || 'gather';
-          const parts = Math.max(1, Number(aw.duration) || 1);
+          const parts = Math.max(1, Number(aw.duration) || 1) + (aw.dayTrip ? 1 : 0); // a day trip's dusk (objDepart dayTrip)
           const per = role === 'hunt' && Number(aw.huntExpect) > 0 ? Number(aw.huntExpect)
             : Number(((fr[id] || {})[role]) != null ? fr[id][role] : ((fr._haven || {})[role] || 0)) || 0;
           if (per > 0) out.push({ kcal: per * parts, spoilDay: sd });

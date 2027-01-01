@@ -19437,7 +19437,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               // game or fish actually there, their own body. The one draw is
               // a small spread inside those causes. WORKFOOD=0: the old haul.
               const _wfOn = !!(this.workFoodOn && this.workFoodOn());
-              const _fHaul = this.foodTripHaul(rid, away, Math.min(partsAway, away.duration || partsAway), _fRoll);
+              // A day trip walks in at the turn into night, before the clock
+              // counts its dusk (villager-objectives.js objDepart dayTrip):
+              // the parts it worked are the ones the day was for.
+              const _fWorked = Math.min(partsAway, away.duration || partsAway) + (away.dayTrip ? 1 : 0);
+              const _fHaul = this.foodTripHaul(rid, away, _fWorked, _fRoll);
               const _fCatch = _fHaul.got, _fBase = _fHaul.kcal;
               const kcal = Math.round(_fBase * (_fCatch && _fCatch.role !== 'gather' ? 1 : cornucopia));
               if (kcal > Math.round(_fBase) && this.giftTaught) this.giftTaught(rid, 'cornucopia', 'gather');
@@ -19459,7 +19463,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
                 if ((away.role === 'fish' || away.role === 'hunt') && _fCatch.role !== away.role) this.noteFoodWork(rid, away.role, 0); // nothing there for them, gathered instead
                 this.noteFoodWork(rid, _fCatch.role || 'gather', kcal);
               }
-              try { if (_wfOn && _fCatch && this.noteFoodReturn) this.noteFoodReturn(rid, _fCatch.role || 'gather', _fCatch.worth != null ? _fCatch.worth : _fBase, Math.min(partsAway, away.duration || partsAway)); } catch (eR) { console.warn('[workFood] return', eR); }
+              try { if (_wfOn && _fCatch && this.noteFoodReturn) this.noteFoodReturn(rid, _fCatch.role || 'gather', _fCatch.worth != null ? _fCatch.worth : _fBase, _fWorked); } catch (eR) { console.warn('[workFood] return', eR); }
               // A hunt of their own can hurt them as an asked one does (huntWoundHome).
               if (_fCatch && _fCatch.role === 'hunt') {
                 const hurtBy = away.askedHunt ? this.askedHuntHome(rid, _fCatch) : this.huntWoundHome(rid, _fCatch);
