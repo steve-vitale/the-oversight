@@ -1671,3 +1671,9 @@ Asked: "The day never feels tight: you sit at full food and water all day becaus
 Steve chose **"All three (Recommended)"**. The option text (the lead's words, which Steve chose): "(1) Your body drains through the day as you walk and work, so a long trip costs food and water while you're out, the thirst clock on every trip. (2) You eat from the same pot as everyone, not first. (3) The stores line shows the winter you're preparing for, e.g. 'Winter in 30 days: you have 4 of 20 nights put by'. Total food burned stays the same; checked with 64 test runs. If it feels wrong, undoing it later is one revert."
 
 Not chosen: "Show winter + same pot" only; restoring the founder's 14-day half ration (which under "everyone is new at once" would have to apply to every resident).
+
+## 2027-01-01 (question UI): going public, and tools to judge fun
+
+Asked what "public" means for the first step. Steve chose **"Small invited group (Recommended)"**. The option text (the lead's words, which Steve chose): "10-30 people get the link plus an opt-in 'fun / dragged' tap after each day. Needs the phone, save and tile-day proofs first. Cheap to widen later." Not chosen: "Open launch"; "Keep it private for now".
+
+Asked which tools to judge fun vs tedium to build first. Steve chose all four: **"Decision branching (Recommended)"**, **"Tension curve (Recommended)"**, **"Tedium meter + novelty"**, **"Blind study on the tile day"**. The option texts (the lead's words): decision branching plays each option forward from every choice and counts real decisions per day against chores and fakes; the tension curve is margin-to-trouble through the day and season; the tedium meter counts taps per change, repeated routines and repeated text, and novelty is when new content stops appearing; the blind study is 20+ fresh agent players of different temperaments playing the tile day from the screen, their comments sorted into fun, tedious and confused.
