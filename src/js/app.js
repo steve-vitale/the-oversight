@@ -20964,7 +20964,7 @@
         const when = hr.nights ? (hr.nights === 1 ? 'night falls on the way' : `${hr.nights} nights on the way`) : hr.dark ? 'after dark' : 'before dark';
         const L = x => Math.ceil(x / 50);
         line = `<b class="${hr.verdict}" data-home-verdict="${hr.verdict}">${word}</b> to get home: ${hv.arrow} <b>${hr.legs}</b> tile${hr.legs === 1 ? '' : 's'}, ${when}${hr.nights ? '' : '.'}`
-          + (hr.nights ? ` (a night's food: <b>${n(hr.needKcal)}</b> kcal · <b>${L(hr.needHyd)}</b> L); you have ${n(hr.haveKcal)} · ${L(hr.haveHyd)} L.` : ` Food ${n(hr.foodKcal)} kcal · ${hr.waterL} L${hr.carcasses ? ` · ${hr.carcasses === 1 ? 'a carcass' : hr.carcasses + ' carcasses'} (not food yet)` : ''}.`)
+          + (hr.nights ? ` (a night's food: <b>${n(hr.needKcal)}</b> kcal · <b>${L(hr.needHyd)}</b> L); you have ${n(hr.haveKcal)} · ${L(hr.haveHyd)} L.` : ` In your pack: ${n(hr.foodKcal)} kcal · ${hr.waterL} L${hr.carcasses ? ` · ${hr.carcasses === 1 ? 'a carcass' : hr.carcasses + ' carcasses'} (not food yet)` : ''}.`)
           + (hr.burden && hr.burden.moveMult > 1 ? ` <span class="burden" data-home-burden>${hr.burden.name} pack ×${hr.burden.moveMult}.</span>` : '')
           + (hr.thirsty ? ` <b class="short">Thirsty: drink first.</b>` : '');
       } else line = `<b>Haven</b> ${hv.arrow} <b>${hv.dist}</b> tile${hv.dist === 1 ? '' : 's'} away${food ? ' · ' + food : ''}.`;
