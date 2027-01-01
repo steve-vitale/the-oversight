@@ -43924,6 +43924,23 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // async path. The async path was missing this ENTIRE block — belltoad
     // chorus reinforcements never arrived in the browser, and the orderDirty
     // re-sort never ran there either. Called after turnIdx=0, round++.
+    // THE DEAD TAKE NO TURNS (2026-12-31): at the top of a round the fallen
+    // leave the turn order, so a long fight no longer walks past every corpse
+    // each round (a summoner's dead followers piled up one per call). Only
+    // the dead go; the fled stay, as some come back (the ad's sponsor). The
+    // living keep their places and the cursor is at 0, so who acts when is
+    // unchanged, and no dice are drawn (turnOrder's re-sort would draw).
+    // A revive happens as one falls (Raise Echo, Lifeline), before any wrap.
+    tbOrderDropDead(f) {
+      if (!f || !Array.isArray(f.order) || f.turnIdx !== 0) return 0;
+      // A key any standing body still holds stays; the player's place stays.
+      const held = new Set(f.fighters.filter(x => x.alive !== false || x.kind === 'player').map(x => x.key));
+      const dead = new Set(f.fighters.filter(x => x.alive === false && !held.has(x.key)).map(x => x.key));
+      if (!dead.size) return 0;
+      const before = f.order.length;
+      f.order = f.order.filter(k => !dead.has(k));
+      return before - f.order.length;
+    },
     tbRoundWrap(f) {
       // READ THE FIGHT (Steve 2026-10-07): speed changed mid-fight —
       // re-sort the order from the new round. Nobody gains or loses a
@@ -43935,6 +43952,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         } catch (e) {}
         f.orderDirty = false;
       }
+      this.tbOrderDropDead(f);
       this.sysSay(`ROUND ${f.round}!`);
       this.audioEvent('round', { round: f.round });
       // EVICTION WALL EXPIRY (party tactics 2026-10-10): the landlord's wall
