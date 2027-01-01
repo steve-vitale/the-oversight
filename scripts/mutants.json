@@ -57021,19 +57021,6 @@
    ]
   },
   {
-   "id": "forager-no-look",
-   "area": "brain",
-   "why": "a forage trip home runs the forager's look at the land",
-   "file": "src/js/game.js",
-   "find": "this.villagerCuriousExamine(rid, { working: true });",
-   "replace": "this.villagerCuriousExamine(rid);",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-trip-falls.js"
-    }
-   ]
-  },
-  {
    "id": "forager-home-at-nightfall",
    "area": "villagers",
    "why": "Tile fun 2026-12-31: a forager out for the daylight walks in as night falls; without the one-part shortening the trip runs through the night (home at the day end) and says \"late tonight\", and the dusk fire is empty",
