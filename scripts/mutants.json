@@ -57022,7 +57022,7 @@
   },
   {
    "id": "forager-home-at-nightfall",
-   "area": "villagers",
+   "area": "villages",
    "why": "Tile fun 2026-12-31: a forager out for the daylight walks in as night falls; without the one-part shortening the trip runs through the night (home at the day end) and says \"late tonight\", and the dusk fire is empty",
    "file": "src/js/villager-objectives.js",
    "find": "if (!obj.tightened && _dp < 3 && obj.partsLeft >= 2) { obj.partsLeft -= 1; _dayTrip = true; }",
@@ -57035,7 +57035,7 @@
   },
   {
    "id": "forager-day-trip-haul",
-   "area": "villagers",
+   "area": "villages",
    "why": "A day trip home at nightfall still brings the daylight parts it worked; dropping the uncounted dusk part cuts every forager haul by a third",
    "file": "src/js/game.js",
    "find": "const _fWorked = Math.min(partsAway, away.duration || partsAway) + (away.dayTrip ? 1 : 0);",

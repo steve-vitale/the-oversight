@@ -51,7 +51,8 @@ const K = require('./godpath/lib'), T = K.reporter('asked day');
   const depart = (role) => { G.dayPart = 0; G.objDepart(R, { purpose: 'forage', foodRole: role, tx: 0, ty: 0, partsLeft: 3 }); const a = G.state.village.away[R]; G.dayPart = a.duration; withRoll(0.5, () => G.npcNodeTravel()); return a; };
   {
     reset(); const b = brought(); work('fish', [0]); const a = depart('fish');
-    T.ok('the morning and the trip after it are one day\'s catch', a.duration === 2 && Math.abs(brought() - b - now.own) <= 3 && 40 - left() === now.fish, JSON.stringify({ a, brought: brought() - b, own: now.own, taken: 40 - left() }));
+    // A day trip's last part out is dusk (objDepart dayTrip, tile fun 2026-12-31): it works duration + 1 parts.
+    T.ok('the morning and the trip after it are one day\'s catch', a.dayTrip === true && a.duration + 1 === 2 && Math.abs(brought() - b - now.own) <= 3 && 40 - left() === now.fish, JSON.stringify({ a, brought: brought() - b, own: now.own, taken: 40 - left() }));
   }
 
   {
