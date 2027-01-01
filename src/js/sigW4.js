@@ -39,11 +39,12 @@
 //   - no_silent: every signature beat narrates via say() (code: sigEaterHook)
 //   - bills_are_real: the Strike's 2,000 kcal and the Audit's 500 come out of the finished food you carry, a tool out of your hands, stillness is three rounds counted, and what is taxed is half strength for two rounds (code: meet)
 //   - followers_are_bodies: each of the Influencer's followers is a fighter on the board; how many still stand is what sharpens its blow and drains favor, and they leave with it (code: spawnFan)
+//   - following_is_finite: the Influencer calls fans out of a following of four (maxF, the villager fight's count); the fallen and the stolen do not come again (code: tbFollowerCalled)
 // consumes:
 //   - say, tbDamage, tbFighter, tbIsPlayerTurn, tbAfterPlayerAction, tbEndCheck
 //   - hasItem, consumeItem, hasStatus, applyStatus
 //   - audioEvent, havenViewership
-//   - playerPackKcal, playerPackSpend (betrayal.js); apTopLane, apFanLane, apAdjustFavor, apClubName (alienPlayers.js); tbStand, fighterDistTo (game.js)
+//   - playerPackKcal, playerPackSpend (betrayal.js); apTopLane, apFanLane, apAdjustFavor, apClubName (alienPlayers.js); tbStand, fighterDistTo, tbFollowerCalled (game.js)
 /* SIG W4 — src/js/sigW4.js
  *
  * Wave 4 "The Mirror Draft" signature mechanics (Steve 2026-10-11 directive:
@@ -410,7 +411,13 @@
     I.cycle++;
     if (I.came) I.followers = fansOf(game, m).length;
     // Recruit followers (the adds are spawned as real fighters).
-    if (I.followers < I.maxF && I.cycle % 2 === 1) {
+    // ITS FOLLOWING IS FOUR (2026-12-31): maxF is its whole following, not a
+    // ceiling refilled forever. Each fan that comes is spent from it
+    // (tbFollowerCalled); one struck down or stolen does not come back. The
+    // villager fight counts them the same way (four, less the ones killed,
+    // sigW4FieldMonster), and the codex says so: kill the followers and it is
+    // just a person with good lighting.
+    if (I.followers < I.maxF && I.cycle % 2 === 1 && game.tbFollowerCalled(m, 'fans', I.maxF)) {
       spawnFan(game, m);
       say(game, '📱 The ring light BRIGHTENS — a new follower crawls out of the glow, phone-first, already filming. (' + I.followers + ' followers. Each one sharpens the Ratio and drinks your favor.)');
       try { game.audioEvent('influencerRecruit'); } catch (e2) {}

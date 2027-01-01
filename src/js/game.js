@@ -47192,6 +47192,19 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     hkIs(m) { return !!(m && m.kind === 'monster' && ((m.mdef || {}).id === 'heckler')); },
     pzIs(m) { return !!(m && m.kind === 'monster' && ((m.mdef || {}).id === 'paparazzo')); },
     urIs(m) { return !!(m && m.kind === 'monster' && ((m.mdef || {}).id === 'union_rep')); },
+    // FOLLOWERS ARE FINITE (2026-12-31): whoever calls followers into a
+    // fight calls them out of a following of a set size: the Influencer's
+    // four fans, the ad break's one sponsor, the union rep's picket. Each one
+    // that comes is spent from it, and the fallen and the gone do not come
+    // again. One rule for every summoner; a walled-in caller is no endless
+    // well of kills. True (and counted on the caller) when one more may come.
+    tbFollowerCalled(m, pool, size) {
+      if (!m) return false;
+      const c = m.followingCalled || (m.followingCalled = {});
+      if ((c[pool] || 0) >= size) return false;
+      c[pool] = (c[pool] || 0) + 1;
+      return true;
+    },
     // THE MODERATOR (Steve 2026-10-06): wave-2 apex. Content enforcement
     // unit — mutes the player's most-used verb inside its suppression field.
     modIs(m) { return !!(m && m.kind === 'monster' && ((m.mdef || {}).id === 'moderator')); },
@@ -48973,7 +48986,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         try {
           const f = this.tbfight;
           const md = (this.data.monsters || []).find(x => x.id === 'hushwolf');
-          if (f && md) {
+          // The same one picket the rep's line calls (tbFollowerCalled).
+          if (f && md && !m.urSummoned && this.tbFollowerCalled(m, 'picket', 1)) {
+            m.urSummoned = true;
             const k = 'sum' + Math.floor(Math.random() * 1e6);
             const nf = { key: k, kind: 'monster', monsterId: 'hushwolf', mdef: md,
               name: 'Picket', emoji: md.emoji || '🐺', mx: m.mx, my: m.my,
@@ -48981,7 +48996,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               moveLeft: 3, acted: false, stunned: 0, telegraph: null };
             f.fighters.push(nf); f.order.push(k); this.tbStand(nf, m.mx, m.my);
             this.say(cue + ' A picket lopes in, answering the call.');
-          } else this.say(cue);
+          } else this.say(f && md ? cue + ' Nobody is left to answer the call.' : cue);
         } catch (e) { this.say(cue); }
       } else if (tac === 'walkout') {
         // WALKOUT (union_rep): untargetable, massive buffs to allies. The
@@ -51868,7 +51883,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // forms" needs to be true. No apex on the picket line: gallowdeer is
         // not picket fodder.
         m.urOrgTurns = (m.urOrgTurns || 0) + 1;
-        if (allies.length < 2 && !m.urSummoned && m.urOrgTurns >= 2) {
+        if (allies.length < 2 && !m.urSummoned && m.urOrgTurns >= 2 && this.tbFollowerCalled(m, 'picket', 1)) {
           m.urSummoned = true;
           this.encSetPhase(m, 'picketing');
           const w1 = (this.data.monsters || []).filter(x => (x.wave || 1) === 1 && x.id !== 'bulldozer' && x.id !== 'gallowdeer');
