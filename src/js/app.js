@@ -20952,7 +20952,12 @@
             : tr.foodShort ? ' · <span data-reach="0">not enough food to go out and back</span>' : ' · <span data-reach="0">too late to go out and be back before dark</span>';
         }
       } catch (e) { console.warn('[home line] reach', e); }
-      if (home) line = `<b>Haven</b>: <button class="home-people" data-open-people aria-label="Everyone: who is home, who is out, who could come with you">👥 <b>${people}</b> ${people === 1 ? 'person' : 'people'}</button>${food ? ' · ' + food : ''}${reach}.`;
+      // WINTER ON THE STORES LINE (early stakes, Steve 2027-01-01): the lean
+      // season coming or here against the nights put by (Game.winterStores),
+      // only when the bearer could know it.
+      let winter = '';
+      try { if (home) winter = winterClause(Game.winterStores ? Game.winterStores() : null); } catch (e) { console.warn('[home line] winter', e); }
+      if (home) line = `<b>Haven</b>: <button class="home-people" data-open-people aria-label="Everyone: who is home, who is out, who could come with you">👥 <b>${people}</b> ${people === 1 ? 'person' : 'people'}</button>${food ? ' · ' + food : ''}${winter}${reach}.`;
       else if (hr && hr.noWay) line = `<b class="short">No way home</b> that you know of. Haven ${hv.arrow} ${hv.dist} tile${hv.dist === 1 ? '' : 's'}.`;
       else if (hr && hr.verdict) {
         const word = { enough: 'Enough', tight: 'Just enough', short: 'Not enough' }[hr.verdict];
@@ -20966,6 +20971,16 @@
     } catch (e) { console.warn('[home line]', e); }
     const shown = padShown();
     return `<button class="home-open" data-open-haven aria-label="Haven: its own view">⌂</button><div class="home-text">${line}</div><button class="home-pad" data-padtoggle aria-pressed="${shown}" aria-label="${shown ? 'Hide' : 'Show'} the walk pad">🧭</button>`;
+  }
+  // winterClause(w): " · Winter in 8 days: 4 of 20 nights put by", in the
+  // home line's words; '' when nothing is known (Game.winterStores null).
+  function winterClause(w) {
+    if (!w) return '';
+    const name = w.season === 'winter' ? 'Winter' : 'The lean season';
+    const when = w.inDays > 0 ? `${name} in <b>${w.inDays}</b> day${w.inDays === 1 ? '' : 's'}` : `${name} is here`;
+    const enough = w.nightsPut >= w.nightsNeed;
+    const put = enough ? `<b>${w.nightsPut}</b> nights put by` : `<b class="short">${w.nightsPut}</b> of ${w.nightsNeed} nights put by`;
+    return ` · <span class="home-winter" data-winter="${w.inDays}" data-put="${w.nightsPut}" data-need="${w.nightsNeed}">${when}: ${put}</span>`;
   }
   // THE WORLD MAP BESIDE THE DETAIL GRID (the agreed sketch, Steve
   // 2026-12-27: main play screen "World map + detail grid"): the world

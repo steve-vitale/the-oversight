@@ -63,7 +63,7 @@ Systems: 194. Reached from the play loop: 131. Classic screens only: 9. Engine o
 | finishLog | `finishLog.js` | engine | 0/4 | 0 |
 | food | `food.js` | play-loop | 14/34 | 0 |
 | foodPower | `foodPower.js` | engine | 0/13 | 0 |
-| foodStore | `foodStore.js` | play-loop | 4/30 | 0 |
+| foodStore | `foodStore.js` | play-loop | 4/31 | 1 |
 | forage-engine | `engine/forage.js` | play-loop | 1/3 | 0 |
 | galactic-cast | `galactic-cast.js` | engine | 0/9 | 0 |
 | game-core | `game.js` | play-loop | 31/120 | 12 |

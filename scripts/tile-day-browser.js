@@ -8,7 +8,11 @@
 // Screenshots, log.json (state and the thumb row at every stage) and
 // rects.json (the boxes of what each stage shows, for annotation) go to
 // --out, never into the repo.
-//   PLAYWRIGHT=<pkg> node scripts/tile-day-browser.js --out <dir> [--seed 4242] [--height 844]
+//   PLAYWRIGHT=<pkg> node scripts/tile-day-browser.js --out <dir> [--seed 4242] [--height 844] [--winter]
+// --winter (early stakes, 2027-01-01): the prepared scene also moves the
+// run's day to 8 days before the landing's first lean day and lets the
+// dawn's own lean warning be said (villagePressure.js pressureDaily), so
+// the stores line can show the winter the bearer now knows of.
 'use strict';
 const path = require('path'), fs = require('fs');
 const P = require('./lib/phone-touch');
@@ -25,8 +29,10 @@ const READ = () => {
     animal: s.animal && s.animal.id, hp: Math.round(s.health || 0), kcal: Math.round(s.kcal), hyd: Math.round(s.hydration), kg: Math.round(G.packWeight() * 10) / 10,
     td: Scattering.ui.tdState(), msg: (q('.ord-narration') || {}).innerText,
     row: [...document.querySelectorAll('.phone-primary-actions > *')].filter(b => b.offsetParent).map(b => (b.tagName === 'BUTTON' ? '' : '[text] ') + b.innerText.replace(/\s+/g, ' ').trim() + (b.disabled ? ' [disabled]' : '')),
+    food: (q('.statc-food') || {}).innerText, paid: ((s.dayDrain || {}).kcal) || 0, paidHyd: ((s.dayDrain || {}).hyd) || 0,
+    winter: (q('[data-winter]') || {}).innerText || null,
     home: (q('[data-home-line] .home-text') || {}).innerText, card: (q('.td-card') || {}).innerText, fire: (q('.td-fire') || {}).innerText, sheet: (q('.td-sheet') || {}).innerText,
-    boxes: { board: box(q('.ord-gridwrap')), row: box(q('.phone-primary-actions')), home: box(q('[data-home-line]')), band: box(q('[data-worldinset]')), msg: box(q('.ord-narration')), card: box(q('.td-card')), fire: box(q('.td-fire')), sheet: box(q('.td-sheet')), world: box(q('.td-world')), target: box(q('.cell.td-target')), picked: box(q('.td-wt.td-picked')),
+    boxes: { winter: box(q('[data-winter]')), food: box(q('.statc-food')), board: box(q('.ord-gridwrap')), row: box(q('.phone-primary-actions')), home: box(q('[data-home-line]')), band: box(q('[data-worldinset]')), msg: box(q('.ord-narration')), card: box(q('.td-card')), fire: box(q('.td-fire')), sheet: box(q('.td-sheet')), world: box(q('.td-world')), target: box(q('.cell.td-target')), picked: box(q('.td-wt.td-picked')),
       btns: [...document.querySelectorAll('.phone-primary-actions > button, .td-btns > button')].filter(b => b.offsetParent).map(b => ({ text: b.innerText.replace(/\s+/g, ' ').trim(), box: box(b) })),
       fireBits: ['.td-fire-ring', '.td-fire-out', '.td-fire-haul', '.td-fire-ask'].map(s2 => box(q(s2))) },
     page: document.documentElement.scrollHeight,
@@ -154,10 +160,26 @@ const READ = () => {
       }
       return true;
     }
-    await H.prepare('a new run through genRoster/newGame/depart (the play loop not chosen), saved, Continued by touch', () => {
+    const WINTER = process.argv.includes('--winter');
+    const prep = await H.prepare('a new run through genRoster/newGame/depart (the play loop not chosen)' + (WINTER ? '; the day moved to 8 days before the next onset of a lean season and the dawn\'s lean warning said (pressureDaily)' : '') + ', saved, Continued by touch', (winter) => {
       localStorage.removeItem('oversight.playloop');
       const G = Scattering.Game; G.genRoster('Columbus, Ohio'); G.newGame('Columbus, Ohio', null, G.generatedRoster[0].id); G.depart();
-    });
+      const s = G.state.scholar, before = G.winterStores ? G.winterStores() : 'none';
+      if (!winter) return { before };
+      let L = null; for (let d = s.day + 9; d < s.day + 800 && L == null; d++) if (G.isLeanSeason(d) && !G.isLeanSeason(d - 1) && ![...Array(10).keys()].some(i => G.isLeanSeason(d - 2 - i))) L = d; // the next onset of a lean season, with the ten days before it not lean
+      if (L == null) return { before, lean: null };
+      s.day = L - 8; s.dayDrain = null;
+      const unwarned = G.winterStores();
+      const p = G.pressureDaily();
+      return { before, lean: L, day: s.day, unwarned, warned: !!(p && p.leanWarned), after: G.winterStores() };
+    }, WINTER);
+    console.log('prepared', JSON.stringify(prep));
+    H.check('a new run knows of no winter coming; only a season already here shows', prep.before == null || (prep.before.inDays === 0 && prep.before.why === 'here'), prep.before);
+    const HERE = !!(prep.before && prep.before.why === 'here');
+    if (WINTER) {
+      H.check('winter scene: 8 days out, before the dawn says it, nothing is known', prep.lean != null && prep.unwarned == null, prep);
+      H.check('winter scene: the dawn\'s lean warning is said, and now the bearer knows', prep.warned && prep.after && prep.after.inDays === 8, prep);
+    }
     const k = await H.page.evaluate(() => { const G = Scattering.Game; if (Scattering.state.save(G.state) !== true) throw Error('save refused'); return G.state.runKey; });
     await H.page.reload();
     await H.page.waitForFunction(() => document.querySelector('[data-load]'), null, { timeout: 60000 });
@@ -168,6 +190,10 @@ const READ = () => {
     async function playDay(D, quick) {
       QUICK = !!quick; PRE = D; n = 0;
       const dawn = await stage('dawn-at-haven');
+      // WINTER ON THE STORES LINE (early stakes): shown when known, never before.
+      if (process.argv.includes('--winter')) H.check('the stores line shows the winter the bearer knows of, against the nights put by', /^(Winter|The lean season) (in \d+ days?|is here): (\d+ of \d+|\d+) nights put by$/.test(dawn.winter || '') && !!dawn.boxes.winter, { winter: dawn.winter, home: dawn.home });
+      else if ((!D || D === 'd1-') && !HERE) H.check('no winter known on the first days: the stores line says none', !dawn.winter, dawn.home);
+      else if (!D || D === 'd1-') H.check('landed in the lean season: the stores line says it is here, against the nights put by', /is here: (\d+ of \d+|\d+) nights put by$/.test(dawn.winter || ''), dawn.home);
       H.check('dawn offers a named place in the thumb row', dawn.row.some(t => /: /.test(t) && !/Unknown ground/.test(t)), dawn.row);
       H.check('the home line says the reach as a player would: how far out and home by dark', /be home by dark|out and back|before dark|in reach by dark|by dark you can go/.test(dawn.home || '') && !/out and back: \d/.test(dawn.home || ''), dawn.home);
       H.check('never more than 3 thumb buttons', dawn.row.filter(t => !t.startsWith('[text]')).length <= 3, dawn.row);
@@ -204,7 +230,10 @@ const READ = () => {
         for (let i = 0; i < 3 && (await H.page.evaluate(() => Scattering.Game.dayPart)) < 2; i++) { await meet('e' + i, false); if (!(await stay('e' + i))) break; }
       }
       await meet('f', false);
-      await stage('before-home');
+      const bh = await stage('before-home');
+      // THE BODY DRAINS ON THE TRIP (early stakes): by the time the day has
+      // turned, the body has paid its share, and the food chip shows it.
+      if (bh.part > dawn.part) H.check('out on the trip the body has paid the day\'s parts so far, and the food chip reads the drained belly', bh.paid > 0 && (bh.food || '').replace(/,/g, '').includes(bh.kcal + '/'), { part: [dawn.part, bh.part], paid: bh.paid, kcal: [dawn.kcal, bh.kcal], food: bh.food });
       if (await H.has('[data-td-home]')) { await tap('[data-td-home]', 'head home'); await settle(); }
       await walkOn('g', false);
       for (let i = 0; i < 4 && !(await H.page.evaluate(() => Scattering.Game.state.scholar.insideHaven)); i++) {

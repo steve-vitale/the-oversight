@@ -57344,6 +57344,45 @@
      "cmd": "scripts/godpath/test-bearer-meal.js"
     }
    ]
+  },
+  {
+   "id": "winter-line-shows-unknown",
+   "area": "food",
+   "why": "Early stakes 2027-01-01 (Steve: \"The stores line shows the winter you're preparing for\"; \"If you don't know, it doesn't show.\"): a lean season nobody has said would show on the stores line",
+   "file": "src/js/foodStore.js",
+   "find": "        if (v.leanWarnedFor != null && v.leanWarnedFor > d && this.isLeanSeason(v.leanWarnedFor)) return out(v.leanWarnedFor - d, 'warned');",
+   "replace": "        for (let i = 1; i <= 30; i++) if (this.isLeanSeason(d + i)) return out(i, 'warned');",
+   "checks": [
+    {
+     "cmd": "scripts/test-winter-stores.js"
+    }
+   ]
+  },
+  {
+   "id": "winter-line-counts-fresh",
+   "area": "food",
+   "why": "Early stakes 2027-01-01 (Steve: \"The stores line shows the winter you're preparing for\"; \"If you don't know, it doesn't show.\"): fresh food rots before winter: counting the whole pantry as put by overstates the nights",
+   "file": "src/js/foodStore.js",
+   "find": "        const put = perDay > 0 ? Math.floor(this.pantryPreservedKcal() / perDay) : 0;",
+   "replace": "        const put = perDay > 0 ? Math.floor((v.pantry || []).reduce((t, i) => t + (i.kcalEach || 0) * (i.units || 1), 0) / perDay) : 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-winter-stores.js"
+    }
+   ]
+  },
+  {
+   "id": "winter-line-lived-unbounded",
+   "area": "food",
+   "why": "Early stakes 2027-01-01 (Steve: \"The stores line shows the winter you're preparing for\"; \"If you don't know, it doesn't show.\"): a land lived on is known leanKnownDays ahead, not the whole year",
+   "file": "src/js/foodStore.js",
+   "find": "          const look = F.leanKnownDays || 30;",
+   "replace": "          const look = 400;",
+   "checks": [
+    {
+     "cmd": "scripts/test-winter-stores.js"
+    }
+   ]
   }
  ]
 }
