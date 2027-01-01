@@ -218,7 +218,8 @@ const READ = () => {
         if (await H.has('[data-td-home]')) { await tap('[data-td-home]', 'head home'); await settle(); await walkOn('k' + o, false); }
       }
       r = await stage('homecoming');
-      if (r.part >= 2 || !QUICK) H.check('the homecoming is a scene on the board, people at the fire', !!r.td.fire && !!r.boxes.fire, r.td);
+      // The fire is the dusk scene (app.js tdHomecomingCheck: dusk or later); home at midday (hurt, day 10) is not a homecoming yet.
+      if (r.part >= 2) H.check('the homecoming is a scene on the board, people at the fire', !!r.td.fire && !!r.boxes.fire, r.td);
     if (r.td.fire && r.out.length) H.check('those out are said with when they told Haven they\'d be back, and it is never "late tonight"', !r.fireBack || !/late tonight/.test(r.fireBack), r.fireBack);
       {
         const told = await H.page.evaluate(() => Scattering.Game.fireScene().out.slice(0, 3).map(o => ({ known: !!(o.where || o.went || o.doing) })));
