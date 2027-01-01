@@ -12,3 +12,6 @@ Census (playloop 97017, 40 days): base 0 of 352 forager-days had two trips, dusk
 
 ## Pending when written
 63b (measure-d arms: base, cand, norev = cand minus 973327966b, onlyfor = base plus 973327966b) and 63c (fix arm and fix traces) were still running. Read them with `node D:/owtmp/goal/famine-out/hsumm.js` (dFam on common days is the like-for-like figure).
+
+## Correction (63b playloop arms, 64 seeds): the forager split does not explain this panel's rise
+dFam vs base, whole run / on days both arms lived: cand +13.0 +-7.4 / +8.0 +-4.2; norev (cand minus 973327966b) +14.0 +-6.7 / +7.1 +-3.9. Removing the forager change leaves the rise in place, so on 97001-97064 it comes from db8e36056c or the other tile-fun commits, not from 973327966b. The asked-day split above is still a real defect (double trip, double strip) and b1ebc9b375 still fixes it, but it is not shown to be why rivals starve more here. onlyfor, the capable arms and the fix arm (63b/63c) were still running.
