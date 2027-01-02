@@ -8,7 +8,8 @@
 //   - farRecordKnows(key, lived) -> number (what a home villager knows after lived days: migration.json adoptKnow.byDay, interpolated, held at the last point)
 //   - adoptedKnowFarRecord(ov, people) -> {lived, experts, task, plants, field[], practice[], places[]}|null (an adopted neighbour's people know what a home villager knows after the days their far record lived: field XP, focus practice, plants, turf)
 //   - phoenixVillagerTrigger (delegates to game.js): removeVillager('killed') on a villager holding phoenix_clause fires the link instead of the death (bypasses: _phoenixResolving, dyingLinks) (Steve 2026-10-09)
-//   - noteDeparture(vid, how, opts) (from removeVillager) / departureText(d) / departuresTake(day, surface) -> [line]: who left or died and why, as Haven knows it, said once at night or first light (blind study 1, B3)
+//   - noteDeparture(vid, how, opts) (from removeVillager) / departureText(d) / departuresTake(day, surface, only) -> [line]: who left or died and why, as Haven knows it, said once at night or first light (blind study 1, B3)
+//   - departuresHeardHome() -> [line]: coming home, who left Haven while the bearer was out and how, said once (blind study 2027-01-02); bearerOnHavenTile() -> bool: on Haven's own tile, where the hall's news is heard
 //   - mootSit(c, ticks) -> whoever is home when a moot is called stays for it, whoever gets home before the count sits down too; the time passes once
 //   - mootHolds(vid) -> bool: home while a moot sits, so not at work
 //   - mootHome(id) -> bool: alive and at Haven, on their feet or not
@@ -1514,6 +1515,10 @@
     const bearer = vid === this.villagerId;
     const rec = { vid, name, how: how || 'left', day: (this.state.scholar || {}).day || 0, cause: dc ? dc.cause : null, dest: !!(opts && opts.dest), told: bearer ? 'fallen' : null };
     if (bearer) rec.bearer = true;
+    // Whether the bearer was at Haven when they went (blind study 2027-01-02):
+    // a going the bearer was not there for is told when they come home
+    // (departuresHeardHome); one they were there for was seen.
+    if (!bearer && !this.bearerOnHavenTile()) rec.away = true;
     v.departed = (v.departed || []).concat([rec]).slice(-40);
     return rec;
   },
@@ -1539,7 +1544,7 @@
   },
   // The removals not yet said on a screen, up to day: their lines, oldest
   // first; taken once (surface 'night' or 'dawn').
-  departuresTake(day, surface) {
+  departuresTake(day, surface, only) {
     const v = this.state.village || {};
     const d = day == null ? ((this.state.scholar || {}).day || 0) : day;
     // Several who went the same way are one line: the names Haven knows,
@@ -1548,6 +1553,7 @@
     const groups = [], byKey = {};
     for (const r of (v.departed || [])) {
       if (r.told || r.day > d) continue;
+      if (only && !only(r)) continue;
       // DEATH NEWS (w9 2026-12-25): a death the bearer does not know of is not said yet.
       if (this.bearerKnowsDeath && !this.bearerKnowsDeath(r.vid) && (r.how === 'killed' || r.how === 'ambushed')) continue;
       r.told = surface || 'night';
@@ -1566,6 +1572,37 @@
       const one = this.departureText(Object.assign({}, gr.r, { name: who }));
       return who + one.slice(who.length).replace(/^ was /, ' were ');
     });
+  },
+  // THE COUNT NEVER DROPS WITHOUT A WORD (blind study 2027-01-02: six
+  // players saw Haven go 12 to 11 or 10 on stepping into the hall, and
+  // nothing said who). The tile day never showed the play loop's night
+  // word (departuresTake). Coming home, Haven tells the bearer who went
+  // while they were out and how, as Haven knows it (departureText: a
+  // leaver "left Haven for the wild, alone", never where the engine sent
+  // them). Deaths keep their own word (corpses.js death news). Says it and
+  // returns the lines; once each.
+  // bearerOnHavenTile(): the bearer on Haven's own tile (in the hall or on
+  // its grounds). Stricter than playerAtHaven, which counts a step off as
+  // within earshot: from the next tile the hall's news is not heard (p22
+  // was on the marsh one tile off when the count dropped).
+  bearerOnHavenTile() {
+    const v = this.state.village || {};
+    if (!this.map) return true;
+    return this.map.px === (v.px ?? 4) && this.map.py === (v.py ?? 4);
+  },
+  departuresHeardHome() {
+    if (this.over) return [];
+    const s = this.state.scholar || {};
+    if (s.exiled || s.joinedVillage) return [];
+    const heard = [];
+    const lines = this.departuresTake(null, 'home', r => { const ok = r.away && !r.bearer && r.how !== 'killed' && r.how !== 'ambushed'; if (ok) heard.push(r); return ok; });
+    for (const r of heard) { try { if (this.journalNote) this.journalNote('village', 'left', this.departureText(r) + ' (heard on coming home)'); } catch (e) { console.warn('[departures] journal', e); } }
+    if (lines.length) {
+      const text = 'While you were out: ' + lines.join(' ');
+      this.say(text);
+      s.goneHeard = { day: s.day || 0, t: s.dayTicks || 0, text };
+    }
+    return lines;
   },
   removeVillager(vid, how, opts) {
     // PHOENIX (Steve 2026-10-09): a villager holding the clause doesn't die

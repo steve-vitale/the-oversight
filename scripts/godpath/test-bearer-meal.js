@@ -194,13 +194,18 @@ const T = Object.assign({}, T0, { ok: (l, c, e) => T0.ok(l, c, e == null || type
     T.ok('the belly is not banked past the fed line', s.kcal <= G.fullLine());
     T.ok('the pantry clocks count the price with the body\'s part', v.lastPlayerPrice === price && G.bearerMealBurn(v) === (v.lastPlayerMeal || 0) + price, { lastPlayerPrice: v.lastPlayerPrice, burn: G.bearerMealBurn(v), lastPlayerMeal: v.lastPlayerMeal });
     {
-      // the burn clock: the same villageEats, from the same state and draws,
-      // with and without the price on the books
+      // the burn clock (blind study 2027-01-02, the real draw): the day's
+      // draw is what the stores lost, measured from a mark before the meal,
+      // so the meal's whole draw, the price too, is in it. Fixture: the mark
+      // is set at the stores as they stood before this meal (p0).
       const snap = JSON.stringify(G.state), rnd = Math.random;
-      const burn = (pp) => { G.state = JSON.parse(snap); G.state.village.lastPlayerPrice = pp; let k = 0; Math.random = () => { k = (k * 9301 + 49297) % 233280; return k / 233280; }; try { G.villageEats(); } finally { Math.random = rnd; } const h = G.state.village.burnHistory || []; return h[h.length - 1] || 0; };
-      const withP = burn(price), without = burn(0);
+      G.state = JSON.parse(snap); G.state.village.pantryMark = p0; G.state.village.bearerPantryNet = 0;
+      const p1 = G.pantryKcal();
+      let k = 0; Math.random = () => { k = (k * 9301 + 49297) % 233280; return k / 233280; };
+      try { G.villageEats(); } finally { Math.random = rnd; }
+      const h = G.state.village.burnHistory || [], got = h[h.length - 1] || 0, end = G.pantryKcal();
       G.state = JSON.parse(snap); s = G.state.scholar; v = G.state.village;
-      T.ok('the burn clock counts the price (villageEats)', Math.round(withP - without) === price, { withP, without, price });
+      T.ok('the burn clock counts the price (villageEats): the draw is the stores\' loss from before the meal, the meal\'s body and price in it', got === Math.max(0, p0 - end) && got - (p1 - end) === p0 - p1 && p0 - p1 >= body + price, { got, p0, p1, end, body, price });
     }
     const hn0 = s.hungerNights || 0;
     s.hydration = 100; G.endDay(); s = G.state.scholar; v = G.state.village;

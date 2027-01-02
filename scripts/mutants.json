@@ -27638,10 +27638,10 @@
   {
    "id": "bearer-price-clock-unread",
    "area": "food",
-   "why": "villageEats' burn clock reads the body's part only, not bearerMealBurn. Must be seen by test-bearer-meal.js.",
+   "why": "villageEats' burn clock leaves the bearer's hall meal (body and price) out of the day's draw. Since the real draw (blind study 2027-01-02) the clock is the stores' own loss, so the mutant takes the meal back out of it. Must be seen by test-bearer-meal.js.",
    "file": "src/js/game.js",
-   "find": "      const honestNet = Math.max(0, totalDrawn - totalGive) + this.bearerMealBurn(v);",
-   "replace": "      const honestNet = Math.max(0, totalDrawn - totalGive) + (v.lastPlayerMeal || 0);",
+   "find": "const drew = mark == null ? null : Math.round(mark - pk + (v.bearerPantryNet || 0));",
+   "replace": "const drew = mark == null ? null : Math.round(mark - pk + (v.bearerPantryNet || 0) - this.bearerMealBurn(v));",
    "checks": [
     {
      "cmd": "scripts/godpath/test-bearer-meal.js"
@@ -57592,6 +57592,253 @@
    "checks": [
     {
      "cmd": "scripts/test-depth-choice.js"
+    }
+   ]
+  },
+  {
+   "id": "blindbugs-real-draw",
+   "area": "food",
+   "why": "The stores line and 'Haven eats about N' read the stores' real loss (blind study 2027-01-02: 22,646 shown against a real fall of 8,620). test-blind-bugs.js must see the old meal count back.",
+   "file": "src/js/game.js",
+   "find": "const honestNet = _measured != null ? Math.max(0, _measured) :",
+   "replace": "const honestNet = false ? 0 :",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-blind-bugs.js"
+    }
+   ]
+  },
+  {
+   "id": "blindbugs-gift-is-bearers",
+   "area": "food",
+   "why": "A donation is the bearer's and does not shrink Haven's measured draw. test-blind-bugs.js must see the gift counted as Haven's people's.",
+   "file": "src/js/game.js",
+   "find": "      this.recordGiveHist(vid, kcal);\n      this.notePantryByBearer(kcal);",
+   "replace": "      this.recordGiveHist(vid, kcal);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-blind-bugs.js"
+    }
+   ]
+  },
+  {
+   "id": "blindbugs-haul-is-bearers",
+   "area": "food",
+   "why": "The homecoming haul pooled into the stores is the bearer's. test-blind-bugs.js must see it uncounted.",
+   "file": "src/js/game.js",
+   "find": "        this.notePantryByBearer(givenKcal);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-blind-bugs.js"
+    }
+   ]
+  },
+  {
+   "id": "blindbugs-day1-measured",
+   "area": "food",
+   "why": "Day 1 is measured from the stores at the start (depart sets the mark), so the first figures players see are real. test-blind-bugs.js must see no mark at the start.",
+   "file": "src/js/game.js",
+   "find": "if (this.state.village && !Number.isFinite(this.state.village.pantryMark)) this.pantryMarkNow();",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-blind-bugs.js"
+    }
+   ]
+  },
+  {
+   "id": "blindbugs-haul-after-unload",
+   "area": "journeys",
+   "why": "The fire's haul is read before the door unloads it (blind study 2027-01-02, p22: 45 shoots carried in, 'You brought nothing home today'). test-blind-bugs.js must see the haul unread at the door.",
+   "file": "src/js/game.js",
+   "find": "try { if (!this.over && this.haulArrive) _haul0 = this.haulArrive(); }",
+   "replace": "try { }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-blind-bugs.js"
+    }
+   ]
+  },
+  {
+   "id": "blindbugs-haul-carried-out",
+   "area": "journeys",
+   "why": "What the bearer carries out the hall door is not haul. test-blind-bugs.js must see a take from the stores counted as brought home.",
+   "file": "src/js/game.js",
+   "find": "      try { if (this.haulBaseNow) this.haulBaseNow(); } catch (eHB) { console.warn('[haul] base at the door', eHB); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-blind-bugs.js"
+    }
+   ]
+  },
+  {
+   "id": "blindbugs-haul-putby",
+   "area": "journeys",
+   "why": "The fire says where the door put the haul: the stores or the counter. test-blind-bugs.js must see the counter left empty.",
+   "file": "src/js/greenField.js",
+   "find": "      this._haulAdd(d.counter, this.haulBetween(now, mid));",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-blind-bugs.js"
+    }
+   ]
+  },
+  {
+   "id": "blindbugs-lump-is-unknown",
+   "area": "journeys",
+   "why": "A lump of unknown shoots is unknown food in the haul, not a thing. test-blind-bugs.js must see it named a thing.",
+   "file": "src/js/greenField.js",
+   "find": " || it.lump || it.foodState === 'unknown' ? 'unknown' : 'thing';",
+   "replace": " ? 'unknown' : 'thing';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-blind-bugs.js"
+    }
+   ]
+  },
+  {
+   "id": "blindbugs-leaver-heard-far",
+   "area": "villages",
+   "why": "A leaving at Haven is said to the bearer as it happens only when they are on Haven's tile; out, it is held for their return (blind study 2027-01-02: 12 to 10 with no word). test-blind-bugs.js must see the line said to a bearer out on the land.",
+   "file": "src/js/membership.js",
+   "find": "var here = this.bearerOnHavenTile ? this.bearerOnHavenTile() : true;",
+   "replace": "var here = true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-blind-bugs.js"
+    }
+   ]
+  },
+  {
+   "id": "blindbugs-gone-not-told-home",
+   "area": "villages",
+   "why": "Coming home, Haven tells the bearer who went while they were out. test-blind-bugs.js must see the arrival silent.",
+   "file": "src/js/game.js",
+   "find": "      try { if (!this.over && this.departuresHeardHome) this.departuresHeardHome(); } catch (eDH) { console.warn('[departures] heard home', eDH); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-blind-bugs.js"
+    }
+   ]
+  },
+  {
+   "id": "blindbugs-gone-under-hall-line",
+   "area": "villages",
+   "why": "When a walk home ends in the hall, the hall's line carries who went, so it is the line on screen. test-blind-bugs.js must see the plain hall line over it.",
+   "file": "src/js/game.js",
+   "find": "      this.say('You step into the Haven hall.' + _gone);",
+   "replace": "      this.say('You step into the Haven hall.');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-blind-bugs.js"
+    }
+   ]
+  },
+  {
+   "id": "blindbugs-headcount-unheard",
+   "area": "villages",
+   "why": "The home line's headcount keeps the dead the bearer has not heard of. test-blind-bugs.js must see them dropped at once.",
+   "file": "src/js/greenField.js",
+   "find": "      return alive.length + unheard;",
+   "replace": "      return alive.length;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-blind-bugs.js"
+    }
+   ]
+  },
+  {
+   "id": "blindbugs-row-lead-left",
+   "area": "journeys",
+   "why": "At Haven the left place of the thumb row, where Head home was, never holds a walk out (blind study 2027-01-02: p03, p08, p15 walked far out by tapping again there). tile-day-browser.js must see the dawn lead back on the left and the second tap walk the bearer out.",
+   "file": "src/js/app.js",
+   "find": "        left = stayPut[0] || null;",
+   "replace": "        left = tdDawnLeads().length ? null : (stayPut[0] || null); if (!left) { const L0 = tdDawnLeads()[0]; if (L0) left = tdBtn('td-lead', 'tdLead', `${esc(L0.label)}: ${esc(L0.name)} <small>${esc(tdTime(L0.plan.ticks))}</small>`, () => tdFarWalk(L0.plan.target.x, L0.plan.target.y, false, L0.kind)); }",
+   "checks": [
+    {
+     "cmd": "scripts/tile-day-browser.js --height 844"
+    }
+   ]
+  },
+  {
+   "id": "blindbugs-fire-haul-unread",
+   "area": "journeys",
+   "why": "The fire's haul is the engine's count of what came home today (Game.haulToday). tile-day-browser.js must see the fire say nothing came home.",
+   "file": "src/js/app.js",
+   "find": "    tdHome = { day: tdDay(), brought: h.brought, stored: h.stores, counter: h.counter, open: true };",
+   "replace": "    tdHome = { day: tdDay(), brought: [], stored: h.stores, counter: h.counter, open: true };",
+   "checks": [
+    {
+     "cmd": "scripts/tile-day-browser.js --height 844"
+    }
+   ]
+  },
+  {
+   "id": "blindbugs-fire-overflows",
+   "area": "journeys",
+   "why": "The fire shows all of itself, down to what is asked, at 390x736 with a day's haul in it. tile-day-browser.js --height 736 must see it cut off with the old ring height.",
+   "file": "src/css/main.css",
+   "find": ".td-fire-ring { position:relative; flex:1 1 0; min-height:72px; }",
+   "replace": ".td-fire-ring { position:relative; flex:1 1 auto; min-height:150px; }",
+   "checks": [
+    {
+     "cmd": "scripts/tile-day-browser.js --height 736"
+    }
+   ]
+  },
+  {
+   "id": "blindbugs-goout-no-walk",
+   "area": "combat",
+   "why": "Head home under a monster's eye walks to the edge first, so the way home is never only the refusal again (blind study p20). test-blind-bugs.js F must see the bearer on the edge and the leg go.",
+   "file": "src/js/standoff.js",
+   "find": "      const r = this.standoffWalkOut();",
+   "replace": "      const r = { ok: true, stop: 'done' };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-blind-bugs.js"
+    }
+   ]
+  },
+  {
+   "id": "blindbugs-tileday-watched-dead",
+   "area": "combat",
+   "why": "The tile day's Head home takes the engine's way out when watched (p20: 'The walk stops: watched.', pressed again, nothing). The browser proof must see one tap get home.",
+   "file": "src/js/app.js",
+   "find": "      if (r && r.interrupted === 'watched' && Game.standoffGoOut && !Game.over) {",
+   "replace": "      if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/tile-day-watched-browser.js --height 844"
+    }
+   ]
+  },
+  {
+   "id": "blindbugs-home-edge-unsaid",
+   "area": "combat",
+   "why": "Head home says the walk to the edge before you press it, short enough for the button. The browser proof reads the button.",
+   "file": "src/js/app.js",
+   "find": "if (g && g.kind === 'walk' && !g.risky && g.steps && g.steps.length) goWhy = `${g.steps.length} step${g.steps.length === 1 ? '' : 's'} to the edge first`; else if (g && g.why && g.kind !== 'clean') goWhy = g.why;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/tile-day-watched-browser.js --height 736"
+    }
+   ]
+  },
+  {
+   "id": "blindbugs-panel-blank",
+   "area": "journeys",
+   "why": "A tree or water square's panel says what it is and what you can do (blind study p13 'Water', p14 'Tree': name only, because the corpse branch claimed every square). The browser proof reads the panel.",
+   "file": "src/js/app.js",
+   "find": "    } else if ((Game.corpseAt && Game.corpseAt(cx, cy).length) || (Game.graveAt && !(Game.state.scholar && Game.state.scholar.insideHaven) && Game.graveAt(cx, cy).length)) {",
+   "replace": "    } else if (Game.corpseAt) {",
+   "checks": [
+    {
+     "cmd": "scripts/tile-day-watched-browser.js --height 844"
     }
    ]
   }

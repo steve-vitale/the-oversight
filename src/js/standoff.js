@@ -21,6 +21,7 @@
 //   - standoffMove(id) -> {ok, stop:'done'|'seen'|'fight'|'gone'|'none', steps}: walks it through microMove (lie low waits the monster's turns)
 //   - standoffGoPlan() -> {ok, kind:'clean'|'edge'|'caught'|'walk'|'blocked', why, steps}: leaving, with the walk to the edge first when it is watching
 //   - standoffWalkOut() -> {ok, stop, atEdge}: walks to that edge; the leg then asks standoffTryLeave
+//   - standoffGoOut() -> {ok, kind, why, stop}: going on under its eye, the one way every screen uses: the plan (standoffGoPlan), and its walk to the edge when it is watching; ok false means stay and choose again (seen, a fight, or no way out)
 //   - standoffLeave() -> {ok, kind:'clean'|'edge'|'caught'|'raise'|'blocked', why}: no side effects
 //   - standoffTryLeave() -> {ok, caught, blocked}: journeyLeg calls it; blocked walks nothing, caught starts the fight
 //   - standoffStrike() -> starts the fight; a first strike when it has not seen you; {ok:false, refused, why} when the fight cannot start, by fightRefusedHere
@@ -303,7 +304,7 @@
     const ways = edges.filter(c => cheb(c.x, c.y, m.mx, m.my) > r);
     if (ways.length) return { ok: true, kind: 'walk', why: `The edge is ${steps(ways[0].path.length)}, under its eye`, steps: ways[0].path };
     // Hemmed in: you can still try for the edge, and it can still cut you off.
-    if (edges.length) return { ok: true, kind: 'walk', why: 'It can cut you off at the edge', steps: edges[0].path };
+    if (edges.length) return { ok: true, kind: 'walk', risky: true, why: 'It can cut you off at the edge', steps: edges[0].path };
     return { ok: false, kind: 'blocked', why: 'No way out from here', steps: [] };
   }
 
@@ -469,6 +470,18 @@
       if (r.stop === 'seen') this.say('It sees you make for the edge. You stop.');
       const p = you();
       return { ok: r.stop === 'done' || r.stop === 'gone', stop: r.stop, atEdge: p.x === 0 || p.y === 0 || p.x === 8 || p.y === 8 };
+    },
+
+    // Going on under its eye (Head home, Walk on): a watched leave is
+    // refused mid-board, so the way out is the walk to the edge first, then
+    // the leg asks standoffTryLeave. The play loop and the tile day both
+    // call this, so no screen has a way home that only repeats the refusal
+    // (blind study p20, 2027-01-02: "The walk stops: watched.").
+    standoffGoOut() {
+      const plan = this.standoffGoPlan();
+      if (!plan || plan.kind !== 'walk') return { ok: plan ? plan.ok !== false : true, kind: plan ? plan.kind : 'clean', why: plan ? plan.why || '' : '', stop: 'none' };
+      const r = this.standoffWalkOut();
+      return { ok: !!r.ok && !(this.inCombat && this.inCombat()), kind: 'walk', why: plan.why || '', stop: r.stop };
     },
 
     standoffRead() {

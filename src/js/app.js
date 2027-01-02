@@ -1977,7 +1977,12 @@
         actions.push(['Stalk', () => { try { Game.audioEvent('animalStalk'); } catch (e) {} Game.stalkAnimal(); }]);
         actions.push(walkCloser(cx, cy));
       }
-    } else if (Game.corpseAt) {
+    } else if ((Game.corpseAt && Game.corpseAt(cx, cy).length) || (Game.graveAt && !(Game.state.scholar && Game.state.scholar.insideHaven) && Game.graveAt(cx, cy).length)) {
+      // Only a square with a body or a marker on it is theirs: the test was
+      // once only that the corpse system existed, so every other square (a
+      // tree, water, ground, a person) fell into this branch, matched
+      // nothing, and opened a panel with its name and nothing else (blind
+      // study 2027-01-02, p13 "Water", p14 "Tree").
       // CORPSE SYSTEM: the dead stay where they fell.
       const dead = Game.corpseAt(cx, cy);
       if (dead.length) {
@@ -17269,7 +17274,6 @@
   let tdSheet = null;    // {kind:'ways'} depth over the board
   let tdRow = null;      // the thumb row's mode: 'stay' | {walk:{x, y}} | null (the tile you stand on)
   let tdWorld = false;   // the board shows the world tiles around you
-  let tdTripOut = null;  // {day, pack} what you carried when you first left Haven today
   let tdOutside = null;  // {day, pack} the pack the last time the board drew you outside the hall
   let tdHome = null;     // {day, brought, stored, open} tonight's homecoming at the fire
   const tdDay = () => (Game.state.scholar || {}).day || 0;
@@ -17340,11 +17344,21 @@
       if (!tdFar || tdFar.stopped || Game.over || Game.inCombat()) return false;
       if (Game.map.px === tx && Game.map.py === ty) break;
       tdNoteOutside();
-      const r = Game.journeyLeg();
+      let r = Game.journeyLeg();
       expeditionScreen(); await tdWait(420);
+      // Watched (standoff.js): the leave is refused mid-board, so go the
+      // engine's way out, the walk to the edge, then try the leg again.
+      // Stopped on the way (it turned on you, a fight) you choose again;
+      // the engine has said why (p20 only ever saw "watched").
+      if (r && r.interrupted === 'watched' && Game.standoffGoOut && !Game.over) {
+        const out = Game.standoffGoOut();
+        expeditionScreen();
+        if (out.ok && !Game.inCombat()) { await tdWait(300); r = Game.journeyLeg(); expeditionScreen(); await tdWait(420); }
+        else { tdFar = null; expeditionScreen(); return false; }
+      }
       if (!r || !r.ok) {
         if (r && r.blocked) Game.say('The way is blocked here.');
-        else if (r && r.interrupted && r.interrupted !== 'combat') Game.say('The walk stops: ' + r.interrupted + '.');
+        else if (r && r.interrupted && r.interrupted !== 'combat' && r.interrupted !== 'watched') Game.say('The walk stops: ' + r.interrupted + '.');
         tdFar = null; expeditionScreen(); return false;
       }
       if (tdSightStop(tdFar.seen)) return false;
@@ -17357,28 +17371,29 @@
     expeditionScreen();
     return true;
   }
-  // What you carried, kept as the board draws you outside: the haul at the
-  // fire is today's pack against the pack you left with (Game.haulBetween).
+  // That you were out today, kept as the board draws you outside (the haul
+  // itself is the engine's: Game.haulToday).
   function tdNoteOutside() {
     const s = Game.state.scholar || {};
     if (s.insideHaven) return;
     let pack = [];
     try { pack = Game.packSnapshot(); } catch (e) { console.warn('[tileday] pack', e); return; }
-    if (!tdTripOut || tdTripOut.day !== tdDay()) tdTripOut = { day: tdDay(), pack: (tdOutside && tdOutside.day === tdDay() && tdOutside.pack) || pack };
     tdOutside = { day: tdDay(), pack };
   }
   // The homecoming: the first time the board draws you inside the hall at
-  // dusk or later, having been out today. What you brought is the pack you
-  // came in with against the pack you left with; what the door put by is
-  // what left the pack on the way in.
+  // dusk or later, having been out today. What you brought and what the
+  // door put by are the engine's day haul (Game.haulToday).
   function tdHomecomingCheck() {
     const s = Game.state.scholar || {};
     if (!s.insideHaven || (Game.dayPart || 0) < 2 || !tdOutside || tdOutside.day !== tdDay()) return;
     if (tdHome && tdHome.day === tdDay()) return;
-    let now = [];
-    try { now = Game.packSnapshot(); } catch (e) { console.warn('[tileday] pack', e); }
-    const left = tdTripOut && tdTripOut.day === tdDay() ? tdTripOut.pack : tdOutside.pack;
-    tdHome = { day: tdDay(), brought: Game.haulBetween(left, tdOutside.pack), stored: Game.haulBetween(now, tdOutside.pack), open: true };
+    // TODAY'S HAUL (blind study 2027-01-02): the engine's own count of what
+    // came home today, read before the door unloaded it, every trip home
+    // today included (Game.haulToday: brought, the stores, the counter).
+    let h = null;
+    try { h = Game.haulToday(); } catch (e) { console.warn('[tileday] haul', e); }
+    if (!h) h = { brought: [], stores: [], counter: [] };
+    tdHome = { day: tdDay(), brought: h.brought, stored: h.stores, counter: h.counter, open: true };
     Game.say('Home. The fire, and who is at it.');
   }
   // A move from the card: the game's own field move (fieldDo). Creeping in
@@ -17555,40 +17570,89 @@
     }
     const score = (b) => { const t = b.textContent; return /Talk|Forage|Harvest|Clean|Butcher|Drink|Fill|Fish|Gather|Search|Eat/.test(t) ? 0 : /Step outside|Go inside|Warm|Rest/.test(t) ? 1 : 2; };
     const ranked = acts.slice().filter(b => score(b) < 2).sort((p, q) => score(p) - score(q));
-    const mine = [];
+    // EACH PLACE IN THE ROW HOLDS ONE KIND OF THING (blind study 2027-01-02:
+    // eight players' taps landed on the wrong control, each right after
+    // "Head home", when a walk out took the place Head home had been in;
+    // p22's Head home had moved over when a held place took the first spot).
+    // A control that changes under the thumb changes to one of its own kind,
+    // and the place of the way home is never a walk out:
+    //   left   the way home (Head home, Walk on); at Haven, Haven's own
+    //          (Sort the haul at dusk, else Talk or what keeps you put)
+    //   middle what to do here (a held place, else Stay and forage); at
+    //          Haven, where to go (the dawn lead) or, at dusk, Sleep
+    //   right  More: everything else (Back in the row's own modes)
+    let left = null, mid = null, note = null;
     if (tdFar && tdFar.stopped && !Game.inCombat()) {
       const f = tdFar, d = Math.abs(f.x - Game.map.px) + Math.abs(f.y - Game.map.py);
-      mine.push(tdBtn('td-on', 'tdOn', `${f.home ? '⌂ Walk on home' : 'Walk on'} <small>${d} tile${d === 1 ? '' : 's'} to go</small>`, () => tdFarWalk(f.x, f.y, f.home, f.kind)));
+      left = tdBtn('td-on', 'tdOn', `${f.home ? '⌂ Walk on home' : 'Walk on'} <small>${d} tile${d === 1 ? '' : 's'} to go</small>`, () => tdFarWalk(f.x, f.y, f.home, f.kind));
     } else if (away && !Game.inCombat()) {
       const hv = tdHaven(), fp = Game.farWalkPlan(hv.x, hv.y, { home: true });
-      if (fp.plan) mine.push(tdBtn('td-home', 'tdHome', `⌂ Head home <small>${fp.plan.legs} tile${fp.plan.legs === 1 ? '' : 's'} · ${esc(tdTime(fp.plan.ticks))}</small>`, () => tdFarWalk(hv.x, hv.y, true)));
+      // Under a monster's eye the way home starts with its walk to the
+      // edge, said on the button before you press it (standoffGoPlan; the
+      // steps counted, so it fits the button's two small lines).
+      // Hemmed in with no way out is no button (the refused rule): said.
+      let goWhy = '', goNo = false;
+      try { const g = Game.standoffGoPlan ? Game.standoffGoPlan() : null; if (g && g.kind === 'walk' && !g.risky && g.steps && g.steps.length) goWhy = `${g.steps.length} step${g.steps.length === 1 ? '' : 's'} to the edge first`; else if (g && g.why && g.kind !== 'clean') goWhy = g.why; goNo = !!(g && g.kind === 'blocked' && !g.ok); } catch (e) { console.warn('[tileday] go plan', e); }
+      if (goNo) { note = document.createElement('div'); note.className = 'td-why'; note.textContent = goWhy || 'No way out from here'; }
+      else if (fp.plan) left = tdBtn('td-home', 'tdHome', `⌂ Head home <small>${goWhy ? esc(goWhy) : fp.plan.legs + ' tile' + (fp.plan.legs === 1 ? '' : 's') + ' · ' + esc(tdTime(fp.plan.ticks))}</small>`, () => tdFarWalk(hv.x, hv.y, true));
     }
-    let note = null;
+    let stay = null;
     if (away) {
       const st = Game.stayChoices();
-      if (st.list.length) mine.push(tdBtn('td-stay', 'tdStay', `Stay and forage… <small>${st.list.length} way${st.list.length === 1 ? '' : 's'} to stay</small>`, () => { tdRow = 'stay'; expeditionScreen(); }));
-      else if (st.why) { note = document.createElement('div'); note.className = 'td-why'; note.textContent = st.why; }
+      if (st.list.length) stay = tdBtn('td-stay', 'tdStay', `Stay and forage… <small>${st.list.length} way${st.list.length === 1 ? '' : 's'} to stay</small>`, () => { tdRow = 'stay'; expeditionScreen(); });
+      else if (st.why && !note) { note = document.createElement('div'); note.className = 'td-why'; note.textContent = st.why; }
     }
     // A HELD PLACE where you stand (heldPlaces.js): its choices were only on
     // the play loop's screen; on the board the first one you can make is a
     // thumb button and the rest wait under More. One you cannot make is never
     // a button (the tile day's refused rule).
+    let held0 = null;
     try {
       const held = (Game.heldHereActions ? Game.heldHereActions() : []).filter(h => h.ok);
       held.forEach((h, i) => {
         const b = tdBtn('td-held', 'tdHeld', `${esc(h.label)}${h.why ? ' <small>' + esc(h.why) + '</small>' : ''}`, () => actAndRefresh(() => Game.heldAct(h.held, h.id)));
         b.dataset.tdHeld = h.held + ':' + h.id;
-        if (i === 0) mine.unshift(b); else bin.appendChild(b);
+        if (i === 0) held0 = b; else bin.appendChild(b);
       });
     } catch (e) { console.warn('[tileday] held', e); }
-    for (const lead of tdDawnLeads()) {
-      mine.push(tdBtn('td-lead', 'tdLead', `${esc(lead.label)}: ${esc(lead.name)} <small>${esc(tdTime(lead.plan.ticks))}</small>`, () => tdFarWalk(lead.plan.target.x, lead.plan.target.y, false, lead.kind)));
+    if (away) {
+      // The way home's place stays empty rather than hold something else.
+      mid = held0 || stay || ranked[0] || null;
+      if (held0 && stay) bin.appendChild(stay);
+    } else {
+      if (held0) bin.appendChild(held0);
+      const leads = tdDawnLeads().map(lead => tdBtn('td-lead', 'tdLead', `${esc(lead.label)}: ${esc(lead.name)} <small>${esc(tdTime(lead.plan.ticks))}</small>`, () => tdFarWalk(lead.plan.target.x, lead.plan.target.y, false, lead.kind)));
+      if (s.insideHaven && (Game.dayPart || 0) >= 2) {
+        left = tdBtn('td-sort', 'tdSort', 'Sort the haul <small>clean, cook, store</small>', () => { if (tdHome) tdHome.open = false; invSheet(); });
+        mid = tdBtn('td-sleep', 'tdSleep', 'Sleep till dawn', () => { tdHome = tdHome && Object.assign(tdHome, { open: false }); actAndRefresh(() => Game.sleep()); }, 'Game.sleep: the same rule as the Menu sleep');
+      } else {
+        // Haven's own here is a move that keeps you where you are (Talk, Eat,
+        // Drink); a door or a rest waits under More, so the place of the way
+        // home is never a step away either.
+        const stayPut = ranked.filter(b => score(b) === 0);
+        left = stayPut[0] || null;
+        mid = leads[0] || stayPut[left ? 1 : 0] || null;
+      }
+      leads.slice(mid === leads[0] ? 1 : 0).forEach(b => bin.appendChild(b));
     }
-    if (!away && s.insideHaven && (Game.dayPart || 0) >= 2) {
-      mine.push(tdBtn('td-sort', 'tdSort', 'Sort the haul <small>clean, cook, store</small>', () => { if (tdHome) tdHome.open = false; invSheet(); }));
-      mine.push(tdBtn('td-sleep', 'tdSleep', 'Sleep till dawn', () => { tdHome = tdHome && Object.assign(tdHome, { open: false }); actAndRefresh(() => Game.sleep()); }, 'Game.sleep: the same rule as the Menu sleep'));
+    tdPlace(row, bin, open, left, mid || note, acts);
+  }
+  // tdPlace: the row by its places (left, middle, More at the right), each
+  // pinned to its own column so an empty place stays empty.
+  function tdPlace(row, bin, open, left, mid, acts) {
+    const keep = new Set([left, mid].filter(Boolean));
+    acts.forEach(b => { if (!keep.has(b)) bin.appendChild(b); });
+    row.querySelectorAll('button').forEach(b => { if (!b.dataset.fieldPanel && !keep.has(b)) bin.appendChild(b); });
+    let more = null;
+    if (bin.querySelector('button')) {
+      more = row.querySelector('[data-field-panel="actions"]') || document.createElement('button');
+      more.className = 'self-btn'; more.dataset.fieldPanel = 'actions'; more.onclick = open;
+      more.textContent = `More (${bin.querySelectorAll('button').length})…`;
     }
-    put(mine.concat(ranked).slice(0, 2), note);
+    const cells = [];
+    [[left, 1], [mid, 2], [more, 3]].forEach(([el, col]) => { if (el) { el.style.gridColumn = String(col); el.style.gridRow = '1'; el.dataset.tdPlace = ['', 'left', 'middle', 'right'][col]; cells.push(el); } });
+    row.replaceChildren(...cells);
+    row.classList.add('td-places');
   }
   // THE WORLD ON THE BOARD: the world tiles around you, with the world
   // map's own fog (Game.worldInset), tapped to pick a far walk.
@@ -17665,10 +17729,13 @@
     // place their trip was for, when it is ground you know; else the kind of
     // trip Haven heard at the door; "past your map" only when none is known.
     const where = o => [o.doing || null, o.where ? (o.where.d ? `${o.where.d} ${o.where.dir} of here` : 'near') : o.went ? 'to ' + o.went : o.doing ? null : 'past your map'].filter(Boolean).join(' · ');
-    const outLine = sc.out.length ? sc.out.slice(0, 3).map(o => `<span class="td-chip" data-fire-out="${esc(o.vid)}">🚶 ${esc(short(o.name))} · ${esc(where(o))}</span>`).join('') + (sc.out.length > 3 ? `<span class="td-chip">+${sc.out.length - 3} out</span>` : '') : '<span class="td-chip">Everyone is home</span>';
+    // A shorter phone shows fewer chips, each with its "+N" (the fire is one screen).
+    const short736 = window.innerHeight < 800, nOut = short736 ? 2 : 3, nHaul = short736 ? 3 : 4;
+    const outLine = sc.out.length ? sc.out.slice(0, nOut).map(o => `<span class="td-chip" data-fire-out="${esc(o.vid)}">🚶 ${esc(short(o.name))} · ${esc(where(o))}</span>`).join('') + (sc.out.length > nOut ? `<span class="td-chip">+${sc.out.length - nOut} out</span>` : '') : '<span class="td-chip">Everyone is home</span>';
     const hw = r => { const w = Game.haulWords(r); return `<span class="td-chip td-haul-${esc(r.what)}"><b>${esc(w.name)}</b>${w.note ? ' · ' + esc(w.note) : ''}</span>`; };
     const brought = (tdHome.brought || []);
-    const stored = (tdHome.stored || []);
+    const stored = (tdHome.stored || []), counter = (tdHome.counter || []);
+    const putWords = rows => rows.length <= 2 ? rows.map(r => Game.haulWords(r).name).join(' and ') : rows.length + ' kinds of thing';
     const nights = n => n >= 999 ? 'its people feed it' : n + ' night' + (n === 1 ? '' : 's');
     // When those out said they'd be back (Game.fireScene back, heard at the door): the most said.
     const backs = {}; sc.out.forEach(o => { if (o.back) backs[o.back] = (backs[o.back] || 0) + 1; });
@@ -17677,8 +17744,13 @@
     el.innerHTML = `<div class="td-fire-head"><b>At the fire</b><button type="button" class="td-x" data-td-fire-x aria-label="Close the fire">✕</button></div><div class="td-fire-stats">${sc.atFire.length} here · ${sc.out.length} out${backLine}${sc.nights != null ? ` · stores: ${nights(sc.nights)}${sc.withYours != null && sc.withYours > sc.nights && sc.nights < 999 ? ` <span data-fire-with-yours="${sc.withYours}">(${sc.withYours} with your food)</span>` : ''}` : ''}</div>`
       + `<div class="td-fire-ring"><span class="td-fire-flame" aria-hidden="true">🔥</span>${people}${extra > 0 ? `<span class="td-fp-more">+${extra}</span>` : ''}</div>`
       + `<div class="td-fire-out">${outLine}</div>`
-      + `<div class="td-fire-haul">${brought.length ? '<span class="td-lab">You brought</span>' + brought.slice(0, 5).map(hw).join('') + (brought.length > 5 ? `<span class="td-chip">+${brought.length - 5} more</span>` : '') : '<span class="td-lab">You brought nothing home today.</span>'}</div>`
-      + (stored.length ? `<div class="td-fire-haul"><span class="td-lab">The stores took</span>${stored.slice(0, 4).map(hw).join('')}</div>` : brought.some(r => r.what === 'carcass' || r.what === 'unknown') ? '<div class="td-fire-haul"><span class="td-lab">Still in your pack: Sort the haul to clean, test and store it.</span></div>' : '')
+      // A shorter phone says the haul as one line of names (what each is,
+      // known or not, is in Sort the haul); a taller one shows each as a chip.
+      + `<div class="td-fire-haul">${!brought.length ? '<span class="td-lab">You brought nothing home today.</span>' : short736 ? `<span class="td-lab">You brought ${esc(brought.slice(0, nHaul).map(r => Game.haulWords(r).name).join(', '))}${brought.length > nHaul ? ` and ${brought.length - nHaul} more` : ''}.</span>` : '<span class="td-lab">You brought</span>' + brought.slice(0, nHaul).map(hw).join('') + (brought.length > nHaul ? `<span class="td-chip">+${brought.length - nHaul} more</span>` : '')}</div>`
+      // Where the door put it, in one line (the board is one screen): the
+      // stores for food you know, the counter for what waits to be cleaned
+      // or tested (returnToVillage's prep stash).
+      + (stored.length || counter.length ? `<div class="td-fire-haul td-fire-put" data-fire-put><span class="td-lab">${[stored.length ? `The stores took ${esc(putWords(stored))}.` : '', counter.length ? `<span data-fire-counter>On the counter to clean or test: ${esc(putWords(counter))}.</span>` : ''].filter(Boolean).join(' ')}</span></div>` : brought.some(r => r.what === 'carcass' || r.what === 'unknown') ? '<div class="td-fire-haul"><span class="td-lab">Still in your pack: Sort the haul to clean, test and store it.</span></div>' : '')
       + `<div class="td-fire-ask"><span class="td-lab">Asked of you</span> ${sc.asks.length ? esc(sc.asks[0]) + (sc.asks.length > 1 ? ` (+${sc.asks.length - 1})` : '') : 'nothing tonight.'}</div>`;
     el.querySelector('[data-td-fire-x]').onclick = () => { tdHome.open = false; expeditionScreen(); };
     // Talking with someone keeps the fire open behind their card: when the
@@ -20925,8 +20997,10 @@
     let line = '';
     try {
       const v = Game.state.village || {};
-      const people = (v.roster || []).filter(id => { const p = Game.getPerson ? Game.getPerson(id) : null; return !(p && (p.dead || p.departed)); }).length;
-      const d = Game.pantryDaysEstimate ? Game.pantryDaysEstimate() : null;
+      // As the bearer knows it: the dead they have not heard of still counted (Game.havenHeadcount).
+      const people = Game.havenHeadcount ? Game.havenHeadcount() : (v.roster || []).filter(id => { const p = Game.getPerson ? Game.getPerson(id) : null; return !(p && (p.dead || p.departed)); }).length;
+      // the stores as the bearer reckons them: the unheard dead still fed (corpses.js pantryDaysShown)
+      const d = Game.pantryDaysShown ? Game.pantryDaysShown() : Game.pantryDaysEstimate ? Game.pantryDaysEstimate() : null;
       const food = d == null ? '' : d >= 999 ? 'its people feed it' : `food for <b>${d}</b> night${d === 1 ? '' : 's'}`;
       const hv = Game.homeVector ? Game.homeVector() : null;
       const home = !hv || hv.dist === 0; // on Haven's own tile (playerAtHaven also counts a step off)

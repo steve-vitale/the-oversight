@@ -8,6 +8,8 @@
 //   - groundKnown(x, y) -> 'visited'|'shared'|'glimpsed'|null: the ground journeys.js plans over (mapSeen, or a tile the game revealed), one truth for the board and the walk
 //   - notePassed(animal, why) -> entry; passedOn(x, y) -> [{id, x, y, mx, my, label, emoji, why}]: a creature a walk passed without stopping, kept for the day where it was seen
 //   - packRowKind(item) -> {name, what, known}; packOrder(haul) -> {order:[idx], first}: the pack's canonical indices, today's haul first
+//   - havenHeadcount() -> n: Haven's people as the bearer knows them, the unheard dead still counted (blind study 2027-01-02)
+//   - haulBaseNow(), haulArrive(), haulPutBy(before, afterStores), haulToday() -> {day, brought, stores, counter}: the day's haul as it comes home through the door, read before the door unloads it (blind study 2027-01-02)
 //   - greenNightCost() -> {nightKcal, nightHyd}; greenCarried() -> {foodKcal, waterL, haveKcal, haveHyd}: the night's price and what the bearer carries, shared by homeReach and tripReach
 //   - tripMarkers() -> [{vid, name, purpose, nx, ny, seen, reason}]: Haven's people out on trips of their own (village.away), where they are now (npcNode); a marker is placed only on ground the bearer has seen
 //   - partyCandidates() -> {formal, open, line, cap, withYou, people:[{vid, name, where:'home'|'out'|'gone'|'with_you', ready:'party'|'following'|'no_party'|'held'|'not_yet'|'full'|'ask'|'may_come', words, holdSay}]}: who could travel with you, by the party's own gates (party.js inviteToParty before its decision; followerCheck before the System)
@@ -41,6 +43,8 @@
 //   - passed_shown: a creature passed on a walk stays on its tile for the day (code: notePassed, passedOn, worldInset passed)
 //   - dark_stay_warned: a stay that ends with the walk home at or past the night part says so (code: stayChoices homeDark)
 //   - out_where_heard: a person out is said by the kind of trip Haven heard at the door, and by its place only on ground you know; past your map only when neither is known (code: fireScene doing, went)
+//   - count_as_known: the home line's headcount counts the dead the bearer has not heard of; it drops when the bearer hears (code: havenHeadcount; corpses.js the_screen_shows_what_the_bearer_knows)
+//   - haul_read_before_unload: what came home today is every arrival's pack beyond what was carried out, read before returnToVillage puts food in the stores and lumps and carcasses on the counter; what the door put by is said by where it went (code: haulArrive, haulPutBy, haulToday; game.js returnToVillage, enterBuilding, exitBuilding)
 //   - haul_first: Sort the haul lists today's haul first, every row keeping its own index (code: packOrder)
 //   - named_when_walked: a far walk names where it ends only on ground walked or told of (mapSeen); glimpsed ground is new ground, the rest fog (Steve 2026-10-06 "only tiles you've WALKED IN reveal") (code: walkToWords)
 //   - reach_within_known: the home line says how far the ground you know goes before how far the light lets you walk, so a reach past the map is not read as ground to go to (code: knownReach, tripReach known)
@@ -474,7 +478,9 @@
       try { name = (this.itemDisplayName ? this.itemDisplayName(it) : name) || name; } catch (e) { console.warn('[greenField] name', e && e.message); }
       let known = false;
       try { known = it.kcalEach > 0 && it.edible !== false && (!this.kcalShown || this.kcalShown(it)) && !(this.isSpoiled && this.isSpoiled(it)); } catch (e) { console.warn('[greenField] food', e && e.message); }
-      const what = it.foodState === 'carcass' ? 'carcass' : known ? 'food' : (it.plantId && !String(it.plantId).startsWith('meat_')) || it.kcalEach > 0 ? 'unknown' : 'thing';
+      // A lump of unknowns (food.js addUnknownToLump: no plantId, no kcal
+      // yet) is unknown food, not a thing (blind study 2027-01-02).
+      const what = it.foodState === 'carcass' ? 'carcass' : known ? 'food' : (it.plantId && !String(it.plantId).startsWith('meat_')) || it.kcalEach > 0 || it.lump || it.foodState === 'unknown' ? 'unknown' : 'thing';
       return { name, what, known };
     },
     packSnapshot() {
@@ -520,6 +526,71 @@
         out.push({ name: r.name, what: r.what, named: r.named, units: du, kg: Math.round(r.kg * f * 10) / 10, kcal: r.kcal != null ? Math.round(r.kcal * f) : null });
       }
       return out;
+    },
+    // TODAY'S HAUL (blind study 2027-01-02, p22 n93-96: "Into the bag: 45
+    // unknown shoots" and then "You brought nothing home today"). The fire
+    // used to set the pack you left with against the pack last drawn
+    // outside, and the door (returnToVillage) had already unloaded the haul
+    // by then: finished food to the stores, lumps and carcasses onto the
+    // counter. A haul brought home at midday was never at the fire either.
+    // Now the engine keeps the day's haul as it comes in: haulBaseNow() is
+    // what you carry out the door (not haul); haulArrive() adds what you
+    // carry beyond that when you come home, before anything is unloaded;
+    // haulPutBy(before, afterStores) says what the door put in the stores
+    // and what on the counter. haulToday() -> {day, brought, stores, counter}.
+    haulBaseNow() {
+      const s = this.state.scholar || {};
+      s.haulBase = this.packSnapshot();
+      return s.haulBase;
+    },
+    _haulDay() {
+      const s = this.state.scholar || {}, day = s.day || 0;
+      if (!s.haulDay || s.haulDay.day !== day) s.haulDay = { day, brought: [], stores: [], counter: [] };
+      return s.haulDay;
+    },
+    _haulAdd(list, rows) {
+      const key = r => r.name + '|' + r.what;
+      for (const r of rows || []) {
+        const o = list.find(x => key(x) === key(r));
+        if (!o) { list.push(Object.assign({}, r)); continue; }
+        o.units += r.units; o.kg = Math.round((o.kg + r.kg) * 10) / 10;
+        o.kcal = o.kcal != null && r.kcal != null ? o.kcal + r.kcal : (o.kcal != null ? o.kcal : r.kcal);
+      }
+      return list;
+    },
+    haulArrive() {
+      const s = this.state.scholar || {};
+      const now = this.packSnapshot();
+      const d = this._haulDay();
+      if (s.haulBase) this._haulAdd(d.brought, this.haulBetween(s.haulBase, now));
+      s.haulBase = now;
+      return now;
+    },
+    haulPutBy(before, afterStores) {
+      const s = this.state.scholar || {};
+      const now = this.packSnapshot(), mid = afterStores || now, d = this._haulDay();
+      this._haulAdd(d.stores, this.haulBetween(mid, before));
+      this._haulAdd(d.counter, this.haulBetween(now, mid));
+      s.haulBase = now;
+      return d;
+    },
+    haulToday() {
+      const s = this.state.scholar || {};
+      const d = s.haulDay && s.haulDay.day === (s.day || 0) ? s.haulDay : null;
+      return d ? { day: d.day, brought: d.brought.slice(), stores: d.stores.slice(), counter: d.counter.slice() } : { day: s.day || 0, brought: [], stores: [], counter: [] };
+    },
+    // HAVEN'S HEADCOUNT AS THE BEARER KNOWS IT (blind study 2027-01-02: 12
+    // to 10 on stepping in, nothing said): the living on the roster, and
+    // the dead the bearer has not heard of yet (corpses.js
+    // deathsUnknownToBearer), who are still out as far as they know. A
+    // leaver is off the roster when they go; the bearer hears it coming
+    // home (betrayal.js departuresHeardHome), as the count drops.
+    havenHeadcount() {
+      const v = this.state.village || {};
+      const alive = (v.roster || []).filter(id => { const p = this.getPerson ? this.getPerson(id) : null; return !(p && (p.dead || p.departed)); });
+      let unheard = 0;
+      try { unheard = (this.deathsUnknownToBearer ? this.deathsUnknownToBearer() : []).filter(r => r && r.vid && alive.indexOf(r.vid) < 0).length; } catch (e) { console.warn('[greenField] unheard dead', e && e.message); }
+      return alive.length + unheard;
     },
     haulWords(r) {
       const n = r.units > 1 ? r.units + ' ' : '';
