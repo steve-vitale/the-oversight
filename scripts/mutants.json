@@ -57789,6 +57789,19 @@
      "cmd": "scripts/tile-day-watched-browser.js --height 736"
     }
    ]
+  },
+  {
+   "id": "blindbugs-panel-blank",
+   "area": "ui",
+   "why": "A tree or water square's panel says what it is and what you can do (blind study p13 'Water', p14 'Tree': name only, because the corpse branch claimed every square). The browser proof reads the panel.",
+   "file": "src/js/app.js",
+   "find": "    } else if ((Game.corpseAt && Game.corpseAt(cx, cy).length) || (Game.graveAt && !(Game.state.scholar && Game.state.scholar.insideHaven) && Game.graveAt(cx, cy).length)) {",
+   "replace": "    } else if (Game.corpseAt) {",
+   "checks": [
+    {
+     "cmd": "scripts/tile-day-watched-browser.js --height 844"
+    }
+   ]
   }
  ]
 }

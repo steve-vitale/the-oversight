@@ -1977,7 +1977,12 @@
         actions.push(['Stalk', () => { try { Game.audioEvent('animalStalk'); } catch (e) {} Game.stalkAnimal(); }]);
         actions.push(walkCloser(cx, cy));
       }
-    } else if (Game.corpseAt) {
+    } else if ((Game.corpseAt && Game.corpseAt(cx, cy).length) || (Game.graveAt && !(Game.state.scholar && Game.state.scholar.insideHaven) && Game.graveAt(cx, cy).length)) {
+      // Only a square with a body or a marker on it is theirs: the test was
+      // once only that the corpse system existed, so every other square (a
+      // tree, water, ground, a person) fell into this branch, matched
+      // nothing, and opened a panel with its name and nothing else (blind
+      // study 2027-01-02, p13 "Water", p14 "Tree").
       // CORPSE SYSTEM: the dead stay where they fell.
       const dead = Game.corpseAt(cx, cy);
       if (dead.length) {
