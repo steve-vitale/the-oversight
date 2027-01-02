@@ -57036,7 +57036,7 @@
   {
    "id": "forager-nightfall-only-past-dusk",
    "area": "villages",
-   "why": "Famine 2027-01-01: only a trip that runs to the dark is shortened to come home at nightfall; shortening the rest of an asked day begun at dawn (two parts, already home as night falls) brings it home at dusk with the dusk part\u0027s food, and the forager goes out again at dusk for the same part: a second trip and a second strip of shared ground",
+   "why": "Famine 2027-01-01: only a trip that runs to the dark is shortened to come home at nightfall; shortening the rest of an asked day begun at dawn (two parts, already home as night falls) brings it home at dusk with the dusk part's food, and the forager goes out again at dusk for the same part: a second trip and a second strip of shared ground",
    "file": "src/js/villager-objectives.js",
    "find": "if (!obj.tightened && _dp < 3 && obj.partsLeft >= 2 && _dp + obj.partsLeft >= 3) { obj.partsLeft -= 1; _dayTrip = true; }",
    "replace": "if (!obj.tightened && _dp < 3 && obj.partsLeft >= 2) { obj.partsLeft -= 1; _dayTrip = true; }",
@@ -57397,6 +57397,162 @@
    "checks": [
     {
      "cmd": "scripts/test-winter-stores.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-funtools-chore",
+   "area": "instruments",
+   "why": "decision branching never sees options split, so every decision reads as a chore",
+   "file": "scripts/lib/fun-tools.js",
+   "find": "return xs.length >= 2 && Math.max(...xs) - Math.min(...xs) >= thr[m];",
+   "replace": "return xs.length >= 2 && Math.max(...xs) - Math.min(...xs) >= thr[m] * 1e9;",
+   "checks": [
+    {
+     "cmd": "scripts/test-fun-tools.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-funtools-fake",
+   "area": "instruments",
+   "why": "no option can dominate, so a fake (one right answer) reads as a real decision",
+   "file": "scripts/lib/fun-tools.js",
+   "find": "return x == null || y == null || y - x < thr[m];",
+   "replace": "return x == null || y == null || y - x < -1e9;",
+   "checks": [
+    {
+     "cmd": "scripts/test-fun-tools.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-funtools-noise",
+   "area": "instruments",
+   "why": "the noise floor is ignored, so dice noise between options reads as a decision",
+   "file": "scripts/lib/fun-tools.js",
+   "find": "out[m] = Math.max(M[m], g == null ? 0 : g);",
+   "replace": "out[m] = M[m];",
+   "checks": [
+    {
+     "cmd": "scripts/test-fun-tools.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-funtools-margin",
+   "area": "instruments",
+   "why": "the margin to trouble takes the farthest lane, so a run in trouble reads as safe",
+   "file": "scripts/lib/fun-tools.js",
+   "find": "if (min == null || out[lane] < min) { min = out[lane]; bind = lane; }",
+   "replace": "if (min == null || out[lane] > min) { min = out[lane]; bind = lane; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-fun-tools.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-funtools-pinned",
+   "area": "instruments",
+   "why": "a run always near trouble never reads as pinned",
+   "file": "scripts/lib/fun-tools.js",
+   "find": "const pinned = share(xs.filter(x => x <= near).length, xs.length);",
+   "replace": "const pinned = share(xs.filter(x => x < 0).length, xs.length);",
+   "checks": [
+    {
+     "cmd": "scripts/test-fun-tools.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-funtools-hysteresis",
+   "area": "instruments",
+   "why": "jitter at the near-trouble line counts as rise/release cycles",
+   "file": "scripts/lib/fun-tools.js",
+   "find": "else if (state === 'near' && x >= far) { state = 'free'; cycles++; }",
+   "replace": "else if (state === 'near' && x > near) { state = 'free'; cycles++; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-fun-tools.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-funtools-repeatday",
+   "area": "instruments",
+   "why": "a day that repeats an earlier day's presses is never counted as a repeat",
+   "file": "scripts/lib/fun-tools.js",
+   "find": "const repDay = keys.length > 0 && seenSeq.has(seq);",
+   "replace": "const repDay = keys.length > 0 && seenSeq.has(seq + '#');",
+   "checks": [
+    {
+     "cmd": "scripts/test-fun-tools.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-funtools-dryup",
+   "area": "instruments",
+   "why": "novelty's dry-up day is any quiet day, even one followed by new content",
+   "file": "scripts/lib/fun-tools.js",
+   "find": "for (let i = roll.length - 1; i >= 0; i--) { if (roll[i] < fl) at = days[i]; else break; }",
+   "replace": "for (let i = roll.length - 1; i >= 0; i--) { if (roll[i] < fl) at = days[i]; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-fun-tools.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-funbranch-noiseburn",
+   "area": "instruments",
+   "why": "a branch that forces the policy's own option draws an extra die, so the replay is not the run it claims to be",
+   "file": "scripts/fun-branch.js",
+   "find": "if (T.noise) Math.random();",
+   "replace": "Math.random();",
+   "checks": [
+    {
+     "cmd": "scripts/test-fun-tools.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-funbranch-force",
+   "area": "instruments",
+   "why": "a branch asks for another option but presses the policy's own, so every option looks the same",
+   "file": "scripts/fun-branch.js",
+   "find": "try { out = press(fn, a, T.option, info, this); }",
+   "replace": "try { out = { applied: true, r: inner[fn].apply(this, a) }; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-fun-tools.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-funtension-readonly",
+   "area": "instruments",
+   "why": "the tension observer writes the game (the bearer's belly), so the run it measures is not the run",
+   "file": "scripts/fun-tension.js",
+   "find": "  let havenDays = null;",
+   "replace": "  let havenDays = null; if (G.state && G.state.scholar) G.state.scholar.kcal = (G.state.scholar.kcal || 0) + 1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-fun-tools.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-funtedium-readonly",
+   "area": "instruments",
+   "why": "the tedium observer writes the game on each press, so the run it measures is not the run",
+   "file": "scripts/fun-tedium.js",
+   "find": "      const k0 = stateKey(G, 0);",
+   "replace": "      const k0 = stateKey(G, 0); if (G.state && G.state.scholar) G.state.scholar.hydration = Math.max(0, (G.state.scholar.hydration || 0) - 1);",
+   "checks": [
+    {
+     "cmd": "scripts/test-fun-tools.js"
     }
    ]
   }
