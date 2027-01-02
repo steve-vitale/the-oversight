@@ -57711,6 +57711,45 @@
      "cmd": "scripts/godpath/test-blind-bugs.js"
     }
    ]
+  },
+  {
+   "id": "blindbugs-row-lead-left",
+   "area": "phone",
+   "why": "At Haven the left place of the thumb row, where Head home was, never holds a walk out (blind study 2027-01-02: p03, p08, p15 walked far out by tapping again there). tile-day-browser.js must see the dawn lead back on the left and the second tap walk the bearer out.",
+   "file": "src/js/app.js",
+   "find": "        left = stayPut[0] || null;",
+   "replace": "        left = tdDawnLeads().length ? null : (stayPut[0] || null); if (!left) { const L0 = tdDawnLeads()[0]; if (L0) left = tdBtn('td-lead', 'tdLead', `${esc(L0.label)}: ${esc(L0.name)} <small>${esc(tdTime(L0.plan.ticks))}</small>`, () => tdFarWalk(L0.plan.target.x, L0.plan.target.y, false, L0.kind)); }",
+   "checks": [
+    {
+     "cmd": "scripts/tile-day-browser.js --height 844"
+    }
+   ]
+  },
+  {
+   "id": "blindbugs-fire-haul-unread",
+   "area": "phone",
+   "why": "The fire's haul is the engine's count of what came home today (Game.haulToday). tile-day-browser.js must see the fire say nothing came home.",
+   "file": "src/js/app.js",
+   "find": "    tdHome = { day: tdDay(), brought: h.brought, stored: h.stores, counter: h.counter, open: true };",
+   "replace": "    tdHome = { day: tdDay(), brought: [], stored: h.stores, counter: h.counter, open: true };",
+   "checks": [
+    {
+     "cmd": "scripts/tile-day-browser.js --height 844"
+    }
+   ]
+  },
+  {
+   "id": "blindbugs-fire-overflows",
+   "area": "phone",
+   "why": "The fire shows all of itself, down to what is asked, at 390x736 with a day's haul in it. tile-day-browser.js --height 736 must see it cut off with the old ring height.",
+   "file": "src/css/main.css",
+   "find": ".td-fire-ring { position:relative; flex:1 1 0; min-height:72px; }",
+   "replace": ".td-fire-ring { position:relative; flex:1 1 auto; min-height:150px; }",
+   "checks": [
+    {
+     "cmd": "scripts/tile-day-browser.js --height 736"
+    }
+   ]
   }
  ]
 }
