@@ -57428,7 +57428,7 @@
   },
   {
    "id": "depth-watch-slim-status",
-   "area": "sim",
+   "area": "instruments",
    "why": "A bot's depth choice reads the screen's bars: under the sim's slimmed status() (SIMOPT) it never saw a hungry day, so SIMOPT on and off chose different gifts (simopt trajectory proof, seed 11 day 15, after the 2027-01-01 day drain)",
    "file": "scripts/policies/depth-choice.js",
    "find": "const full = Game._fullStatus || Game.status;",
