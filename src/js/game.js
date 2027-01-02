@@ -9916,6 +9916,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // returns days later gets daysAway = dayNow - (undefined || dayNow) = 0
       // in returnToVillage and never hears the homecoming beat.
       if (this.state.scholar.lastHavenDay == null) this.state.scholar.lastHavenDay = this.state.scholar.day || 1;
+      // THE REAL DRAW: the stores as the run starts, so day 1 is measured.
+      if (this.state.village && !Number.isFinite(this.state.village.pantryMark)) this.pantryMarkNow();
       this.dayPart = 0; this.ap = 1;
       this.state.scholar.dayTicks = 0; this.state.scholar.actionClock = 0; // action clock: fresh budget
       // Haven's people know where they drink (villager-brain.js, once a run)
@@ -10340,6 +10342,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         s.inventory = s.inventory.filter(i => !giveSet.has(i));
         vv.pantryKcal = vv.pantry.reduce((t, i) => t + (i.kcalEach || 0) * (i.units || 1), 0);
         const givenKcal = Math.round(give.reduce((t, i) => t + (i.kcalEach || 0) * (i.units || 0), 0));
+        this.notePantryByBearer(givenKcal);
         // (Fix 2026-10-07: "unload 0 kcal" reads awkward when the whole day's
         // food is kept — say so honestly instead.)
         // SEED NAMED: seed of a plant you know that went into the pantry and
@@ -18217,6 +18220,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       v.trust = v.trust || {}; v.gives = v.gives || {};
       v.gives[vid] = (v.gives[vid] || 0) + kcal;
       this.recordGiveHist(vid, kcal);
+      this.notePantryByBearer(kcal);
       // A capped reward still creates one pending return, not a permanent
       // lifetime penalty on every later communal meal.
       v.givePending = v.givePending || {};
@@ -18471,6 +18475,46 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const burn = hist.reduce((a, b) => a + b, 0) / hist.length;
       return burn > 0 ? burn : null;
     },
+    // THE REAL DRAW (blind study 2, 2027-01-02: "Haven eats about 22,646 a
+    // day" while the stores fell 8,620; the stores line read 1 night on a
+    // pantry that fell 7,660 that day). The old count was the meals drawn
+    // less what villagerMealDay saw given, and work food reaches the pantry
+    // on trips and duties, never through that path, so Haven's people
+    // seemed to bring in nothing. The day's draw is now what the stores
+    // themselves lost between one day's end and the next (pantryMark),
+    // eating, rot and everything its people bring in, with the bearer's own
+    // transfers put back (notePantryByBearer): what you bring or take is
+    // not counted, as the stores line has always said.
+    // notePantryByBearer(kcal): the bearer's own move of food into (+) or
+    // out of (-) Haven's stores: a donation, the homecoming haul, a batch put
+    // away, a take into the pack. Not the bearer's meal at the table, which
+    // is Haven eating.
+    notePantryByBearer(kcal) {
+      const v = this.state.village;
+      if (!v || !Number.isFinite(+kcal) || !kcal) return;
+      v.bearerPantryNet = (v.bearerPantryNet || 0) + Math.round(+kcal);
+    },
+    // pantryMeasuredDraw(v, pk): kcal the stores lost since the mark, with
+    // the bearer's transfers put back; null with no mark (an old save's
+    // first day). Resets the mark to pk and the bearer's count to 0.
+    pantryMeasuredDraw(v, pk) {
+      let mark = Number.isFinite(v.pantryMark) ? v.pantryMark : null;
+      if (mark == null && (v.pantryHist || []).length) mark = v.pantryHist[v.pantryHist.length - 1];
+      const drew = mark == null ? null : Math.round(mark - pk + (v.bearerPantryNet || 0));
+      v.pantryMark = pk; v.bearerPantryNet = 0;
+      return drew;
+    },
+    // pantryMarkNow(): the mark at the run's start (depart), so the first
+    // day's draw is measured too.
+    pantryMarkNow() {
+      const v = this.state.village;
+      if (!v) return;
+      v.pantryMark = (v.pantry || []).reduce((t, i) => t + (i.kcalEach || 0) * (i.units || 1), 0);
+      v.bearerPantryNet = 0;
+      // the start, read by pantryTrend before the day-ends (pantryHist), so
+      // the change after day 1 covers day 1, the same days the net does
+      if (!Number.isFinite(v.pantryStart)) v.pantryStart = v.pantryMark;
+    },
 
     // pantryTrend: both figures behind the stores line (Q, blind study 1,
     // 2026-12-23: "losing 20,000 a day while the number goes up"). net:
@@ -18480,7 +18524,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // food included. Null before two day-ends are measured.
     pantryTrend() {
       const v = this.state.village || {};
-      const h = v.pantryHist || [];
+      // the run's start stands first while there are no more day-ends than
+      // measured days (pantryMarkNow), so the change covers the net's days
+      const h0 = v.pantryHist || [];
+      const h = (Number.isFinite(v.pantryStart) && h0.length && h0.length <= (v.burnHistory || []).length) ? [v.pantryStart].concat(h0) : h0;
       if (!(v.burnHistory || []).length) return null;
       const b = this.pantryNetBurn();
       const ud = this.unheardDraw ? this.unheardDraw() : 0, net = Math.round((b == null ? 0 : b) + ud); // the unheard dead still counted, as the forecast does
@@ -18749,6 +18796,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // this pack, mirroring takeFromPantry. Bar: 3000 kcal/day abuse bar
       // (sim-findings #156 spec), same as the single path.
       try { this.recordTakeHist(vid, totalKcal); } catch (e) {}
+      this.notePantryByBearer(-totalKcal);
       const netRate7b = this.takeRate7(vid) - this.giveRate7(vid);
       if (netRate7b >= 3000) {
         // ZERO-TRUST STAYS ZERO (same doctrine as bumpTrust + the revoke
@@ -18864,6 +18912,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       v.takes = v.takes || {}; v.gives = v.gives || {};
       v.takes[vid] = (v.takes[vid] || 0) + (item.kcalEach || 0);
       try { this.recordTakeHist(vid, item.kcalEach || 0); } catch (e) {}
+      this.notePantryByBearer(-(item.kcalEach || 0));
       const net = (v.gives[vid] || 0) - (v.takes[vid] || 0);
       // FAIR-SHARE RATE (sim-thiefcooldown-b 2026-10-20): the old cumulative
       // `net < -5000` bar had no time dimension — ~2.5 days of ordinary
@@ -37357,7 +37406,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // ownEat — self-caught food that never touched the pantry — inflating
       // the burn and shortening the "about N days" estimate. totalDrawn is
       // the pantry's real outflow (best-fit draws + away rations).
-      const honestNet = Math.max(0, totalDrawn - totalGive) + this.bearerMealBurn(v);
+      // (The day's net is measured below, where the pantry's own day-end is
+      // recorded: THE REAL DRAW.)
       v.lastEat = totalEat; v.lastGive = totalGive;
       v.lastProviders = providers.map(p => String(p.name || '').split(' ')[0]);
       // LEGIBILITY (grit): who's pulling weight — per-person actual vs expected.
@@ -37382,7 +37432,6 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // havenToday was read above for the panel — reset for tomorrow. (The
       // credits accrue per part during the day via resolveOneAssignment.)
       v.havenToday = {};
-      v.burnHistory = (v.burnHistory || []).concat([honestNet]).slice(-7);
       // EATEN (2026-12-15): what Haven actually ate from the pantry today,
       // gross: every villager's draw plus your meal. pantryFreshDays reads
       // it, because fresh food rots by how fast it is eaten, not by the
@@ -37397,6 +37446,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // What the pantry itself held at each day's end (Q, blind study 1):
       // the net draw leaves out what the bearer brings, so the store can
       // rise while the draw reads as a loss. pantryTrend shows both.
+      // THE REAL DRAW (blind study 2): what the stores lost today, at this
+      // same day-end, the bearer's own transfers put back
+      // (pantryMeasuredDraw). Only an old save's first day, with no mark,
+      // falls back to the meal count. Both stores figures now read one
+      // window: the net from burnHistory, the change from pantryHist.
+      const _measured = this.pantryMeasuredDraw(v, v.pantryKcal);
+      const honestNet = _measured != null ? Math.max(0, _measured) : Math.max(0, totalDrawn - totalGive) + this.bearerMealBurn(v);
+      v.burnHistory = (v.burnHistory || []).concat([honestNet]).slice(-7);
       v.pantryHist = (v.pantryHist || []).concat([v.pantryKcal]).slice(-8);
       // FAMINE: the slow kind. -4 health/day when the pantry is bare; people
       // fade. Health recovers +3/day when nobody's starving. (Per-person

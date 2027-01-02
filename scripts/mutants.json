@@ -27638,10 +27638,10 @@
   {
    "id": "bearer-price-clock-unread",
    "area": "food",
-   "why": "villageEats' burn clock reads the body's part only, not bearerMealBurn. Must be seen by test-bearer-meal.js.",
+   "why": "villageEats' burn clock leaves the bearer's hall meal (body and price) out of the day's draw. Since the real draw (blind study 2027-01-02) the clock is the stores' own loss, so the mutant takes the meal back out of it. Must be seen by test-bearer-meal.js.",
    "file": "src/js/game.js",
-   "find": "      const honestNet = Math.max(0, totalDrawn - totalGive) + this.bearerMealBurn(v);",
-   "replace": "      const honestNet = Math.max(0, totalDrawn - totalGive) + (v.lastPlayerMeal || 0);",
+   "find": "const drew = mark == null ? null : Math.round(mark - pk + (v.bearerPantryNet || 0));",
+   "replace": "const drew = mark == null ? null : Math.round(mark - pk + (v.bearerPantryNet || 0) - this.bearerMealBurn(v));",
    "checks": [
     {
      "cmd": "scripts/godpath/test-bearer-meal.js"
@@ -57553,6 +57553,58 @@
    "checks": [
     {
      "cmd": "scripts/test-fun-tools.js"
+    }
+   ]
+  },
+  {
+   "id": "blindbugs-real-draw",
+   "area": "food",
+   "why": "The stores line and 'Haven eats about N' read the stores' real loss (blind study 2027-01-02: 22,646 shown against a real fall of 8,620). test-blind-bugs.js must see the old meal count back.",
+   "file": "src/js/game.js",
+   "find": "const honestNet = _measured != null ? Math.max(0, _measured) :",
+   "replace": "const honestNet = false ? 0 :",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-blind-bugs.js"
+    }
+   ]
+  },
+  {
+   "id": "blindbugs-gift-is-bearers",
+   "area": "food",
+   "why": "A donation is the bearer's and does not shrink Haven's measured draw. test-blind-bugs.js must see the gift counted as Haven's people's.",
+   "file": "src/js/game.js",
+   "find": "      this.recordGiveHist(vid, kcal);\n      this.notePantryByBearer(kcal);",
+   "replace": "      this.recordGiveHist(vid, kcal);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-blind-bugs.js"
+    }
+   ]
+  },
+  {
+   "id": "blindbugs-haul-is-bearers",
+   "area": "food",
+   "why": "The homecoming haul pooled into the stores is the bearer's. test-blind-bugs.js must see it uncounted.",
+   "file": "src/js/game.js",
+   "find": "        this.notePantryByBearer(givenKcal);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-blind-bugs.js"
+    }
+   ]
+  },
+  {
+   "id": "blindbugs-day1-measured",
+   "area": "food",
+   "why": "Day 1 is measured from the stores at the start (depart sets the mark), so the first figures players see are real. test-blind-bugs.js must see no mark at the start.",
+   "file": "src/js/game.js",
+   "find": "if (this.state.village && !Number.isFinite(this.state.village.pantryMark)) this.pantryMarkNow();",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-blind-bugs.js"
     }
    ]
   }

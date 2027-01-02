@@ -1,5 +1,15 @@
 # Survival levers and investigation register
 
+## Haven's measured draw is what the stores lost (2027-01-02, fix/blind-bugs, blind study of the tile day)
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| The day's entry in burnHistory (pantryNetBurn: the stores line's nights, "Haven eats about N", the take and join words, the tribute draw, the league granary's famine draw, villageDailyNeed, the feast line) | game.js villageEats, pantryMeasuredDraw, notePantryByBearer, pantryMarkNow | the meals drawn (pack meals included) less what villagerMealDay saw given, plus the bearer's meal; work food reaches the pantry on trips and duties, never through that path, so it read about gross eating (22,600 a day in the study, against a real fall of 8,600) | what the stores lost between one day-end and the next (pantryMark, set at depart), with the bearer's own transfers put back (donations, batches put away, the homecoming haul, takes into the pack); an old save's first day with no mark keeps the old count once |
+
+This is a gameplay change as well as a display one: every reader of the measured burn
+now sees a smaller draw when Haven's people bring food in (the granary opens for less, the
+food tier reads higher). Not yet measured on a holdout; the lead runs it.
+
 ## The feast buff is part of the next fight (2026-12-28, field lane C19, agent/goal-field)
 
 Steve (STEVE-ANSWERS, question UI 2026-12-28): "Honestly the feasted buff is
