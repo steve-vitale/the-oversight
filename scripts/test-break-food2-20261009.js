@@ -366,6 +366,12 @@ function meatEntry(day) {
     let threw = false;
     try { Game.villageMeal(); } catch (e) { threw = true; console.log('    (villageMeal threw: ' + e.message + ')'); }
     ok('villageMeal with empty pantry: no crash, honest say', !threw && says.join(' ').includes('No food in the pantry'));
+    // one pot (early stakes 2027-01-01): a full body at an empty pot is
+    // full, not served last from an emptied pot
+    s.kcal = Game.kcalCap();
+    says.length = 0;
+    Game.villageMeal();
+    ok('villageMeal full body, empty pantry: says full, not an emptied pot', says.join(' ').includes("You're full") && !says.join(' ').includes('pot is empty'), says.join(' | ').slice(0, 160));
     Game.pantryInReach = origReach;
   }
   {

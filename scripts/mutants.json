@@ -57036,7 +57036,7 @@
   {
    "id": "forager-nightfall-only-past-dusk",
    "area": "villages",
-   "why": "Famine 2027-01-01: only a trip that runs to the dark is shortened to come home at nightfall; shortening the rest of an asked day begun at dawn (two parts, already home as night falls) brings it home at dusk with the dusk part\u0027s food, and the forager goes out again at dusk for the same part: a second trip and a second strip of shared ground",
+   "why": "Famine 2027-01-01: only a trip that runs to the dark is shortened to come home at nightfall; shortening the rest of an asked day begun at dawn (two parts, already home as night falls) brings it home at dusk with the dusk part's food, and the forager goes out again at dusk for the same part: a second trip and a second strip of shared ground",
    "file": "src/js/villager-objectives.js",
    "find": "if (!obj.tightened && _dp < 3 && obj.partsLeft >= 2 && _dp + obj.partsLeft >= 3) { obj.partsLeft -= 1; _dayTrip = true; }",
    "replace": "if (!obj.tightened && _dp < 3 && obj.partsLeft >= 2) { obj.partsLeft -= 1; _dayTrip = true; }",
@@ -57397,6 +57397,32 @@
    "checks": [
     {
      "cmd": "scripts/test-winter-stores.js"
+    }
+   ]
+  },
+  {
+   "id": "one-pot-empty-store-says-emptied",
+   "area": "villages",
+   "why": "Early stakes 2027-01-01 (one pot): an empty store must say there is no food in the pantry, not that the pot emptied before the bearer's bowl (the residents eat after it)",
+   "file": "src/js/game.js",
+   "find": "_pot <= 0 ? 'No food in the pantry. The village is hungry.' : ",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-break-food2-20261009.js"
+    }
+   ]
+  },
+  {
+   "id": "one-pot-full-body-says-emptied",
+   "area": "villages",
+   "why": "Early stakes 2027-01-01 (one pot): a full bearer at a short pot is full, not served last from an emptied pot",
+   "file": "src/js/game.js",
+   "find": "(!_wantedAny ? 'You\\'re full. The pantry keeps its food.' : ",
+   "replace": "(false ? '' : ",
+   "checks": [
+    {
+     "cmd": "scripts/test-break-food2-20261009.js"
     }
    ]
   }
