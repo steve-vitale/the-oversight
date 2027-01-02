@@ -57662,7 +57662,7 @@
   },
   {
    "id": "blindbugs-leaver-heard-far",
-   "area": "social",
+   "area": "villages",
    "why": "A leaving at Haven is said to the bearer as it happens only when they are on Haven's tile; out, it is held for their return (blind study 2027-01-02: 12 to 10 with no word). test-blind-bugs.js must see the line said to a bearer out on the land.",
    "file": "src/js/membership.js",
    "find": "var here = this.bearerOnHavenTile ? this.bearerOnHavenTile() : true;",
@@ -57675,7 +57675,7 @@
   },
   {
    "id": "blindbugs-gone-not-told-home",
-   "area": "social",
+   "area": "villages",
    "why": "Coming home, Haven tells the bearer who went while they were out. test-blind-bugs.js must see the arrival silent.",
    "file": "src/js/game.js",
    "find": "      try { if (!this.over && this.departuresHeardHome) this.departuresHeardHome(); } catch (eDH) { console.warn('[departures] heard home', eDH); }",
@@ -57688,7 +57688,7 @@
   },
   {
    "id": "blindbugs-gone-under-hall-line",
-   "area": "social",
+   "area": "villages",
    "why": "When a walk home ends in the hall, the hall's line carries who went, so it is the line on screen. test-blind-bugs.js must see the plain hall line over it.",
    "file": "src/js/game.js",
    "find": "      this.say('You step into the Haven hall.' + _gone);",
@@ -57701,7 +57701,7 @@
   },
   {
    "id": "blindbugs-headcount-unheard",
-   "area": "social",
+   "area": "villages",
    "why": "The home line's headcount keeps the dead the bearer has not heard of. test-blind-bugs.js must see them dropped at once.",
    "file": "src/js/greenField.js",
    "find": "      return alive.length + unheard;",
@@ -57714,7 +57714,7 @@
   },
   {
    "id": "blindbugs-row-lead-left",
-   "area": "phone",
+   "area": "journeys",
    "why": "At Haven the left place of the thumb row, where Head home was, never holds a walk out (blind study 2027-01-02: p03, p08, p15 walked far out by tapping again there). tile-day-browser.js must see the dawn lead back on the left and the second tap walk the bearer out.",
    "file": "src/js/app.js",
    "find": "        left = stayPut[0] || null;",
@@ -57727,7 +57727,7 @@
   },
   {
    "id": "blindbugs-fire-haul-unread",
-   "area": "phone",
+   "area": "journeys",
    "why": "The fire's haul is the engine's count of what came home today (Game.haulToday). tile-day-browser.js must see the fire say nothing came home.",
    "file": "src/js/app.js",
    "find": "    tdHome = { day: tdDay(), brought: h.brought, stored: h.stores, counter: h.counter, open: true };",
@@ -57740,7 +57740,7 @@
   },
   {
    "id": "blindbugs-fire-overflows",
-   "area": "phone",
+   "area": "journeys",
    "why": "The fire shows all of itself, down to what is asked, at 390x736 with a day's haul in it. tile-day-browser.js --height 736 must see it cut off with the old ring height.",
    "file": "src/css/main.css",
    "find": ".td-fire-ring { position:relative; flex:1 1 0; min-height:72px; }",
@@ -57753,7 +57753,7 @@
   },
   {
    "id": "blindbugs-goout-no-walk",
-   "area": "standoff",
+   "area": "combat",
    "why": "Head home under a monster's eye walks to the edge first, so the way home is never only the refusal again (blind study p20). test-blind-bugs.js F must see the bearer on the edge and the leg go.",
    "file": "src/js/standoff.js",
    "find": "      const r = this.standoffWalkOut();",
@@ -57766,7 +57766,7 @@
   },
   {
    "id": "blindbugs-tileday-watched-dead",
-   "area": "standoff",
+   "area": "combat",
    "why": "The tile day's Head home takes the engine's way out when watched (p20: 'The walk stops: watched.', pressed again, nothing). The browser proof must see one tap get home.",
    "file": "src/js/app.js",
    "find": "      if (r && r.interrupted === 'watched' && Game.standoffGoOut && !Game.over) {",
@@ -57779,7 +57779,7 @@
   },
   {
    "id": "blindbugs-home-edge-unsaid",
-   "area": "standoff",
+   "area": "combat",
    "why": "Head home says the walk to the edge before you press it, short enough for the button. The browser proof reads the button.",
    "file": "src/js/app.js",
    "find": "if (g && g.kind === 'walk' && !g.risky && g.steps && g.steps.length) goWhy = `${g.steps.length} step${g.steps.length === 1 ? '' : 's'} to the edge first`; else if (g && g.why && g.kind !== 'clean') goWhy = g.why;",
@@ -57792,7 +57792,7 @@
   },
   {
    "id": "blindbugs-panel-blank",
-   "area": "ui",
+   "area": "journeys",
    "why": "A tree or water square's panel says what it is and what you can do (blind study p13 'Water', p14 'Tree': name only, because the corpse branch claimed every square). The browser proof reads the panel.",
    "file": "src/js/app.js",
    "find": "    } else if ((Game.corpseAt && Game.corpseAt(cx, cy).length) || (Game.graveAt && !(Game.state.scholar && Game.state.scholar.insideHaven) && Game.graveAt(cx, cy).length)) {",
