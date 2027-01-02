@@ -48,7 +48,14 @@ function watch(Game, ctx) {
   const w = ctx.depthSeen = ctx.depthSeen || { days: 0, day: null, fight: 0, safe: 0, food: 0, marks: {} };
   if (w.day !== s.day) { w.day = s.day; w.days++; }
   const mark = (k, day) => { const id = k + day; if (!w.marks[id]) { w.marks[id] = 1; w[k]++; } };
-  const st = typeof Game.status === 'function' ? Game.status() : {};
+  // The bars are the screen's, so the full status: sims slim Game.status()
+  // to a few fields (sim-harness SIMOPT) and keep the full builder aside as
+  // Game._fullStatus, as playloop's P.status and buildseek read it. The slim
+  // one has no kcal, so a sim with SIMOPT on never saw a hungry day and chose
+  // another gift than the same sim with it off (simopt trajectory proof,
+  // seed 11 day 15, once the body drains through the day, 2027-01-01).
+  const full = Game._fullStatus || Game.status;
+  const st = (typeof full === 'function' ? full.call(Game) : {}) || {};
   if (s.health != null && s.health < 50) mark('safe', s.day);
   if (st && st.kcal != null && st.kcalCap && st.kcal < st.kcalCap * 0.5) mark('food', s.day);
   const tel = Game.state.telemetry || [];
