@@ -8,7 +8,7 @@
 //
 // OPERATOR (starts and stops a run; sees everything):
 //   PLAYWRIGHT=<playwright package> CHROME=<chromium exe> \
-//     node scripts/blind-play.js start <run> --seed N [--no-log] [--fixed]
+//     node scripts/blind-play.js start <run> --seed N [--no-log] [--fixed] [--tile-day]
 //   node scripts/blind-play.js stop <run>
 // The run is a real new game from the title screen: no prepared state. The
 // seed fixes the browser's Math.random, the start date within the year and
@@ -19,6 +19,13 @@
 // from (seed, press number), so stray draws between presses (animation
 // callbacks on real time) cannot shift the game. --no-log runs the same session without reading the
 // page at all (the neutral check's control).
+// --tile-day (fun tools, 2027-01-01): the player starts on the tile board at
+// dawn of day 1 instead of the title screen, so a study spends its commands
+// on the tile day (docs/GAME-FORMAT.md). The scene is prepared and labelled
+// in the operator log: a new run through genRoster/newGame/depart with the
+// first person offered, saved, the page reloaded and the save Continued by
+// a trusted touch, all before the clock is paused. Nothing else changes:
+// the world keeps its creatures and the play-loop setting is left alone.
 //
 // PLAYER (pixels only; every line printed comes from a fixed list):
 //   node scripts/blind-play.js look            -> a screenshot path
@@ -110,12 +117,12 @@ async function client(argv) {
   const verb = argv[0], flag = k => flagOf(argv, k);
   if (verb === 'start') {
     const run = argv[1];
-    if (!run || !/^[A-Za-z0-9_-]+$/.test(run)) throw Error('usage: start <run> --seed N [--no-log] [--fixed]');
-    const seed = Number(flag('seed') || 1), noLog = !!flag('no-log'), fixed = !!flag('fixed');
+    if (!run || !/^[A-Za-z0-9_-]+$/.test(run)) throw Error('usage: start <run> --seed N [--no-log] [--fixed] [--tile-day]');
+    const seed = Number(flag('seed') || 1), noLog = !!flag('no-log'), fixed = !!flag('fixed'), tileDay = !!flag('tile-day');
     fs.mkdirSync(opsDir(run), { recursive: true }); fs.mkdirSync(path.join(PDIR, run), { recursive: true });
     fs.rmSync(path.join(opsDir(run), 'daemon.json'), { force: true });
     const logFd = fs.openSync(path.join(opsDir(run), "daemon.log"), "a");
-    const child = spawn(process.execPath, [__filename, '__daemon', run, String(seed), noLog ? '1' : '0', fixed ? '1' : '0'], { detached: true, stdio: ["ignore", logFd, logFd], env: process.env });
+    const child = spawn(process.execPath, [__filename, '__daemon', run, String(seed), noLog ? '1' : '0', fixed ? '1' : '0', tileDay ? '1' : '0'], { detached: true, stdio: ["ignore", logFd, logFd], env: process.env });
     child.unref();
     for (let i = 0; i < 720; i++) { // up to 6 minutes on a loaded machine
       await new Promise(r => setTimeout(r, 500));
@@ -185,10 +192,10 @@ const GAME = `(() => {
   const v = G.state.village || {};
   return { inGame: true, day: s.day || 0, part: G.dayPart || 0, over: !!G.over, runEnd: G.state.runEnd || null, kcal: Math.round(s.kcal || 0), hp: s.hp, hunger: s.hunger, region: G.state.regionId || (G.activeRegion && G.activeRegion() && G.activeRegion().id) || null,
     px: G.map && G.map.px, py: G.map && G.map.py, tile: (() => { try { return G.playerTile().type; } catch (e) { return null; } })(), insideHaven: !!s.insideHaven, inCombat: !!(G.inCombat && G.inCombat()),
-    roster: (v.roster || []).length, pantryDays: st && st.pantryDays, journey: s.journey ? { kind: s.journey.kind, leg: s.journey.leg } : null, status: st };
+    roster: (v.roster || []).length, pantryDays: st && st.pantryDays, td: (() => { try { return Scattering.ui && Scattering.ui.tdState ? Scattering.ui.tdState() : null; } catch (e) { return { err: String(e && e.message) }; } })(), hyd: Math.round(s.hydration || 0), dayTicks: s.dayTicks, journey: s.journey ? { kind: s.journey.kind, leg: s.journey.leg } : null, status: st };
 })()`;
 
-async function daemon(run, seed, noLog, fixed) {
+async function daemon(run, seed, noLog, fixed, tileDay) {
   const pw = require(process.env.PLAYWRIGHT || 'playwright');
   const OD = opsDir(run), PD = path.join(PDIR, run);
   fs.mkdirSync(OD, { recursive: true }); fs.mkdirSync(PD, { recursive: true });
@@ -223,6 +230,25 @@ async function daemon(run, seed, noLog, fixed) {
     await page.goto(base + '/' + (region ? '?region=' + region : ''), { timeout: 300000 });
     await page.waitForFunction(() => globalThis.Scattering && Scattering.Game && Scattering.Game.data && Scattering.Game.data.monsters, null, { timeout: 120000 });
   }
+  let prepared = null;
+  if (tileDay) {
+    // The prepared tile-day scene (see the header): seeded, saved, Continued by touch.
+    await page.evaluate((x) => window.__blindReseed(x), seed);
+    const key = await page.evaluate(() => {
+      const G = Scattering.Game;
+      G.genRoster('Columbus, Ohio'); G.newGame('Columbus, Ohio', null, G.generatedRoster[0].id); G.depart();
+      if (Scattering.state.save(G.state) !== true) throw Error('save refused');
+      return G.state.runKey;
+    });
+    await page.reload({ timeout: 300000 });
+    await page.waitForFunction((k) => document.querySelector('button[data-load="' + k + '"]'), key, { timeout: 120000 });
+    const r = await page.evaluate((k) => { const b = document.querySelector('button[data-load="' + k + '"]').getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; }, key);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [r] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForFunction(() => { const G = Scattering.Game; return G && G.state && G.state.scholar && !document.querySelector('button[data-load]'); }, null, { timeout: 120000 });
+    await page.waitForTimeout(1500);
+    prepared = 'tile day: new run through genRoster/newGame/depart with the first person offered, saved, reloaded and Continued by touch (runKey ' + key + ')';
+  }
   // Pause the game clock at a fixed moment (not "now": load time varies),
   // so every run of the same seed sees the same clock.
   await ctx.clock.pauseAt(land.clockBase + 180000);
@@ -232,7 +258,7 @@ async function daemon(run, seed, noLog, fixed) {
   await ctx.clock.runFor(2000);
   await page.evaluate((x) => window.__blindReseed(x), seed);
   const st = { run, seed, noLog, region, clockBase: land.clockBase, n: 0, shots: 0, day: null, pending: [], answers: {}, ended: false, endAsked: false, lastFp: null };
-  oplog(run, { kind: 'start', seed, noLog, region, clockBase: land.clockBase, startMs: land.clockBase, viewport: [W, H], root: ROOT });
+  oplog(run, { kind: 'start', seed, noLog, region, clockBase: land.clockBase, startMs: land.clockBase, viewport: [W, H], root: ROOT, prepared });
 
   const settle = async () => { await ctx.clock.runFor(SETTLE_MS); await page.waitForTimeout(PAINT_MS); };
   const fingerprint = (text) => crypto.createHash('sha1').update(text || '').digest('hex').slice(0, 12);
@@ -356,7 +382,7 @@ async function daemon(run, seed, noLog, fixed) {
 
 if (require.main !== module) { /* required for its constants */ }
 else if (argv[0] === '__daemon') {
-  daemon(argv[1], Number(argv[2]), argv[3] === '1', argv[4] === '1').catch(e => { process.stderr.write('[blind-play daemon] ' + (e && e.stack || e) + '\n'); process.exit(1); });
+  daemon(argv[1], Number(argv[2]), argv[3] === '1', argv[4] === '1', argv[5] === '1').catch(e => { process.stderr.write('[blind-play daemon] ' + (e && e.stack || e) + '\n'); process.exit(1); });
 } else {
   // A player's command shows nothing but its fixed line: errors go to the
   // operator log (and to stderr only for the operator's own start/stop).
