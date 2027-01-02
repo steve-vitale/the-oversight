@@ -29,7 +29,7 @@ process.env.FEASTSCALE_R13 = '1';
 const assert = require('assert');
 const cp = require('child_process');
 const mode = process.argv[2];
-const { loadGame, setupGame, runDays, quietLog } = require('./sim-harness');
+const { loadGame, setupGame, runDays, quietLog, driveFights } = require('./sim-harness');
 const gd = require('./policies/gorgedrive');
 const { leadfeast } = require('./policies/feastscale');
 
@@ -148,6 +148,12 @@ async function main() {
     ok(Game.worldMonsters().includes(ent), 'RED: lingering entity untouched with gate off');
     // pristine behavior: the gorge beat still fires
     said.length = 0;
+    // The gorge line is Haven fireside talk (GORGE GATE, havenGrowth.js):
+    // said only with the bearer on Haven's tile. Where 25 policy days leave
+    // the bearer is incidental (2027-01-02: one tile north after the blind-
+    // study merges), so the fixture stands them at Haven, as it states.
+    { const h = havenTile(Game); if (Game.map) { Game.map.px = h.x; Game.map.py = h.y; } }
+    ok(Game.scholarAtHaven(), 'RED: fixture bearer is at Haven for the fireside line');
     Game.havenGrowthDaily();
     const gorgeFired = said.some(t => /gorges at the treeline/.test(t));
     ok(gorgeFired, 'RED: gorge beat fires pristine (instrument sees the say-line)');
@@ -274,6 +280,11 @@ async function main() {
         // HP judgment is tested in PART 4; pin a healthy scholar here (seed-robust)
         try { const _s = Game.state.scholar; _s.health = Math.max(_s.health || 0, (Game.maxHealth ? Game.maxHealth() : 100) || 100); } catch (e) {}
         await quietLog(() => gd.policyForRun().daily(Game, ctx));
+        // A fight the day opened is played out as runDays does (driveFights)
+        // before the next daily; called raw, an open fight blocked every
+        // later daily (2027-01-02: a Choir Toad fight on seed 11 after the
+        // blind-study merges held the layer at gorgeBlockedEarly 3).
+        if (Game.tbfight && !Game.tbfight.over) await quietLog(() => driveFights(Game, gd.policyForRun(), ctx));
         if (Game.over) break;
       }
     } finally { Game.wanderWorldMonsters = realWander; }

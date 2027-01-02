@@ -1,0 +1,63 @@
+playloop base    n 64 vFam 51.8 lastDay 110.8 rate 0.224 alive 3.1 | vs base: dFam 0.0 +-0.0 dFam(common days) 0.0 +-0.0 pantryK 356.0 won 55
+playloop cand    n 64 vFam 56.5 lastDay 106.2 rate 0.256 alive 2.9 | vs base: dFam 4.8 +-8.6 dFam(common days) 8.3 +-4.8 pantryK 309.9 won 56
+capable  base    n 64 vFam 91.3 lastDay 98.0 rate 0.280 alive 3.6 | vs base: dFam 0.0 +-0.0 dFam(common days) 0.0 +-0.0 pantryK 201.4 won 34
+capable  cand    n 64 vFam 75.1 lastDay 86.9 rate 0.263 alive 3.5 | vs base: dFam -16.2 +-11.7 dFam(common days) 11.5 +-5.3 pantryK 175.2 won 36
+
+goals: 17 goals, 200 runs, par 6, varied landing
+  20/200 runs, 159s
+  40/200 runs, 429s
+  60/200 runs, 754s
+  80/200 runs, 874s
+  100/200 runs, 1036s
+  120/200 runs, 1238s
+  140/200 runs, 1385s
+  160/200 runs, 1593s
+  180/200 runs, 1826s
+  200/200 runs, 2191s
+
+goal                         met   by policy
+food-limits                  NO    capable:yes {"hungryShare":0.112,"residentDaysGain":0.158,"residentDaysGainCut":0.152,"residentDaysGainOld":0.133,"wonNone":5,"wonFed":5,"windowedPairs":7,"lostSaved":2,"aliveGain":1.875}  playloop:no {"hungryShare":0.129,"residentDaysGain":0.077,"residentDaysGainCut":0.069,"residentDaysGainOld":-0.053,"wonNone":11,"wonFed":13,"windowedPairs":13,"lostSaved":1,"aliveGain":-0.375}
+food-solution-power          yes   capable:yes {"spearman":0.542,"spearmanOld":0.387,"meanIntakePerResidentDay":2486.249,"meanPowerPerResident":12.123,"meanPowerPerResidentOld":8.55}  playloop:yes {"spearman":0.435,"spearmanOld":0.288,"meanIntakePerResidentDay":3280.02,"meanPowerPerResident":10.993,"meanPowerPerResidentOld":7.961}
+skills-make-or-break         yes   capable:yes {"residentDaysLoss":0.109,"residentDaysLossCut":0.104,"residentDaysLossOld":0.115,"wonNone":5,"wonCut":1,"windowedPairs":3,"lostMore":3,"aliveLoss":2.625,"lostNone":2,"lostCut":5}  playloop:yes {"residentDaysLoss":0.123,"residentDaysLossCut":0.087,"residentDaysLossOld":0.143,"wonNone":11,"wonCut":10,"windowedPairs":13,"lostMore":0,"aliveLoss":2.5,"lostNone":1,"lostCut":1}
+abilities-make-or-break      yes   capable:yes {"residentDaysLoss":0.065,"residentDaysLossCut":0.059,"residentDaysLossOld":0.055,"wonNone":5,"wonCut":0,"windowedPairs":3,"lostMore":0,"aliveLoss":1,"lostNone":2,"lostCut":2,"tableMore":5,"metPeople":false}  playloop:yes {"residentDaysLoss":0.189,"residentDaysLossCut":0.08,"residentDaysLossOld":-0.03,"wonNone":11,"wonCut":3,"windowedPairs":9,"lostMore":2,"aliveLoss":3.063,"lostNone":1,"lostCut":3,"tableMore":8,"metPeople":true}
+synergies-make-or-break      NO    capable:yes {"residentDaysLoss":0.086,"residentDaysLossCut":0.079,"residentDaysLossOld":0.1,"wonNone":5,"wonCut":5,"windowedPairs":5,"lostMore":3,"aliveLoss":2.563,"lostNone":2,"lostCut":5}  playloop:no {"residentDaysLoss":0.035,"residentDaysLossCut":0.026,"residentDaysLossOld":0.176,"wonNone":11,"wonCut":12,"windowedPairs":13,"lostMore":0,"aliveLoss":-0.062,"lostNone":1,"lostCut":1}
+abilities-used               NO    capable:no {"playerUsedShare":0.667,"playerHeld":24,"villagerUsedShare":0.778,"villagerHeld":36,"playerNeverUsed":["aegis_link","gravity_well","trade_of_blows","trophy_room","turncoat","unbreakable","war_cry","water_breathing"],"villagerNeverUsed":["aegis_link","blink","gravity_well","leech","molt","raise_earth","second_wind","water_breathing"]}  playloop:no {"playerUsedShare":1,"playerHeld":14,"villagerUsedShare":0.778,"villagerHeld":36,"playerNeverUsed":[],"villagerNeverUsed":["aegis_link","blink","gravity_well","leech","molt","second_wind","switcheroo","water_breathing"]}
+builds-gained                yes   capable:yes {"pathShare":1,"paths":10,"missing":[]}  playloop:yes {"pathShare":1,"paths":10,"missing":[]}
+villagers-own-paths          yes   capable:yes {"villagers":137,"grewShare":1,"topGoal":"heal","topGoalShare":0.095,"villagers30to49":7,"grewShare30to49":1,"villagers50plus":130,"grewShare50plus":1}  playloop:yes {"villagers":249,"grewShare":0.992,"topGoal":"record","topGoalShare":0.084,"villagers30to49":67,"grewShare30to49":0.985,"villagers50plus":182,"grewShare50plus":0.995}
+selfishness-by-personality   yes   capable:yes {"generous":62,"selfish":41,"generousWorkPerDay":665.038,"selfishWorkPerDay":327.427,"ratio":2.031}  playloop:yes {"generous":106,"selfish":77,"generousWorkPerDay":650.151,"selfishWorkPerDay":330.712,"ratio":1.966}
+gardens-worth-it             yes   capable:yes {"investedRuns":12,"runs":16,"minRuns":8,"gardenKcal":8399566,"gardenWorkDays":399.818,"gardenKcalPerDay":21008.489,"forageKcalPerDay":13646.217,"ratio":1.54,"plainRuns":4,"plainGardenWorkDays":26.792,"plainRatio":0,"harvests":4884,"bedsDiedToWeeds":0,"casts":{"player":30,"keeper":209,"other":2054}}  playloop:yes {"investedRuns":16,"runs":16,"minRuns":8,"gardenKcal":29235118,"gardenWorkDays":744.214,"gardenKcalPerDay":39283.238,"forageKcalPerDay":11688.856,"ratio":3.361,"plainRuns":0,"plainGardenWorkDays":0,"plainRatio":null,"harvests":7732,"bedsDiedToWeeds":0,"casts":{"player":690,"keeper":189,"other":2624}}
+info-both-ways               yes   playloop:yes {"runShare":1,"runShareOld":1,"heardPer10":40.4,"toldPer10":30.074,"heardPer10Old":22.181,"toldPer10Old":21.257}
+run-length                   yes   capable:yes {"meanEndDay":108.125,"ended":8,"runs":8,"capped":0}
+waves-on-calendar            NO    capable:unknown (no fight-averse runs (no policy plays the fightaverse arm)) {"runs":16,"reported":16,"fought":{"1":133,"2":124,"3":125,"4":82,"5":5},"wave2":{"first":10,"last":12,"runs":14},"wave3":{"first":26,"last":30,"runs":14},"wave4":{"first":51,"last":60,"runs":14},"wave5":{"first":77,"last":90,"runs":14},"outsideWindow":0}  playloop:yes {"runs":16,"reported":16,"fought":{"1":87,"2":43,"3":53,"4":55,"5":12,"6":10},"wave2":{"first":10,"last":12,"runs":15},"wave3":{"first":26,"last":30,"runs":15},"wave4":{"first":51,"last":60,"runs":15},"wave5":{"first":77,"last":90,"runs":15},"outsideWindow":0,"fightAverseReach":{"3":{"share":1,"runs":15},"4":{"share":1,"runs":15},"5":{"share":1,"runs":4}},"fightAverseArrivals":{"wave2":{"first":10,"last":12,"runs":15},"wave3":{"first":26,"last":30,"runs":15},"wave4":{"first":51,"last":60,"runs":15},"wave5":{"first":77,"last":90,"runs":15}}}
+pressure-rises               yes   playloop:yes {"runs":16,"judged":15,"short":1,"riseRunShare":0.667,"hpRiseShare":0.667,"waveRiseShare":1,"hpPerDay":{"early":23.32,"late":31.077},"deadliestWave":{"early":2.733,"late":4.4}}
+dark-side-tempts             ?     capable:unknown (0 dark-road runs, fewer than 8) {"runs":16,"wentDarkRunShare":0,"darkRoadRuns":0,"darkWinShare":null,"walks":{"light":{"walked":5,"lost":0},"dark":{"walked":0,"lost":0}}}
+rivals-matter                yes   capable:yes {"runs":16,"rivalFirstRunShare":0.625,"byWhat":{"seat":10,"rung":2}}  playloop:yes {"runs":16,"rivalFirstRunShare":0.625,"byWhat":{"seat":10,"rung":2}}
+food-decisions-matter        NO    capable:unknown (no runs without food decisions (no policy plays the nofood arm, part D)) {"runs":16}  playloop:no {"runs":16,"lostMore":1,"hungryShareGain":0.015,"lostWith":1,"lostWithout":2,"starvationWith":0,"starvationWithout":0,"lostMoreNeeded":3}
+
+pressure-rises, beside the verdict (not judged):
+  capable: at or above it today {"runs":16,"judged":14,"short":2,"riseRunShare":0.571,"hpRiseShare":0.571,"waveRiseShare":1,"hpPerDay":{"early":23.013,"late":21.519},"deadliestWave":{"early":3,"late":4.214}}
+  maker: below it when last recorded: 5 of 15
+  merchant: below it when last recorded: 2 of 14
+  caregiver: below it when last recorded: 5 of 16
+  recorded from seeds 81001-81016, varied landing, 200-day cap, code of 2026-12-23 before agent/w5-pressure (evidence/2026-12-23/pressure); the play loop there was 7 of 15
+
+Varied landing, by start season and region (arm none): runs, Havens lost, won, mean last day, runs with a lean day
+  capable by season: dry 10 (lost 2, won 3, day 79, lean 4); wet 3 (lost 0, won 0, day 98, lean 0); summer 3 (lost 0, won 1, day 117, lean 2); fall 3 (lost 0, won 2, day 88, lean 3); spring 3 (lost 0, won 3, day 92, lean 1); cool 2 (lost 0, won 1, day 98, lean 2)
+  capable by region: sa_amazon 6 (lost 0, won 1, day 100, lean 0); africa_sahel_savanna 5 (lost 2, won 2, day 58, lean 4); south_asia 4 (lost 0, won 1, day 100, lean 2); na_eastern_woodlands 4 (lost 0, won 2, day 111, lean 2); east_asia 3 (lost 0, won 3, day 87, lean 2); eu_temperate 2 (lost 0, won 1, day 93, lean 2)
+  playloop by season: dry 6 (lost 1, won 4, day 95, lean 3); spring 3 (lost 0, won 2, day 103, lean 1); wet 2 (lost 0, won 1, day 112, lean 0); summer 2 (lost 0, won 2, day 119, lean 1); fall 2 (lost 0, won 2, day 110, lean 2); cool 1 (lost 0, won 0, day 148, lean 1)
+  playloop by region: africa_sahel_savanna 4 (lost 1, won 2, day 86, lean 3); sa_amazon 3 (lost 0, won 2, day 116, lean 0); na_eastern_woodlands 3 (lost 0, won 2, day 123, lean 1); south_asia 2 (lost 0, won 1, day 124, lean 1); east_asia 2 (lost 0, won 2, day 100, lean 1); eu_temperate 2 (lost 0, won 2, day 100, lean 2)
+
+MISSED on the screen, met in the baseline: food-limits (playloop)
+
+confirming on 64 confirmation seeds: 128 runs
+  20/128 runs, 363s
+  40/128 runs, 701s
+  60/128 runs, 1010s
+  80/128 runs, 1318s
+  100/128 runs, 1611s
+  120/128 runs, 1926s
+  food-limits (playloop)                 screen {"hungryShare":0.129,"residentDaysGain":0.077,"residentDaysGainCut":0.069,"residentDaysGainOld":-0.053,"wonNone":11,"wonFed":13,"windowedPairs":13,"lostSaved":1,"aliveGain":-0.375}
+                                         confirm {"hungryShare":0.115,"residentDaysGain":0.055,"residentDaysGainCut":0.03,"residentDaysGainOld":-0.046,"wonNone":49,"wonFed":58,"windowedPairs":57,"lostSaved":2,"aliveGain":-0.312} met in 61.6% of resamples; confirmation baseline met
+                                         -> not confirmed: met on the confirmation seeds
+
+4242s
