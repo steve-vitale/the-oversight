@@ -17339,11 +17339,21 @@
       if (!tdFar || tdFar.stopped || Game.over || Game.inCombat()) return false;
       if (Game.map.px === tx && Game.map.py === ty) break;
       tdNoteOutside();
-      const r = Game.journeyLeg();
+      let r = Game.journeyLeg();
       expeditionScreen(); await tdWait(420);
+      // Watched (standoff.js): the leave is refused mid-board, so go the
+      // engine's way out, the walk to the edge, then try the leg again.
+      // Stopped on the way (it turned on you, a fight) you choose again;
+      // the engine has said why (p20 only ever saw "watched").
+      if (r && r.interrupted === 'watched' && Game.standoffGoOut && !Game.over) {
+        const out = Game.standoffGoOut();
+        expeditionScreen();
+        if (out.ok && !Game.inCombat()) { await tdWait(300); r = Game.journeyLeg(); expeditionScreen(); await tdWait(420); }
+        else { tdFar = null; expeditionScreen(); return false; }
+      }
       if (!r || !r.ok) {
         if (r && r.blocked) Game.say('The way is blocked here.');
-        else if (r && r.interrupted && r.interrupted !== 'combat') Game.say('The walk stops: ' + r.interrupted + '.');
+        else if (r && r.interrupted && r.interrupted !== 'combat' && r.interrupted !== 'watched') Game.say('The walk stops: ' + r.interrupted + '.');
         tdFar = null; expeditionScreen(); return false;
       }
       if (tdSightStop(tdFar.seen)) return false;
@@ -17572,13 +17582,20 @@
       left = tdBtn('td-on', 'tdOn', `${f.home ? '⌂ Walk on home' : 'Walk on'} <small>${d} tile${d === 1 ? '' : 's'} to go</small>`, () => tdFarWalk(f.x, f.y, f.home, f.kind));
     } else if (away && !Game.inCombat()) {
       const hv = tdHaven(), fp = Game.farWalkPlan(hv.x, hv.y, { home: true });
-      if (fp.plan) left = tdBtn('td-home', 'tdHome', `⌂ Head home <small>${fp.plan.legs} tile${fp.plan.legs === 1 ? '' : 's'} · ${esc(tdTime(fp.plan.ticks))}</small>`, () => tdFarWalk(hv.x, hv.y, true));
+      // Under a monster's eye the way home starts with its walk to the
+      // edge, said on the button before you press it (standoffGoPlan; the
+      // steps counted, so it fits the button's two small lines).
+      // Hemmed in with no way out is no button (the refused rule): said.
+      let goWhy = '', goNo = false;
+      try { const g = Game.standoffGoPlan ? Game.standoffGoPlan() : null; if (g && g.kind === 'walk' && !g.risky && g.steps && g.steps.length) goWhy = `${g.steps.length} step${g.steps.length === 1 ? '' : 's'} to the edge first`; else if (g && g.why && g.kind !== 'clean') goWhy = g.why; goNo = !!(g && g.kind === 'blocked' && !g.ok); } catch (e) { console.warn('[tileday] go plan', e); }
+      if (goNo) { note = document.createElement('div'); note.className = 'td-why'; note.textContent = goWhy || 'No way out from here'; }
+      else if (fp.plan) left = tdBtn('td-home', 'tdHome', `⌂ Head home <small>${goWhy ? esc(goWhy) : fp.plan.legs + ' tile' + (fp.plan.legs === 1 ? '' : 's') + ' · ' + esc(tdTime(fp.plan.ticks))}</small>`, () => tdFarWalk(hv.x, hv.y, true));
     }
     let stay = null;
     if (away) {
       const st = Game.stayChoices();
       if (st.list.length) stay = tdBtn('td-stay', 'tdStay', `Stay and forage… <small>${st.list.length} way${st.list.length === 1 ? '' : 's'} to stay</small>`, () => { tdRow = 'stay'; expeditionScreen(); });
-      else if (st.why) { note = document.createElement('div'); note.className = 'td-why'; note.textContent = st.why; }
+      else if (st.why && !note) { note = document.createElement('div'); note.className = 'td-why'; note.textContent = st.why; }
     }
     // A HELD PLACE where you stand (heldPlaces.js): its choices were only on
     // the play loop's screen; on the board the first one you can make is a

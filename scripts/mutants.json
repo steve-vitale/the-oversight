@@ -57750,6 +57750,45 @@
      "cmd": "scripts/tile-day-browser.js --height 736"
     }
    ]
+  },
+  {
+   "id": "blindbugs-goout-no-walk",
+   "area": "standoff",
+   "why": "Head home under a monster's eye walks to the edge first, so the way home is never only the refusal again (blind study p20). test-blind-bugs.js F must see the bearer on the edge and the leg go.",
+   "file": "src/js/standoff.js",
+   "find": "      const r = this.standoffWalkOut();",
+   "replace": "      const r = { ok: true, stop: 'done' };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-blind-bugs.js"
+    }
+   ]
+  },
+  {
+   "id": "blindbugs-tileday-watched-dead",
+   "area": "standoff",
+   "why": "The tile day's Head home takes the engine's way out when watched (p20: 'The walk stops: watched.', pressed again, nothing). The browser proof must see one tap get home.",
+   "file": "src/js/app.js",
+   "find": "      if (r && r.interrupted === 'watched' && Game.standoffGoOut && !Game.over) {",
+   "replace": "      if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/tile-day-watched-browser.js --height 844"
+    }
+   ]
+  },
+  {
+   "id": "blindbugs-home-edge-unsaid",
+   "area": "standoff",
+   "why": "Head home says the walk to the edge before you press it, short enough for the button. The browser proof reads the button.",
+   "file": "src/js/app.js",
+   "find": "if (g && g.kind === 'walk' && !g.risky && g.steps && g.steps.length) goWhy = `${g.steps.length} step${g.steps.length === 1 ? '' : 's'} to the edge first`; else if (g && g.why && g.kind !== 'clean') goWhy = g.why;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/tile-day-watched-browser.js --height 736"
+    }
+   ]
   }
  ]
 }

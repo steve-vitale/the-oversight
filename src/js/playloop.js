@@ -1918,11 +1918,8 @@
       try {
         if (k === 'strike') g.standoffStrike();
         else if (k === 'go' || k === 'home') {
-          const plan = g.standoffGoPlan();
-          if (plan.kind === 'walk') {
-            const r = g.standoffWalkOut();
-            if (!r.ok || g.inCombat()) { rerender(); return; }
-          }
+          const r = g.standoffGoOut();
+          if (r.kind === 'walk' && !r.ok) { rerender(); return; }
           walkOn(k === 'home');
           return;
         } else g.standoffMove(k);

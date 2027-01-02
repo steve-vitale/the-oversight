@@ -13,6 +13,9 @@
 //  E  the fire's haul says what came home today (p22: 45 unknown shoots
 //     carried in, "You brought nothing home today"): the day's haul is read
 //     before the door unloads it, every trip home today counted.
+//  F  Head home under a monster's eye is never a way home that only repeats
+//     the refusal (p20: "The walk stops: watched.", pressed again, nothing):
+//     the way out is the engine's walk to the edge, then the leg.
 // Real engine calls; fixtures set state only and are named.
 const K = require('./lib'), T = K.reporter('blind bugs');
 const pk = (v) => (v.pantry || []).reduce((t, i) => t + (i.kcalEach || 0) * (i.units || 1), 0);
@@ -176,6 +179,67 @@ const pk = (v) => (v.pantry || []).reduce((t, i) => t + (i.kcalEach || 0) * (i.u
     // The next day starts a new haul.
     s2.day = (s2.day || 1) + 1;
     T.ok('E: a new day starts a new haul', G2.haulToday().brought.length === 0);
+  }
+
+  // ---- F: a watched way home walks to the edge first, then goes.
+  {
+    K.newRun(G);
+    const s4 = G.state.scholar;
+    if (s4.insideHaven) G.exitBuilding();
+    const home = { x: G.map.px, y: G.map.py };
+    let away = null;
+    for (const [dx, dy] of [[0, -1], [1, 0], [-1, 0], [0, 1]]) {
+      const t = G.tileAt(home.x + dx, home.y + dy);
+      if (t && !(G.isSafeTile && G.isSafeTile(home.x + dx, home.y + dy))) { away = { x: home.x + dx, y: home.y + dy }; break; }
+    }
+    G.travelTo(away.x, away.y);
+    T.ok('fixture: stood on a place off Haven', !!away && G.map.px === away.x && G.map.py === away.y);
+    G.state.village.positions = {}; // fixture: nobody else on this board, so the monster watches you
+    const detail = G.genDetail(G.map.px, G.map.py);
+    const open = (x, y) => x >= 0 && y >= 0 && x <= 8 && y <= 8 && !G.cellProps(detail[y] && detail[y][x]).blocks;
+    const cells = [];
+    for (let y = 0; y <= 8; y++) for (let x = 0; x <= 8; x++) if (open(x, y)) cells.push([x, y]);
+    const d = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
+    const edge = (p) => p[0] === 0 || p[1] === 0 || p[0] === 8 || p[1] === 8;
+    const clear = () => { let m; while ((m = G.playerMonster())) G.removeWorldMonster(m); };
+    const place = (M, P) => { clear(); G.spawnWorldMonster({ id: 'gallowdeer' }, G.map.px, G.map.py, { mx: M[0], my: M[1], stance: 'territorial', warned: true }); s4.mx = P[0]; s4.my = P[1]; };
+    // A spot mid-board the deer watches, with the engine's walk to an edge
+    // out of its reach (the place's own trees decide; the engine is asked).
+    let lane = null;
+    for (const M of cells) { if (lane) break; for (const P of cells) {
+      if (edge(P) || d(M, P) < 3 || !G.canSee(M[0], M[1], P[0], P[1])) continue;
+      place(M, P);
+      const gp = G.standoffGoPlan();
+      if (G.standoffLeave().kind === 'blocked' && gp.kind === 'walk' && /edge/.test(gp.why)) { lane = [M, P]; break; }
+    } }
+    T.ok('fixture: a watched spot mid-board with a walk to the edge', !!lane);
+    if (lane) {
+      const plan = { kind: 'home', target: home, path: [home], legs: 1 };
+      // Control: the leg alone refuses, and pressing again refuses again.
+      place(lane[0], lane[1]);
+      G.journeyStart(plan);
+      const r1 = G.journeyLeg(), r2 = G.journeyLeg();
+      T.ok('F control: watched mid-board, the leg alone is refused every time (the dead Head home)', r1 && r1.interrupted === 'watched' && r2 && r2.interrupted === 'watched' && G.map.px === away.x, JSON.stringify([r1, r2]));
+      // The way out: the walk to the edge, then the leg.
+      const said = [], realSay = G.say;
+      G.say = function (t, ...rest) { said.push(String(t)); return realSay.call(this, t, ...rest); };
+      let out, r3;
+      try {
+        out = G.standoffGoOut();
+        r3 = (out.ok && !G.inCombat()) ? G.journeyLeg() : null;
+      } finally { G.say = realSay; }
+      const stoppedHonestly = !out.ok && ['seen', 'fight', 'blocked'].includes(out.stop);
+      T.ok('F: going out walks real steps to the edge (or stops, said, when it turns on you)', (out.ok && out.kind === 'walk' && edge([s4.mx, s4.my])) || stoppedHonestly, JSON.stringify(out) + ' at ' + s4.mx + ',' + s4.my);
+      T.ok('F: from the edge the way home is no longer refused', stoppedHonestly || (r3 && r3.interrupted !== 'watched'), JSON.stringify(r3) + ' said ' + JSON.stringify(said.slice(-3)));
+      T.ok('F: no step of it is the bare refusal again', !said.some(t => /^Not with the .* watching you/.test(t)) || stoppedHonestly, JSON.stringify(said));
+      // Nobody watching: going out walks nothing and lets the leg go.
+      clear();
+      const s0 = [s4.mx, s4.my];
+      const out0 = G.standoffGoOut();
+      T.ok('F: with nothing watching, going out walks nothing', out0.ok && out0.kind === 'clean' && s4.mx === s0[0] && s4.my === s0[1], JSON.stringify(out0));
+      if (G.journeyEnd) G.journeyEnd();
+    }
+    clear();
   }
 
   T.done();
