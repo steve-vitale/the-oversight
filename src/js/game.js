@@ -34479,6 +34479,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // pantry leaves the bearer short too. A pot that covers everyone
       // serves the whole want, as before.
       const _pot = this.potShare ? this.potShare((want + pricePart) * (_ration ? 0.5 : 1)) : 1;
+      const _wantedAny = want > 0 || pricePart > 0;
       if (_pot < 1) { want = Math.floor(want * _pot); pricePart = Math.floor(pricePart * _pot); }
       if (_plateP > 1) { try { this.tele('food_plate', { who: 'player', extra: Math.round(Math.max(0, want - Math.min(Math.max(0, due - belly), room))) }); } catch (eTP) { console.warn('[wellFed] tele', eTP); } }
       // THE HALL'S CUP (2026-12-17; Steve: "We want the player making
@@ -34491,7 +34492,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const cup = this.hallCup();
       v.lastPotShare = _pot;
       const _potLine = _pot < 1 ? ` The pot is short tonight: everyone at the table eats about ${Math.max(0, Math.round(_pot * 100))}% of what they need, you too.` : '';
-      if (want <= 0 && pricePart <= 0) { this.say((_pot < 1 ? 'The pot is empty before your bowl reaches it.' + _potLine : 'You\'re full. The pantry keeps its food.') + cup.line); v.lastPlayerMeal = 0; return; }
+      // A full body says so whatever the pot holds. An empty store is no pot
+      // emptied ahead of you: the residents eat after this bowl
+      // (villageEats), so with no good food at all the line is the plain
+      // one, not "before your bowl reaches it".
+      if (want <= 0 && pricePart <= 0) { this.say((!_wantedAny ? 'You\'re full. The pantry keeps its food.' : _pot <= 0 ? 'No food in the pantry. The village is hungry.' : 'The pot is empty before your bowl reaches it.' + _potLine) + cup.line); v.lastPlayerMeal = 0; return; }
       // take from pantry: BEST-FIT (Steve 2026-10-08). Smallest pieces first —
       // a 2000-kcal need takes four 500s, never a 30000-kcal slab. Sources
       // now drop granular pieces, but legacy/donated slabs still exist: they

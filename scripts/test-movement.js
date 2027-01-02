@@ -115,7 +115,10 @@ function resetMA() {
     const oM = Game.monsterTurn.bind(Game), oA = Game.animalTurn.bind(Game);
     Game.monsterTurn = () => { monsters++; return oM(); };
     Game.animalTurn = () => { animals++; return oA(); };
-    const kcal0 = s.kcal, t0 = s.dayTicks || 0;
+    // the body's day drain billed at a part's turn is not the walk's price
+    // (early stakes 2027-01-01, game.js bodyDrainTick): add it back.
+    const paid = () => { const d = s.dayDrain; return d && d.day === s.day ? (d.kcal || 0) : 0; };
+    const kcal0 = s.kcal + paid(), t0 = s.dayTicks || 0;
     let stepped = 0, allOk = true;
     for (const [x, y] of testPath) {
       const r = Game.pathStep(x, y);
@@ -128,7 +131,10 @@ function resetMA() {
     eq('pathStep: 1 tick per step', (s.dayTicks || 0) - t0, testPath.length);
     // HONESTY r6: the walk bills exactly the landed squares — no double
     // charge (steps never bill twice) and no shortfall.
-    eq('pathStep: one walkStepKcal() per landed square, total == walkCost(n)', Math.round(kcal0 - s.kcal), Game.walkCost(testPath.length));
+    // walkCost is kept to a tenth (a laden pack's x1.6 makes 3.2 a step), so
+    // the bill is read to the tenth: rounding it to a whole kcal failed
+    // whenever the random starting pack was laden (13 vs 12.8).
+    eq('pathStep: one walkStepKcal() per landed square, total == walkCost(n)', Math.round((kcal0 - (s.kcal + paid())) * 10) / 10, Game.walkCost(testPath.length));
     eq('monsterTurn ran once per step', monsters, testPath.length);
     eq('animalTurn ran once per step', animals, testPath.length);
     const [ex, ey] = testPath[testPath.length - 1];

@@ -282,6 +282,7 @@ const CHANNELS = {
   theftConfrontation: 'drain:theft-confrontation', // game.js — Route A confrontation (dormant on current base)
   objMaybeDepart: 'gain:social-away',       // villager-objectives.js — walked out together (same family as objAwayStep)
   teachPlant: 'gain:teaching',              // game.js teachPlant — talk-capped at 40 (words only go so far)
+  agencyTurn: 'gain:villager-taught',       // villager-agency.js agencyTurn — a villager really taught you a monster, plant or place (+2, only when a lesson was given)
   noteSharedFight: 'gain:blood-bond',       // party-bond.js — bled together (+3/+1)
   fieldFight: 'gain:answered-call',         // fieldFights.js — answered a call for help (+1)
   // SETS — baseline assignments, NOT earned gains. Counted separately in

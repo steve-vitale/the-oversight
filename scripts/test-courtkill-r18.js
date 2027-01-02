@@ -58,14 +58,28 @@ function ctxOf(o) { return o.ctx; }
   // ---- 1. gate OFF = pure delegation (byte-identical daily) ----
   delete process.env.COURTKILL;
   ok('gate OFF: courtkillOn() false', ck.courtkillOn() === false);
-  const g1 = await loadGame({ seed: 42, mode: 'ck-delegate-a' }); await setupGame(g1.Game);
-  const g2 = await loadGame({ seed: 42, mode: 'ck-delegate-b' }); await setupGame(g2.Game);
-  const ctxA = {}, ctxB = {};
-  leadcourt.daily(g1.Game, ctxA);
-  ck.courtkillLead.daily(g2.Game, ctxB);
+  // Each side runs in its own node process: two harnesses in one process
+  // share Math.random and Date.now (AGENTS.md sim harness rules), so the
+  // second game's day diverged from the first on that alone (leadcourt
+  // against leadcourt diverged the same way once the early-stakes drain,
+  // 2027-01-01, moved the day's draws).
+  const dailyCtx = (which) => {
+    const code = `const {loadGame,setupGame}=require(${JSON.stringify(require.resolve('./sim-harness'))});` +
+      `const {leadcourt}=require(${JSON.stringify(require.resolve('./policies/leadcourt'))});` +
+      `const ck=require(${JSON.stringify(require.resolve('./policies/courtkill'))});` +
+      `(async()=>{const g=await loadGame({seed:42,mode:'ck-delegate'});await setupGame(g.Game);const c={};` +
+      `(${JSON.stringify(which)}==='lead'?leadcourt:ck.courtkillLead).daily(g.Game,c);` +
+      `process.stdout.write('\\n@@CTX@@'+JSON.stringify(c));})().catch(e=>{console.error(e);process.exit(1);});`;
+    const env = Object.assign({}, process.env); delete env.COURTKILL;
+    const r = require('child_process').spawnSync(process.execPath, ['-e', code], { env, encoding: 'utf8', maxBuffer: 1 << 28 });
+    const out = String(r.stdout || ''), at = out.lastIndexOf('@@CTX@@');
+    if (r.status !== 0 || at < 0) { console.log('    (child ' + which + ' failed: ' + String(r.stderr || '').slice(-400) + ')'); return null; }
+    return JSON.parse(out.slice(at + 7));
+  };
+  const ctxA = dailyCtx('lead'), ctxB = dailyCtx('courtkill');
   ok('gate OFF: courtkill-lead.daily byte-identical to leadcourt.daily (same seed)',
-    JSON.stringify(ctxA) === JSON.stringify(ctxB),
-    'diverged keys: ' + JSON.stringify(Object.keys(ctxB).filter(k => !(k in ctxA))));
+    !!ctxA && !!ctxB && Object.keys(ctxA).length > 0 && JSON.stringify(ctxA) === JSON.stringify(ctxB),
+    'diverged keys: ' + JSON.stringify(Object.keys(ctxB || {}).filter(k => !(k in (ctxA || {})))));
 
   // ---- 2. gate ON + wave-3 locked = no hunt ----
   process.env.COURTKILL = '1';

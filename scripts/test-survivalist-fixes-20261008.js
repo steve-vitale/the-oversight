@@ -80,7 +80,14 @@ function freshGame(Game) {
     const s = Game.state.scholar;
     s.kcal = 0; s.hydration = 120; s.health = 40; s.energy = 0;
     const n = sayLog.length;
+    // The freezing air has its own rest line (game.js rest coldShiver, the
+    // air not the weather word: airFreezes, 2026-12-27), which names the cold
+    // as the missing healing; this probe is the starving line, so the body
+    // rests out of the freezing air. The cold's own line is temperature's.
+    const airFreezes0 = Game.airFreezes;
+    Game.airFreezes = () => false;
     Game.doAction('rest');
+    Game.airFreezes = airFreezes0;
     const restSay = sayLog.slice(n).join(' ');
     ok('F1 crisis rest still gives energy (no softlock)', s.energy > 0, `energy=${Math.round(s.energy)}`);
     ok('F1 crisis rest names the missing healing', /nothing to rebuild|No healing while starving/i.test(restSay),

@@ -57555,6 +57555,45 @@
      "cmd": "scripts/test-fun-tools.js"
     }
    ]
+  },
+  {
+   "id": "one-pot-empty-store-says-emptied",
+   "area": "villages",
+   "why": "Early stakes 2027-01-01 (one pot): an empty store must say there is no food in the pantry, not that the pot emptied before the bearer's bowl (the residents eat after it)",
+   "file": "src/js/game.js",
+   "find": "_pot <= 0 ? 'No food in the pantry. The village is hungry.' : ",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-break-food2-20261009.js"
+    }
+   ]
+  },
+  {
+   "id": "one-pot-full-body-says-emptied",
+   "area": "villages",
+   "why": "Early stakes 2027-01-01 (one pot): a full bearer at a short pot is full, not served last from an emptied pot",
+   "file": "src/js/game.js",
+   "find": "(!_wantedAny ? 'You\\'re full. The pantry keeps its food.' : ",
+   "replace": "(false ? '' : ",
+   "checks": [
+    {
+     "cmd": "scripts/test-break-food2-20261009.js"
+    }
+   ]
+  },
+  {
+   "id": "depth-watch-slim-status",
+   "area": "instruments",
+   "why": "A bot's depth choice reads the screen's bars: under the sim's slimmed status() (SIMOPT) it never saw a hungry day, so SIMOPT on and off chose different gifts (simopt trajectory proof, seed 11 day 15, after the 2027-01-01 day drain)",
+   "file": "scripts/policies/depth-choice.js",
+   "find": "const full = Game._fullStatus || Game.status;",
+   "replace": "const full = Game.status;",
+   "checks": [
+    {
+     "cmd": "scripts/test-depth-choice.js"
+    }
+   ]
   }
  ]
 }

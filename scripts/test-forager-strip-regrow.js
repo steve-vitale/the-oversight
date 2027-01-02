@@ -74,10 +74,14 @@ async function main() {
     // of the pack mid-measure; whether one is open is roster luck
     // (origins-world 2026-10-14). H3 measures the forage message vs the haul.
     s.activeQuest = null;
-    const kcalBefore = s.kcal, ticksBefore = s.dayTicks, packBefore = packKcal();
+    // the body's day drain billed at a part's turn is not the press's price
+    // (early stakes 2027-01-01, game.js bodyDrainTick: a press crossing a
+    // part's turn also bills a quarter of the day's need): add it back.
+    const paid = () => { const d = s.dayDrain; return d && d.day === s.day ? (d.kcal || 0) : 0; };
+    const kcalBefore = s.kcal + paid(), ticksBefore = s.dayTicks, packBefore = packKcal();
     G.doAction('forage');
     const msg = says.join(' || ');
-    const dKcal = s.kcal - kcalBefore, dTicks = s.dayTicks - ticksBefore, dPack = packKcal() - packBefore;
+    const dKcal = s.kcal + paid() - kcalBefore, dTicks = s.dayTicks - ticksBefore, dPack = packKcal() - packBefore;
     if (/pack is full/i.test(msg)) {
       // PACK-FULL BLOCK (honest): the press must be free — no ticks, no kcal.
       blocked++;

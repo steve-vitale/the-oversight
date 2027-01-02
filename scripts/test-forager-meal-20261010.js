@@ -129,10 +129,16 @@ console.log('== M2. rawKcal staple shortchange ==');
 {
   const { sc, v } = freshGame();
   v.pantry = [{
-    name: 'Rice', rawKcal: 200, cookedKcal: 350, kcalEach: 200, units: 65,
+    name: 'Rice', rawKcal: 200, cookedKcal: 350, kcalEach: 200, units: 650,
     spoilDay: sc.day + 365, safe: false, needsCooking: true, kg: 0.5, unit: 'scoop',
   }];
+  // ONE POT (early stakes, Steve 2027-01-01: "You eat from the same pot as
+  // everyone, not first."): a stack of 65 (13,000 kcal) no longer covers the
+  // whole table, so the bearer's bowl would be the pot's share. 650 scoops
+  // feed everyone, so this probe still reads the whole want's valuation.
+  const stock0 = 650;
   withRng(0.999, () => Game.villageMeal()); // rng high: no consequence rolls fire
+  ok('M2- the pot covers the whole table (share 1)', v.lastPotShare === 1, 'lastPotShare=' + v.lastPotShare);
   // want = min(2200 share, room) ; village-cooked rice = 350/unit, ceil(2200/350)=7u
   // drawn whole: 7 x 350 = 2450. The bank holds 2400 (kcalCap, empty belly),
   // so since the honest draw (capdraw, w13 2026-12-24, agent decision) the
@@ -148,7 +154,7 @@ console.log('== M2. rawKcal staple shortchange ==');
     v.lastPlayerMeal + returned === drawnK && v.lastPlayerMeal === Math.min(drawnK, room) && returned === drawnK - Math.min(drawnK, room),
     `eaten=${v.lastPlayerMeal} returned=${returned} drawn=${drawnK} room=${room} (raw-value bug: 2200 drawn)`);
   ok('M2b pantry drew 7 units, stack keeps its rawKcal (village cooked the draw, not the stack); only leftovers beside it',
-    !!rice && rice.units === 65 - expectUnits && rice.rawKcal === 200 && v.pantry.length === 1 + left.length,
+    !!rice && rice.units === stock0 - expectUnits && rice.rawKcal === 200 && v.pantry.length === 1 + left.length,
     `units=${rice && rice.units} rawKcal=${rice && rice.rawKcal} stacks=${v.pantry.map(p => p.name).join(',')}`);
 }
 

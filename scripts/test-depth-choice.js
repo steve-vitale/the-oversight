@@ -81,6 +81,18 @@ function withEnv(k, v, fn) { const was = process.env[k]; if (v == null) delete p
   const nv = turn(NV.naive || NV, 'upkeep', null);
   ok('the first-run bot chooses too, through its own surface', nv.ripe && !!nv.took && !nv.waits, JSON.stringify(nv));
 
+  // THE BARS ARE THE SCREEN'S, SIMOPT OR NOT: the sim harness slims
+  // Game.status() to a few fields; a hungry day must still be seen.
+  {
+    K.newRun(Game);
+    const G2 = Game, s2 = G2.state.scholar;
+    ok('setup: this harness slims status() (SIMOPT), no kcal on it', typeof G2._fullStatus === 'function' && G2.status().kcal === undefined, JSON.stringify(G2.status()));
+    s2.kcal = Math.floor(G2.kcalCap() * 0.3);
+    const c2 = {};
+    D.watch(G2, c2);
+    ok('a hungry day is marked under the slim status too (the screen\'s food bar)', c2.depthSeen && c2.depthSeen.food === 1, JSON.stringify(c2.depthSeen));
+  }
+
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })();
