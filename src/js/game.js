@@ -9918,6 +9918,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (this.state.scholar.lastHavenDay == null) this.state.scholar.lastHavenDay = this.state.scholar.day || 1;
       // THE REAL DRAW: the stores as the run starts, so day 1 is measured.
       if (this.state.village && !Number.isFinite(this.state.village.pantryMark)) this.pantryMarkNow();
+      // TODAY'S HAUL: what the bearer starts with is not haul (greenField.js haulBaseNow).
+      try { if (!this.state.scholar.haulBase && this.haulBaseNow) this.haulBaseNow(); } catch (eHB) { console.warn('[haul] base at depart', eHB); }
       this.dayPart = 0; this.ap = 1;
       this.state.scholar.dayTicks = 0; this.state.scholar.actionClock = 0; // action clock: fresh budget
       // Haven's people know where they drink (villager-brain.js, once a run)
@@ -10237,6 +10239,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // must fire even when no finished food was brought — otherwise the
       // day's labor silently rots in the pack and nobody teaches anything.
       const hasUnprocessed = s.inventory.some(i => this.isUnprocessed(i) && (i.units || 0) > 0);
+      // TODAY'S HAUL (blind study 2027-01-02, p22: "You brought nothing home
+      // today" with 45 shoots carried in): what came home is read here,
+      // before the door unloads it (greenField.js haulArrive, haulPutBy).
+      let _haul0 = null, _haul1 = null;
+      try { if (!this.over && this.haulArrive) _haul0 = this.haulArrive(); } catch (eHA) { console.warn('[haul] home', eHA); }
       if (brought > 0) {
         const vv = this.state.village;
         vv.pantry = vv.pantry || [];
@@ -10359,6 +10366,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           this.say(`You keep a day's food (${Math.round(kept)} kcal) — nothing extra for the pantry this time.`);
         }
       }
+      try { if (_haul0 && this.packSnapshot) _haul1 = this.packSnapshot(); } catch (eHS) { console.warn('[haul] after the stores', eHS); }
       if (brought > 0 || hasUnprocessed) {
         // PREP STASH: only FINISHED food goes to the pantry. Unprocessed hauls
         // (lumps, carcasses, in-shell nuts, raw meat) land on the kitchen
@@ -10393,6 +10401,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // so guard staged>0 — an empty return teaches nothing.)
         if (staged > 0) this.haulTeachingMoment(this.prepStash().slice(-staged), { maxLessons: 2 });
       }
+      try { if (_haul0 && this.haulPutBy) this.haulPutBy(_haul0, _haul1); } catch (eHP) { console.warn('[haul] put by', eHP); }
       if (this.won) {
         this.say(`You walk back into Haven with ${Math.round(brought)} kcal of food and ${this.pluralize(entries, 'Codex entry', 'Codex entries')}. The pantry is fuller than when you left.`);
         // Beat cast: the greeters are real villagers, in their own names.
@@ -14105,6 +14114,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       // you emerge on the grounds, south of the lodge, facing the world
       s.mx = landing.x; s.my = landing.y; s.facing = { x: 0, y: 1 };
+      // TODAY'S HAUL (greenField.js haulBaseNow): what you carry out is not haul.
+      try { if (this.haulBaseNow) this.haulBaseNow(); } catch (eHB) { console.warn('[haul] base at the door', eHB); }
       // THE DOOR MOVES ONLY YOU (+ party/followers). Everyone else keeps their
       // own inside/outside sub-state — nobody teleports with you.
       try {
@@ -14258,6 +14269,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       try { this.ensureVillagerPositions(); } catch (e) {}
       // VILLAGER ROSTER (Steve 2026-11-15): "updated each time they go to the haven/village building" (villager-roster.js).
       try { if (this.takeRosterSnapshot) this.takeRosterSnapshot('haven'); } catch (e) { console.warn('[roster] haven snapshot', e); }
+      // TODAY'S HAUL (greenField.js haulArrive): what came in through the door.
+      try { if (this.haulArrive) this.haulArrive(); } catch (eHA) { console.warn('[haul] in at the door', eHA); }
       this.say('You step into the Haven hall.');
       if (!doorFlee) this.save();
       return true;

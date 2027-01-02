@@ -57607,6 +57607,58 @@
      "cmd": "scripts/godpath/test-blind-bugs.js"
     }
    ]
+  },
+  {
+   "id": "blindbugs-haul-after-unload",
+   "area": "journeys",
+   "why": "The fire's haul is read before the door unloads it (blind study 2027-01-02, p22: 45 shoots carried in, 'You brought nothing home today'). test-blind-bugs.js must see the haul unread at the door.",
+   "file": "src/js/game.js",
+   "find": "try { if (!this.over && this.haulArrive) _haul0 = this.haulArrive(); }",
+   "replace": "try { }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-blind-bugs.js"
+    }
+   ]
+  },
+  {
+   "id": "blindbugs-haul-carried-out",
+   "area": "journeys",
+   "why": "What the bearer carries out the hall door is not haul. test-blind-bugs.js must see a take from the stores counted as brought home.",
+   "file": "src/js/game.js",
+   "find": "      try { if (this.haulBaseNow) this.haulBaseNow(); } catch (eHB) { console.warn('[haul] base at the door', eHB); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-blind-bugs.js"
+    }
+   ]
+  },
+  {
+   "id": "blindbugs-haul-putby",
+   "area": "journeys",
+   "why": "The fire says where the door put the haul: the stores or the counter. test-blind-bugs.js must see the counter left empty.",
+   "file": "src/js/greenField.js",
+   "find": "      this._haulAdd(d.counter, this.haulBetween(now, mid));",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-blind-bugs.js"
+    }
+   ]
+  },
+  {
+   "id": "blindbugs-lump-is-unknown",
+   "area": "journeys",
+   "why": "A lump of unknown shoots is unknown food in the haul, not a thing. test-blind-bugs.js must see it named a thing.",
+   "file": "src/js/greenField.js",
+   "find": " || it.lump || it.foodState === 'unknown' ? 'unknown' : 'thing';",
+   "replace": " ? 'unknown' : 'thing';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-blind-bugs.js"
+    }
+   ]
   }
  ]
 }

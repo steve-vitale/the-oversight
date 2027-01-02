@@ -17269,7 +17269,6 @@
   let tdSheet = null;    // {kind:'ways'} depth over the board
   let tdRow = null;      // the thumb row's mode: 'stay' | {walk:{x, y}} | null (the tile you stand on)
   let tdWorld = false;   // the board shows the world tiles around you
-  let tdTripOut = null;  // {day, pack} what you carried when you first left Haven today
   let tdOutside = null;  // {day, pack} the pack the last time the board drew you outside the hall
   let tdHome = null;     // {day, brought, stored, open} tonight's homecoming at the fire
   const tdDay = () => (Game.state.scholar || {}).day || 0;
@@ -17357,28 +17356,29 @@
     expeditionScreen();
     return true;
   }
-  // What you carried, kept as the board draws you outside: the haul at the
-  // fire is today's pack against the pack you left with (Game.haulBetween).
+  // That you were out today, kept as the board draws you outside (the haul
+  // itself is the engine's: Game.haulToday).
   function tdNoteOutside() {
     const s = Game.state.scholar || {};
     if (s.insideHaven) return;
     let pack = [];
     try { pack = Game.packSnapshot(); } catch (e) { console.warn('[tileday] pack', e); return; }
-    if (!tdTripOut || tdTripOut.day !== tdDay()) tdTripOut = { day: tdDay(), pack: (tdOutside && tdOutside.day === tdDay() && tdOutside.pack) || pack };
     tdOutside = { day: tdDay(), pack };
   }
   // The homecoming: the first time the board draws you inside the hall at
-  // dusk or later, having been out today. What you brought is the pack you
-  // came in with against the pack you left with; what the door put by is
-  // what left the pack on the way in.
+  // dusk or later, having been out today. What you brought and what the
+  // door put by are the engine's day haul (Game.haulToday).
   function tdHomecomingCheck() {
     const s = Game.state.scholar || {};
     if (!s.insideHaven || (Game.dayPart || 0) < 2 || !tdOutside || tdOutside.day !== tdDay()) return;
     if (tdHome && tdHome.day === tdDay()) return;
-    let now = [];
-    try { now = Game.packSnapshot(); } catch (e) { console.warn('[tileday] pack', e); }
-    const left = tdTripOut && tdTripOut.day === tdDay() ? tdTripOut.pack : tdOutside.pack;
-    tdHome = { day: tdDay(), brought: Game.haulBetween(left, tdOutside.pack), stored: Game.haulBetween(now, tdOutside.pack), open: true };
+    // TODAY'S HAUL (blind study 2027-01-02): the engine's own count of what
+    // came home today, read before the door unloaded it, every trip home
+    // today included (Game.haulToday: brought, the stores, the counter).
+    let h = null;
+    try { h = Game.haulToday(); } catch (e) { console.warn('[tileday] haul', e); }
+    if (!h) h = { brought: [], stores: [], counter: [] };
+    tdHome = { day: tdDay(), brought: h.brought, stored: h.stores, counter: h.counter, open: true };
     Game.say('Home. The fire, and who is at it.');
   }
   // A move from the card: the game's own field move (fieldDo). Creeping in
@@ -17668,7 +17668,7 @@
     const outLine = sc.out.length ? sc.out.slice(0, 3).map(o => `<span class="td-chip" data-fire-out="${esc(o.vid)}">🚶 ${esc(short(o.name))} · ${esc(where(o))}</span>`).join('') + (sc.out.length > 3 ? `<span class="td-chip">+${sc.out.length - 3} out</span>` : '') : '<span class="td-chip">Everyone is home</span>';
     const hw = r => { const w = Game.haulWords(r); return `<span class="td-chip td-haul-${esc(r.what)}"><b>${esc(w.name)}</b>${w.note ? ' · ' + esc(w.note) : ''}</span>`; };
     const brought = (tdHome.brought || []);
-    const stored = (tdHome.stored || []);
+    const stored = (tdHome.stored || []), counter = (tdHome.counter || []);
     const nights = n => n >= 999 ? 'its people feed it' : n + ' night' + (n === 1 ? '' : 's');
     // When those out said they'd be back (Game.fireScene back, heard at the door): the most said.
     const backs = {}; sc.out.forEach(o => { if (o.back) backs[o.back] = (backs[o.back] || 0) + 1; });
@@ -17678,7 +17678,8 @@
       + `<div class="td-fire-ring"><span class="td-fire-flame" aria-hidden="true">🔥</span>${people}${extra > 0 ? `<span class="td-fp-more">+${extra}</span>` : ''}</div>`
       + `<div class="td-fire-out">${outLine}</div>`
       + `<div class="td-fire-haul">${brought.length ? '<span class="td-lab">You brought</span>' + brought.slice(0, 5).map(hw).join('') + (brought.length > 5 ? `<span class="td-chip">+${brought.length - 5} more</span>` : '') : '<span class="td-lab">You brought nothing home today.</span>'}</div>`
-      + (stored.length ? `<div class="td-fire-haul"><span class="td-lab">The stores took</span>${stored.slice(0, 4).map(hw).join('')}</div>` : brought.some(r => r.what === 'carcass' || r.what === 'unknown') ? '<div class="td-fire-haul"><span class="td-lab">Still in your pack: Sort the haul to clean, test and store it.</span></div>' : '')
+      + (stored.length ? `<div class="td-fire-haul"><span class="td-lab">The stores took</span>${stored.slice(0, 4).map(hw).join('')}</div>` : '')
+      + (counter.length ? `<div class="td-fire-haul" data-fire-counter><span class="td-lab">On the counter, to clean or test</span>${counter.slice(0, 4).map(hw).join('')}</div>` : !stored.length && brought.some(r => r.what === 'carcass' || r.what === 'unknown') ? '<div class="td-fire-haul"><span class="td-lab">Still in your pack: Sort the haul to clean, test and store it.</span></div>' : '')
       + `<div class="td-fire-ask"><span class="td-lab">Asked of you</span> ${sc.asks.length ? esc(sc.asks[0]) + (sc.asks.length > 1 ? ` (+${sc.asks.length - 1})` : '') : 'nothing tonight.'}</div>`;
     el.querySelector('[data-td-fire-x]').onclick = () => { tdHome.open = false; expeditionScreen(); };
     // Talking with someone keeps the fire open behind their card: when the

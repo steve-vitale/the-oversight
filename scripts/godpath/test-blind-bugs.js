@@ -6,6 +6,9 @@
 //     bearer's own transfers put back (the old count missed work food,
 //     which reaches the pantry on trips and duties, so it read ~22,600 a
 //     day while the stores fell ~8,600).
+//  E  the fire's haul says what came home today (p22: 45 unknown shoots
+//     carried in, "You brought nothing home today"): the day's haul is read
+//     before the door unloads it, every trip home today counted.
 // Real engine calls; fixtures set state only and are named.
 const K = require('./lib'), T = K.reporter('blind bugs');
 const pk = (v) => (v.pantry || []).reduce((t, i) => t + (i.kcalEach || 0) * (i.units || 1), 0);
@@ -68,6 +71,50 @@ const pk = (v) => (v.pantry || []).reduce((t, i) => t + (i.kcalEach || 0) * (i.u
     delete v.pantryMark; v.pantryHist = [];
     G.endDay();
     T.ok('A: an old save\'s first day has a mark after it', Number.isFinite(v.pantryMark), String(v.pantryMark));
+  }
+
+  // ---- E: the fire's haul is what came home today.
+  {
+    const G2 = G; K.newRun(G2); // one harness a process: a new run on the same game
+    const s2 = G2.state.scholar;
+    if (s2.insideHaven) G2.exitBuilding();
+    const shoot = (G2.data.plants || []).find(p => p.form === 'shoots') || (G2.data.plants || [])[0];
+    const base = G2.packSnapshot();
+    G2.addUnknownToLump(shoot, 45, s2.day || 1);
+    s2.inventory.push({ name: 'Smoked fish', kcalEach: 500, units: 10, kg: 0.15, foodState: 'preserved', foodKind: 'fish', spoilDay: 9999, edible: true, safe: true });
+    const carried = G2.packSnapshot();
+    G2.returnToVillage();
+    const after = G2.packSnapshot();
+    const h = G2.haulToday();
+    const row = (list, re) => (list || []).find(r => re.test(r.name));
+    T.ok('E: the shoots carried home are in the day\'s haul', row(h.brought, /shoots/) && row(h.brought, /shoots/).units === 45 && row(h.brought, /shoots/).what === 'unknown', JSON.stringify(h.brought));
+    T.ok('E: the known food carried home is in it, with its kcal', row(h.brought, /fish/i) && row(h.brought, /fish/i).kcal === 5000, JSON.stringify(h.brought));
+    T.ok('E: the shoots went on the counter, and the haul says so', row(h.counter, /shoots/) && row(h.counter, /shoots/).units === 45 && !row(after, /shoots/), JSON.stringify(h.counter));
+    const fishLeft = (row(after, /fish/i) || { units: 0 }).units;
+    T.ok('E: the food past a day\'s keep went in the stores, and the haul says so', fishLeft < 10 && row(h.stores, /fish/i) && row(h.stores, /fish/i).units === 10 - fishLeft, JSON.stringify(h.stores) + ' left ' + fishLeft);
+    // The failing control: the old fire set the pack left with against the
+    // pack drawn outside after the door had unloaded it.
+    T.ok('E (control): the pack after the door no longer shows the shoots, so the old reading said nothing came home', !G2.haulBetween(base, after).some(r => /shoots/.test(r.name)) && G2.haulBetween(base, carried).some(r => /shoots/.test(r.name)), JSON.stringify(G2.haulBetween(base, after)));
+    // A second trip the same day: out the door, a carcass, home again.
+    G2.enterBuilding();
+    // In the hall, food taken from the stores into the pack goes out the
+    // door with you: carried out, not brought home.
+    const vv2 = G2.state.village, pr = (vv2.pantry || []).findIndex(i => (i.kcalEach || 0) > 0 && !(G2.isSpoiled && G2.isSpoiled(i)));
+    let tookName = null;
+    if (pr >= 0) { const before = G2.packSnapshot(); G2.takeFromPantry(pr); const got = G2.haulBetween(before, G2.packSnapshot()); tookName = got.length ? got[0].name : null; }
+    T.ok('fixture: a take from the stores in the hall', !!tookName, String(tookName));
+    G2.exitBuilding();
+    s2.inventory.push({ name: 'deer carcass', foodState: 'carcass', foodKind: 'meat', kcalEach: 30000, units: 1, kg: 40, edible: false, spoilDay: (s2.day || 1) + 2 });
+    G2.returnToVillage();
+    const h2 = G2.haulToday();
+    T.ok('E: a second trip home the same day adds to the haul; the first stays', row(h2.brought, /shoots/) && row(h2.brought, /shoots/).units === 45 && h2.brought.some(r => r.what === 'carcass'), JSON.stringify(h2.brought));
+    T.ok('E: what you carry out the door is not haul (a take from the stores, the food kept from the first trip)', (!tookName || !h2.brought.some(r => r.name === tookName && !row(h.brought, new RegExp('^' + tookName.replace(/[^\w ]/g, '.') + '$')))) && (!row(h2.brought, /fish/i) || row(h2.brought, /fish/i).units === 10), JSON.stringify(h2.brought) + ' took ' + tookName);
+    G2.enterBuilding();
+    const h3 = G2.haulToday();
+    T.ok('E: stepping into the hall after the door adds nothing twice', JSON.stringify(h3.brought) === JSON.stringify(h2.brought), JSON.stringify(h3.brought));
+    // The next day starts a new haul.
+    s2.day = (s2.day || 1) + 1;
+    T.ok('E: a new day starts a new haul', G2.haulToday().brought.length === 0);
   }
 
   T.done();
