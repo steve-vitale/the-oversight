@@ -242,12 +242,15 @@ pitchAt(6, 6, 3, 3);
 liveFireAt(6, 6, 5, 5);
 Game.state.scholar.mx = 4; Game.state.scholar.my = 4;
 const ticks0 = Game.state.scholar.dayTicks || 0;
-const kcal0 = Game.state.scholar.kcal || 0;
+// the body's day drain billed at a part's turn is not setup's price
+// (early stakes 2027-01-01, game.js bodyDrainTick): add it back.
+const bodyPaid0 = () => { const sc = Game.state.scholar, d = sc.dayDrain; return d && d.day === sc.day ? (d.kcal || 0) : 0; };
+const kcal0 = (Game.state.scholar.kcal || 0) + bodyPaid0();
 said.length = 0;
 Game.setUpCamp(); // abandons (4,4), founds on (6,6)
 const dTicks = (Game.state.scholar.dayTicks || 0) - ticks0;
 check('E2.1', dTicks === 30, 'exactly 30 ticks charged, got ' + dTicks);
-check('E2.2', Math.round(Game.state.scholar.kcal || 0) === Math.round(kcal0), 'no kcal charged by setup');
+check('E2.2', Math.round((Game.state.scholar.kcal || 0) + bodyPaid0()) === Math.round(kcal0), 'no kcal charged by setup');
 check('E2.3', Game.state.camp && Game.state.camp.px === 6 && Game.state.camp.py === 6, 'new camp founded on (6,6)');
 check('E2.4', Game.tileAt(4, 4) && Game.genDetail(4, 4)[3][3] !== 'tent', 'old camp tent wrecked, not duplicated');
 

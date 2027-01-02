@@ -221,7 +221,10 @@ giveTent(1);
 pitchAt(5, 5, 3, 3);
 liveFireAt(5, 5, 5, 5);
 Game.state.scholar.mx = 4; Game.state.scholar.my = 4;
-const kcalB = Game.state.scholar.kcal, ticksB = Game.state.scholar.dayTicks;
+// the body's day drain billed at a part's turn is not the abandon's price
+// (early stakes 2027-01-01, game.js bodyDrainTick): add it back.
+const bodyPaidB = () => { const sc = Game.state.scholar, d = sc.dayDrain; return d && d.day === sc.day ? (d.kcal || 0) : 0; };
+const kcalB = Game.state.scholar.kcal + bodyPaidB(), ticksB = Game.state.scholar.dayTicks;
 said.length = 0;
 Game.setUpCamp();
 check('E1.1 camp moved to B', !!Game.state.camp && Game.state.camp.px === 5 && Game.state.camp.py === 5);
@@ -232,8 +235,8 @@ check('E1.3 old fire doused', liveFiresOn(4, 4).length === 0 && Game.genDetail(4
   'fires=' + liveFiresOn(4, 4).length);
 check('E1.4 abandon charged exactly 30 ticks', Game.state.scholar.dayTicks - ticksB === 30,
   'delta=' + (Game.state.scholar.dayTicks - ticksB));
-check('E1.5 abandon charges no kcal', Math.round(Game.state.scholar.kcal) === Math.round(kcalB),
-  'kcal delta=' + (Game.state.scholar.kcal - kcalB));
+check('E1.5 abandon charges no kcal', Math.round(Game.state.scholar.kcal + bodyPaidB()) === Math.round(kcalB),
+  'kcal delta=' + (Game.state.scholar.kcal + bodyPaidB() - kcalB));
 // new tile has its own tent + fire
 check('E1.6 new camp has tent+fire', Game.genDetail(5, 5)[3][3] === 'tent' && liveFiresOn(5, 5).length === 1);
 
