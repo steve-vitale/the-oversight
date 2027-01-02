@@ -92,8 +92,16 @@ function freshGame(Game) {
     const slab = v.pantry.find(i => i.name.startsWith('Great slab'));
     check('legacy slab NOT eaten when small pieces cover the need', !!slab && slab.units === 1,
       slab ? 'slab units=' + slab.units : 'slab gone');
-    check('meal taken ~2000 from small pieces', Math.abs(Game.state.scholar.kcal - 2000) <= 400,
-      'scholar.kcal=' + Math.round(Game.state.scholar.kcal));
+    // ONE POT (early stakes, Steve 2027-01-01: "You eat from the same pot as
+    // everyone, not first."): 5,400 kcal cannot feed the whole table, so the
+    // bearer's bowl is the pot's share of their ~2000 need (lastPotShare),
+    // still taken in small pieces (the strips), never the slab.
+    const share = v.lastPotShare != null ? v.lastPotShare : 1;
+    const bowl = Game.tableNeed(Game.villagerId) * share;
+    const strips = v.pantry.find(i => i.name === 'Smoked strips');
+    check('meal taken ~need x pot share from small pieces', Math.abs(Game.state.scholar.kcal - bowl) <= 400
+      && 400 * (6 - (strips ? strips.units : 0)) === Math.round(Game.state.scholar.kcal),
+      'scholar.kcal=' + Math.round(Game.state.scholar.kcal) + ' bowl=' + Math.round(bowl) + ' share=' + share + ' strips=' + (strips ? strips.units : 0));
   }
   {
     // last resort: only the slab exists — the village still eats (no starvation absurdity)
