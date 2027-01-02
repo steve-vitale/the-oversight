@@ -36,6 +36,8 @@ const READ = () => {
       btns: [...document.querySelectorAll('.phone-primary-actions > button, .td-btns > button')].filter(b => b.offsetParent).map(b => ({ text: b.innerText.replace(/\s+/g, ' ').trim(), box: box(b) })),
       fireBits: ['.td-fire-ring', '.td-fire-out', '.td-fire-haul', '.td-fire-ask'].map(s2 => box(q(s2))) },
     page: document.documentElement.scrollHeight,
+    // The fire shows all of itself, down to what is asked (nothing cut off by its box).
+    fireFits: (() => { const f = q('.td-fire'); if (!f || !f.offsetParent) return null; const fb = f.getBoundingClientRect(); return [...f.children].every(c => c.getBoundingClientRect().bottom <= fb.bottom + 0.5); })(),
     // What is cut off: the card's title, the thumb buttons' small lines.
     clipped: [...document.querySelectorAll('.td-head b, .phone-primary-actions > button small, .phone-primary-actions > button')].filter(e => e.offsetParent && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1)).map(e => e.innerText.replace(/\s+/g, ' ').trim().slice(0, 60)),
     passedCell: !!q('.cell.td-passed .td-passed-tag'), passedTile: document.querySelectorAll('[data-wt-passed], .wi-cell.wi-passed').length,
@@ -45,6 +47,8 @@ const READ = () => {
     // Creatures on the board drawn only by an emoji many phones lack (Unicode
     // 13 and later: the beaver's kin, bison, goose, elk and moose).
     noSprite: [...document.querySelectorAll('.ord-gridwrap [data-ent^="creature:"]')].filter(e => e.offsetParent && !e.querySelector('svg') && [...e.innerText].some(ch => { const c = ch.codePointAt(0); return c === 0x1F9A3 || c === 0x1F9A4 || (c >= 0x1F9AB && c <= 0x1F9AD) || c >= 0x1FA74; })).map(e => e.dataset.ent),
+    // Where each thumb button sits (blind study 2027-01-02: each place holds one kind of thing).
+    places: [...document.querySelectorAll('.phone-primary-actions:not(.td-cardrow):not(.reply-actions):not(.td-rowmode) > button')].filter(b => b.offsetParent).map(b => { const r = b.getBoundingClientRect(), w = b.parentElement.getBoundingClientRect(); return { col: Math.min(3, 1 + Math.floor(((r.left + r.width / 2) - w.left) / (w.width / 3))), kind: b.dataset.tdHome != null ? 'home' : b.dataset.tdOn != null ? 'on' : b.dataset.tdLead != null ? 'lead' : b.dataset.fieldPanel === 'actions' ? 'more' : b.dataset.tdSleep != null ? 'sleep' : b.dataset.tdSort != null ? 'sort' : 'other', text: b.innerText.replace(/\s+/g, ' ').trim().slice(0, 40) }; }),
     sortRows: [...document.querySelectorAll('.td-sort-row')].filter(e => e.offsetParent).map(e => ({ shown: [...e.children].filter(c => c.tagName === 'BUTTON' && c.offsetParent).map(c => c.innerText.trim()), more: !!e.querySelector('details.td-sort-more > summary') })),
   };
 };
@@ -71,6 +75,11 @@ const READ = () => {
       if (!QUICK) await H.shot(label);
       H.check(label + ': one phone screen, no page scroll', r.page <= HEIGHT + 1, r.page);
       if (r.noSprite.length) H.check(label + ': every creature on the board is drawn as a creature', false, r.noSprite);
+      // EACH PLACE HOLDS ONE KIND (blind study 2027-01-02): the way home is
+      // always at the left, More always at the right, and a walk out never
+      // takes the left place where the way home was.
+      const misplaced = r.places.filter(p => ((p.kind === 'home' || p.kind === 'on') && p.col !== 1) || (p.kind === 'more' && p.col !== 3) || (p.kind === 'lead' && p.col === 1));
+      H.check(label + ': each thumb place holds its own kind (the way home left, More right, no walk out on the left)', !misplaced.length, r.places);
       return r;
     };
     // A cinematic (the System's arrival) is read and tapped through.
@@ -234,10 +243,28 @@ const READ = () => {
       // THE BODY DRAINS ON THE TRIP (early stakes): by the time the day has
       // turned, the body has paid its share, and the food chip shows it.
       if (bh.part > dawn.part) H.check('out on the trip the body has paid the day\'s parts so far, and the food chip reads the drained belly', bh.paid > 0 && (bh.food || '').replace(/,/g, '').includes(bh.kcal + '/'), { part: [dawn.part, bh.part], paid: bh.paid, kcal: [dawn.kcal, bh.kcal], food: bh.food });
-      if (await H.has('[data-td-home]')) { await tap('[data-td-home]', 'head home'); await settle(); }
+      let homeAt = null;
+      if (await H.has('[data-td-home]')) { homeAt = await H.page.evaluate(() => { const r = document.querySelector('[data-td-home]').getBoundingClientRect(); return [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)]; }); await tap('[data-td-home]', 'head home'); await settle(); }
       await walkOn('g', false);
       for (let i = 0; i < 4 && !(await H.page.evaluate(() => Scattering.Game.state.scholar.insideHaven)); i++) {
         if (await H.has('[data-td-home]')) { await tap('[data-td-home]', 'head home'); await settle(); await walkOn('g' + i, false); } else break;
+      }
+      // THE THUMB LANDS AGAIN WHERE HEAD HOME WAS (blind study 2027-01-02:
+      // p03, p08, p15 walked far out that way): home, the same place holds
+      // Haven's own, never a walk out. Tapped once, by trusted touch; what it
+      // opens is closed again.
+      if (homeAt && await H.page.evaluate(() => Scattering.Game.state.scholar.insideHaven)) {
+        const at0 = await H.page.evaluate(() => [Scattering.Game.map.px, Scattering.Game.map.py, Scattering.Game.state.scholar.dayTicks]);
+        const before = await stage('home-where-head-home-was');
+        taps.push({ at: homeAt, why: 'the thumb again where Head home was' });
+        const hit = await H.tapAt(homeAt[0], homeAt[1]); await settle();
+        const after = await stage('after-the-second-tap');
+        const at1 = await H.page.evaluate(() => [Scattering.Game.map.px, Scattering.Game.map.py, Scattering.Game.state.scholar.dayTicks, Scattering.Game.state.scholar.insideHaven]);
+        H.check('a second tap where Head home was does not walk you out of Haven', at1[0] === at0[0] && at1[1] === at0[1] && at1[3] === true && !/^(Forage|Hunt|Explore|Fish|Water|Trap|Walk)/.test(hit || ''), { hit, before: before.row, after: after.row, at0, at1 });
+        if (await H.has('.sheet [data-sheetclose], [data-inv-close], .inv-close')) await tap('.sheet [data-sheetclose], [data-inv-close], .inv-close', 'close what it opened');
+        else if (await H.has('.ord-narration [data-x]')) await tap('.ord-narration [data-x]', 'close what it opened');
+        await H.page.waitForTimeout(400);
+        if (before.td.fire && !(await H.page.evaluate(() => Scattering.ui.tdState().fire)) && await H.has('[data-open-haven]')) { await tap('[data-open-haven]', 'the house: the fire again'); await H.page.waitForTimeout(400); }
       }
       // Dusk comes through play: back out until it does, if it has not.
       for (let o = 0; o < 3 && (await H.page.evaluate(() => Scattering.Game.dayPart)) < 2; o++) {
@@ -249,6 +276,9 @@ const READ = () => {
       r = await stage('homecoming');
       // The fire is the dusk scene (app.js tdHomecomingCheck: dusk or later); home at midday (hurt, day 10) is not a homecoming yet.
       if (r.part >= 2) H.check('the homecoming is a scene on the board, people at the fire', !!r.td.fire && !!r.boxes.fire, r.td);
+      if (r.td.fire) H.check('the fire shows all of itself, down to what is asked', r.fireFits === true, r.fire);
+      // TODAY'S HAUL (blind study 2027-01-02, p22): what came home today is at the fire, as the engine counted it at the door.
+      if (r.td.fire) { const h = await H.page.evaluate(() => Scattering.Game.haulToday()); H.check('the fire\'s haul is what came home today (Game.haulToday), never "nothing" when something came', h.brought.length ? !/You brought nothing/.test(r.fire || '') && h.brought.slice(0, HEIGHT < 800 ? 3 : 4).every(x => (r.fire || '').includes(x.name)) : /You brought nothing/.test(r.fire || ''), { brought: h.brought.map(x => x.units + ' ' + x.name), fire: r.fire }); }
     if (r.td.fire && r.out.length) H.check('those out are said with when they told Haven they\'d be back, and it is never "late tonight"', !r.fireBack || !/late tonight/.test(r.fireBack), r.fireBack);
       {
         const told = await H.page.evaluate(() => Scattering.Game.fireScene().out.slice(0, 3).map(o => ({ known: !!(o.where || o.went || o.doing) })));

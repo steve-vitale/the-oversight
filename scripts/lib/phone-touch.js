@@ -58,6 +58,15 @@ async function open(opts) {
         await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
         await page.waitForTimeout(500);
       },
+      // A trusted touch at a point, whatever is there now (a thumb landing
+      // again where a control was). Returns what it hit.
+      async tapAt(x, y) {
+        const hit = await page.evaluate(([px, py]) => { const e = document.elementFromPoint(px, py); const b = e && e.closest('button'); return b ? b.innerText.replace(/\s+/g, ' ').trim().slice(0, 60) : (e ? '[' + e.tagName + ']' : null); }, [x, y]);
+        await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+        await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await page.waitForTimeout(500);
+        return hit;
+      },
       async has(sel) { return page.evaluate(s => [...document.querySelectorAll(s)].some(b => b.offsetParent), sel); },
       async text(sel) { return page.evaluate(s => { const e = document.querySelector(s); return e ? e.innerText : null; }, sel); },
       async sheets() { for (let i = 0; i < 6 && await H.has('[data-sheetbtn]'); i++) await H.tap('[data-sheetbtn]'); },
