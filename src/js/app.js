@@ -20926,8 +20926,10 @@
     let line = '';
     try {
       const v = Game.state.village || {};
-      const people = (v.roster || []).filter(id => { const p = Game.getPerson ? Game.getPerson(id) : null; return !(p && (p.dead || p.departed)); }).length;
-      const d = Game.pantryDaysEstimate ? Game.pantryDaysEstimate() : null;
+      // As the bearer knows it: the dead they have not heard of still counted (Game.havenHeadcount).
+      const people = Game.havenHeadcount ? Game.havenHeadcount() : (v.roster || []).filter(id => { const p = Game.getPerson ? Game.getPerson(id) : null; return !(p && (p.dead || p.departed)); }).length;
+      // the stores as the bearer reckons them: the unheard dead still fed (corpses.js pantryDaysShown)
+      const d = Game.pantryDaysShown ? Game.pantryDaysShown() : Game.pantryDaysEstimate ? Game.pantryDaysEstimate() : null;
       const food = d == null ? '' : d >= 999 ? 'its people feed it' : `food for <b>${d}</b> night${d === 1 ? '' : 's'}`;
       const hv = Game.homeVector ? Game.homeVector() : null;
       const home = !hv || hv.dist === 0; // on Haven's own tile (playerAtHaven also counts a step off)

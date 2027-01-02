@@ -10445,6 +10445,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           try { this.ledgerAdd('unified', 2); this.ledgerAdd('showmanship', 1); } catch (e) {}
         }
       }
+      // WHO WENT WHILE YOU WERE OUT (betrayal.js departuresHeardHome, blind
+      // study 2027-01-02): the arrival's last line, so it is the one on screen.
+      try { if (!this.over && this.departuresHeardHome) this.departuresHeardHome(); } catch (eDH) { console.warn('[departures] heard home', eDH); }
       if (this.over) this.wipe(); // finished runs don't continue
       return this.status();
     },
@@ -14271,7 +14274,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       try { if (this.takeRosterSnapshot) this.takeRosterSnapshot('haven'); } catch (e) { console.warn('[roster] haven snapshot', e); }
       // TODAY'S HAUL (greenField.js haulArrive): what came in through the door.
       try { if (this.haulArrive) this.haulArrive(); } catch (eHA) { console.warn('[haul] in at the door', eHA); }
-      this.say('You step into the Haven hall.');
+      // WHO WENT WHILE YOU WERE OUT (betrayal.js departuresHeardHome): told
+      // on the arrival home; when the door follows at once (a walk home ends
+      // in the hall) the door's line carries it, so it stays on screen.
+      let _gone = '';
+      try { const gh = s.goneHeard; if (gh && gh.day === s.day && gh.t === s.dayTicks) _gone = ' ' + gh.text; } catch (eDH) { console.warn('[departures] hall line', eDH); }
+      this.say('You step into the Haven hall.' + _gone);
+      try { if (this.departuresHeardHome) this.departuresHeardHome(); } catch (eDH) { console.warn('[departures] heard in the hall', eDH); }
       if (!doorFlee) this.save();
       return true;
     },

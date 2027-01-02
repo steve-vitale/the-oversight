@@ -8,6 +8,7 @@
 //   - groundKnown(x, y) -> 'visited'|'shared'|'glimpsed'|null: the ground journeys.js plans over (mapSeen, or a tile the game revealed), one truth for the board and the walk
 //   - notePassed(animal, why) -> entry; passedOn(x, y) -> [{id, x, y, mx, my, label, emoji, why}]: a creature a walk passed without stopping, kept for the day where it was seen
 //   - packRowKind(item) -> {name, what, known}; packOrder(haul) -> {order:[idx], first}: the pack's canonical indices, today's haul first
+//   - havenHeadcount() -> n: Haven's people as the bearer knows them, the unheard dead still counted (blind study 2027-01-02)
 //   - haulBaseNow(), haulArrive(), haulPutBy(before, afterStores), haulToday() -> {day, brought, stores, counter}: the day's haul as it comes home through the door, read before the door unloads it (blind study 2027-01-02)
 //   - greenNightCost() -> {nightKcal, nightHyd}; greenCarried() -> {foodKcal, waterL, haveKcal, haveHyd}: the night's price and what the bearer carries, shared by homeReach and tripReach
 //   - tripMarkers() -> [{vid, name, purpose, nx, ny, seen, reason}]: Haven's people out on trips of their own (village.away), where they are now (npcNode); a marker is placed only on ground the bearer has seen
@@ -42,6 +43,7 @@
 //   - passed_shown: a creature passed on a walk stays on its tile for the day (code: notePassed, passedOn, worldInset passed)
 //   - dark_stay_warned: a stay that ends with the walk home at or past the night part says so (code: stayChoices homeDark)
 //   - out_where_heard: a person out is said by the kind of trip Haven heard at the door, and by its place only on ground you know; past your map only when neither is known (code: fireScene doing, went)
+//   - count_as_known: the home line's headcount counts the dead the bearer has not heard of; it drops when the bearer hears (code: havenHeadcount; corpses.js the_screen_shows_what_the_bearer_knows)
 //   - haul_read_before_unload: what came home today is every arrival's pack beyond what was carried out, read before returnToVillage puts food in the stores and lumps and carcasses on the counter; what the door put by is said by where it went (code: haulArrive, haulPutBy, haulToday; game.js returnToVillage, enterBuilding, exitBuilding)
 //   - haul_first: Sort the haul lists today's haul first, every row keeping its own index (code: packOrder)
 //   - named_when_walked: a far walk names where it ends only on ground walked or told of (mapSeen); glimpsed ground is new ground, the rest fog (Steve 2026-10-06 "only tiles you've WALKED IN reveal") (code: walkToWords)
@@ -576,6 +578,19 @@
       const s = this.state.scholar || {};
       const d = s.haulDay && s.haulDay.day === (s.day || 0) ? s.haulDay : null;
       return d ? { day: d.day, brought: d.brought.slice(), stores: d.stores.slice(), counter: d.counter.slice() } : { day: s.day || 0, brought: [], stores: [], counter: [] };
+    },
+    // HAVEN'S HEADCOUNT AS THE BEARER KNOWS IT (blind study 2027-01-02: 12
+    // to 10 on stepping in, nothing said): the living on the roster, and
+    // the dead the bearer has not heard of yet (corpses.js
+    // deathsUnknownToBearer), who are still out as far as they know. A
+    // leaver is off the roster when they go; the bearer hears it coming
+    // home (betrayal.js departuresHeardHome), as the count drops.
+    havenHeadcount() {
+      const v = this.state.village || {};
+      const alive = (v.roster || []).filter(id => { const p = this.getPerson ? this.getPerson(id) : null; return !(p && (p.dead || p.departed)); });
+      let unheard = 0;
+      try { unheard = (this.deathsUnknownToBearer ? this.deathsUnknownToBearer() : []).filter(r => r && r.vid && alive.indexOf(r.vid) < 0).length; } catch (e) { console.warn('[greenField] unheard dead', e && e.message); }
+      return alive.length + unheard;
     },
     haulWords(r) {
       const n = r.units > 1 ? r.units + ' ' : '';

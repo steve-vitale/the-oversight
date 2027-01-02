@@ -57659,6 +57659,58 @@
      "cmd": "scripts/godpath/test-blind-bugs.js"
     }
    ]
+  },
+  {
+   "id": "blindbugs-leaver-heard-far",
+   "area": "social",
+   "why": "A leaving at Haven is said to the bearer as it happens only when they are on Haven's tile; out, it is held for their return (blind study 2027-01-02: 12 to 10 with no word). test-blind-bugs.js must see the line said to a bearer out on the land.",
+   "file": "src/js/membership.js",
+   "find": "var here = this.bearerOnHavenTile ? this.bearerOnHavenTile() : true;",
+   "replace": "var here = true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-blind-bugs.js"
+    }
+   ]
+  },
+  {
+   "id": "blindbugs-gone-not-told-home",
+   "area": "social",
+   "why": "Coming home, Haven tells the bearer who went while they were out. test-blind-bugs.js must see the arrival silent.",
+   "file": "src/js/game.js",
+   "find": "      try { if (!this.over && this.departuresHeardHome) this.departuresHeardHome(); } catch (eDH) { console.warn('[departures] heard home', eDH); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-blind-bugs.js"
+    }
+   ]
+  },
+  {
+   "id": "blindbugs-gone-under-hall-line",
+   "area": "social",
+   "why": "When a walk home ends in the hall, the hall's line carries who went, so it is the line on screen. test-blind-bugs.js must see the plain hall line over it.",
+   "file": "src/js/game.js",
+   "find": "      this.say('You step into the Haven hall.' + _gone);",
+   "replace": "      this.say('You step into the Haven hall.');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-blind-bugs.js"
+    }
+   ]
+  },
+  {
+   "id": "blindbugs-headcount-unheard",
+   "area": "social",
+   "why": "The home line's headcount keeps the dead the bearer has not heard of. test-blind-bugs.js must see them dropped at once.",
+   "file": "src/js/greenField.js",
+   "find": "      return alive.length + unheard;",
+   "replace": "      return alive.length;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-blind-bugs.js"
+    }
+   ]
   }
  ]
 }

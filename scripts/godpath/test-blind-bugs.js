@@ -6,6 +6,10 @@
 //     bearer's own transfers put back (the old count missed work food,
 //     which reaches the pantry on trips and duties, so it read ~22,600 a
 //     day while the stores fell ~8,600).
+//  C  Haven's count never drops without a word (six players: 12 to 11/10
+//     on stepping into the hall, nothing said): a leaver who goes while the
+//     bearer is out is told when the bearer comes home, as Haven knows it;
+//     the home line's count keeps the dead the bearer has not heard of.
 //  E  the fire's haul says what came home today (p22: 45 unknown shoots
 //     carried in, "You brought nothing home today"): the day's haul is read
 //     before the door unloads it, every trip home today counted.
@@ -71,6 +75,63 @@ const pk = (v) => (v.pantry || []).reduce((t, i) => t + (i.kcalEach || 0) * (i.u
     delete v.pantryMark; v.pantryHist = [];
     G.endDay();
     T.ok('A: an old save\'s first day has a mark after it', Number.isFinite(v.pantryMark), String(v.pantryMark));
+  }
+
+  // ---- C: who went while you were out is said when you come home.
+  {
+    K.newRun(G);
+    const v3 = G.state.village, s3 = G.state.scholar;
+    const others = () => (v3.roster || []).filter(id => id !== G.villagerId && G.getPerson(id) && !G.getPerson(id).dead);
+    const count0 = G.havenHeadcount();
+    // Out: one step off Haven's tile, by the game's own travel.
+    if (s3.insideHaven) G.exitBuilding();
+    const hx = v3.px ?? 4, hy = v3.py ?? 4;
+    const tgt = (G.travelTargets() || []).find(t => !(t.x === hx && t.y === hy));
+    T.ok('fixture: a tile to walk to from Haven', !!tgt);
+    G.travelTo(tgt.x, tgt.y);
+    T.ok('fixture: the bearer is off Haven\'s tile', !G.bearerOnHavenTile(), JSON.stringify([G.map.px, G.map.py]));
+    // One of Haven's walks out for good (membership.js leaverLands, the end of objPick LEAVE's walk-out).
+    const vid = others()[0], nm = G.displayName(vid);
+    G.log = [];
+    G.leaverLands(vid);
+    const saidOut = G.log.map(String).filter(l => l.includes(nm));
+    T.ok('C: out on the land, the bearer does not hear a leaving at Haven as it happens, and their journal does not have it', saidOut.length === 0, saidOut.join(' | '));
+    const rec = (v3.departed || []).filter(r => r.vid === vid).pop();
+    T.ok('C: the leaving is held for the bearer, marked as gone while they were out', rec && rec.away && !rec.told, JSON.stringify(rec));
+    T.ok('C: the count is Haven\'s truth: one fewer', G.havenHeadcount() === count0 - 1, G.havenHeadcount() + ' vs ' + count0);
+    // Home: the arrival says who went and how, as its last line.
+    G.log = [];
+    G.travelTo(hx, hy);
+    const last = String(G.log[G.log.length - 1] || '');
+    T.ok('C: coming home, the arrival\'s last line says who went while you were out, and how', last.indexOf('While you were out: ' + nm + ' ') === 0 && /left Haven/.test(last), last);
+    T.ok('C: it is said once', rec.told === 'home', String(rec.told));
+    G.log = [];
+    if (!s3.insideHaven) G.enterBuilding();
+    const hall = G.log.map(String);
+    T.ok('C: stepping into the hall at once, the hall\'s line carries it (the one on screen), and it is not said a third time', hall.length && hall[hall.length - 1].indexOf('You step into the Haven hall. While you were out: ' + nm) === 0 && hall.filter(l => l.includes('While you were out')).length === 1, hall.join(' | '));
+    // At Haven when someone goes: said then, and not again.
+    const vid2 = others()[0], nm2 = G.displayName(vid2);
+    G.log = [];
+    G.leaverLands(vid2);
+    const saidHome = G.log.map(String).filter(l => l.includes(nm2));
+    const rec2 = (v3.departed || []).filter(r => r.vid === vid2).pop();
+    T.ok('C: at Haven, a leaving is said as it happens', saidHome.length === 1 && /doesn't come back/.test(saidHome[0]) && rec2 && !rec2.away, saidHome.join(' | ') + ' ' + JSON.stringify(rec2));
+    G.log = [];
+    G.exitBuilding(); G.enterBuilding();
+    T.ok('C: a leaving said at Haven is not said again at the door', !G.log.map(String).some(l => l.includes(nm2) && /While you were out/.test(l)), G.log.join(' | '));
+    // The dead the bearer has not heard of still count.
+    const vid3 = others()[0], p3 = G.getPerson(vid3);
+    const c1 = G.havenHeadcount();
+    p3.dead = true;
+    v3.deathNews = v3.deathNews || {}; v3.deathNews[vid3] = { vid: vid3, day: s3.day, bearer: false, heard: false }; // fixture: a death out on the land, word not home yet
+    T.ok('C: the dead the bearer has not heard of are still counted', G.havenHeadcount() === c1, G.havenHeadcount() + ' vs ' + c1);
+    v3.deathNews[vid3].bearer = true;
+    T.ok('C: once the bearer knows, the count drops', G.havenHeadcount() === c1 - 1, G.havenHeadcount() + ' vs ' + c1);
+    // The failing control: the old count (the living on the roster) drops at once.
+    v3.deathNews[vid3].bearer = false;
+    const oldCount = (v3.roster || []).filter(id => { const p = G.getPerson(id); return !(p && (p.dead || p.departed)); }).length;
+    T.ok('C (control): the roster\'s living count would show the unheard death', oldCount === c1 - 1, oldCount + ' vs ' + c1);
+    delete v3.deathNews[vid3]; p3.dead = false;
   }
 
   // ---- E: the fire's haul is what came home today.

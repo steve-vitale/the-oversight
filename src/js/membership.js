@@ -2034,9 +2034,13 @@
       }
       if (v.away) delete v.away[vid];
       var day = (this.state.scholar || {}).day || 0;
+      // Said now only with the bearer at Haven to hear it; out, Haven tells
+      // them when they come home (betrayal.js departuresHeardHome, blind
+      // study 2027-01-02: the line was said to a bearer miles off and lost).
+      var here = this.bearerOnHavenTile ? this.bearerOnHavenTile() : true;
       if (dest) {
         this.removeVillager(vid, 'left', { dest: dest.id });
-        this.say(home ? `🚶 ${nm} doesn't come back. They went home, the way they always meant to.` : `🚶 ${nm} doesn't come back. They found another fire to sit at.`);
+        if (here) { this.say(home ? `🚶 ${nm} doesn't come back. They went home, the way they always meant to.` : `🚶 ${nm} doesn't come back. They found another fire to sit at.`); }
       } else {
         var real = nm, age = 30;
         try { var p = this.vpOf ? this.vpOf(vid) : null; if (p && p.name) real = String(p.name); if (p && p.age) age = p.age; } catch (e) { console.warn('[membership] leaver person', e && e.message); }
@@ -2047,9 +2051,10 @@
           rd.wanderers = rd.wanderers || [];
           rd.wanderers.push({ name: real, age: age, from: v.name || 'Haven', day: day, left: true });
         } catch (e) { console.warn('[membership] leaver road', e && e.message); }
-        this.say(`🚶 ${nm} doesn't come back. They took the road alone.`);
+        if (here) { this.say(`🚶 ${nm} doesn't come back. They took the road alone.`); }
       }
-      try { if (this.journalNote) this.journalNote('village', 'left', nm + ' walked away from Haven and did not come back.'); } catch (e) { console.warn('[membership] leaver journal', e && e.message); }
+      // The journal is the bearer's: written when they hear of it (out, betrayal.js departuresHeardHome).
+      if (here) { try { if (this.journalNote) this.journalNote('village', 'left', nm + ' walked away from Haven and did not come back.'); } catch (e) { console.warn('[membership] leaver journal', e && e.message); } }
       return dest ? dest.id : 'road';
     },
     // migrationDaily: the two daily pulls. A village that has lost people to
