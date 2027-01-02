@@ -26,6 +26,12 @@
 //  10. the abilities' price as its own part: past the fed line, spent that
 //      night, said, halved by rationing; away from Haven it comes out of the
 //      belly; CONTROL: without it a dear-ability bearer at Haven runs short
+//  11. ONE POT (early stakes, Steve 2027-01-01: "You eat from the same pot
+//      as everyone, not first."): a short pantry leaves the bearer short by
+//      the pot's one share, said; a pot that covers everyone serves the
+//      whole need; through endDay the meal is served with the residents';
+//      CONTROL: served first (the old order), the bearer eats the whole need
+//      from the same short pantry. Design changed on purpose 2027-01-01.
 //
 // Run: node scripts/godpath/test-bearer-meal.js
 'use strict';
@@ -224,6 +230,53 @@ const T = Object.assign({}, T0, { ok: (l, c, e) => T0.ok(l, c, e == null || type
     s.hydration = 100; G.endDay(); s = G.state.scholar; v = G.state.village;
     T.ok('CONTROL: with the old capped meal and no price part the night is short', (s.hungerNights || 0) === hnC + 1, { hnC, hn: s.hungerNights });
     s.abilities = [];
+  }
+
+  T.section('11. one pot: a short pantry leaves the bearer short too');
+  {
+    setDay(40, 70); s.injuries = []; s.abilities = [];
+    v.pack = {}; v.ownStores = {}; v.rationing = null;
+    const need = G.tableNeed(id);
+    // Nobody else home: the pot is the bearer's alone.
+    const away0 = v.away; v.away = {};
+    for (const rid of (v.roster || [])) if (rid !== id) v.away[rid] = { purpose: 'forage', sinceDay: s.day };
+    stock(Math.round(need / 2));
+    T.ok('alone at the table, the pot\'s share is what the stores hold of the want', Math.abs(G.potShare(need) - 0.5) < 0.03, G.potShare(need));
+    const alone = meal(0);
+    T.ok('alone, half the need in the stores: the bearer eats what there is', alone <= Math.round(need / 2) + 50 && alone >= Math.round(need / 2) - 50, { alone, need });
+    // Everyone home: each resident's table need counts against the same pot.
+    v.away = {};
+    v.health = v.health || {};
+    let resNeed = 0;
+    for (const rid of (v.roster || [])) { if (rid === id) continue; const p = G.getPerson(rid); if (!p || p.dead) continue; resNeed += G.tableNeed(rid, { person: p, healthFactor: Math.min(1, (v.health[rid] ?? 100) / 100), away: false }); }
+    const S0 = Math.round((need + resNeed) / 2);
+    stock(S0);
+    const share = G.potShare(need);
+    T.ok('the pot\'s share is the stores against everyone\'s need at the table', Math.abs(share - S0 / (need + resNeed)) < 0.02 && share < 0.6, { share, want: S0 / (need + resNeed) });
+    const ate = meal(0);
+    T.ok('with half the table\'s need in the pot, the bearer is short by the same share', ate < need * 0.6 && Math.abs(ate - need * share) <= 50, { ate, need, share });
+    T.ok('and is told the pot is short, for everyone', said.some(l => /The pot is short tonight/.test(l) && /you too/.test(l)), said.slice(-2));
+    // CONTROL: served first from the same short pantry (the old order).
+    const own = G.potShare; G.potShare = () => 1;
+    stock(S0);
+    const first = meal(0);
+    G.potShare = own;
+    T.ok('CONTROL: served first, the bearer eats the whole need from the same short pot', first >= need && first <= need + 50 && first > ate, { first, ate, need });
+    // A pot that covers everyone: the whole need, no short line.
+    stock(200000);
+    T.ok('a full pot serves the whole need, as before', G.potShare(need) === 1 && meal(0) === need && !said.some(l => /pot is short/.test(l)), said.slice(-2));
+    // Through endDay: the bearer's meal is served with the residents'.
+    stock(S0);
+    s.kcal = 0; s.hydration = 100; s.dayDrain = null;
+    const order = []; const vm = G.villageMeal, ve = G.villageEats, vl = G.villageLives;
+    G.villageMeal = function () { order.push('meal'); return vm.apply(this, arguments); };
+    G.villageEats = function () { order.push('eats'); return ve.apply(this, arguments); };
+    G.villageLives = function () { order.push('lives'); return vl.apply(this, arguments); };
+    try { G.endDay(); } finally { G.villageMeal = vm; G.villageEats = ve; G.villageLives = vl; }
+    s = G.state.scholar; v = G.state.village;
+    T.ok('endDay serves the bearer with the residents, after the day\'s hauls and before their bowls', order.join(',') === 'lives,meal,eats', order);
+    T.ok('the short pot left the bearer short through endDay', (v.lastPotShare || 1) < 1 && (v.lastPlayerMeal || 0) < need, { share: v.lastPotShare, meal: v.lastPlayerMeal, need });
+    v.away = away0 || {};
   }
 
   T.section('8. successors, old saves, save round trip');

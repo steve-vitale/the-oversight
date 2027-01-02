@@ -79,6 +79,16 @@ function newRun(Game, place) {
   return Game.state.scholar;
 }
 
+// bodyPaid(Game) -> kcal the bearer's body has paid of today's drain so far
+// (early stakes 2027-01-01: the day's food is billed at the turn of each day
+// part, game.js bodyDrainTick). A test that prices one action across a
+// part's turn adds back the drain that turn billed: the action's own cost is
+// the belly's fall less the body's day.
+function bodyPaid(Game) {
+  const s = (Game.state && Game.state.scholar) || {}, d = s.dayDrain;
+  return d && d.day === s.day && d.vid === Game.villagerId ? (d.kcal || 0) : 0;
+}
+
 // Abilities are stored as ids or {id,...} depending on path; normalise.
 function abilityIds(Game) {
   return (Game.state.scholar.abilities || []).map(a => (typeof a === 'string' ? a : a && a.id));
@@ -310,6 +320,7 @@ function tapCtx(policy) {
 }
 
 module.exports = {
+  bodyPaid,
   ROOT, H, readJSON, readSrc, phase, reporter, load, newRun, abilityIds,
   giveAbility, openSlots, fight, captureSays, teleEvents, findConvoChoice,
   deedGates, withDeedGates, raidDen, standWild, noSnareTheft, ripeTraps, hallKnowsWater, tapCtx,

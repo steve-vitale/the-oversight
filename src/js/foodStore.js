@@ -12,6 +12,7 @@
 //   - wellFedPractice(who, day) -> {kind, track | ab} | null: what this person did today; wellFedGrow(who, r, day) -> XP a night past a full plate gave the day's practice
 //   - hardSeasonAhead() -> {inDays, food, from} | null; pantryPreservedKcal()
 //   - winterPutByOpen() -> bool: a hard season is near, Haven knows it, and less than leanReserveDays is put by; winterPutByShort() -> bool
+//   - winterStores() -> {season, inDays, nightsPut, nightsNeed, why} | null: the coming (or present) lean season against the nights of food put by, only when the bearer could know it (early stakes, Steve 2027-01-01: "The stores line shows the winter you're preparing for")
 //   - havenKnowsLean() -> {why} | null: someone at Haven knows a hard season is coming (the bearer told them, or Haven lived one here); putByAskDue() -> {inDays} | null; answerPutBy('putby'|'later'): asked at most once a season (no busy work)
 //   - villageFeedTick() -> feedings made tonight by residents (after the meal)
 //   - deedForHaven(who) -> 0..1 of a deed's work that served Haven (the pulling-weight ledger)
@@ -42,6 +43,7 @@
 //   - feed_from_stores: feeding draws stored food (pantry or own store), never the eater's body (code: feedIt)
 //   - feed_surplus_only: the pantry feeds only above the plenty line, and never under a hunger stretch (code: feedHeadroomKcal, prodThrottleEngaged)
 //   - winter_first: while a hard season is here or ahead, the pantry feeds no growth until preserved food covers leanReserveDays (code: feedHeadroomKcal, hardSeasonAhead)
+//   - winter_known_before_shown: the stores line names the lean season and the nights put by only when the bearer could know it: here, warned at dawn, lived on this land (up to leanKnownDays ahead), or the bearer told the hall to put food by (code: winterStores)
 //   - feed_one_a_day: one feeding per person per day, at Haven (code: feedGate)
 //   - own_store_owner_only: a keeper's store feeds its owner's meals and growth only, and growth only while Haven is fed (code: ownStoreDraw, villageFeedTick, feedGate)
 //   - hungry_haven_share: when the shared stores run low, keepers bring out kept food by selfishness (early and fully, at the bare shelf with a reserve, or only on the scattering night, part, bonded friends first); an unbonded hoarder may leave with it; the dead leave theirs to Haven (code: hungerShareTick, ownStoreOnLeave; game.js villageEats; betrayal.js removeVillager)
@@ -633,6 +635,45 @@
         return { ok: true };
       } catch (e) { warn('answerPutBy', e); return { ok: false, why: 'error' }; }
     },
+    // WINTER ON THE STORES LINE (early stakes, Steve 2027-01-01: "The stores
+    // line shows the winter you're preparing for, e.g. 'Winter in 30 days:
+    // you have 4 of 20 nights put by'"). winterStores(): the lean season
+    // coming or here, against the nights of Haven's eating that what is put
+    // by (pantryPreservedKcal) would cover, by winterPutByShort's own
+    // measure, of the leanReserveDays the winter-first gate wants. Only when
+    // the bearer could know it ("If you don't know, it doesn't show."): the
+    // season is here (everyone sees it); the dawn has said it is coming
+    // (villagePressure.js leanWarnedFor, leanWarnDays ahead); Haven has lived
+    // a lean season on this land (havenKnowsLean 'lived': it knows the year,
+    // up to leanKnownDays ahead); or the bearer has told the hall to put food
+    // by (answerPutBy). An ask still due is not knowledge: it is not said yet. -> {season, inDays, nightsPut,
+    // nightsNeed, why} | null
+    winterStores() {
+      try {
+        if (!this.isLeanSeason || !this.seasonAbundance) return null;
+        const v = this.state.village || {}, d = dayOf(this);
+        const F = feedCfg(), need = F.leanReserveDays || 20;
+        const eaten = (v.eatHistory || []).filter(x => x > 0).slice(-3);
+        const perDay = eaten.length ? eaten.reduce((a, b) => a + b, 0) / eaten.length : ((v.roster || []).length || 12) * 2000;
+        const put = perDay > 0 ? Math.floor(this.pantryPreservedKcal() / perDay) : 0;
+        const out = (inDays, why) => {
+          const a = this.seasonAbundance(d + inDays);
+          return { season: a.season === 'winter' ? 'winter' : 'lean', inDays, nightsPut: put, nightsNeed: need, why };
+        };
+        if (this.isLeanSeason(d)) return out(0, 'here');
+        if (v.leanWarnedFor != null && v.leanWarnedFor > d && this.isLeanSeason(v.leanWarnedFor)) return out(v.leanWarnedFor - d, 'warned');
+        const knows = this.havenKnowsLean ? this.havenKnowsLean() : null;
+        if (knows && knows.why === 'lived') {
+          const look = F.leanKnownDays || 30;
+          for (let i = 1; i <= look; i++) if (this.isLeanSeason(d + i)) return out(i, 'lived');
+        }
+        const hs = this.hardSeasonAhead();
+        if (hs && hs.inDays > 0 && knows && knows.why === 'told') {
+          for (let i = hs.inDays; i <= hs.inDays + 30; i++) if (this.isLeanSeason(d + i)) return out(i, 'told');
+        }
+        return null;
+      } catch (e) { warn('winterStores', e); return null; }
+    },
     // winterPutByShort(): what is put by covers less than leanReserveDays of
     // what Haven eats.
     winterPutByShort() {
@@ -1156,7 +1197,7 @@
           const aw = v.away[id];
           if (!aw || aw.purpose !== 'forage' || aw.sinceDay !== day) continue;
           const role = aw.role || 'gather';
-          const parts = Math.max(1, Number(aw.duration) || 1);
+          const parts = Math.max(1, Number(aw.duration) || 1) + (aw.dayTrip ? 1 : 0); // a day trip's dusk (objDepart dayTrip)
           const per = role === 'hunt' && Number(aw.huntExpect) > 0 ? Number(aw.huntExpect)
             : Number(((fr[id] || {})[role]) != null ? fr[id][role] : ((fr._haven || {})[role] || 0)) || 0;
           if (per > 0) out.push({ kcal: per * parts, spoilDay: sd });

@@ -7,6 +7,8 @@
 //   - ACTION_COSTS (code: calories.js)
 //   - dailyNeed(scholar)
 //   - resolveDay(scholar, village)
+//   - dayDrainDue(total, dayTicks, ticksPerDay, {parts, from}) -> what of a day's total the body has burned by dayTicks (at the turn of each part)
+//   - drainToward(scholar, paid, dueKcal, dueHyd) -> {kcal, hyd}: bills the body up to what is due, never below 0
 // rules:
 //   - (none documented)
 // consumes:
@@ -88,9 +90,49 @@
     if (!h || !h.cause || h.vid == null || h.vid !== (opts && opts.bearer)) return null;
     return (scholar.day || 0) - (h.day || 0) <= 1 ? h.cause : null;
   }
+  // THE BODY DRAINS THROUGH THE DAY (Steve 2027-01-01, early stakes: "Your
+  // body drains through the day as you walk and work, so a long trip costs
+  // food and water while you're out, the thirst clock on every trip.") The
+  // day's total is unchanged: dailyNeed and hydrationBurn are billed as the
+  // day's ticks pass, and the night (resolveDay, opts.paid) bills only what
+  // the day has not. dayDrainDue: how much of a day's total is due by
+  // dayTicks. drainToward: bill toward what is due, from what the body
+  // holds; a body at 0 is not driven below it by day (what it cannot pay
+  // waits for the night, where the spiral judges it, as before).
+  // opts {parts, from}: billed at the turn of each of the day's parts
+  // (Steve's "over the day's parts as they pass"), spread over the turns a
+  // body lives from tick `from` (a landing afternoon, a successor mid-day).
+  function dayDrainDue(total, dayTicks, ticksPerDay, opts) {
+    const per = ticksPerDay > 0 ? ticksPerDay : 512;
+    const t = Math.max(0, Math.min(per, dayTicks || 0));
+    const parts = opts && opts.parts > 0 ? Math.round(opts.parts) : 0;
+    if (!parts) return Math.round(Math.max(0, total) * t / per);
+    const from = Math.max(0, Math.min(per - 1, (opts && opts.from) || 0));
+    let turns = 0, passed = 0;
+    for (let k = 1; k <= parts; k++) {
+      const b = k * per / parts;
+      if (b <= from) continue;
+      turns++;
+      if (b <= t) passed++;
+    }
+    return turns ? Math.round(Math.max(0, total) * passed / turns) : 0;
+  }
+  function drainToward(scholar, paid, dueKcal, dueHyd) {
+    const out = { kcal: 0, hyd: 0 };
+    const k = Math.min(Math.max(0, scholar.kcal || 0), Math.max(0, dueKcal - (paid.kcal || 0)));
+    if (k > 0) { scholar.kcal -= k; paid.kcal = (paid.kcal || 0) + k; out.kcal = k; }
+    const h = Math.min(Math.max(0, scholar.hydration || 0), Math.max(0, dueHyd - (paid.hyd || 0)));
+    if (h > 0) { scholar.hydration -= h; paid.hyd = (paid.hyd || 0) + h; out.hyd = h; }
+    return out;
+  }
   function resolveDay(scholar, village, opts) {
     const warnings = [];
     const need = dailyNeed(scholar);
+    // What the day already drained (dayDrainDue/drainToward): the night
+    // bills the rest, so the day's total is what it always was. A day that
+    // drained more than tonight's total (an injury healed, a colder sky
+    // rolled for tomorrow) gives the difference back.
+    const paid = (opts && opts.paid) || { kcal: 0, hyd: 0 };
     // HONEST DEATH CAUSES (player-survivability 2026-10-14): the overnight
     // tick used to report every death as 'starvation', even when dehydration
     // or pre-existing wounds did the killing. Track which damage source
@@ -109,8 +151,8 @@
       else if (diseases > 0) killedBy = 'sickness';
       else killedBy = lastHurtCause(scholar, opts) || 'the night';
     }
-    scholar.kcal -= need;
-    scholar.hydration -= hydrationBurn(scholar, opts);
+    scholar.kcal -= need - (paid.kcal || 0);
+    scholar.hydration -= hydrationBurn(scholar, opts) - (paid.hyd || 0);
     // MANTLE (sim-spiralgate-b 2026-10-17): the mantle passes mid-run by
     // mutating the scholar object in place (mantleBecome, ledger.js
     // playerDeath) — "you become that villager" (Steve 2026-10-14). The
@@ -179,5 +221,5 @@
   }
 
   global.Scattering = global.Scattering || {};
-  global.Scattering.calories = { BASE_BMR, ACTIVE_DAY, ACTION_COSTS, burdenTier, dailyNeed, hydrationBurn, resolveDay };
+  global.Scattering.calories = { BASE_BMR, ACTIVE_DAY, ACTION_COSTS, burdenTier, dailyNeed, hydrationBurn, resolveDay, dayDrainDue, drainToward };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -10,6 +10,8 @@
 //   - tableNeed(vid, o) -> what one body (resident or bearer) needs from Haven's table today: the one need both hall meals draw
 //   - bearerMealBurn(v) -> what the bearer's hall meal took from the stores last night (body's part plus the abilities' price), for the pantry clocks
 //   - tickAction(n)
+//   - bodyDrain(), bodyDrainTick(fromTick), bodyDayTotals(), bodyDueBy(t), bodyLeftToday() -> the bearer's body drains through the day: the day's dailyNeed and hydrationBurn billed at the turn of each day part, the night settling the rest (early stakes, Steve 2027-01-01); bodyDrainAhead(ticks) -> {kcal, hyd, nights}: what the body will pay over the next ticks, the reach lines' one price
+//   - potShare(bearerWant) -> the one pot (early stakes, Steve 2027-01-01, "You eat from the same pot as everyone, not first."): the share of their want each eater at Haven's table can have tonight, the bearer's hall meal served by it
 //   - blockCrossing(x, y, fx, fy, opts) -> null | {blockType, can, how, label, ticks, kcal, wood, why}: the one reader of what a block takes (journeys.js planner, clearBlockage and the play screen's block card read it)
 //   - doAction(actionId)
 //   - sleep()
@@ -19437,7 +19439,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               // game or fish actually there, their own body. The one draw is
               // a small spread inside those causes. WORKFOOD=0: the old haul.
               const _wfOn = !!(this.workFoodOn && this.workFoodOn());
-              const _fHaul = this.foodTripHaul(rid, away, Math.min(partsAway, away.duration || partsAway), _fRoll);
+              // A day trip walks in at the turn into night, before the clock
+              // counts its dusk (villager-objectives.js objDepart dayTrip):
+              // the parts it worked are the ones the day was for.
+              const _fWorked = Math.min(partsAway, away.duration || partsAway) + (away.dayTrip ? 1 : 0);
+              const _fHaul = this.foodTripHaul(rid, away, _fWorked, _fRoll);
               const _fCatch = _fHaul.got, _fBase = _fHaul.kcal;
               const kcal = Math.round(_fBase * (_fCatch && _fCatch.role !== 'gather' ? 1 : cornucopia));
               if (kcal > Math.round(_fBase) && this.giftTaught) this.giftTaught(rid, 'cornucopia', 'gather');
@@ -19459,7 +19465,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
                 if ((away.role === 'fish' || away.role === 'hunt') && _fCatch.role !== away.role) this.noteFoodWork(rid, away.role, 0); // nothing there for them, gathered instead
                 this.noteFoodWork(rid, _fCatch.role || 'gather', kcal);
               }
-              try { if (_wfOn && _fCatch && this.noteFoodReturn) this.noteFoodReturn(rid, _fCatch.role || 'gather', _fCatch.worth != null ? _fCatch.worth : _fBase, Math.min(partsAway, away.duration || partsAway)); } catch (eR) { console.warn('[workFood] return', eR); }
+              try { if (_wfOn && _fCatch && this.noteFoodReturn) this.noteFoodReturn(rid, _fCatch.role || 'gather', _fCatch.worth != null ? _fCatch.worth : _fBase, _fWorked); } catch (eR) { console.warn('[workFood] return', eR); }
               // A hunt of their own can hurt them as an asked one does (huntWoundHome).
               if (_fCatch && _fCatch.role === 'hunt') {
                 const hurtBy = away.askedHunt ? this.askedHuntHome(rid, _fCatch) : this.huntWoundHome(rid, _fCatch);
@@ -22697,6 +22703,82 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       return Math.max(0.5, Math.min(1.5, Math.round(s * 20) / 20));
     },
 
+    // THE BODY DRAINS THROUGH THE DAY (Steve 2027-01-01, early stakes: "Your
+    // body drains through the day as you walk and work, so a long trip costs
+    // food and water while you're out, the thirst clock on every trip.")
+    // bodyDrain(): today's record of what the bearer's body has paid of the
+    // day's food and water, {day, vid, from, kcal, hyd}. A new day, or a new
+    // body (the mantle passes), starts a new record; from is the tick it
+    // started on (a landing afternoon, a successor mid-day), so the day's
+    // total is spread over the ticks the body lives that day.
+    bodyDrain(fromTick) {
+      const s = this.state.scholar || {};
+      const d = s.dayDrain;
+      if (!d || d.day !== (s.day || 0) || d.vid !== this.villagerId) {
+        s.dayDrain = { day: s.day || 0, vid: this.villagerId, from: Math.max(0, Math.round(fromTick != null ? fromTick : (s.dayTicks || 0))), kcal: 0, hyd: 0 };
+      }
+      return s.dayDrain;
+    },
+    // bodyDayTotals(): the day's whole bill, the night's own figures
+    // (resolveDay: calories.dailyNeed, hydrationBurn on the day's sky with
+    // the day's ticks reset, as endDay calls it).
+    bodyDayTotals() {
+      const s = this.state.scholar || {}, C = S.calories || {};
+      return {
+        kcal: C.dailyNeed ? C.dailyNeed(s) : 2200,
+        hyd: C.hydrationBurn ? C.hydrationBurn(s, { weather: this.state.weather, dayTicks: 0 }) : 42,
+      };
+    },
+    // bodyDueBy(t): what of the day's totals is due by tick t of today: the
+    // day's parts as they pass (Steve: "over the day's parts as they pass"),
+    // a share at the turn of each part, the last at the day's end.
+    bodyDueBy(t, rec, tot) {
+      const C = S.calories || {}, T = this.TIME || { TICKS_PER_DAY: 512, TICKS_PER_PART: 128 };
+      rec = rec || this.bodyDrain(); tot = tot || this.bodyDayTotals();
+      const P = T.TICKS_PER_DAY, o = { parts: Math.round(P / (T.TICKS_PER_PART || 128)), from: rec.from || 0 };
+      const due = x => C.dayDrainDue ? C.dayDrainDue(x, t, P, o) : Math.round(x * Math.max(0, Math.min(P, t)) / P);
+      return { kcal: due(tot.kcal), hyd: due(tot.hyd) };
+    },
+    // bodyDrainTick(fromTick): bill the body up to what the day has come to.
+    bodyDrainTick(fromTick) {
+      const s = this.state.scholar, C = S.calories || {};
+      if (!s || this.over || !C.drainToward) return null;
+      const rec = this.bodyDrain(fromTick);
+      const due = this.bodyDueBy(s.dayTicks || 0, rec);
+      return C.drainToward(s, rec, due.kcal, due.hyd);
+    },
+    // bodyLeftToday(): what the rest of today (the night included) will
+    // still take from the body: the day's totals less what it has paid.
+    bodyLeftToday() {
+      const rec = this.bodyDrain(), tot = this.bodyDayTotals();
+      return { kcal: Math.max(0, tot.kcal - (rec.kcal || 0)), hyd: Math.max(0, tot.hyd - (rec.hyd || 0)), paidKcal: rec.kcal || 0, paidHyd: rec.hyd || 0 };
+    },
+    // bodyDrainAhead(ticks): what the body will pay over the next ticks from
+    // now, day and night alike, at the rates bodyDrainTick and the night bill
+    // use: the rest of today if the walk crosses the day's end, a whole day
+    // for each day after, and the share of the day it ends in. The abilities'
+    // price (metabolicDaily) is paid at each night crossed, as endDay pays it.
+    bodyDrainAhead(ticks) {
+      const s = this.state.scholar || {}, T = this.TIME || { TICKS_PER_DAY: 512 };
+      const P = T.TICKS_PER_DAY, t0 = Math.min(P, s.dayTicks || 0), end = t0 + Math.max(0, ticks || 0);
+      const rec = this.bodyDrain(), tot = this.bodyDayTotals();
+      const met = this.metabolicDaily ? this.metabolicDaily() : 0;
+      const nights = Math.floor(end / P);
+      const C = S.calories || {};
+      if (!nights) {
+        const due = this.bodyDueBy(end, rec, tot);
+        return { kcal: Math.max(0, due.kcal - (rec.kcal || 0)), hyd: Math.max(0, due.hyd - (rec.hyd || 0)), nights: 0 };
+      }
+      const tail = end - nights * P;
+      const o = { parts: Math.round(P / ((this.TIME || {}).TICKS_PER_PART || 128)), from: 0 };
+      const share = x => C.dayDrainDue ? C.dayDrainDue(x, tail, P, o) : Math.round(x * tail / P);
+      return {
+        kcal: Math.max(0, tot.kcal - (rec.kcal || 0)) + (nights - 1) * tot.kcal + share(tot.kcal) + nights * met,
+        hyd: Math.max(0, tot.hyd - (rec.hyd || 0)) + (nights - 1) * tot.hyd + share(tot.hyd),
+        nights,
+      };
+    },
+
     // tickAction: THE unified action clock. Every thing you do costs time.
     // Cost guide (ticks): 1 = step, glance, sip, bite, handoff, opening a
     // conversation, one deep conversational beat. 2 = a substantive social
@@ -22725,7 +22807,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // save migration: moveClock → actionClock
       if (s.actionClock === undefined) { s.actionClock = s.moveClock || 0; delete s.moveClock; }
       s.actionClock = (s.actionClock || 0) + n;
+      const _drainFrom = s.dayTicks || 0;
       s.dayTicks = (s.dayTicks || 0) + n;
+      // THE BODY DRAINS AS THE DAY PASSES (early stakes, Steve 2027-01-01):
+      // the day's food and water are billed tick by tick (bodyDrainTick),
+      // the night only the rest (endDay, resolveDay's paid).
+      try { this.bodyDrainTick(_drainFrom); } catch (eBD) { console.warn('[body] drain', eBD); }
       this._ticking = true;
       let transitioned = false;
       try {
@@ -22765,7 +22852,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // bar crosses thresholds the body says so — once per threshold per day,
         // pointing at the fix. The lesson lands before the crisis.
         try {
-          const kcal = s.kcal || 0;
+          // What the belly would hold had the day not drained it yet: the
+          // drain is the day's own burn, not hunger (early stakes).
+          const kcal = (s.kcal || 0) + (((s.dayDrain || {}).day === s.day && (s.dayDrain || {}).vid === this.villagerId) ? (s.dayDrain.kcal || 0) : 0);
           s._hungerNoted = (s._hungerNoted && s._hungerNoted.day === s.day) ? s._hungerNoted : { day: s.day };
           if (kcal < 500 && !s._hungerNoted.starving) {
             s._hungerNoted.starving = true;
@@ -24167,11 +24256,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // meal. The honest button telegraphs the spiral while there's still
         // time to eat/drink — not at midnight with the bill. (calories.js:
         // "warnings telegraph the spiral BEFORE it arrives.")
-        const need = S.calories.dailyNeed(sch);
+        // THE DAY DRAINED PART OF IT (early stakes): what is left of the
+        // day's bill is what the night still takes (bodyLeftToday).
+        const _left = this.bodyLeftToday();
+        const need = Math.max(0, S.calories.dailyNeed(sch) - _left.paidKcal);
         const bits = [];
         if ((sch.kcal || 0) < need) bits.push(`the night burns ~${need} kcal and you haven't eaten enough today`);
         // HYDRATION REALITY: telegraph the real burn (heat + exertion), not the old flat 35.
-        const hb = S.calories.hydrationBurn(sch, { weather: this.state.weather, dayTicks: sch.dayTicks });
+        const hb = Math.max(0, S.calories.hydrationBurn(sch, { weather: this.state.weather, dayTicks: sch.dayTicks }) - _left.paidHyd);
         if ((sch.hydration || 0) <= hb) bits.push(`the night drinks ~${hb} hydration${this.state.weather === 'clear' ? ' (hot day, hard work)' : ''}`);
         if (bits.length) {
           warn = (warn ? warn + ' ' : '') + `Tonight will cost you — ${bits.join(' and ')}. Eat and drink before you sleep, or the spiral starts at midnight.`;
@@ -24248,6 +24340,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (!atHaven) this.say(`Sleeping rough means ${prev.name} — heal ~${prev.heal}.${prev.warn ? ' ' + prev.warn : ''}`);
       } catch (e) {}
       const startDay = s.day, startKcal = Math.round(s.kcal || 0);
+      // The day drained part of tonight's bill already (bodyDrain): the
+      // sleeping body's saving reads the belly as the night found it before.
+      const bedPaid = Math.round(this.bodyDrain().kcal || 0);
       const healthBefore = Math.round(s.health || 0);
       // BEDTIME BODY (playtest 2026-10-11, landing leg): the metabolic-crisis
       // gate below is documented as a BEDTIME gate ("running on empty ... at
@@ -24313,7 +24408,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       // You slept through to dawn. endDay already ran: meals eaten, metabolism
       // burned, the land regrew. Now the body's accounting.
-      const lost = startKcal - Math.round(s.kcal || 0);
+      const lost = startKcal + bedPaid - Math.round(s.kcal || 0);
       let conservedNote = '';
       if (lost > 0) {
         const conserved = Math.round(lost * 0.3);
@@ -34216,6 +34311,43 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       return Math.max(0, v.lastPlayerMeal || 0) + Math.max(0, v.lastPlayerPrice || 0);
     },
 
+    // potShare(bearerWant): THE ONE POT (early stakes, Steve 2027-01-01).
+    // The share of their want each eater at Haven's table can have tonight:
+    // what the stores hold that is still good, against what everyone home
+    // tonight wants from them (each resident's table need, halved by a
+    // rationing vote, less what their own pack and, for a keeper, their own
+    // store will feed first; and the bearer's want). 1 when the pot covers
+    // everyone. Read only: no draw, no roll.
+    potShare(bearerWant) {
+      const v = this.state.village || {};
+      let stores = 0;
+      for (const it of (v.pantry || [])) {
+        if (!it) continue;
+        try { if (this.isSpoiled && this.isSpoiled(it)) continue; } catch (e) { console.warn('[pot] spoiled', e); continue; }
+        stores += (it.kcalEach || 0) * (it.units || 1);
+      }
+      const day = (this.state.scholar || {}).day || 0;
+      const ration = !!(v.rationing && v.rationing.until >= day);
+      const plate = this.wellFedPlate ? this.wellFedPlate() : 1;
+      let demand = Math.max(0, bearerWant || 0);
+      for (const rid of (v.roster || [])) {
+        if (!rid || rid === this.villagerId) continue;
+        const person = this.getPerson(rid);
+        if (!person || person.dead) continue;
+        if ((v.away || {})[rid] || (v.titanCommitted && v.titanCommitted[rid])) continue;
+        const health = (v.health && v.health[rid] !== undefined) ? v.health[rid] : 100;
+        let need = this.tableNeed(rid, { person, healthFactor: Math.min(1, health / 100), away: false }) * (ration ? 0.5 : 1) * plate;
+        try {
+          const trust = (v.trust && v.trust[rid] !== undefined) ? v.trust[rid] : 10;
+          if (this.packLeft) need -= Math.min(need, this.packLeft(rid));
+          if (this.ownStoreKcal && !this.sharesThePot(person, trust)) need -= Math.min(need, this.ownStoreKcal(rid));
+        } catch (e) { console.warn('[pot] own food', e); }
+        demand += Math.max(0, need);
+      }
+      if (!(demand > 0)) return 1;
+      return Math.max(0, Math.min(1, stores / demand));
+    },
+
     villageMeal() {
       const scholar = this.state.scholar;
       const intakeEater=this.captureIntakeEater(this.villagerId);
@@ -34338,8 +34470,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // A FULL PLATE: the bearer eats from the same plate as everyone at Haven.
       const _plateP = this.wellFedPlate ? this.wellFedPlate() : 1;
       const belly = Math.max(0, scholar.kcal || 0);
-      const want = Math.min(Math.max(0, due * _plateP - belly), room);
-      const pricePart = Math.round(_price * _cut * Math.min(1, _plateP) * (_ration ? 0.5 : 1));
+      let want = Math.min(Math.max(0, due * _plateP - belly), room);
+      let pricePart = Math.round(_price * _cut * Math.min(1, _plateP) * (_ration ? 0.5 : 1));
+      // THE ONE POT (early stakes, Steve 2027-01-01: "You eat from the same
+      // pot as everyone, not first."): when Haven's stores cannot feed
+      // everyone at the table tonight, the bearer takes the same share of
+      // their want as the pot can give each eater (potShare), so a short
+      // pantry leaves the bearer short too. A pot that covers everyone
+      // serves the whole want, as before.
+      const _pot = this.potShare ? this.potShare((want + pricePart) * (_ration ? 0.5 : 1)) : 1;
+      if (_pot < 1) { want = Math.floor(want * _pot); pricePart = Math.floor(pricePart * _pot); }
       if (_plateP > 1) { try { this.tele('food_plate', { who: 'player', extra: Math.round(Math.max(0, want - Math.min(Math.max(0, due - belly), room))) }); } catch (eTP) { console.warn('[wellFed] tele', eTP); } }
       // THE HALL'S CUP (2026-12-17; Steve: "We want the player making
       // decisions, not just grinding out resources constantly."): at the hall
@@ -34349,7 +34489,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // none when you're not thirsty, and only what the cistern holds. No
       // bottle is handed over: bottles are for the road (fillWater).
       const cup = this.hallCup();
-      if (want <= 0 && pricePart <= 0) { this.say('You\'re full. The pantry keeps its food.' + cup.line); v.lastPlayerMeal = 0; return; }
+      v.lastPotShare = _pot;
+      const _potLine = _pot < 1 ? ` The pot is short tonight: everyone at the table eats about ${Math.max(0, Math.round(_pot * 100))}% of what they need, you too.` : '';
+      if (want <= 0 && pricePart <= 0) { this.say((_pot < 1 ? 'The pot is empty before your bowl reaches it.' + _potLine : 'You\'re full. The pantry keeps its food.') + cup.line); v.lastPlayerMeal = 0; return; }
       // take from pantry: BEST-FIT (Steve 2026-10-08). Smallest pieces first —
       // a 2000-kcal need takes four 500s, never a 30000-kcal slab. Sources
       // now drop granular pieces, but legacy/donated slabs still exist: they
@@ -34428,7 +34570,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (taken > 0) {
         // HONEST DRAW: the beat reports what was banked and names the
         // return — "+{taken} kcal" claimed kcal the body never banked.
-        this.say(`Village meal: +${Math.round(netBanked + pricePaid)} kcal from the communal pantry.${eatenRaw.length ? ` The hearth is cold: ${eatenRaw.length > 1 ? 'some of it' : 'the ' + eatenRaw[0]} was eaten raw.` : ''}${pricePaid > 0 ? ` Your abilities took ${Math.round(pricePaid).toLocaleString('en-US')} kcal of it.` : ''}${cup.line}${halfRation ? ' (Half ration — they don\'t know you yet. Live among them a little longer and you\'ll eat as one of them.)' : ''}${excess > 0 ? ` (You couldn't hold the whole ${leftoverName} — ${Math.round(excess).toLocaleString('en-US')} kcal went back in the bins as leftovers.)` : ''}`);
+        this.say(`Village meal: +${Math.round(netBanked + pricePaid)} kcal from the communal pantry.${_potLine}${eatenRaw.length ? ` The hearth is cold: ${eatenRaw.length > 1 ? 'some of it' : 'the ' + eatenRaw[0]} was eaten raw.` : ''}${pricePaid > 0 ? ` Your abilities took ${Math.round(pricePaid).toLocaleString('en-US')} kcal of it.` : ''}${cup.line}${halfRation ? ' (Half ration — they don\'t know you yet. Live among them a little longer and you\'ll eat as one of them.)' : ''}${excess > 0 ? ` (You couldn't hold the whole ${leftoverName} — ${Math.round(excess).toLocaleString('en-US')} kcal went back in the bins as leftovers.)` : ''}`);
       } else {
         this.say(`No food in the pantry. The village is hungry.${cup.line}`);
       }
@@ -38646,7 +38788,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // never banked or carried into another night.
       const _tablePaid = Math.max(0, Number(scholar.tablePrice) || 0);
       scholar.tablePrice = 0;
-      if (this.settleGifts) this.settleGifts('player', scholar.kcal + _tablePaid, S.calories.dailyNeed(scholar) + this.metabolicDaily()); // gone to bed hungry: what was given lies still, unpaid (villager-magic.js)
+      // What the day drained already (bodyDrain): the night bills the rest,
+      // and the day's food is judged whole, as before the drain.
+      const _dayPaid = this.bodyDrain();
+      if (this.settleGifts) this.settleGifts('player', scholar.kcal + (_dayPaid.kcal || 0) + _tablePaid, S.calories.dailyNeed(scholar) + this.metabolicDaily()); // gone to bed hungry: what was given lies still, unpaid (villager-magic.js)
       const metDrain = Math.max(0, this.metabolicDaily() - _tablePaid);
       if (metDrain > 0) {
         scholar.kcal -= metDrain;
@@ -38697,13 +38842,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       try {
         if (this.wellFedPlate && this.wellFedPlate() > 1 && (!this.playerAtHaven || this.playerAtHaven())) {
           const _need = S.calories.dailyNeed(scholar);
-          if (_need > 0) this.wellFedGrow('player', (scholar.kcal || 0) / _need, scholar.day || 0);
+          if (_need > 0) this.wellFedGrow('player', ((scholar.kcal || 0) + (_dayPaid.kcal || 0)) / _need, scholar.day || 0);
         }
       } catch (eWF) { console.warn('[wellFed] player', eWF); }
       const res = S.calories.resolveDay(scholar, this.state.village, {
-        weather: this.state.weather, dayTicks: scholar.dayTicks, bearer: this.villagerId,
+        weather: this.state.weather, dayTicks: scholar.dayTicks, bearer: this.villagerId, paid: _dayPaid,
         damage: (amount, cause) => this.wornDamage(this.villagerId, amount, { scene: cause })
       });
+      // the day's bill is settled; tomorrow drains from its own dawn
+      scholar.dayDrain = null;
       res.warnings.forEach(w => this.say('⚠ ' + w));
       // HONEST MIDNIGHT (survivalist loop 2026-10-07): the basal burn is the
       // single biggest daily number — it must not vanish silently. (Steve's
@@ -38735,7 +38882,6 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // sims too — they forage, eat, starve, learn. Before, only your meal
       // moved their pantry; ten people lived on nothing.
       try { this.tickJoinedVillage(); } catch (e) {}
-      this.villageMeal();
       // track "home" for the homecoming beat: sleeping at haven resets the away clock.
       try { if (this.playerAtHaven()) scholar.lastHavenDay = scholar.day || 1; } catch (e) {}
       // HEALER ROUNDS (structural-combat 2026-10-10): the healer treats the
@@ -38743,6 +38889,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // upstream of death.
       try { this.healerRounds(); } catch (e) {}
       this.villageLives();
+      // THE ONE POT (early stakes, Steve 2027-01-01: "You eat from the same
+      // pot as everyone, not first."): the bearer's hall meal is served with
+      // the residents', from the stores as the day left them, by the pot's
+      // one share (potShare), then the residents eat (villageEats).
+      this.villageMeal();
       this.villageEats();
       // Long Table, villager half (godpath.js villagerFeedCamp): after the meal.
       try { S.Godpath && S.Godpath.villagerFeedCamp && S.Godpath.villagerFeedCamp(this); } catch (eL) { console.warn('[godpath] villager long table', eL); }

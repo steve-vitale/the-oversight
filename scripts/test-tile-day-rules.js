@@ -234,6 +234,23 @@ const T = K.reporter('tile-day-rules');
     G.fieldChoices = realFC; s.dayTicks = keep.t; G.dayPart = keep.part; G.map.px = keep.px; G.map.py = keep.py;
   }
 
+  T.section('a stay says who else is on this ground');
+  {
+    const v = G.state.village || {}, hx = v.px ?? 4, hy = v.py ?? 4, keep = { px: G.map.px, py: G.map.py, a: s.animal, mx: s.mx, my: s.my };
+    for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) { G.map.px = hx + dx; G.map.py = hy + dy; if (G.journeyHomePlan && G.journeyHomePlan()) break; }
+    s.mx = 4; s.my = 4; s.animal = { id: 'timber_rattlesnake', mx: 4, my: 1 };
+    const st = G.stayChoices();
+    T.ok('a creature on the tile is named on the stay, by what you know it as, with its paces', st.near && st.near.id === 'timber_rattlesnake' && /snake/i.test(st.near.label) && st.near.paces === 3, JSON.stringify(st.near));
+    T.ok('the warning name is short enough for the stay button (no sight line)', st.near.label.length <= 24, st.near.label);
+    const unk = (G.data.animals || []).find(x => x && x.id && !G.encAnimalKnown(x.id));
+    if (unk) { s.animal = { id: unk.id, mx: 4, my: 1 }; const u = G.stayChoices().near; T.ok('an animal you do not know is not named', u && u.label === 'Something alive' && u.label.indexOf(unk.name) < 0, JSON.stringify(u)); }
+    s.animal = null;
+    T.ok('with nothing on the tile, nothing is said', G.stayChoices().near === null);
+    G.map.px = hx; G.map.py = hy; s.animal = { id: 'timber_rattlesnake', mx: 4, my: 1 };
+    T.ok('at Haven there is no stay to warn of', G.stayChoices().near === null);
+    G.map.px = keep.px; G.map.py = keep.py; s.animal = keep.a; s.mx = keep.mx; s.my = keep.my;
+  }
+
   T.section('Sort the haul: today\'s haul first');
   {
     s.inventory = keepInv.slice();
@@ -277,5 +294,61 @@ const T = K.reporter('tile-day-rules');
     }
     delete v.away[vid];
   }
+
+  T.section('a far walk names only ground you have walked');
+  {
+    const v = G.state.village || {}, hx = v.px ?? 4, hy = v.py ?? 4;
+    G.map.px = hx; G.map.py = hy;
+    let gl = null, fogT = null, seenT = null;
+    for (let y = hy - 3; y <= hy + 3; y++) for (let x = hx - 3; x <= hx + 3; x++) {
+      if (!G.tileAt(x, y) || (x === hx && y === hy)) continue;
+      const k = G.groundKnown(x, y);
+      if (k === 'glimpsed' && !gl) gl = { x, y };
+      if (!k && !fogT) fogT = { x, y };
+      if (G.mapSeen(x, y) && !seenT) seenT = { x, y };
+    }
+    if (gl) {
+      const fp = G.farWalkPlan(gl.x, gl.y);
+      T.ok('journeys names the glimpsed tile in its plan (the old wording\'s source)', fp.plan && fp.plan.names && fp.plan.names.length > 0, JSON.stringify(fp.plan && fp.plan.names));
+      T.ok('the button calls glimpsed ground new ground, not by its kind', G.walkToWords(gl.x, gl.y, fp.plan) === ' to new ground', G.walkToWords(gl.x, gl.y, fp.plan));
+    } else T.ok('a glimpsed tile exists near Haven to test', false);
+    if (fogT) T.ok('fog is said as fog', G.walkToWords(fogT.x, fogT.y, { names: ['Forest floor'] }) === ' into the fog', G.walkToWords(fogT.x, fogT.y, { names: ['Forest floor'] }));
+    if (seenT) T.ok('walked ground keeps its name', G.walkToWords(seenT.x, seenT.y, { names: ['Creek bend'] }) === ' to Creek bend');
+    T.ok('Haven is Haven', G.walkToWords(hx, hy, null) === ' to Haven');
+  }
+
+  T.section('the home line\'s reach stays on the ground you know');
+  {
+    const v = G.state.village || {}, hx = v.px ?? 4, hy = v.py ?? 4;
+    G.map.px = hx; G.map.py = hy;
+    const k0 = G.knownReach();
+    let far = 0;
+    for (let y = hy - 8; y <= hy + 8; y++) for (let x = hx - 8; x <= hx + 8; x++) if (G.tileAt(x, y) && G.groundKnown(x, y)) far = Math.max(far, Math.abs(x - hx) + Math.abs(y - hy));
+    T.ok('known reach is no farther than the farthest known tile, and at least a step when Haven sees around it', k0 >= 1 && k0 <= far, JSON.stringify({ k0, far }));
+    T.ok('tripReach carries it, and the light reaches past it at dawn (the gap the line must say)', G.tripReach().known === k0 && G.tripReach().byDark > k0, JSON.stringify(G.tripReach()));
+    // walking new ground grows it
+    let edge = null;
+    for (let d = k0 + 1; d <= k0 + 2 && !edge; d++) for (const [dx, dy] of [[d, 0], [-d, 0], [0, d], [0, -d]]) { const x = hx + dx, y = hy + dy; if (G.tileAt(x, y) && !G.groundKnown(x, y)) { edge = { x, y, d }; break; } }
+    if (edge) {
+      const keepSeen = JSON.stringify(G.state.mapSeen || null);
+      for (let i = 1; i <= edge.d; i++) { const x = hx + Math.sign(edge.x - hx) * Math.min(i, Math.abs(edge.x - hx)), y = hy + Math.sign(edge.y - hy) * Math.min(i, Math.abs(edge.y - hy)); G.markSeen ? G.markSeen(x, y) : G.reveal(x, y); }
+      T.ok('ground walked farther out grows the known reach', G.knownReach() >= edge.d, JSON.stringify({ edge, now: G.knownReach() }));
+      if (keepSeen !== 'null') G.state.mapSeen = JSON.parse(keepSeen);
+    }
+  }
+
+  T.section('Sort the haul: one sensible way per thing');
+  {
+    const carcass = G.foodCarcass({ id: 'eastern_box_turtle', name: 'Eastern Box Turtle' }, 600, s.day);
+    const food = { name: 'Smoked meat', kcalEach: 250, units: 3, kg: 0.2, edible: true };
+    T.ok('known food goes to the stores at Haven', G.sortDefault(food, true) === 'donate');
+    T.ok('...and is eaten away from it', G.sortDefault(food, false) === 'eatone');
+    T.ok('a carcass is cleaned or taken to a butcher, never eaten', ['clean', 'ask'].includes(G.sortDefault(carcass, true)), G.sortDefault(carcass, true));
+    T.ok('an unknown lump is tested', G.sortDefault({ name: 'lump', lump: true, kcalEach: 100, units: 1 }, true) === 'test');
+    T.ok('meat not known safe is tested', G.sortDefault({ name: 'meat', foodKind: 'meat', edible: false, kcalEach: 300, units: 1 }, true) === 'meattest');
+    T.ok('a stick goes to the stash', G.sortDefault({ name: 'Stick', material: 'stick', units: 3 }, true) === 'stashmat', G.sortDefault({ name: 'Stick', material: 'stick', units: 3 }, true));
+    T.ok('nothing to say: the row\'s own first button', G.sortDefault({ name: 'odd thing' }, true) === null);
+  }
+
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });

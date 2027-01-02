@@ -16034,7 +16034,31 @@
   function packInHaulOrder(rows) {
     const po = packHaulOrder();
     if (!po.first || po.order.length !== rows.length) return rows.join('');
-    return po.order.map((idx, k) => (k === 0 ? '<p class="small td-haul-lab" data-haul-first>Today\u2019s haul, to sort</p>' : k === po.first ? '<p class="small td-haul-lab">Carried before</p>' : '') + rows[idx]).join('');
+    return po.order.map((idx, k) => (k === 0 ? '<p class="small td-haul-lab" data-haul-first>Today\u2019s haul, to sort</p>' : k === po.first ? '<p class="small td-haul-lab">Carried before</p>' : '') + (k < po.first ? sortRowQuick(rows[idx], idx) : rows[idx])).join('');
+  }
+  // ONE WAY TO SORT, THE REST BEHIND IT (tile fun, 2026-12-31: "Decisions,
+  // not chores"): a haul row shows the one button Game.sortDefault picks
+  // from its own buttons and a "more" that opens the rest in place (a
+  // native details element: no state, nothing hidden for good).
+  function sortRowQuick(html, idx) {
+    try {
+      const it = ((Game.state.scholar || {}).inventory || [])[idx];
+      const tpl = document.createElement('template'); tpl.innerHTML = html;
+      const p = tpl.content.firstElementChild;
+      const btns = p ? [...p.querySelectorAll(':scope > button')] : [];
+      if (btns.length < 2) return html;
+      const key = Game.sortDefault(it, tdAtHaven());
+      const first = (key && btns.find(b => b.hasAttribute('data-' + key))) || btns[0];
+      const more = document.createElement('details'); more.className = 'td-sort-more'; more.dataset.sortMore = String(idx);
+      const sum = document.createElement('summary'); sum.textContent = `${btns.length - 1} more`; more.appendChild(sum);
+      btns.forEach(b => { if (b !== first) more.appendChild(b); });
+      first.classList.add('td-sort-first'); first.dataset.sortFirst = String(idx);
+      // A div, not the row's p: a details element cannot sit inside a p.
+      const row = document.createElement('div'); row.className = p.className + ' td-sort-row';
+      while (p.firstChild) row.appendChild(p.firstChild);
+      row.appendChild(more);
+      return row.outerHTML;
+    } catch (e) { console.warn('[pack] quick sort', e); return html; }
   }
   function renderInvInline(slot, view) {
     const selection=view.donation;
@@ -16305,6 +16329,9 @@
       const input=slot.querySelector('[data-donation-units]'),confirm=slot.querySelector('[data-donation-confirm]');
       const choice=Game.pantryDonationOptions(view.donation.index);
       input.max=String(choice.maxUnits);input.disabled=!choice.ok;confirm.disabled=!choice.ok;
+      // All that fits, to start (tile fun: sorting a haul is one choice per
+      // thing, not one per unit); fewer is still typed in.
+      if(choice.ok)input.value=String(choice.maxUnits);
       slot.querySelector('[data-donation-fit]').disabled=!choice.ok;
       slot.querySelector('[data-donation-room]').textContent=choice.ok?`${choice.maxUnits} of ${choice.units} units fit in the pantry.`:choice.why;
       const preview=()=>{const n=Number(input.value);slot.querySelector('[data-donation-preview]').textContent=choice.ok&&Number.isSafeInteger(n)&&n>0&&n<=choice.maxUnits?`${Game.kcalShown(view.donation.item)?n*choice.kcalEach:'?'} kcal to the village. ${choice.units-n} units stay in your pack.`:'Choose a whole amount that fits.';};
@@ -17411,9 +17438,28 @@
   }
   function tdDoStay(c) {
     let r = null;
+    const s = Game.state.scholar || {}, h0 = Math.round(s.health || 0), last0 = (Game.log || []).slice(-1)[0];
+    let near0 = null;
+    try { near0 = (Game.stayChoices() || {}).near || null; } catch (e) { console.warn('[tileday] stay near', e); }
     try { r = Game.fieldDo(c.id); } catch (e) { console.warn('[tileday] stay do', e); }
     if (r && r.line) Game.say(r.line);
     else if (r && r.ok === false && r.why) Game.say(r.why);
+    // A stay that hurt you says so, last so it is the line on screen (tile
+    // fun, 2026-12-31: the hurt was only behind "more": "You work 7 patches
+    // until dusk" at health 34). The game's own line for it, from what the
+    // stay wrote to the log.
+    const h1 = Math.round((Game.state.scholar || {}).health || 0);
+    if (h1 < h0) {
+      const log = Game.log || [], from = last0 === undefined ? 0 : log.lastIndexOf(last0) + 1;
+      // A hurt line carries the engine's own damage marks (encounters.js
+      // encHp "(-N HP)", encDmg "N damage") or its words for a wound; a goose's
+      // "wings hammering, beak pinching (-7 HP)" took 71 -> 2 unsaid before.
+      const hurt = log.slice(from).map(e => String((e && (e.text || e.msg)) || e || '')).filter(t => /\(-\d+ HP\)|\d+ damage|bit|bite|strik|hurt|wound|venom|claw|gore|fang/i.test(t));
+      // The first sentence names who and how often (the message line shows
+      // whole sentences, up to two lines); the game's own line follows.
+      const said = hurt[0], who = near0 ? ' — ' + near0.label : '', times = hurt.length > 1 ? `, ${hurt.length} hits` : '';
+      Game.say(`Health ${h0} → ${h1}${who}${times}.${said ? ' ' + said.replace(/\s+/g, ' ').slice(0, 140) : ''}`);
+    }
     tdRow = null; tdSheet = null; expeditionScreen();
   }
   // Dawn's reasons to go somewhere: the engine's own offer of what today can
@@ -17445,10 +17491,15 @@
   // A stay pick on one thumb: the label on one line (Until midday, Known
   // only), the rest of it and the ground's promise in the small line.
   // A stay that leaves the walk home in the dark says so first (Game.stayChoices homeDark).
-  function tdStayWords(c) {
+  function tdStayWords(c, near) {
     const l = String(c.label || ''), k = l.match(/^Take only known greens until (.+)$/), w = l.match(/^Work the ground until (.+)$/);
-    const head = k ? 'Known only' : w ? 'Until ' + w[1] : l, sub = (k ? 'till ' + k[1] + ' · ' : '') + (c.promise || '');
-    return `${esc(head)}${c.homeDark ? ' <span class="td-dark" aria-hidden="true">☾</span>' : ''} <small>${c.homeDark ? '<b class="td-warn" data-home-dark>Home in the dark.</b> ' : ''}${esc(sub)}</small>`;
+    // With a warning first (the dark, a creature on this ground), the promise
+    // keeps its first clause so the small line fits its three lines; with
+    // both warnings the two warnings are the line.
+    const warn = !!(c.homeDark || near);
+    const head = k ? 'Known, till ' + k[1] : w ? 'Until ' + w[1] : l, sub = (c.homeDark && near) ? '' : warn ? String(c.promise || '').split(';')[0] : (c.promise || '');
+    const nearW = near ? `<b class="td-warn" data-stay-near="${esc(near.id)}">${esc(near.label.charAt(0).toUpperCase() + near.label.slice(1))} here.</b> ` : '';
+    return `${esc(head)}${c.homeDark ? ' <span class="td-dark" aria-hidden="true">☾</span>' : ''} <small>${nearW}${c.homeDark ? '<b class="td-warn" data-home-dark>Home in the dark.</b> ' : ''}${esc(sub)}</small>`;
   }
   function tdBackWords(b) { return b === 'not tonight' ? 'not back tonight' : b === 'after dark' ? 'back after dark' : b; }
   function tdBtn(cls, data, html, fn, title) {
@@ -17478,7 +17529,7 @@
     if (tdRow === 'stay') {
       const st = Game.stayChoices();
       if (!st.list.length) { tdRow = null; } else {
-        put(st.list.slice(0, 2).map(c => { const b = tdBtn('td-stay-pick', 'tdStayPick', tdStayWords(c), () => tdDoStay(c)); b.dataset.tdStayPick = c.id; return b; }).concat([back()]));
+        put(st.list.slice(0, 2).map(c => { const b = tdBtn('td-stay-pick', 'tdStayPick', tdStayWords(c, st.near), () => tdDoStay(c)); b.dataset.tdStayPick = c.id; return b; }).concat([back()]));
         row.classList.add('td-rowmode', 'td-stayrow'); return;
       }
     }
@@ -17487,8 +17538,10 @@
       const { x, y } = tdRow.walk, kind = tdRow.kind, fp = Game.farWalkPlan(x, y, kind ? { kind } : undefined);
       if (fp.plan) {
         const c = tdCostLine(fp.plan);
-        const names = fp.plan.names || [], to = fp.home ? 'Haven' : names.length ? names[names.length - 1] : '';
-        const go = tdBtn('td-go', 'tdGo', `Walk ${fp.plan.legs} tile${fp.plan.legs === 1 ? '' : 's'}${to && to !== 'Unknown ground' ? ' to ' + esc(to) : !Game.mapSeen(x, y) ? ' into the fog' : ''} <small>${esc(c.line)}${/back|tonight/.test(tdBackWords(fp.plan.backBy || '')) ? ' · ' + esc(tdBackWords(fp.plan.backBy)) : ''}</small>`, () => tdFarWalk(x, y, fp.home, kind));
+        // Where it ends, as far as you know it (Game.walkToWords): named only
+        // on ground walked or told of; glimpsed ground is new ground.
+        const to = fp.home ? ' to Haven' : Game.walkToWords(x, y, fp.plan);
+        const go = tdBtn('td-go', 'tdGo', `Walk ${fp.plan.legs} tile${fp.plan.legs === 1 ? '' : 's'}${esc(to)} <small>${esc(c.line)}${/back|tonight/.test(tdBackWords(fp.plan.backBy || '')) ? ' · ' + esc(tdBackWords(fp.plan.backBy)) : ''}</small>`, () => tdFarWalk(x, y, fp.home, kind));
         put([go, back()], null, true);
       } else {
         const why = document.createElement('div'); why.className = 'td-why'; why.textContent = fp.why || 'No way there that you can find.';
@@ -17616,7 +17669,12 @@
     const hw = r => { const w = Game.haulWords(r); return `<span class="td-chip td-haul-${esc(r.what)}"><b>${esc(w.name)}</b>${w.note ? ' · ' + esc(w.note) : ''}</span>`; };
     const brought = (tdHome.brought || []);
     const stored = (tdHome.stored || []);
-    el.innerHTML = `<div class="td-fire-head"><b>At the fire</b><button type="button" class="td-x" data-td-fire-x aria-label="Close the fire">✕</button></div><div class="td-fire-stats">${sc.atFire.length} here · ${sc.out.length} out${sc.nights != null ? ` · stores: ${sc.nights >= 999 ? 'its people feed it' : sc.nights + ' night' + (sc.nights === 1 ? '' : 's')}` : ''}</div>`
+    const nights = n => n >= 999 ? 'its people feed it' : n + ' night' + (n === 1 ? '' : 's');
+    // When those out said they'd be back (Game.fireScene back, heard at the door): the most said.
+    const backs = {}; sc.out.forEach(o => { if (o.back) backs[o.back] = (backs[o.back] || 0) + 1; });
+    const topBack = Object.entries(backs).sort((p, q) => q[1] - p[1])[0];
+    const backLine = topBack ? ` <span data-fire-back>(${topBack[1] === sc.out.length ? (topBack[1] === 1 ? '' : 'all ') : topBack[1] + ' '}${esc(topBack[0])})</span>` : '';
+    el.innerHTML = `<div class="td-fire-head"><b>At the fire</b><button type="button" class="td-x" data-td-fire-x aria-label="Close the fire">✕</button></div><div class="td-fire-stats">${sc.atFire.length} here · ${sc.out.length} out${backLine}${sc.nights != null ? ` · stores: ${nights(sc.nights)}${sc.withYours != null && sc.withYours > sc.nights && sc.nights < 999 ? ` <span data-fire-with-yours="${sc.withYours}">(${sc.withYours} with your food)</span>` : ''}` : ''}</div>`
       + `<div class="td-fire-ring"><span class="td-fire-flame" aria-hidden="true">🔥</span>${people}${extra > 0 ? `<span class="td-fp-more">+${extra}</span>` : ''}</div>`
       + `<div class="td-fire-out">${outLine}</div>`
       + `<div class="td-fire-haul">${brought.length ? '<span class="td-lab">You brought</span>' + brought.slice(0, 5).map(hw).join('') + (brought.length > 5 ? `<span class="td-chip">+${brought.length - 5} more</span>` : '') : '<span class="td-lab">You brought nothing home today.</span>'}</div>`
@@ -20885,24 +20943,44 @@
       try {
         if (home && Game.tripReach) {
           const tr = Game.tripReach(), b = tr.byDark, t = x => `<b data-reach="${b}">${x}</b> tile${x === 1 ? '' : 's'}`;
-          reach = b > 0 ? (tr.foodShort ? ` · food to go ${t(b)} out and back` : ` · go up to ${t(b)} out and be home by dark`)
+          // The ground you know first (Game.knownReach, tile fun): a reach
+          // past it is a walk into fog, not ground to go to.
+          const k = tr.known || 0, kn = `<b data-known="${k}">${k}</b> tile${k === 1 ? '' : 's'}`;
+          reach = b > 0 && !tr.foodShort && k > 0 && b >= k ? ` · the ground you know goes ${kn} out; all of it is in reach by dark`
+            : b > 0 && !tr.foodShort && k > 0 ? ` · you know ground ${kn} out; by dark you can go ${t(b)} of it`
+            : b > 0 ? (tr.foodShort ? ` · food to go ${t(b)} out and back` : ` · go up to ${t(b)} out and be home by dark`)
             : tr.foodShort ? ' · <span data-reach="0">not enough food to go out and back</span>' : ' · <span data-reach="0">too late to go out and be back before dark</span>';
         }
       } catch (e) { console.warn('[home line] reach', e); }
-      if (home) line = `<b>Haven</b>: <button class="home-people" data-open-people aria-label="Everyone: who is home, who is out, who could come with you">👥 <b>${people}</b> ${people === 1 ? 'person' : 'people'}</button>${food ? ' · ' + food : ''}${reach}.`;
+      // WINTER ON THE STORES LINE (early stakes, Steve 2027-01-01): the lean
+      // season coming or here against the nights put by (Game.winterStores),
+      // only when the bearer could know it.
+      let winter = '';
+      try { if (home) winter = winterClause(Game.winterStores ? Game.winterStores() : null); } catch (e) { console.warn('[home line] winter', e); }
+      if (home) line = `<b>Haven</b>: <button class="home-people" data-open-people aria-label="Everyone: who is home, who is out, who could come with you">👥 <b>${people}</b> ${people === 1 ? 'person' : 'people'}</button>${food ? ' · ' + food : ''}${winter}${reach}.`;
       else if (hr && hr.noWay) line = `<b class="short">No way home</b> that you know of. Haven ${hv.arrow} ${hv.dist} tile${hv.dist === 1 ? '' : 's'}.`;
       else if (hr && hr.verdict) {
         const word = { enough: 'Enough', tight: 'Just enough', short: 'Not enough' }[hr.verdict];
         const when = hr.nights ? (hr.nights === 1 ? 'night falls on the way' : `${hr.nights} nights on the way`) : hr.dark ? 'after dark' : 'before dark';
         const L = x => Math.ceil(x / 50);
         line = `<b class="${hr.verdict}" data-home-verdict="${hr.verdict}">${word}</b> to get home: ${hv.arrow} <b>${hr.legs}</b> tile${hr.legs === 1 ? '' : 's'}, ${when}${hr.nights ? '' : '.'}`
-          + (hr.nights ? ` (a night's food: <b>${n(hr.needKcal)}</b> kcal · <b>${L(hr.needHyd)}</b> L); you have ${n(hr.haveKcal)} · ${L(hr.haveHyd)} L.` : ` Food ${n(hr.foodKcal)} kcal · ${hr.waterL} L${hr.carcasses ? ` · ${hr.carcasses === 1 ? 'a carcass' : hr.carcasses + ' carcasses'} (not food yet)` : ''}.`)
+          + (hr.nights ? ` (a night's food: <b>${n(hr.needKcal)}</b> kcal · <b>${L(hr.needHyd)}</b> L); you have ${n(hr.haveKcal)} · ${L(hr.haveHyd)} L.` : ` In your pack: ${n(hr.foodKcal)} kcal · ${hr.waterL} L${hr.carcasses ? ` · ${hr.carcasses === 1 ? 'a carcass' : hr.carcasses + ' carcasses'} (not food yet)` : ''}.`)
           + (hr.burden && hr.burden.moveMult > 1 ? ` <span class="burden" data-home-burden>${hr.burden.name} pack ×${hr.burden.moveMult}.</span>` : '')
           + (hr.thirsty ? ` <b class="short">Thirsty: drink first.</b>` : '');
       } else line = `<b>Haven</b> ${hv.arrow} <b>${hv.dist}</b> tile${hv.dist === 1 ? '' : 's'} away${food ? ' · ' + food : ''}.`;
     } catch (e) { console.warn('[home line]', e); }
     const shown = padShown();
     return `<button class="home-open" data-open-haven aria-label="Haven: its own view">⌂</button><div class="home-text">${line}</div><button class="home-pad" data-padtoggle aria-pressed="${shown}" aria-label="${shown ? 'Hide' : 'Show'} the walk pad">🧭</button>`;
+  }
+  // winterClause(w): " · Winter in 8 days: 4 of 20 nights put by", in the
+  // home line's words; '' when nothing is known (Game.winterStores null).
+  function winterClause(w) {
+    if (!w) return '';
+    const name = w.season === 'winter' ? 'Winter' : 'The lean season';
+    const when = w.inDays > 0 ? `${name} in <b>${w.inDays}</b> day${w.inDays === 1 ? '' : 's'}` : `${name} is here`;
+    const enough = w.nightsPut >= w.nightsNeed;
+    const put = enough ? `<b>${w.nightsPut}</b> nights put by` : `<b class="short">${w.nightsPut}</b> of ${w.nightsNeed} nights put by`;
+    return ` · <span class="home-winter" data-winter="${w.inDays}" data-put="${w.nightsPut}" data-need="${w.nightsNeed}">${when}: ${put}</span>`;
   }
   // THE WORLD MAP BESIDE THE DETAIL GRID (the agreed sketch, Steve
   // 2026-12-27: main play screen "World map + detail grid"): the world

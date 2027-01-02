@@ -11,6 +11,10 @@
 //   - greenNightCost() -> {nightKcal, nightHyd}; greenCarried() -> {foodKcal, waterL, haveKcal, haveHyd}: the night's price and what the bearer carries, shared by homeReach and tripReach
 //   - tripMarkers() -> [{vid, name, purpose, nx, ny, seen, reason}]: Haven's people out on trips of their own (village.away), where they are now (npcNode); a marker is placed only on ground the bearer has seen
 //   - partyCandidates() -> {formal, open, line, cap, withYou, people:[{vid, name, where:'home'|'out'|'gone'|'with_you', ready:'party'|'following'|'no_party'|'held'|'not_yet'|'full'|'ask'|'may_come', words, holdSay}]}: who could travel with you, by the party's own gates (party.js inviteToParty before its decision; followerCheck before the System)
+//   - walkToWords(x, y, plan) -> ' to <place>' | ' to new ground' | ' into the fog' | '': the far walk's end in the button, named only when walked or told of (mapSeen)
+//   - knownReach() -> legs: how far out from Haven the ground journeys.js plans over goes (4-neighbour steps over groundKnown); tripReach().known carries it
+//   - sortDefault(item, atHaven) -> 'clean'|'ask'|'test'|'meattest'|'shell'|'donate'|'eatone'|'stashmat'|'stashtool'|'stashmed'|null: the pack row's one default way to sort it (data-<key>), the rest behind it
+//   - stayNearName(animal) -> string: the short name a stay warning gives a creature on the tile (its name once known, else "Something alive")
 //   - havenView() -> {atHaven, dist, arrow, people:{home, out, withYou, gone}, nights, water:{clean, dirty}, hungryNights, graceNights, trips:[{name, reason, seen}], applications}: Haven in its own view, from anywhere: its people, stores and what waits on you, from the game's own reads
 // consumes:
 //   - tileAt(x, y), mapSeen(x, y) (game.js); the bearer's world tile (map px/py)
@@ -23,8 +27,8 @@
 //   - homeVector(), pantryDaysEstimate(), pantryReserveStatus() (game.js); village.water; mshipState().applications (membership.js)
 // rules:
 //   - knowledge_only: a tile the bearer has not seen (mapSeen null) shows no type, no village and no Haven; fog is fog (Steve 2026-10-06 "only tiles you've WALKED IN reveal"; "If you don't know, it doesn't show.") (code: worldInset)
-//   - home_costs_are_the_nights: the walk back costs its legs' walking kcal (journeyHomePlan); every night it crosses (the day's 512 ticks run out on the way: tickAction ends the day at 512 and calories.js resolveDay charges the day's dailyNeed, with metabolicDaily, from the belly wherever the bearer is) costs a night's eating and drinking at the overnight rates (dailyNeed + metabolicDaily kcal, hydrationBurn; water must stay above 0, where resolveDay dehydrates); a walk that ends before the day's 512th tick crosses no night and costs only its walking, against the belly (kcal) and food you carry and your hydration plus 50 a carried litre (the drink's own +50 per litre). Enough with a night's food to spare, or no night out, is enough; less spare is tight; less than needed is short (the sketch's own ok / tight / short). (code: homeReach)
-//   - reach_grows_with_what_you_carry: a trip of d tiles out and back is 2d journeys.js legs (LEG_STEPS 8 ticks, 8 x walkStepKcal), starting now, plus each night it crosses at homeReach's night price, against the belly, food carried, hydration and carried water; reach is the largest d that fits (up to 40), so it grows only as what you carry grows (code: tripReach)
+//   - home_costs_are_the_nights: the walk back costs its legs' walking kcal (journeyHomePlan) and what the body burns while it walks: the day drains dailyNeed and hydrationBurn as its ticks pass and the night settles the rest (early stakes, Steve 2027-01-01; game.js bodyDrainAhead, the clock's own drain, never counted twice), and every night it crosses adds the abilities' price (metabolicDaily) as endDay takes it; water must stay above 0 through a night, where resolveDay dehydrates. Against the belly (kcal) and food you carry and your hydration plus 50 a carried litre (the drink's own +50 per litre). Enough with a night's food to spare, or no night out, is enough; less spare is tight; less than needed is short (the sketch's own ok / tight / short). (code: homeReach)
+//   - reach_grows_with_what_you_carry: a trip of d tiles out and back is 2d journeys.js legs (LEG_STEPS 8 ticks, 8 x walkStepKcal), starting now, plus the body's drain over those ticks and any night crossed (bodyDrainAhead, homeReach's own price), against the belly, food carried, hydration and carried water; reach is the largest d that fits (up to 40), so it grows only as what you carry grows (code: tripReach)
 //   - trips_where_known: a person out on a trip of their own (village.away, not one who walked away for good, not one travelling with the bearer, not the dead) is marked at their own map node, only on ground the bearer has seen; elsewhere they are out past what the bearer knows (code: tripMarkers)
 //   - party_by_its_own_gates: after the System a person can be asked once the party exists (partyUnlocked), they are not held home (sendHomeHoldWhy), trust reaches partyTrustFloor (20) and the party has room (partyCap); before it nobody is asked, a person at the follower line (trust 50, party.js followerCheck) may come along on their own while fewer than two follow. Whether they say yes stays the conversation's own decision (inviteToParty); trust shows as words, never the number (code: partyCandidates)
 //   - haven_counts_everyone: Haven's own view counts each living person but the bearer once (home, out, with you, gone), names everyone out on a trip of their own even past what the bearer has seen (Haven knows who left), and reads its stores by the header's one rule (pantryDaysEstimate) and its hungry nights by pantryReserveStatus (code: havenView)
@@ -38,6 +42,12 @@
 //   - dark_stay_warned: a stay that ends with the walk home at or past the night part says so (code: stayChoices homeDark)
 //   - out_where_heard: a person out is said by the kind of trip Haven heard at the door, and by its place only on ground you know; past your map only when neither is known (code: fireScene doing, went)
 //   - haul_first: Sort the haul lists today's haul first, every row keeping its own index (code: packOrder)
+//   - named_when_walked: a far walk names where it ends only on ground walked or told of (mapSeen); glimpsed ground is new ground, the rest fog (Steve 2026-10-06 "only tiles you've WALKED IN reveal") (code: walkToWords)
+//   - reach_within_known: the home line says how far the ground you know goes before how far the light lets you walk, so a reach past the map is not read as ground to go to (code: knownReach, tripReach known)
+//   - one_default_sort: each haul row shows one way to sort it, chosen from the row's own buttons by what the thing is and where you are; every other button stays one tap behind it (code: sortDefault)
+//   - said_at_the_door: a person out is said with when they told Haven they'd be back, when someone heard it (code: fireScene back)
+//   - stay_shares_ground: a stay on ground where a creature you can see is now says so on its choices, by what you know it as (code: stayChoices near)
+//   - stores_with_yours: the fire says how many nights the stores would last with the known food you carry added, by the header's rule (code: fireScene withYours)
 (function () {
   'use strict';
   const S = globalThis.Scattering;
@@ -116,8 +126,12 @@
       const C = S.calories || {};
       let burden = { name: 'light', moveMult: 1 };
       try { if (C.burdenTier) burden = C.burdenTier(this.packWeight(), this.packCapacity()); } catch (e) { console.warn('[greenField] burden', e && e.message); }
-      const walkHyd = nights ? 0 : (C.hydrationBurn ? C.hydrationBurn(s, { weather: this.state.weather, dayTicks: plan.ticks }) : 0);
-      const needKcal = plan.kcal + nights * nightKcal, needHyd = nights ? nights * nightHyd : walkHyd;
+      // THE BODY DRAINS ON THE WAY (early stakes, Steve 2027-01-01): the
+      // walk costs its steps and what the body burns while it walks, the
+      // night's bill included when one falls on the way (game.js
+      // bodyDrainAhead: the same drain the clock bills, never twice).
+      const drain = this.bodyDrainAhead ? this.bodyDrainAhead(plan.ticks) : { kcal: nights * nightKcal, hyd: nights * nightHyd };
+      const needKcal = plan.kcal + drain.kcal, needHyd = drain.hyd;
       const { foodKcal, waterL, haveKcal, haveHyd } = this.greenCarried();
       const carcasses = (s.inventory || []).filter(it => it && it.foodState === 'carcass').length;
       // calories.js resolveDay: the night starves a belly below 0 kcal and
@@ -136,6 +150,12 @@
     // over a full day's ticks).
     greenNightCost() {
       const s = this.state.scholar || {}, C = S.calories || {}, T = this.TIME || { TICKS_PER_DAY: 512 };
+      // A whole day's bill, as the body pays it (game.js bodyDayTotals: the
+      // day drains it and the night settles the rest).
+      if (this.bodyDayTotals) {
+        const tot = this.bodyDayTotals();
+        return { nightKcal: tot.kcal + (this.metabolicDaily ? this.metabolicDaily() : 0), nightHyd: tot.hyd };
+      }
       return {
         nightKcal: (C.dailyNeed ? C.dailyNeed(s) : 2200) + (this.metabolicDaily ? this.metabolicDaily() : 0),
         nightHyd: C.hydrationBurn ? C.hydrationBurn(s, { weather: this.state.weather, dayTicks: T.TICKS_PER_DAY }) : 58,
@@ -169,8 +189,11 @@
       const { nightKcal, nightHyd } = this.greenNightCost();
       const { haveKcal, haveHyd, foodKcal, waterL } = this.greenCarried();
       const fits = d => {
-        const ticks = 2 * d * LEG, nights = Math.floor(((s.dayTicks || 0) + ticks) / T.TICKS_PER_DAY);
-        const kcal = ticks * step + nights * nightKcal, hyd = nights * nightHyd;
+        const ticks = 2 * d * LEG;
+        // the body's drain on the way and any night crossed (bodyDrainAhead)
+        const dr = this.bodyDrainAhead ? this.bodyDrainAhead(ticks) : null;
+        const nights = dr ? dr.nights : Math.floor(((s.dayTicks || 0) + ticks) / T.TICKS_PER_DAY);
+        const kcal = ticks * step + (dr ? dr.kcal : nights * nightKcal), hyd = dr ? dr.hyd : nights * nightHyd;
         return haveKcal >= kcal && (nights === 0 || haveHyd > hyd) ? { nights, kcal, hyd } : null;
       };
       let tiles = 0, at = null;
@@ -184,7 +207,9 @@
       let byDark = 0;
       for (let d = 1; d <= 40; d++) { if ((s.dayTicks || 0) + 2 * d * LEG >= darkAt || !fits(d)) break; byDark = d; }
       const lightTiles = Math.max(0, Math.ceil((darkAt - (s.dayTicks || 0)) / (2 * LEG)) - 1);
-      return { tiles, more: tiles === 40 && !!fits(41), nights: at ? at.nights : 0, needKcal: at ? at.kcal : 0, needHyd: at ? at.hyd : 0, haveKcal, haveHyd, foodKcal, waterL, byDark, foodShort: byDark < Math.min(40, lightTiles) };
+      let known = 0;
+      try { known = this.knownReach(); } catch (e) { console.warn('[greenField] known reach', e && e.message); }
+      return { tiles, more: tiles === 40 && !!fits(41), nights: at ? at.nights : 0, needKcal: at ? at.kcal : 0, needHyd: at ? at.hyd : 0, haveKcal, haveHyd, foodKcal, waterL, byDark, foodShort: byDark < Math.min(40, lightTiles), known };
     },
 
     // OTHER PARTIES' TRIPS (the agreed sketch's markers on the map): who
@@ -302,6 +327,17 @@
     // comes for you: a region predator (encounters.js isRegionPredator) or a
     // territorial kind, which "advances on YOU" (encounters.js, Steve
     // 2026-10-06).
+    // The short name a stay's warning gives a creature on the tile: its
+    // name once you know it ("Timber Rattlesnake"), else only that
+    // something is there (If you don't know, it doesn't show). The long
+    // sight line stays on the animal's own card.
+    stayNearName(a) {
+      try {
+        const def = a && this.encAnimalDef ? this.encAnimalDef(a.id) : null;
+        if (def && def.name && this.encAnimalKnown && this.encAnimalKnown(a.id)) return String(def.name);
+      } catch (e) { console.warn('[greenField] nearName', e && e.message); }
+      return 'Something alive';
+    },
     cantTakeKnown(a) {
       try {
         const def = a && this.encAnimalDef ? this.encAnimalDef(a.id) : null;
@@ -391,7 +427,17 @@
         return Object.assign({}, c, { endTick, homeTicks: atHome ? 0 : homeTicks, homeDark: !atHome && endTick + homeTicks >= 3 * per });
       });
       const why = stays.length && !list.length ? 'Your pack is full. Eat something, test a lump from your pack, or leave some for the woods.' : null;
-      return { list, why };
+      // WHO ELSE IS ON THIS GROUND (tile fun, 2026-12-31): a stay works the
+      // tile for hours; a creature you can see on it now (the board's own
+      // animal, by what you know it as) shares those hours, and the choice
+      // says so. The 2026-12-31 play: a rattlesnake left be, a stay until
+      // dusk beside it, health 100 to 34, and the stay said only its patches.
+      let near = null;
+      try {
+        const sc = this.state.scholar || {}, a = sc.animal;
+        if (a && a.id && !atHome) near = { id: a.id, label: this.stayNearName(a), paces: Math.max(Math.abs((a.mx || 0) - (sc.mx || 0)), Math.abs((a.my || 0) - (sc.my || 0))) };
+      } catch (e) { console.warn('[greenField] stay near', e && e.message); }
+      return { list, why, near };
     },
 
     // A FAR WALK (format item 2, 7): the engine's own plan (journeyHomePlan,
@@ -487,6 +533,64 @@
     // people at home, named as the bearer knows them), who is still out and
     // where (only on ground the bearer has seen, tripMarkers), what is asked
     // (havenFireLines asks) and the stores (pantryDaysEstimate).
+    // WHERE A WALK GOES, AS FAR AS YOU KNOW IT (tile fun, 2026-12-31; Steve
+    // 2026-10-06: "only tiles you've WALKED IN reveal"): the far walk names
+    // its end only when it is ground you have walked or been told of
+    // (mapSeen); ground only glimpsed is new ground, and fog is fog, though
+    // journeys.js plans over glimpsed ground and names it in its own plan.
+    walkToWords(x, y, plan) {
+      const v = this.state.village || {};
+      if (x === (v.px ?? 4) && y === (v.py ?? 4)) return ' to Haven';
+      const names = (plan && plan.names) || [], nm = names.length ? names[names.length - 1] : '';
+      if (this.mapSeen(x, y)) return nm && nm !== 'Unknown ground' ? ' to ' + nm : '';
+      return this.groundKnown(x, y) === 'glimpsed' ? ' to new ground' : ' into the fog';
+    },
+
+    // HOW FAR THE GROUND YOU KNOW GOES (tile fun, 2026-12-31): the most legs
+    // out from Haven to ground journeys.js will plan over (groundKnown), by
+    // 4-neighbour steps across that ground. A reach past it is a walk into
+    // fog, so the home line says the known ground first.
+    knownReach() {
+      const v = this.state.village || {}, hx = v.px ?? 4, hy = v.py ?? 4;
+      const seen = new Set([hx + ',' + hy]), q = [[hx, hy, 0]];
+      let far = 0;
+      while (q.length) {
+        const [x, y, d] = q.shift();
+        if (d > far) far = d;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = x + dx, ny = y + dy, k = nx + ',' + ny;
+          if (seen.has(k)) continue;
+          let t = null;
+          try { t = this.tileAt(nx, ny); } catch (e) { console.warn('[greenField] reach', e && e.message); }
+          if (!t || !this.groundKnown(nx, ny)) continue;
+          seen.add(k); q.push([nx, ny, d + 1]);
+        }
+      }
+      return far;
+    },
+
+    // ONE SENSIBLE WAY TO SORT EACH THING (tile fun, 2026-12-31: "Decisions,
+    // not chores"; "don't restrict depth"): the pack row's own button to put
+    // first, the rest a tap behind it. It reads what the row already offers:
+    // a carcass is cleaned (or taken to a butcher), an unknown lump or meat
+    // is tested, food goes to Haven's stores when you are at Haven (the
+    // stores are what the village eats) and is eaten when you are not,
+    // materials and tools to the stash, gear and medicine to theirs. Returns
+    // the button's data key (data-<key>), or null for the row's first.
+    sortDefault(it, atHaven) {
+      if (!it) return null;
+      const food = (it.kcalEach || 0) > 0 && it.edible !== false && !it.bonded;
+      if (it.foodState === 'carcass') return this.knowsTechnique && this.knowsTechnique('clean') ? 'clean' : 'ask';
+      if (it.lump) return 'test';
+      if (it.foodKind === 'meat' && it.edible === false) return 'meattest';
+      if (it.foodKind === 'nut' && it.foodState === 'in_shell') return 'shell';
+      if (food) return atHaven ? 'donate' : 'eatone';
+      if (it.material && (!this.isStashableMaterial || this.isStashableMaterial(it.material))) return 'stashmat';
+      if (this.isStashableTool && this.isStashableTool(it)) return 'stashtool';
+      if (this.isMedicine && this.isMedicine(it)) return 'stashmed';
+      return null;
+    },
+
     fireScene() {
       let pc = { people: [] }, trips = [], asks = [];
       try { pc = this.partyCandidates(); } catch (e) { console.warn('[greenField] people', e && e.message); }
@@ -520,8 +624,26 @@
         return name && name !== 'Unknown ground' ? name : null;
       };
       const atFire = (pc.people || []).filter(p => p.where === 'home').map(p => ({ vid: p.vid, name: p.name }));
-      const out = trips.map(t => ({ vid: t.vid, name: t.name, purpose: t.purpose, where: where(t), doing: kindWords(away[t.vid]), went: went(t.vid) }));
-      return { atFire, out, gone: (pc.people || []).filter(p => p.where === 'gone').length, asks, nights: this.pantryDaysEstimate ? this.pantryDaysEstimate() : null };
+      // WHEN THEY SAID THEY'D BE BACK (tile fun, 2026-12-31): what was heard
+      // at the door (away.saidBack, villager-objectives.js tripSaid), in the
+      // same words as the Haven view (playloop-haven.js); null when nobody
+      // heard it.
+      const now = ((this.state.scholar || {}).day || 0) * 4 + (this.dayPart || 0);
+      const back = (vid) => {
+        const aw = away[vid];
+        if (!aw || aw.saidBack == null) return null;
+        try { return aw.saidBack < now ? 'meant to be back by now' : 'back ' + this.tripBackWord(aw.saidBack); } catch (e) { console.warn('[greenField] back', e && e.message); return null; }
+      };
+      const out = trips.map(t => ({ vid: t.vid, name: t.name, purpose: t.purpose, where: where(t), doing: kindWords(away[t.vid]), went: went(t.vid), back: back(t.vid) }));
+      // WHAT YOUR FOOD WOULD MEAN TO THE STORES (tile fun): the known food you
+      // carry (greenCarried, kcal only where you know it) added to the
+      // pantry, in the header's own nights (pantryNightsFor).
+      let withYours = null;
+      try {
+        const pk = (v.pantry || []).reduce((t, i) => t + (i.kcalEach || 0) * (i.units || 1), 0), mine = this.greenCarried().foodKcal || 0;
+        if (mine > 0 && this.pantryNightsFor) withYours = this.pantryNightsFor(pk + mine);
+      } catch (e) { console.warn('[greenField] stores with yours', e && e.message); }
+      return { atFire, out, gone: (pc.people || []).filter(p => p.where === 'gone').length, asks, nights: this.pantryDaysEstimate ? this.pantryDaysEstimate() : null, withYours };
     },
   });
 })();

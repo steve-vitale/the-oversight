@@ -227,5 +227,24 @@ const T = K.reporter('Work the ground');
     T.ok('8. time for 3 of the 5: the count is what 3 sweeps take, and they take it', !!w12 && w12.info.unfamiliar === 27 && !!r12 && r12.sweeps === 3 && plantCells() === 45 - 27, w12 && JSON.stringify([w12.promise, r12 && r12.sweeps, plantCells()]));
   }
 
+  // 9. A wound ends the stay (tile fun 2026-12-31: a goose's eleven
+  // wing-beats inside one stay, 71 -> 2). The world's hurt is stood in for by
+  // a real addHealth debit on the second sweep; the control stays whole.
+  {
+    const four = [[2, 2], [6, 2], [2, 6], [6, 6]];
+    reset(four, 4 * 17 + 1);
+    const ci = G.cellInteract;
+    let calls = 0;
+    G.cellInteract = function () { const r = ci.apply(this, arguments); if (++calls === 2) G.addHealth(-5, {}); return r; };
+    const hp0 = s.health;
+    let r;
+    try { r = G.fieldDo('work:1'); } finally { G.cellInteract = ci; }
+    T.ok('9. hurt on the second sweep, the stay breaks off there', !!r && r.stop === 'hurt' && r.sweeps === 2 && s.health < hp0, JSON.stringify(r && { stop: r.stop, sweeps: r.sweeps, hp: [hp0, s.health] }));
+    T.ok('9. its account says so', !!r && /You break off, hurt\.$/.test(r.line || ''), r && r.line);
+    reset(four, 4 * 17 + 1);
+    const rc = G.fieldDo('work:1');
+    T.ok('9. control: unhurt, the same stay works on past the second sweep', !!rc && rc.sweeps > 2 && rc.stop !== 'hurt', JSON.stringify(rc && { stop: rc.stop, sweeps: rc.sweeps, line: rc.line }));
+  }
+
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });

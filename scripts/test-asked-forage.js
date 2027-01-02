@@ -90,7 +90,8 @@ const K = require('./godpath/lib'), T = K.reporter('asked foraging');
   // that day, not a second full one.
   const tripLeft = (asked) => { reset(); if (asked) work([0]); G.dayPart = 0;
     const o = { purpose: 'forage', foodRole: 'gather', tx: 3, ty: 3, partsLeft: 3 };
-    G.objDepart(R, o); return o.partsLeft; };
+    G.objDepart(R, o); return o.partsLeft + (G.state.village.away[R] && G.state.village.away[R].dayTrip ? 1 : 0); };
+  // (A day trip's last part out is dusk, objDepart dayTrip: the parts it works are partsLeft + 1.)
   const free = tripLeft(false), after = tripLeft(true);
   T.ok('a trip begun after a morning\'s duty is the rest of that day', free === 3 && after === 2 && G.state.village.dutyTrip[R].left === 0, `${free} then ${after}`);
   // The morning and the trip after it are one day: together they bring what a

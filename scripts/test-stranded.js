@@ -123,10 +123,13 @@ function ok(name, cond, extra) {
   const hb = Game.journeyHomePlan();
   ok('with 4 wood a way home is planned over one bridge', !!hb && [onPath(hb, 7, 5), onPath(hb, 8, 4), onPath(hb, 8, 6)].filter(Boolean).length === 1, JSON.stringify(hb && hb.path));
   const rb = await quietLog(() => Game.journeyWalk(true));
-  const kb = s.kcal, wb = Game.woodCount();
+  // the body's day drain billed at a part's turn is not the bridge's price
+  // (early stakes 2027-01-01, game.js bodyDrainTick)
+  const paid = () => { const d = s.dayDrain; return d && d.day === s.day ? (d.kcal || 0) : 0; };
+  const kb = s.kcal + paid(), wb = Game.woodCount();
   ok('it stops at the creek first', rb.stop === 'blocked' && rb.blocked && rb.blocked.blockType === 'creek', JSON.stringify(rb));
   await quietLog(() => Game.clearBlockage(rb.blocked.x, rb.blocked.y));
-  ok('clearBlockage on the creek bridges it, as the card says (4 wood, 60 kcal)', wb - Game.woodCount() === 4 && kb - s.kcal === 60 && !!Game.tileAt(rb.blocked.x, rb.blocked.y).bridged, `wood ${wb}->${Game.woodCount()} kcal ${kb}->${s.kcal}`);
+  ok('clearBlockage on the creek bridges it, as the card says (4 wood, 60 kcal)', wb - Game.woodCount() === 4 && kb - (s.kcal + paid()) === 60 && !!Game.tileAt(rb.blocked.x, rb.blocked.y).bridged, `wood ${wb}->${Game.woodCount()} kcal ${kb}->${s.kcal + paid()}`);
 
   // --- the cost is real: a short way around beats clearing a tree ---
   // Home is two legs west over a fallen tree (32 ticks, 4 legs' worth), or
